@@ -6,6 +6,8 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+## [0.6.10] - 2026-12-05
+
 ### Fixed
 - **Testing a valid Comfy.org API key no longer says it does not work.** The **Test** button asked Comfy.org a question that only a signed-in browser session can answer, so every API key looked rejected. It now checks the key the way Comfy.org accepts it.
 - **The Credits counter shows your balance when you use a Comfy.org API key.** It used to stay on unknown unless you were signed in to Comfy.org in the ComfyUI tab.
