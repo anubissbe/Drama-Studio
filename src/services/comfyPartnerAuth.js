@@ -129,9 +129,12 @@ export async function validateComfyPartnerApiKey(rawKey, { signal } = {}) {
     return { status: 'invalid', message: 'Paste a key first.' }
   }
 
+  // /customers/balance accepts API keys (`comfyui-…`): 200 for a valid key,
+  // 401 "Invalid Comfy API key" otherwise. Do not use /api/user or
+  // /v1/account here: they only accept a signed-in session token and answer
+  // 401 for every API key, so valid keys were reported as rejected.
   const endpoints = [
-    'https://api.comfy.org/api/user',
-    'https://api.comfy.org/v1/account',
+    'https://api.comfy.org/customers/balance',
   ]
 
   const failures = []
@@ -147,7 +150,6 @@ export async function validateComfyPartnerApiKey(rawKey, { signal } = {}) {
         headers: {
           Accept: 'application/json',
           Authorization: `Bearer ${key}`,
-          'X-API-Key': key,
         },
         signal: controller.signal,
       })

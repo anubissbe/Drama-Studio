@@ -90,3 +90,36 @@ export function extractCreditCountFromText(text = '') {
   const parsed = Number(rawValue.replace(/,/g, ''))
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null
 }
+
+// Balance fields returned by https://api.comfy.org/customers/balance. Despite
+// the "micros" name the value is in US cents (ComfyUI's own frontend and
+// electron/main.js extractComfyCloudCreditBalance treat it that way).
+// In order of preference: the effective balance already subtracts pending
+// charges, which is what ComfyUI's own Credits panel shows.
+const COMFY_ORG_BALANCE_CENT_KEYS = [
+  'effectivebalancemicros',
+  'effectivebalancecents',
+  'amountmicros',
+  'amountcents',
+  'balancemicros',
+  'cloudcreditbalancecents',
+]
+
+/**
+ * Credits from a Comfy.org /customers/balance payload, or null when it has no
+ * balance field. Converts cents to credits at COMFY_CREDITS_PER_USD.
+ */
+export function creditsFromComfyOrgBalancePayload(payload) {
+  if (!payload || typeof payload !== 'object') return null
+  const byKey = new Map()
+  for (const [rawKey, rawValue] of Object.entries(payload)) {
+    byKey.set(String(rawKey || '').trim().toLowerCase().replace(/[\s_-]/g, ''), rawValue)
+  }
+  for (const key of COMFY_ORG_BALANCE_CENT_KEYS) {
+    const rawValue = byKey.get(key)
+    if (rawValue === undefined || rawValue === null || rawValue === '') continue
+    const cents = typeof rawValue === 'number' ? rawValue : Number(String(rawValue).trim())
+    if (Number.isFinite(cents)) return (cents / 100) * COMFY_CREDITS_PER_USD
+  }
+  return null
+}

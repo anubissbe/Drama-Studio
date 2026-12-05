@@ -12,7 +12,7 @@ import {
   isInsufficientCreditsError,
   notifyComfyPartnerCreditsLow,
 } from './comfyPartnerAuth'
-import { extractCreditCountFromText } from '../utils/comfyCredits'
+import { creditsFromComfyOrgBalancePayload, extractCreditCountFromText } from '../utils/comfyCredits'
 import {
   MUSIC_VIDEO_SHOT_DEFAULTS,
   getMusicVideoShotTypeOption,
@@ -21,6 +21,7 @@ import {
 
 const COMFY_ORG_API_KEY_SETTING_KEY = 'comfyApiKeyComfyOrg';
 const COMFY_ORG_API_KEY_LOCAL_KEY = 'comfystudio-comfy-api-key';
+const COMFY_ORG_BALANCE_URL = 'https://api.comfy.org/customers/balance';
 const COMFY_BINARY_EVENT_TYPES = Object.freeze({
   TEXT: 3,
 })
@@ -1111,11 +1112,15 @@ class ComfyUIService {
       }
     }
 
+    // /customers/balance accepts API keys and returns the balance in cents.
+    // Comfy.org's /api/user only accepts a signed-in session token
+    // and answers 401 for every API key, so it is not used. Keep the balance
+    // endpoint first: a server's /api/user can answer 200 without credits.
     const localBase = this.getHttpBase()
     const candidateUrls = [
+      COMFY_ORG_BALANCE_URL,
       `${localBase}/api/user`,
       `${localBase}/api/account`,
-      'https://api.comfy.org/api/user',
     ]
 
     const failures = []
@@ -1140,7 +1145,9 @@ class ComfyUIService {
         }
 
         const payload = await response.json()
-        const credits = extractCreditBalanceFromPayload(payload)
+        const credits = url === COMFY_ORG_BALANCE_URL
+          ? creditsFromComfyOrgBalancePayload(payload)
+          : extractCreditBalanceFromPayload(payload)
         return {
           status: credits === null ? 'available-no-credit-field' : 'ok',
           credits,

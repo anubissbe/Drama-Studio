@@ -7,6 +7,8 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 ## [Unreleased]
 
 ### Fixed
+- **Testing a valid Comfy.org API key no longer says it does not work.** The **Test** button asked Comfy.org a question that only a signed-in browser session can answer, so every API key looked rejected. It now checks the key the way Comfy.org accepts it.
+- **The Credits counter shows your balance when you use a Comfy.org API key.** It used to stay on unknown unless you were signed in to Comfy.org in the ComfyUI tab.
 - **You are told when your project could not be saved.** If saving fails (for example the drive was disconnected or is full), a warning stays at the top right until a save works again, with a **Try again** button. Closing Drama Studio asks first instead of closing without the save.
 - **A save can no longer overwrite a newer one.** If you saved while an autosave was still running, the older save could finish last and undo your latest edit on disk.
 - **"Stop ComfyUI & quit" can no longer close the wrong program.** After a restart, Windows can give another program the number of a ComfyUI that Drama Studio left running; Drama Studio now checks it is still ComfyUI before stopping it.
