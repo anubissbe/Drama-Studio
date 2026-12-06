@@ -6,12 +6,13 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+## [0.6.15] - 2026-12-06
+
 ### Added
 - **The AI assistant can find and install CivitAI models, LoRAs and workflows.** Ask for a model by name or by use ("MiniMax H3 motion LoRAs", "a ComfyUI workflow for WAN image-to-video") and the assistant searches CivitAI, compares versions and files, and shows the exact file, size, checksum and destination folder before anything downloads. Downloads run in the background with a progress bar over the app, resume after an interruption, are verified against CivitAI's published checksum, and never overwrite a file you already have. Mature results stay opt-in. An installed workflow can then be imported and run from its path in one step, and the same four tools work for external MCP clients.
 
 ### Fixed
 - **Installing a CivitAI file that is already on disk no longer reports a failure.** The skip path referred to an undefined value, so "already exists, skipping" came back as an error instead of a success.
-
 
 ## [0.6.14] - 2026-12-06
 
