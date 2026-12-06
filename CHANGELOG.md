@@ -6,6 +6,11 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+## [0.6.13] - 2026-12-06
+
+### Fixed
+- **Updates come from this project's own releases.** The update checker asked a different GitHub repository for releases, so builds from this repository never offered their own updates. It now reads this project's releases, and the download, bug-report, security and Discover links point here as well.
+
 ## [0.6.12] - 2026-12-06
 
 0.6.11 was tagged but its release build failed in preflight, so nothing shipped under it; everything below ships in 0.6.12.
