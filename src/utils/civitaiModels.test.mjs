@@ -266,3 +266,13 @@ test('enums fall back to the built-in base models when the API is unreachable', 
   assert.deepEqual(civitaiEnumOptions(null).baseModels, [...CIVITAI_FALLBACK_BASE_MODELS])
   assert.ok(civitaiEnumOptions(null).types.includes('ComfyWorkflows'))
 })
+
+test('enums accept an already-mapped payload so newer base models reach the UI', () => {
+  assert.deepEqual(civitaiEnumOptions({ baseModels: ['MiniMax H3'] }).baseModels, ['MiniMax H3'])
+  assert.deepEqual(
+    civitaiEnumOptions({ baseModels: ['MiniMax H3'], types: ['Checkpoint'] }).types,
+    civitaiEnumOptions(null).types,
+  )
+  assert.deepEqual(civitaiEnumOptions({ baseModels: [] }).baseModels, [...CIVITAI_FALLBACK_BASE_MODELS])
+  assert.deepEqual(civitaiEnumOptions({ BaseModel: [{ name: 'Wan Video 2.2' }] }).baseModels, ['Wan Video 2.2'])
+})

@@ -4,6 +4,7 @@ import ConfirmDialog from '../ConfirmDialog'
 import { useI18n } from '../../i18n/I18nContext'
 import { trapDialogFocus } from '../../utils/dialogFocus.mjs'
 import {
+  CIVITAI_MODEL_TYPES,
   CIVITAI_PERIOD_VALUES,
   CIVITAI_SORT_VALUES,
   CIVITAI_TYPE_CHIPS,
@@ -155,7 +156,9 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
   const [nsfwEnabled, setNsfwEnabled] = useState(false)
   const [nsfwConfirmOpen, setNsfwConfirmOpen] = useState(false)
   const [typeChip, setTypeChip] = useState('')
+  const [extraType, setExtraType] = useState('')
   const [baseModel, setBaseModel] = useState('')
+  const [baseModelInput, setBaseModelInput] = useState('')
   const [sort, setSort] = useState(CIVITAI_SORT_VALUES[0])
   const [period, setPeriod] = useState('')
   const [queryInput, setQueryInput] = useState('')
@@ -168,9 +171,17 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
   const [progress, setProgress] = useState(null)
 
   const activeTypes = useMemo(() => {
+    if (extraType) return [extraType]
     const chip = CIVITAI_TYPE_CHIPS.find((entry) => entry.id === typeChip)
     return chip ? [...chip.types] : []
-  }, [typeChip])
+  }, [extraType, typeChip])
+
+  // Every type the API offers must be reachable: the chips are only a shortcut.
+  const extraTypes = useMemo(() => {
+    const chipped = new Set(CIVITAI_TYPE_CHIPS.flatMap((chip) => chip.types))
+    const source = enums.types.length ? enums.types : CIVITAI_MODEL_TYPES
+    return source.filter((type) => !chipped.has(type))
+  }, [enums.types])
 
   useEffect(() => {
     if (!isOpen) return undefined
@@ -205,6 +216,12 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
     const handle = setTimeout(() => setQuery(queryInput.trim()), SEARCH_DEBOUNCE_MS)
     return () => clearTimeout(handle)
   }, [queryInput])
+
+  // The base-model field is typed, not picked from a 123-entry list.
+  useEffect(() => {
+    const handle = setTimeout(() => setBaseModel(baseModelInput.trim()), SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(handle)
+  }, [baseModelInput])
 
   const runSearch = useCallback(async ({ cursor = '', append = false } = {}) => {
     const requestId = requestRef.current + 1
@@ -385,15 +402,32 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
                 className={SEARCH_INPUT_CLASS}
               />
             </div>
-            <select
-              value={baseModel}
-              onChange={(event) => setBaseModel(event.target.value)}
-              aria-label={t('civitai.baseModelLabel', undefined, 'Base model')}
-              className={SELECT_CLASS}
-            >
-              <option value="">{t('civitai.allBaseModels', undefined, 'All base models')}</option>
-              {enums.baseModels.map((value) => <option key={value} value={value}>{value}</option>)}
-            </select>
+            <span className="relative inline-flex items-center">
+              <input
+                type="text"
+                list="civitai-base-model-options"
+                value={baseModelInput}
+                onChange={(event) => setBaseModelInput(event.target.value)}
+                placeholder={t('civitai.allBaseModels', undefined, 'Any base model')}
+                aria-label={t('civitai.baseModelLabel', undefined, 'Base model')}
+                spellCheck={false}
+                className={`${SELECT_CLASS} w-[200px] pr-6`}
+              />
+              {baseModelInput && (
+                <button
+                  type="button"
+                  onClick={() => { setBaseModelInput(''); setBaseModel('') }}
+                  title={t('civitai.clearBaseModel', undefined, 'Clear base model')}
+                  aria-label={t('civitai.clearBaseModel', undefined, 'Clear base model')}
+                  className="absolute right-1 rounded p-0.5 text-sf-text-muted hover:text-sf-text-primary"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+              <datalist id="civitai-base-model-options">
+                {enums.baseModels.map((value) => <option key={value} value={value} />)}
+              </datalist>
+            </span>
             <select
               value={sort}
               onChange={(event) => setSort(event.target.value)}
@@ -418,7 +452,7 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
           <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-sf-dark-700 px-4 py-2">
             <button
               type="button"
-              onClick={() => setTypeChip('')}
+              onClick={() => { setExtraType(''); setTypeChip('') }}
               className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
                 typeChip === '' ? 'border-sf-accent bg-sf-accent/15 text-sf-accent' : 'border-sf-dark-600 text-sf-text-secondary hover:border-sf-dark-400'
               }`}
@@ -429,7 +463,7 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
               <button
                 key={chip.id}
                 type="button"
-                onClick={() => setTypeChip(chip.id)}
+                onClick={() => { setExtraType(''); setTypeChip(chip.id) }}
                 className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
                   typeChip === chip.id ? 'border-sf-accent bg-sf-accent/15 text-sf-accent' : 'border-sf-dark-600 text-sf-text-secondary hover:border-sf-dark-400'
                 }`}
@@ -437,6 +471,17 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
                 {t(`civitai.type.${chip.id}`, undefined, chip.label)}
               </button>
             ))}
+            <select
+              value={extraType}
+              onChange={(event) => { setTypeChip(''); setExtraType(event.target.value) }}
+              aria-label={t('civitai.moreTypes', undefined, 'More types')}
+              title={t('civitai.moreTypes', undefined, 'More types')}
+              data-testid="civitai-more-types"
+              className={`${SELECT_CLASS} ml-1`}
+            >
+              <option value="">{t('civitai.moreTypes', undefined, 'More types…')}</option>
+              {extraTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+            </select>
           </div>
 
           <div className="flex min-h-0 flex-1">

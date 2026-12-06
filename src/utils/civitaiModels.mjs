@@ -426,9 +426,13 @@ export function civitaiHtmlToText(html) {
     .trim()
 }
 
-/** Filter options from `/api/v1/enums`, with the fallback base-model list. */
+/**
+ * Base-model and type options for the filters. Accepts the raw `/api/v1/enums`
+ * body (`BaseModel`) and the shape the main process hands back after mapping it
+ * (`baseModels`), so neither side has to convert twice.
+ */
 export function civitaiEnumOptions(payload) {
-  const baseModels = toArray(payload?.BaseModel)
+  const baseModels = toArray(payload?.BaseModel ?? payload?.baseModels)
     .map((entry) => (typeof entry === 'string' ? entry : cleanString(entry?.name, 80)))
     .filter(Boolean)
   return {

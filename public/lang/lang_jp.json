@@ -16,6 +16,8 @@
     "searchPlaceholder": "モデル・LoRA・ワークフローを検索",
     "baseModelLabel": "ベースモデル",
     "allBaseModels": "すべてのベースモデル",
+    "clearBaseModel": "ベースモデルをクリア",
+    "moreTypes": "その他の種類…",
     "sortLabel": "並び替え",
     "periodLabel": "期間",
     "allTime": "全期間",
