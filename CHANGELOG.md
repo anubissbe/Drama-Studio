@@ -6,6 +6,8 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- **An imported workflow says where it actually went, and whether it can run.** The success line claimed the graph was in **My Workflows** (that list only holds graphs you saved yourself) and hid the real blockers in a trailing note. It now points at **Generate › Local**, where the import lands, and shows missing node packs or models in red when the graph cannot run yet.
+
 ## [0.6.17] - 2026-12-06
 
 ### Changed
