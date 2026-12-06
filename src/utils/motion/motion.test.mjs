@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  MATURE_RECIPE_IDS,
   RECIPES,
   RECIPE_BY_ID,
   buildInventory,
@@ -11,6 +12,7 @@ import {
   parseModelJson,
   quickAssemble,
   assetIdsToRefs,
+  recipesForContent,
   refsToAssetIds,
 } from './contracts.mjs'
 import { describeSteps, editPlanToSteps } from './editPlanToSteps.mjs'
@@ -35,6 +37,24 @@ test('recipes are complete and ids unique', () => {
     assert.ok(recipe.questions.length >= 2)
     assert.ok(['16:9', '9:16', '1:1'].includes(recipe.defaults.aspect))
   }
+})
+
+test('the 18+ recipe is offered only while mature content is on', () => {
+  const general = recipesForContent().map((recipe) => recipe.id)
+  assert.deepEqual(general, RECIPES.filter((recipe) => recipe.mature !== true).map((recipe) => recipe.id))
+  assert.ok(!general.includes('adult-drama'))
+  assert.deepEqual(recipesForContent({ mature: false }), recipesForContent())
+
+  const mature = recipesForContent({ mature: true }).map((recipe) => recipe.id)
+  assert.deepEqual(mature, RECIPES.map((recipe) => recipe.id))
+  assert.deepEqual([...MATURE_RECIPE_IDS], ['adult-drama'])
+
+  // A production made with it keeps resolving after the setting goes off.
+  const recipe = RECIPE_BY_ID['adult-drama']
+  assert.equal(recipe.mature, true)
+  assert.match(recipe.director, /adult/i)
+  assert.match(recipe.director, /never add a person who is not in the material or imply anyone is a minor/)
+  assert.match(recipe.title, /\(18\+\)/)
 })
 
 test('inventory: media only, short refs, roles guessed from type and name', () => {

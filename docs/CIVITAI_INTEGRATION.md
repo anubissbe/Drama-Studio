@@ -7,7 +7,7 @@ below was probed live against `civitai.com` with a Bearer token on 2026-12-05, n
 memory.
 
 Owner decisions (2026-12-05): design doc first; the browser lives in a **Discover-style modal**
-entered from Generate and Settings › Workflow setup; NSFW is opt-in per user setting.
+entered from Generate and Settings › Workflow setup; NSFW is opt-in per user setting. That setting is now shared: **Settings › Content** owns it for the whole app (see [MATURE_CONTENT.md](MATURE_CONTENT.md)), The browser header toggle and the `nsfw` parameter on the agent tools read the same value.
 
 ## 1. Request
 

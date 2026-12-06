@@ -155,6 +155,7 @@ export const HELP_ARTICLES = [
     keywords: ['new', 'update', 'release', 'changelog', 'features'],
     body: [
       { type: 'table', head: ['Feature', 'Where to find it'], rows: [
+        ['**Mature content is one switch for the whole app**: CivitAI results, Idea Pad suggestions, the Motion Studio 18+ recipe and the 18+ badges in Generate. Off by default, one confirmation, and nothing you already have is hidden', 'Settings › Content'],
         ['**A workflow you install from CivitAI shows up in My Workflows**: press Import and it runs like any other workflow, no folder hunting', 'Generate › My Workflows › In your ComfyUI folder'],
         ['**Browse and install CivitAI models, LoRAs and ComfyUI workflows** in one place: every model type and base model in the filters, downloads checked against the checksum CivitAI publishes', 'Generate › My Workflows › Browse CivitAI, or Settings › CivitAI'],
         ['**Ask the Assistant for a model or workflow**: it searches CivitAI, shows the file, size, checksum and folder, and downloads only after you press Apply', 'Assistant: for example "find a MiniMax H3 motion LoRA"'],

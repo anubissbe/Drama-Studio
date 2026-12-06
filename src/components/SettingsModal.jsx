@@ -3,13 +3,14 @@ import {
   X, Server, FolderOpen, Palette, Monitor, Save,
   HardDrive, Film, Keyboard, Wrench, Power,
   KeyRound, CheckCircle2, ExternalLink, Loader2, RefreshCcw,
-  Volume2, Play, Bot, Copy, MessageSquare, Globe2, AudioLines, AppWindow, Download, Sparkles,
+  Volume2, Play, Bot, Copy, MessageSquare, Globe2, AudioLines, AppWindow, Download, Sparkles, ShieldAlert,
 } from 'lucide-react'
 import SfxLibrarySettings from './audio/SfxLibrarySettings'
 import BrowserLinkSettings from './settings/BrowserLinkSettings'
 import UpdateSettings from './settings/UpdateSettings'
 import StockKeysSettings from './StockKeysSettings'
 import CivitaiSettings from './settings/CivitaiSettings'
+import ContentSettings from './settings/ContentSettings'
 import useProjectStore, { RESOLUTION_PRESETS, FPS_PRESETS, AUTO_SAVE_INTERVALS_MS } from '../stores/projectStore'
 import Hint from './ui/Hint'
 import { resolutionHintKey, fpsHintKey } from '../config/beginnerHints'
@@ -101,6 +102,12 @@ const SETTINGS_SECTIONS = [
     title: 'Stock (Pexels)',
     icon: Film,
     description: 'Manage stock-media search credentials.',
+  },
+  {
+    id: 'content',
+    title: 'Content',
+    icon: ShieldAlert,
+    description: 'Choose whether mature (18+) content is offered to you.',
   },
   {
     id: 'civitai',
@@ -1086,8 +1093,11 @@ function GeneralTab({ initialSection = null }) {
         </div>
       )
       break
+    case 'content':
+      activeSectionContent = <ContentSettings />
+      break
     case 'civitai':
-      activeSectionContent = <CivitaiSettings />
+      activeSectionContent = <CivitaiSettings onOpenSection={setActiveSection} />
       break
     case 'sfx':
       activeSectionContent = <SfxLibrarySettings />

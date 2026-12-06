@@ -360,6 +360,9 @@ const utilityFields = Object.freeze([
   field('prompt', { label: 'Instruction', type: 'textarea' }),
 ])
 
+// `mature: true` marks the local generators people run with their own CivitAI
+// checkpoints and LoRAs. The browser badges them 18+ only while the app-wide
+// mature-content setting is on; nothing is hidden when it is off.
 export const GENERATE_WORKFLOW_CATALOG = Object.freeze([
   {
     id: 'ltx23-i2v',
@@ -378,6 +381,7 @@ export const GENERATE_WORKFLOW_CATALOG = Object.freeze([
     outputType: 'video',
     fields: videoFields,
     runnable: true,
+    mature: true,
     tags: ['ltx', 'i2v', 'video', 'local'],
   },
   {
@@ -399,6 +403,7 @@ export const GENERATE_WORKFLOW_CATALOG = Object.freeze([
     outputType: 'video',
     fields: audioConditionedVideoFields,
     runnable: true,
+    mature: true,
     tags: ['ltx', 'ia2v', 'audio', 'video', 'local'],
   },
   {
@@ -418,6 +423,7 @@ export const GENERATE_WORKFLOW_CATALOG = Object.freeze([
     outputType: 'video',
     fields: videoFields,
     runnable: true,
+    mature: true,
     tags: ['wan', 'i2v', 'video', 'local'],
   },
   {
@@ -437,6 +443,7 @@ export const GENERATE_WORKFLOW_CATALOG = Object.freeze([
     outputType: 'video',
     fields: textToVideoFields,
     runnable: true,
+    mature: true,
     tags: ['ltx', 'text to video', 'video', 'local'],
   },
   {
@@ -456,6 +463,7 @@ export const GENERATE_WORKFLOW_CATALOG = Object.freeze([
     outputType: 'video',
     fields: textToVideoFields,
     runnable: true,
+    mature: true,
     tags: ['wan', 'text to video', 'video', 'local'],
   },
   {

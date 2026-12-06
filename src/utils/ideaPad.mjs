@@ -154,11 +154,22 @@ export const IDEA_AI_ACTIONS = Object.freeze({
   expand: { label: 'Expand beat into scene outline', kinds: ['beat'] },
 })
 
-export function buildIdeaAiPrompt(action, input, focusId) {
+/**
+ * What the AI collaborator may write. Off (the default) keeps suggestions fit
+ * for a general audience; on allows adult themes, the same opt-in that governs
+ * CivitAI results and the Motion Studio adult recipe.
+ */
+export const IDEA_AI_CONTENT_RULES = Object.freeze({
+  general: 'Audience: general. Keep every suggestion suitable for a general audience: no explicit sex, no nudity, no graphic violence.',
+  mature: 'Audience: adults only. Adult themes are allowed where the story earns them (desire, intimacy, nudity, violence); keep them grounded and never gratuitous. Never sexualise minors.',
+})
+
+export function buildIdeaAiPrompt(action, input, focusId, { mature = false } = {}) {
   const context = buildStoryContext(input, focusId)
-  if (action === 'twists') return `${context}\n\nSuggest 3 surprising but earned plot twists for the focus card. Reply as {"ideas":[{"title": short, "body": 1-2 sentences}]}.`
-  if (action === 'conflict') return `${context}\n\nGive 3 ways to deepen the focus character's conflict (inner want vs need, a relationship under pressure, a secret). Reply as {"ideas":[{"title": short, "body": 1-2 sentences}]}.`
-  if (action === 'expand') return `${context}\n\nExpand the focus beat into one filmable scene. Reply as {"heading": "INT./EXT. LOCATION - TIME", "title": short, "outline": 3-6 sentences of action and key dialogue moments}.`
+  const rules = mature ? IDEA_AI_CONTENT_RULES.mature : IDEA_AI_CONTENT_RULES.general
+  if (action === 'twists') return `${context}\n\n${rules}\n\nSuggest 3 surprising but earned plot twists for the focus card. Reply as {"ideas":[{"title": short, "body": 1-2 sentences}]}.`
+  if (action === 'conflict') return `${context}\n\n${rules}\n\nGive 3 ways to deepen the focus character's conflict (inner want vs need, a relationship under pressure, a secret). Reply as {"ideas":[{"title": short, "body": 1-2 sentences}]}.`
+  if (action === 'expand') return `${context}\n\n${rules}\n\nExpand the focus beat into one filmable scene. Reply as {"heading": "INT./EXT. LOCATION - TIME", "title": short, "outline": 3-6 sentences of action and key dialogue moments}.`
   throw new Error('Unknown Idea Pad action.')
 }
 

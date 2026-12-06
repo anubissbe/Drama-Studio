@@ -1,0 +1,114 @@
+// The app-wide mature-content preference (src/services/matureContent.js): one
+// stored value behind the CivitAI browser, the assistant tools, Idea Pad,
+// Motion Studio and Generate, plus the one-time 18+ acknowledgement.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+import {
+  MATURE_CONTENT_ACK_STORAGE_KEY,
+  MATURE_CONTENT_CHANGED_EVENT,
+  MATURE_CONTENT_SETTING_KEY,
+  acknowledgeMatureContent,
+  hasAcknowledgedMatureContent,
+  normalizeMatureContentValue,
+  readMatureContentEnabled,
+  writeMatureContentEnabled,
+} from './matureContent.js'
+
+const fakeWindow = (bridge) => {
+  const listeners = new Map()
+  return {
+    electronAPI: bridge,
+    addEventListener: (type, fn) => {
+      if (!listeners.has(type)) listeners.set(type, [])
+      listeners.get(type).push(fn)
+    },
+    dispatchEvent: (event) => {
+      for (const fn of listeners.get(event.type) || []) fn(event)
+      return true
+    },
+  }
+}
+
+const withBridge = async (bridge, run, { storage = null } = {}) => {
+  const previousWindow = globalThis.window
+  const previousStorage = globalThis.localStorage
+  globalThis.window = bridge ? fakeWindow(bridge) : undefined
+  globalThis.localStorage = storage
+  try {
+    return await run()
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window
+    else globalThis.window = previousWindow
+    if (previousStorage === undefined) delete globalThis.localStorage
+    else globalThis.localStorage = previousStorage
+  }
+}
+
+const memoryStorage = () => {
+  const store = new Map()
+  return {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => { store.set(key, String(value)) },
+    store,
+  }
+}
+
+test('settings values normalize to a boolean', () => {
+  assert.equal(normalizeMatureContentValue(true), true)
+  assert.equal(normalizeMatureContentValue('true'), true)
+  assert.equal(normalizeMatureContentValue(false), false)
+  assert.equal(normalizeMatureContentValue('false'), false)
+  assert.equal(normalizeMatureContentValue(undefined), false)
+  assert.equal(normalizeMatureContentValue('1'), false)
+})
+
+test('the stored key is the one the CivitAI tools already honor', () => {
+  assert.equal(MATURE_CONTENT_SETTING_KEY, 'civitaiNsfw')
+})
+
+test('reading is off by default and tolerates a missing bridge', async () => {
+  await withBridge(null, async () => {
+    assert.equal(await readMatureContentEnabled(), false)
+    assert.equal(await writeMatureContentEnabled(true), false)
+  })
+  await withBridge({ getSetting: async () => { throw new Error('nope') } }, async () => {
+    assert.equal(await readMatureContentEnabled(), false)
+  })
+  await withBridge({ getSetting: async () => 'true' }, async () => {
+    assert.equal(await readMatureContentEnabled(), true)
+  })
+})
+
+test('writing saves the boolean and announces the change', async () => {
+  const saved = []
+  const events = []
+  const bridge = {
+    getSetting: async () => false,
+    setSetting: async (key, value) => { saved.push([key, value]) },
+  }
+  await withBridge(bridge, async () => {
+    globalThis.window.addEventListener(MATURE_CONTENT_CHANGED_EVENT, (event) => events.push(event.detail))
+    assert.equal(await writeMatureContentEnabled(true), true)
+    assert.equal(await writeMatureContentEnabled('yes'), false)
+  })
+  assert.deepEqual(saved, [[MATURE_CONTENT_SETTING_KEY, true], [MATURE_CONTENT_SETTING_KEY, false]])
+  assert.deepEqual(events, [{ enabled: true }, { enabled: false }])
+})
+
+test('the 18+ confirmation is remembered once per machine', async () => {
+  const storage = memoryStorage()
+  await withBridge({}, async () => {
+    assert.equal(hasAcknowledgedMatureContent(), false)
+    acknowledgeMatureContent()
+    assert.equal(hasAcknowledgedMatureContent(), true)
+  }, { storage })
+  assert.equal(storage.store.get(MATURE_CONTENT_ACK_STORAGE_KEY), '1')
+
+  // Storage that throws must not break the toggle.
+  const hostile = { getItem() { throw new Error('blocked') }, setItem() { throw new Error('blocked') } }
+  await withBridge({}, async () => {
+    assert.equal(hasAcknowledgedMatureContent(), false)
+    acknowledgeMatureContent()
+  }, { storage: hostile })
+})

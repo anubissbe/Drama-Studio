@@ -5,9 +5,9 @@ import useAssetsStore from '../stores/assetsStore'
 import { useI18n } from '../i18n/I18nContext'
 import { getChatBackendConfig, resolveChatTarget } from '../services/chatBackend'
 import { writeEditPlan, writePlan } from '../services/motion/motionOrchestrator'
+import { useMatureContent } from '../hooks/useMatureContent'
 import { applyMotionSteps } from '../services/motion/motionApply'
 import {
-  RECIPES,
   RECIPE_BY_ID,
   ROLES,
   STAGES,
@@ -19,6 +19,7 @@ import {
   normalizeBrief,
   normalizeEditPlan,
   quickAssemble,
+  recipesForContent,
   refsToAssetIds,
 } from '../utils/motion/contracts.mjs'
 import { describeSteps, editPlanToSteps } from '../utils/motion/editPlanToSteps.mjs'
@@ -43,6 +44,10 @@ const nowIso = () => new Date().toISOString()
  */
 export default function MotionStudioWorkspace({ onOpenEditor }) {
   const { t } = useI18n()
+  const matureContent = useMatureContent()
+  // The 18+ recipe only exists while mature content is on; a production made
+  // with it keeps working afterwards (RECIPE_BY_ID still resolves it).
+  const recipes = useMemo(() => recipesForContent({ mature: matureContent.enabled === true }), [matureContent.enabled])
   const tr = (key, vars, fallback) => t(`motionStudio.${key}`, vars, fallback)
   const hasProject = useProjectStore((state) => Boolean(state.currentProject))
   const motion = useProjectStore((state) => state.currentProject?.motion)
@@ -182,7 +187,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
               <p className="mt-1 max-w-2xl text-sm text-sf-text-secondary">{tr('pickRecipeHelp', undefined, 'Pick a recipe. Motion Studio uses the media already in this project, writes a scene plan for you to approve, and then builds the edit on a new timeline you can keep editing.')}</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              {RECIPES.map((item) => (
+              {recipes.map((item) => (
                 <button key={item.id} type="button" onClick={() => createProduction(item.id)} data-testid={`motion-recipe-${item.id}`}
                   className="rounded-lg border border-sf-dark-600 bg-sf-dark-800 p-4 text-left transition-colors hover:border-sf-accent/60 hover:bg-sf-dark-700">
                   <span className="flex items-center justify-between gap-2"><span className="text-sm font-semibold">{tr(`recipes.${item.id}.title`, undefined, item.title)}</span><span className="rounded border border-sf-dark-600 px-1.5 py-0.5 font-mono text-[10px] text-sf-text-muted">{item.defaults.aspect}</span></span>
@@ -190,6 +195,12 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
                 </button>
               ))}
             </div>
+            {!matureContent.enabled && (
+              <p className="flex items-center gap-2 rounded-md border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-secondary" data-testid="motion-adult-locked">
+                <Info className="h-3.5 w-3.5 text-sf-accent" />
+                {tr('adultLocked', undefined, 'An 18+ Adult drama recipe is available when mature content is on (Settings › Content).')}
+              </p>
+            )}
             {!mediaAssets.length && <p className="flex items-center gap-2 rounded-md border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-secondary"><Info className="h-3.5 w-3.5 text-sf-accent" />{tr('noMedia', undefined, 'This project has no media yet. Import footage, images, voice or music first, or make some in Generate.')}</p>}
           </section>
         ) : (

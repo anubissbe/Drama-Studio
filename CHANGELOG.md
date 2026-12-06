@@ -6,6 +6,11 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+## [0.6.16] - 2026-12-06
+
+### Added
+- **Mature content (18+) is one opt-in switch for the whole app.** **Settings › Content** holds it, off by default, with a one-time 18+ confirmation. When it is on: CivitAI also returns mature models, LoRAs and workflows (the browser header toggle and the assistant's CivitAI tools follow the same value); Idea Pad's AI collaborator may suggest adult themes for your story; Motion Studio offers an **Adult drama (18+)** recipe that cuts from your own footage with an adults-only director briefing; and the local LTX 2.3 / WAN 2.2 workflows you can run with your own models are badged **18+** in Generate. Nothing you already have on disk is hidden when it is off, and cloud workflows stay provider-moderated. See `docs/MATURE_CONTENT.md`.
+
 ### Fixed
 - **A workflow installed from CivitAI now appears in My Workflows.** Workflow files went into ComfyUI's own `user/default/workflows` folder, which nothing in Drama Studio read, so an install looked like it did nothing. **Generate › My Workflows** now lists that folder (*In your ComfyUI folder*) with a one-click **Import** that registers the workflow so it runs like any other, and the CivitAI browser offers the same import right after a workflow download. Files you already installed, or dropped in by hand, show up there too; API-format graphs are refused with a message that points at ComfyUI's "Save to Drama Studio".
 

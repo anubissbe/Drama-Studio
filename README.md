@@ -6,7 +6,7 @@
 
 **An AI video workstation: a real timeline editor for you, a built-in AI assistant, and 100+ MCP tools for your agents.**
 
-![Version](https://img.shields.io/badge/version-0.6.15-D5FA00?labelColor=27231B)
+![Version](https://img.shields.io/badge/version-0.6.16-D5FA00?labelColor=27231B)
 [![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-687323?labelColor=27231B)](LICENSE)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-444444)
 
@@ -99,6 +99,15 @@ The Chrome and Edge extension ([Chrome Web Store](https://chromewebstore.google.
 Custom workflows are one of the main reasons Drama Studio exists. Import a starter graph or your own API JSON, keep the Drama Studio endpoint nodes — `DRAMA_STUDIO_INPUT_IMAGE`, `_PROMPT`, `_SEED`, `_WIDTH`, `_HEIGHT`, `_FPS`, `_DURATION`, `_AUDIO`, `_OUTPUT_IMAGE`, `_OUTPUT_VIDEO` — and Drama Studio injects those values; a setting with no endpoint stays under the graph's control. Readable titles work too, and older `COMFYSTUDIO_*` markers are still recognised. Send a graph back with the Drama Studio Bridge or import the JSON by hand.
 
 Packs other creators share (`.zip` or `.dspack`) come in through the Assets panel or **Generate › My Workflows › Import pack…**, after showing you everything inside. Code in a pack is never run.
+
+## Mature Content
+
+Every adult feature sits behind one opt-in switch, **Settings › Content**, off by
+default with a one-time 18+ confirmation: CivitAI mature results, Idea Pad's AI
+suggestions, the Motion Studio **Adult drama (18+)** recipe, and the 18+ badges on
+local workflows in Generate. Drama Studio never generates adult material by
+itself; generation stays in ComfyUI with your own models. Details in
+[docs/MATURE_CONTENT.md](docs/MATURE_CONTENT.md).
 
 ## Requirements
 

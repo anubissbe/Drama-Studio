@@ -1,16 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CheckCircle2, ExternalLink, Loader2, Sparkles } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nContext'
+import { useMatureContent } from '../../hooks/useMatureContent'
 import {
-  acknowledgeCivitaiNsfw,
   forgetCivitaiToken,
-  hasAcknowledgedCivitaiNsfw,
-  readCivitaiNsfwSetting,
   readCivitaiTokenState,
   requestCivitaiBrowser,
   saveCivitaiToken,
   testCivitaiToken,
-  writeCivitaiNsfwSetting,
 } from '../../services/civitai'
 
 const INPUT_CLASS = 'w-full rounded border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary placeholder-sf-text-muted focus:border-sf-accent focus:outline-none'
@@ -19,20 +16,19 @@ const PRIMARY_BUTTON_CLASS = 'rounded bg-sf-accent px-3 py-1.5 text-xs font-medi
 
 /**
  * Settings › CivitAI: the API token (stored encrypted by the main process and
- * never read back), the NSFW toggle that mirrors the browser header, and the
- * entry point to the browser.
+ * never read back), where the mature-content preference lives, and the entry
+ * point to the browser.
  */
-export default function CivitaiSettings() {
+export default function CivitaiSettings({ onOpenSection }) {
   const { t } = useI18n()
   const [tokenState, setTokenState] = useState({ hasToken: false, encryptionAvailable: true })
   const [tokenInput, setTokenInput] = useState('')
-  const [nsfwEnabled, setNsfwEnabled] = useState(false)
+  const { enabled: matureEnabled } = useMatureContent()
   const [busy, setBusy] = useState('')
   const [message, setMessage] = useState({ tone: '', text: '' })
 
   const refresh = useCallback(async () => {
     setTokenState(await readCivitaiTokenState())
-    setNsfwEnabled((await readCivitaiNsfwSetting()) === true)
   }, [])
 
   useEffect(() => { void refresh() }, [refresh])
@@ -66,13 +62,6 @@ export default function CivitaiSettings() {
     await forgetCivitaiToken()
     return { ok: true, message: t('civitai.settings.removed', undefined, 'Token removed.') }
   })
-
-  const toggleNsfw = () => {
-    const next = !nsfwEnabled
-    if (next && !hasAcknowledgedCivitaiNsfw()) acknowledgeCivitaiNsfw()
-    setNsfwEnabled(next)
-    void writeCivitaiNsfwSetting(next)
-  }
 
   return (
     <div className="space-y-4" data-testid="civitai-settings">
@@ -148,25 +137,26 @@ export default function CivitaiSettings() {
         )}
       </div>
 
-      <div className="flex items-center justify-between rounded-lg border border-sf-dark-700 bg-sf-dark-900/60 px-3 py-3">
+      <div className="flex items-center justify-between gap-2 rounded-lg border border-sf-dark-700 bg-sf-dark-900/60 px-3 py-3">
         <div className="min-w-0 pr-3">
-          <label htmlFor="civitai-nsfw" className="text-sm text-sf-text-primary">
-            {t('civitai.settings.nsfwLabel', undefined, 'Show mature content')}
-          </label>
+          <p className="text-sm text-sf-text-primary">
+            {t('civitai.settings.matureLabel', undefined, 'Mature content')}
+          </p>
           <p className="mt-0.5 text-[11px] text-sf-text-muted">
-            {t('civitai.settings.nsfwHelp', undefined, 'Off by default. When on, CivitAI also returns mature results. Mature results you see also depend on your own CivitAI account settings and region.')}
+            {matureEnabled
+              ? t('civitai.settings.matureOn', undefined, 'On: CivitAI also returns mature results. Your own CivitAI account settings and region still apply.')
+              : t('civitai.settings.matureOff', undefined, 'Off: CivitAI returns general-audience results only.')}
           </p>
         </div>
-        <button
-          id="civitai-nsfw"
-          type="button"
-          role="switch"
-          aria-checked={nsfwEnabled}
-          onClick={toggleNsfw}
-          className={`h-5 w-10 shrink-0 rounded-full transition-colors ${nsfwEnabled ? 'bg-sf-accent' : 'bg-sf-dark-600'}`}
-        >
-          <span className={`block h-4 w-4 rounded-full bg-white transition-transform ${nsfwEnabled ? 'translate-x-5' : 'translate-x-0.5'}`} />
-        </button>
+        {onOpenSection ? (
+          <button
+            type="button"
+            onClick={() => onOpenSection('content')}
+            className={BUTTON_CLASS}
+          >
+            {t('civitai.settings.matureChange', undefined, 'Change in Settings › Content')}
+          </button>
+        ) : null}
       </div>
 
       <p className="text-[11px] text-sf-text-muted">

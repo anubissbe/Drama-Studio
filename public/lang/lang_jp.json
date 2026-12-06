@@ -80,8 +80,10 @@
       "remove": "トークンを削除",
       "stored": "トークンが保存されています",
       "noEncryption": "このシステムは保存したキーを暗号化できないため、CivitAI トークンを保存できません。",
-      "nsfwLabel": "成人向けコンテンツを表示",
-      "nsfwHelp": "既定ではオフです。オンにすると CivitAI が成人向けの結果も返します。実際に表示される内容は、お使いの CivitAI アカウント設定や地域によっても異なります。",
+      "matureLabel": "成人向けコンテンツ",
+      "matureOn": "オン：CivitAI が成人向けの結果も返します。実際に表示される内容は、お使いの CivitAI アカウント設定や地域によっても異なります。",
+      "matureOff": "オフ：CivitAI は一般向けの結果のみを返します。",
+      "matureChange": "「設定 › コンテンツ」で変更",
       "accountNote": "インストールはお使いの CivitAI アカウントで行われ、ファイルは ComfyUI のフォルダーに保存されます。Drama Studio はモデルを配布しません。",
       "saved": "トークンをこのコンピューターに保存しました。",
       "removed": "トークンを削除しました。",
@@ -780,6 +782,7 @@
       "storage": { "title": "プロジェクトとストレージ", "description": "プロジェクトの保存先と自動保存を設定します。" },
       "stock": { "title": "ストック素材", "description": "Pexels・Unsplash・Pixabay のキーを管理します。Openverse・Wikimedia Commons・NASA はキー不要です。" },
       "civitai": { "title":"CivitAI", "description":"モデル・LoRA・ワークフローを検索し、成人向けコンテンツを管理します。" },
+      "content": { "title": "コンテンツ", "description": "成人向け（18+）コンテンツを表示するかどうかを選びます。" },
       "connection": { "title": "ComfyUI接続", "description": "ローカルComfyUI、パートナーAPIキー、詳細タブを設定します。" },
       "agents": { "title": "エージェント（MCP）", "description": "Claude、Codex、CursorなどのMCPクライアントを開いているプロジェクトに接続します。" },
       "browser": { "title": "ブラウザー", "description": "Chrome や Edge で Drama Studio Companion を許可し、使わなくなったブラウザーを外します。" },
@@ -793,6 +796,19 @@
       "project": { "title": "新規プロジェクトの初期値", "description": "新しいプロジェクトの解像度とフレームレートを設定します。" },
       "updates": { "title": "アップデート", "description": "バージョンの確認、新しいバージョンのチェック、アップデートを自動でダウンロードするかどうかを選びます。" },
       "feedback": { "title": "フィードバックを送信", "description": "不具合やアイデアをチームに伝えます。" }
+    },
+    "content": {
+      "label": "成人向けコンテンツ（18+）",
+      "help": "既定ではオフです。すでに手元にあるファイルが隠されることはなく、Drama Studio が新たに提供しなくなるだけです。お使いの CivitAI アカウント設定や地域も引き続き適用されます。",
+      "confirmTitle": "成人向けコンテンツをオンにしますか？",
+      "confirmBody": "これは 18+ の設定です。オンにすると、成人向けのテーマ、CivitAI の成人向け結果、Motion Studio の成人向けレシピが提供されます。そうした内容の閲覧に同意する成人のみがオンにしてください。制作・公開する内容についてはご自身の責任です。未成年が関わる成人向けコンテンツは決して許可されません。",
+      "confirmAction": "18歳以上です — オンにする",
+      "affectsTitle": "変わること",
+      "affectsCivitai": "CivitAI：ブラウザーとアシスタントの CivitAI ツールに成人向けのモデル・LoRA・ワークフローが表示されます。",
+      "affectsIdeaPad": "Idea Pad：AI コラボレーターが物語に成人向けのテーマを提案できるようになります。",
+      "affectsMotion": "Motion Studio：18+ の「成人向けドラマ」レシピが使えるようになります。",
+      "affectsGenerate": "Generate：手持ちの成人向けモデルで実行できるワークフローに 18+ のバッジが付きます。",
+      "localNote": "この設定はこのコンピューターにのみ保存されます。ダウンロードにはお使いの CivitAI アカウントが使われ、Drama Studio がモデルを配布することはありません。"
     },
     "storage": {
       "projectsLocation": "プロジェクトの保存先",
@@ -1293,7 +1309,9 @@
       "comfyFolderTitle": "ComfyUI フォルダー内",
       "comfyFolderHint": "CivitAI と ComfyUI はここにワークフローを保存します。インポートすると「マイワークフロー」から実行できます。",
       "comfyFolderImport": "インポート",
-      "comfyFolderRescan": "フォルダーを再スキャン"
+      "comfyFolderRescan": "フォルダーを再スキャン",
+      "matureOn": "成人向けコンテンツはオンです：手持ちのチェックポイントと LoRA で動かすワークフローに 18+ バッジが付き、CivitAI は成人向けモデルを表示します。",
+      "matureOff": "成人向けコンテンツはオフです。CivitAI の成人向けモデルのインストールや、ローカルの 18+ ワークフローのバッジ表示には「設定 › コンテンツ」でオンにしてください。"
     },
     "assets": {
       "inputSource": "入力ソース", "search": "素材を検索...", "assets": "素材", "searchingAll": "すべてのフォルダーを検索中", "assignTo": "選択した素材の割り当て先", "nothingSelected": "未選択", "noMatches": "一致する素材がありません", "noneHere": "ここには{{type}}素材がありません", "tryDifferent": "別の検索語またはフォルダー名をお試しください", "importHelp": "別のフォルダーを開くか、素材タブでメディアを読み込んでください", "selectInput": "入力素材を選択するか、タイムラインのフレームを使用してください（プレビューを右クリック → AIで拡張）"
@@ -2371,6 +2389,7 @@
     "empty": "作品はまだありません。",
     "model": "AI: {{label}} · {{model}}",
     "noModel": "AIモデルが未設定です。クイック組み立ては使えます。AIで計画するには「設定 › エージェント」でモデルを選んでください。",
+    "adultLocked": "18+ の「成人向けドラマ」レシピは、成人向けコンテンツをオンにすると使えます（設定 › コンテンツ）。",
     "noProject": "Motion Studioを使うにはプロジェクトを開いてください。",
     "pickRecipe": "何を作りますか？",
     "pickRecipeHelp": "レシピを選んでください。Motion Studioはこのプロジェクトの素材でシーン計画を作り、承認後に新しいタイムラインへ編集を組み立てます。そのまま編集を続けられます。",
@@ -2423,6 +2442,10 @@
       "social-short": {
         "title": "SNSショート",
         "blurb": "最初の数秒でつかむ、太字字幕の縦型ショート。"
+      },
+      "adult-drama": {
+        "title": "成人向けドラマ（18+）",
+        "blurb": "手持ちの映像から紡ぐ親密な大人のシーン。ゆったりしたテンポと寄りの構図で、タイトルは必要なときだけ。"
       }
     },
     "questions": {
@@ -2449,6 +2472,13 @@
         "topic": "つかみは？",
         "targetSeconds": "長さ（秒）",
         "mustInclude": "最後の呼びかけは？"
+      },
+      "adult-drama": {
+        "topic": "どんなシーンですか？",
+        "mood": "ルックと雰囲気",
+        "aspect": "画面の形",
+        "targetSeconds": "長さ（秒）",
+        "mustInclude": "必ず入れたい要素は？"
       }
     },
     "quickAssemble": "クイック組み立て（AIなし）",

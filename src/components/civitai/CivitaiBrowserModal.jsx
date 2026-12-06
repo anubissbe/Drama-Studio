@@ -18,17 +18,14 @@ import {
   shouldFlagCivitaiCard,
 } from '../../utils/civitaiModels.mjs'
 import { importComfyUiWorkflow, workflowTitleFromFileName } from '../../services/comfyUiWorkflows'
+import { useMatureContent } from '../../hooks/useMatureContent'
 import {
-  acknowledgeCivitaiNsfw,
   chooseCivitaiTargetFolder,
   getCivitaiEnums,
   getCivitaiModel,
-  hasAcknowledgedCivitaiNsfw,
   installCivitaiFile,
-  readCivitaiNsfwSetting,
   searchCivitaiModels,
   subscribeCivitaiProgress,
-  writeCivitaiNsfwSetting,
 } from '../../services/civitai'
 
 const SEARCH_DEBOUNCE_MS = 400
@@ -155,7 +152,8 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
   const requestRef = useRef(0)
 
   const [enums, setEnums] = useState({ baseModels: [], types: [] })
-  const [nsfwEnabled, setNsfwEnabled] = useState(false)
+  // The browsing toggle mirrors the one app-wide mature-content setting.
+  const { enabled: nsfwEnabled, acknowledged: nsfwAcknowledged, setEnabled: setNsfwEnabled } = useMatureContent()
   const [nsfwConfirmOpen, setNsfwConfirmOpen] = useState(false)
   const [typeChip, setTypeChip] = useState('')
   const [extraType, setExtraType] = useState('')
@@ -202,9 +200,6 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
     let cancelled = false
     getCivitaiEnums().then((options) => {
       if (!cancelled) setEnums({ baseModels: options.baseModels || [], types: options.types || [] })
-    })
-    readCivitaiNsfwSetting().then((value) => {
-      if (!cancelled) setNsfwEnabled(value === true)
     })
     return () => { cancelled = true }
   }, [isOpen])
@@ -280,23 +275,20 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
   }, [t])
 
   const applyNsfw = useCallback((enabled) => {
-    setNsfwEnabled(enabled)
-    acknowledgeCivitaiNsfw()
-    void writeCivitaiNsfwSetting(enabled)
-  }, [])
+    void setNsfwEnabled(enabled, { confirmed: true })
+  }, [setNsfwEnabled])
 
   const toggleNsfw = useCallback(() => {
     if (nsfwEnabled) {
-      setNsfwEnabled(false)
-      void writeCivitaiNsfwSetting(false)
+      void setNsfwEnabled(false)
       return
     }
-    if (hasAcknowledgedCivitaiNsfw()) {
+    if (nsfwAcknowledged) {
       applyNsfw(true)
       return
     }
     setNsfwConfirmOpen(true)
-  }, [applyNsfw, nsfwEnabled])
+  }, [applyNsfw, nsfwAcknowledged, nsfwEnabled, setNsfwEnabled])
 
   const runInstall = useCallback(async (file, absoluteTargetDir = '') => {
     const model = detail.model

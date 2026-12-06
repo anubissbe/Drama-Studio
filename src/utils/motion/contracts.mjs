@@ -77,8 +77,33 @@ export const RECIPES = [
     ],
     director: 'Build a vertical social short. Hook in the first 2 seconds with the most striking shot and a bold title. Keep every shot short, keep the speaker centred, and end on a call to action card.',
   },
+  {
+    // Only offered while the app-wide mature-content setting is on.
+    id: 'adult-drama',
+    mature: true,
+    title: 'Adult drama (18+)',
+    blurb: 'An intimate adult scene cut from your own footage: slower pace, closer framing, titles only if you ask.',
+    roles: ['footage', 'image', 'voice', 'music'],
+    defaults: { aspect: '16:9', targetSeconds: 90, pace: 'calm', transition: 'dissolve', music: true },
+    questions: [
+      question('topic', 'What is the scene about?', 'text', { placeholder: 'e.g. Two people who have not seen each other in years' }),
+      question('mood', 'Look and mood', 'text', { placeholder: 'e.g. warm lamplight, close, unhurried' }),
+      question('aspect', 'Shape', 'choice', { options: ASPECTS }),
+      question('targetSeconds', 'Length in seconds', 'number', { min: 15, max: 600 }),
+      question('mustInclude', 'Anything it must include?', 'text', { optional: true }),
+    ],
+    director: 'Build an adult drama scene, 18+ and for a mature audience. Use only the footage, images and audio in this project: everyone on screen is an adult and consenting, and you never add a person who is not in the material or imply anyone is a minor. Build intimacy through framing, pace and sound rather than explicit depiction: slow the cut, hold on faces and hands, use dissolves, and keep music under the scene. Add a title card only when one is asked for.',
+  },
 ]
 export const RECIPE_BY_ID = Object.fromEntries(RECIPES.map((recipe) => [recipe.id, recipe]))
+
+/** Recipes that only the mature-content setting may offer. */
+export const MATURE_RECIPE_IDS = Object.freeze(RECIPES.filter((recipe) => recipe.mature === true).map((recipe) => recipe.id))
+
+/** The recipes a user may pick, given the app-wide mature-content preference. */
+export function recipesForContent({ mature = false } = {}) {
+  return RECIPES.filter((recipe) => recipe.mature !== true || mature === true)
+}
 
 const clean = (value, max = 200) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
 const num = (value, fallback = NaN) => { const n = Number(value); return Number.isFinite(n) ? n : fallback }

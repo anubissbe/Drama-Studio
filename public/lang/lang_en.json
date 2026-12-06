@@ -80,8 +80,10 @@
       "remove": "Remove token",
       "stored": "A token is stored",
       "noEncryption": "This system cannot encrypt saved keys, so a CivitAI token cannot be stored here.",
-      "nsfwLabel": "Show mature content",
-      "nsfwHelp": "Off by default. When on, CivitAI also returns mature results. Mature results you see also depend on your own CivitAI account settings and region.",
+      "matureLabel": "Mature content",
+      "matureOn": "On: CivitAI also returns mature results. Your own CivitAI account settings and region still apply.",
+      "matureOff": "Off: CivitAI returns general-audience results only.",
+      "matureChange": "Change in Settings › Content",
       "accountNote": "Installs use your own CivitAI account and download the files into your ComfyUI folders. Drama Studio does not host or redistribute models.",
       "saved": "Token saved on this computer.",
       "removed": "Token removed.",
@@ -780,6 +782,7 @@
       "storage": { "title": "Projects & Storage", "description": "Choose where projects live and control auto-save behavior." },
       "stock": { "title": "Stock media", "description": "Keys for Pexels, Unsplash and Pixabay. Openverse, Wikimedia Commons and NASA need no key." },
       "civitai": { "title":"CivitAI", "description":"Browse models, LoRAs and workflows, and control mature content." },
+      "content": { "title": "Content", "description": "Choose whether mature (18+) content is offered to you." },
       "connection": { "title": "ComfyUI Connection", "description": "Configure the local ComfyUI endpoint, partner API key, and advanced tab visibility." },
       "agents": { "title": "Agents (MCP)", "description": "Connect Claude, Codex, Cursor, or other MCP clients to the open project." },
       "browser": { "title": "Browser", "description": "Allow Drama Studio Companion in Chrome or Edge, and remove browsers you no longer use." },
@@ -793,6 +796,19 @@
       "project": { "title": "New Project Defaults", "description": "Set default resolution and frame rate for new projects." },
       "updates": { "title": "Updates", "description": "See your version, check for a new one, and choose whether updates download on their own." },
       "feedback": { "title": "Send Feedback", "description": "Report a bug or share an idea with the team." }
+    },
+    "content": {
+      "label": "Mature content (18+)",
+      "help": "Off by default. Nothing mature is hidden from files you already have; Drama Studio simply stops offering it. Your own CivitAI account settings and region still apply.",
+      "confirmTitle": "Turn on mature content?",
+      "confirmBody": "This is an 18+ setting. Drama Studio will offer adult themes, mature CivitAI results and an adult Motion Studio recipe. Only adults who agree to see that material should turn it on, and you are responsible for what you make and share. Adult content involving minors is never allowed.",
+      "confirmAction": "I am 18 or older — turn it on",
+      "affectsTitle": "What it changes",
+      "affectsCivitai": "CivitAI: mature models, LoRAs and workflows appear in the browser and in the assistant’s CivitAI tools.",
+      "affectsIdeaPad": "Idea Pad: the AI collaborator may suggest adult themes for your story.",
+      "affectsMotion": "Motion Studio: the 18+ Adult drama recipe becomes available.",
+      "affectsGenerate": "Generate: workflows you can run with your own mature models are badged 18+.",
+      "localNote": "This preference is stored on this computer only. Downloads still use your own CivitAI account, and Drama Studio does not host or redistribute models."
     },
     "storage": {
       "projectsLocation": "Projects Location",
@@ -1293,7 +1309,9 @@
       "comfyFolderTitle": "In your ComfyUI folder",
       "comfyFolderHint": "CivitAI and ComfyUI save workflows here. Import one to run it from My Workflows.",
       "comfyFolderImport": "Import",
-      "comfyFolderRescan": "Rescan the folder"
+      "comfyFolderRescan": "Rescan the folder",
+      "matureOn": "Mature content is on: workflows you run with your own checkpoints and LoRAs are badged 18+, and CivitAI shows mature models.",
+      "matureOff": "Mature content is off. Turn it on in Settings › Content to install mature CivitAI models and badge local 18+ workflows."
     },
     "assets": {
       "inputSource": "Input Source", "search": "Search assets...", "assets": "Assets", "searchingAll": "Searching all folders", "assignTo": "Assign selected asset to", "nothingSelected": "Nothing selected", "noMatches": "No matching assets", "noneHere": "No {{type}} assets here", "tryDifferent": "Try a different search or folder name", "importHelp": "Open another folder or import media in the Assets tab", "selectInput": "Select an input asset or use a timeline frame (right-click preview → Extend with AI)"
@@ -2371,6 +2389,8 @@
     "empty": "No productions yet.",
     "model": "AI: {{label}} · {{model}}",
     "noModel": "No AI model set. Quick assemble still works; for AI plans choose a model in Settings › Agents.",
+    "adultLocked": "An 18+ Adult drama recipe is available when mature content is on (Settings › Content).",
+    "adultLocked": "An 18+ Adult drama recipe is available when mature content is on (Settings › Content).",
     "noProject": "Open a project to use Motion Studio.",
     "pickRecipe": "What are you making?",
     "pickRecipeHelp": "Pick a recipe. Motion Studio uses the media already in this project, writes a scene plan for you to approve, and then builds the edit on a new timeline you can keep editing.",
@@ -2423,6 +2443,10 @@
       "social-short": {
         "title": "Social short",
         "blurb": "A punchy vertical clip with a hook in the first seconds and bold captions."
+      },
+      "adult-drama": {
+        "title": "Adult drama (18+)",
+        "blurb": "An intimate adult scene cut from your own footage: slower pace, closer framing, titles only if you ask."
       }
     },
     "questions": {
@@ -2449,6 +2473,13 @@
         "topic": "What is the hook?",
         "targetSeconds": "Length in seconds",
         "mustInclude": "Call to action at the end?"
+      },
+      "adult-drama": {
+        "topic": "What is the scene about?",
+        "mood": "Look and mood",
+        "aspect": "Shape",
+        "targetSeconds": "Length in seconds",
+        "mustInclude": "Anything it must include?"
       }
     },
     "quickAssemble": "Quick assemble (no AI)",

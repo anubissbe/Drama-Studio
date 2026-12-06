@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { normalizeIdeaPadData } from '../types/ideaPad.js'
-import { addIdeaNode, connectIdeaNodes, removeIdeaNodes, getStoryOrder, exportIdeaPadToScreenplay, buildIdeaAiPrompt, applyIdeaAiResponse, buildStoryContext } from './ideaPad.mjs'
+import { IDEA_AI_CONTENT_RULES, addIdeaNode, connectIdeaNodes, removeIdeaNodes, getStoryOrder, exportIdeaPadToScreenplay, buildIdeaAiPrompt, applyIdeaAiResponse, buildStoryContext } from './ideaPad.mjs'
 import { toFountain, parseFountain } from './screenplayParser.mjs'
 
 function storyPad() {
@@ -58,6 +58,23 @@ test('removing a card removes its links', () => {
   const { pad, ids } = storyPad()
   const next = removeIdeaNodes(pad, [ids.s1])
   assert.ok(!next.edges.some(edge => edge.source === ids.s1 || edge.target === ids.s1))
+})
+
+test('AI prompts stay general-audience unless mature content is on', () => {
+  const { pad, ids } = storyPad()
+  for (const action of ['twists', 'conflict', 'expand']) {
+    const general = buildIdeaAiPrompt(action, pad, ids.maya)
+    assert.ok(general.includes(IDEA_AI_CONTENT_RULES.general))
+    assert.ok(!general.includes(IDEA_AI_CONTENT_RULES.mature))
+
+    const mature = buildIdeaAiPrompt(action, pad, ids.maya, { mature: true })
+    assert.ok(mature.includes(IDEA_AI_CONTENT_RULES.mature))
+    assert.ok(!mature.includes(IDEA_AI_CONTENT_RULES.general))
+    assert.match(mature, /never sexualise minors/i)
+  }
+  // Off by default: the same answer as no options at all.
+  assert.equal(buildIdeaAiPrompt('twists', pad, ids.maya), buildIdeaAiPrompt('twists', pad, ids.maya, { mature: false }))
+  assert.throws(() => buildIdeaAiPrompt('nope', pad, ids.maya), /Unknown Idea Pad action/)
 })
 
 test('AI prompts carry the story bible; replies become linked cards', () => {

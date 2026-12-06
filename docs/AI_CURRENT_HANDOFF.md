@@ -2,6 +2,10 @@
 
 Last updated: 2026-12-06
 
+## Mature content: one shared switch (docs/MATURE_CONTENT.md)
+
+Built for 0.6.16. `src/services/matureContent.js` is the single preference (stored key `civitaiNsfw`, 18+ confirmation in localStorage, a `drama-studio-mature-content-changed` event on every write); `src/stores/matureContentStore.js` + `src/hooks/useMatureContent.js` expose it to React, so Settings, the CivitAI browser, Idea Pad, Motion Studio and Generate can never disagree. `src/services/civitai.js` re-exports the old `*CivitaiNsfw*` names. New Settings › Content section (`ContentSettings.jsx`, inline 18+ confirmation); `CivitaiSettings.jsx` only reports the state and links to it. Idea Pad: `buildIdeaAiPrompt(..., { mature })` injects `IDEA_AI_CONTENT_RULES`, and the AI block shows which rule applies. Motion Studio: `adult-drama` recipe (`mature: true`) plus `recipesForContent()` / `MATURE_RECIPE_IDS`; the picker hides it while off with a hint, and an existing production keeps resolving via `RECIPE_BY_ID`. Generate: `mature: true` on the five LTX 2.3 / WAN 2.2 local graphs, an 18+ badge in `WorkflowCard.jsx` (`showMature`) and a state line in `WorkflowBrowser.jsx`. Verified with `npm run test:mature-content` (24), `test:i18n` (10), `test:help-center` (17) and a vite build, plus a CDP pass against the real app.
+
 ## CivitAI browser and agent tools (docs/CIVITAI_INTEGRATION.md)
 
 Shipped in 0.6.13 and 0.6.15. Slice 1 is the browser, Slice 2 the tools the assistant and MCP clients use; the

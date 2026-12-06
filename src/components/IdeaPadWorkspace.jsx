@@ -13,6 +13,7 @@ import {
 import { toFountain, summarizeScreenplay, parseScreenplay } from '../utils/screenplayParser.mjs'
 import { FigureIcon, IdeaKindIcon } from './ideaPad/IdeaIcons'
 import { askStoryAssistant } from '../services/storyAssistant'
+import { useMatureContent } from '../hooks/useMatureContent'
 import PromptLibraryButtons from './promptLibrary/PromptLibraryButtons'
 import { IDEA_PAD_TEMPLATES, buildIdeaPadTemplate } from '../utils/ideaPadTemplates.mjs'
 import { BOARD_KINDS, cardCast, ensureBoard, isPlaced, moveCardToCell, toggleCardCast, unplaceCard } from '../utils/ideaBoard.mjs'
@@ -57,6 +58,7 @@ const nodeTypes = { idea: IdeaCard }
  * twists, conflict or a scene outline, then export a Fountain screenplay. */
 export default function IdeaPadWorkspace() {
   const projectHandle = useProjectStore(state => state.currentProjectHandle)
+  const matureContent = useMatureContent()
   const projectName = useProjectStore(state => state.currentProject?.name)
   const [pad, setPad] = useState(() => useProjectStore.getState().getIdeaPadData())
   const [selection, setSelection] = useState({ node: null, edge: null })
@@ -191,7 +193,11 @@ export default function IdeaPadWorkspace() {
     const focusId = selectedNode.id
     setBusy(action); setMessage(`${IDEA_AI_ACTIONS[action].label}…`)
     try {
-      const { text } = await askStoryAssistant({ system: IDEA_AI_SYSTEM, prompt: buildIdeaAiPrompt(action, padRef.current, focusId), requestId: `ideapad-${action}-${Date.now()}` })
+      const { text } = await askStoryAssistant({
+        system: IDEA_AI_SYSTEM,
+        prompt: buildIdeaAiPrompt(action, padRef.current, focusId, { mature: matureContent.enabled === true }),
+        requestId: `ideapad-${action}-${Date.now()}`,
+      })
       const result = applyIdeaAiResponse(action, padRef.current, focusId, text)
       if (!result.ok) { setMessage(result.reason); return }
       let nextPad = result.pad
@@ -436,6 +442,11 @@ export default function IdeaPadWorkspace() {
           {aiActions.map(([id, action]) => <button key={id} type="button" className={`${buttonClass} w-full`} disabled={Boolean(busy)} onClick={() => runAi(id)}>
             {busy === id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}{action.label}</button>)}
           <p className="text-[10px] text-sf-text-muted">Uses the Assistant model from Settings › Agents. Suggestions arrive as new cards.</p>
+          <p className="text-[10px] text-sf-text-muted" data-testid="idea-pad-mature-hint">
+            {matureContent.enabled
+              ? 'Mature content is on: suggestions may use adult themes (Settings › Content).'
+              : 'Suggestions stay general-audience. Turn on mature content in Settings › Content for adult themes.'}
+          </p>
         </div>}
         <button type="button" className={buttonClass} onClick={() => { setPad(current => removeIdeaNodes(current, [selectedNode.id])); setSelection({ node: null, edge: null }) }}><Trash2 className="h-3 w-3" />Delete card</button>
       </div>}

@@ -1,6 +1,6 @@
 {
   "name": "drama-studio",
-  "version": "0.6.15",
+  "version": "0.6.16",
   "description": "AI-native video editing built around real creative timelines, generative workflows, and local agent control.",
   "main": "electron/main.js",
   "scripts": {
@@ -65,6 +65,7 @@
     "test:asset-relink-fallback": "node --test ./src/services/assetRelinkFallback.test.js",
     "test:comfy-partner-auth": "node --test ./src/services/comfyPartnerAuth.test.mjs ./src/utils/comfyCredits.test.mjs",
     "test:comfy-workflows": "node --test ./src/utils/comfyWorkflowFolder.test.mjs",
+    "test:mature-content": "node --test ./src/services/matureContent.test.mjs ./src/utils/motion/motion.test.mjs ./src/utils/ideaPad.test.mjs",
     "test:civitai": "node --test ./src/utils/civitaiModels.test.mjs ./tests/civitaiBrowser.test.mjs ./tests/civitaiMcp.test.cjs",
     "test:caption-vocabulary": "node --test ./src/services/captionVocabulary.test.js",
     "test:caption-word-timing": "node --test ./src/services/captionWordTiming.test.js",

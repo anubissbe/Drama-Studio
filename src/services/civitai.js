@@ -15,8 +15,18 @@ import {
 } from '../utils/civitaiModels.mjs'
 
 export const OPEN_CIVITAI_BROWSER_EVENT = 'drama-studio-open-civitai-browser'
-export const CIVITAI_NSFW_SETTING_KEY = 'civitaiNsfw'
-export const CIVITAI_NSFW_ACK_STORAGE_KEY = 'drama-studio-civitai-nsfw-confirmed'
+// Mature content is one app-wide preference (services/matureContent.js); these
+// aliases keep the CivitAI names working for the browser and its tests.
+export {
+  MATURE_CONTENT_SETTING_KEY as CIVITAI_NSFW_SETTING_KEY,
+  MATURE_CONTENT_ACK_STORAGE_KEY as CIVITAI_NSFW_ACK_STORAGE_KEY,
+} from './matureContent'
+export {
+  acknowledgeMatureContent as acknowledgeCivitaiNsfw,
+  hasAcknowledgedMatureContent as hasAcknowledgedCivitaiNsfw,
+  readMatureContentEnabled as readCivitaiNsfwSetting,
+  writeMatureContentEnabled as writeCivitaiNsfwSetting,
+} from './matureContent'
 const COMFY_ROOT_SETTING_KEY = 'comfyRootPath'
 
 const civitaiApi = () => (typeof window !== 'undefined' ? window.electronAPI?.civitai || null : null)
@@ -125,42 +135,6 @@ export async function chooseCivitaiTargetFolder() {
     return String(response?.folder || '')
   } catch {
     return ''
-  }
-}
-
-/** NSFW is opt-in: the mirror of the modal toggle lives in settings.json. */
-export async function readCivitaiNsfwSetting() {
-  try {
-    const value = await settingsApi()?.getSetting?.(CIVITAI_NSFW_SETTING_KEY)
-    return value === true || value === 'true'
-  } catch {
-    return false
-  }
-}
-
-export async function writeCivitaiNsfwSetting(enabled) {
-  try {
-    await settingsApi()?.setSetting?.(CIVITAI_NSFW_SETTING_KEY, enabled === true)
-    return enabled === true
-  } catch {
-    return false
-  }
-}
-
-/** One-time confirmation must not appear again on this machine. */
-export function hasAcknowledgedCivitaiNsfw() {
-  try {
-    return localStorage.getItem(CIVITAI_NSFW_ACK_STORAGE_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-export function acknowledgeCivitaiNsfw() {
-  try {
-    localStorage.setItem(CIVITAI_NSFW_ACK_STORAGE_KEY, '1')
-  } catch {
-    // The confirmation still applied to this session.
   }
 }
 

@@ -19,6 +19,7 @@ import TemplateCard from './TemplateCard'
 import { useI18n } from '../../i18n/I18nContext'
 import { isPackImportAvailable, requestPackImport } from '../../services/packImport'
 import { importComfyUiWorkflow, listComfyUiWorkflows } from '../../services/comfyUiWorkflows'
+import { useMatureContent } from '../../hooks/useMatureContent'
 import { isCivitaiBrowserAvailable, requestCivitaiBrowser } from '../../services/civitai'
 
 // Browser tabs are a presentation layer over manifest routes: "featured"
@@ -130,6 +131,7 @@ export default function WorkflowBrowser({
   // Workflow files that already sit in ComfyUI's own folder (CivitAI installs
   // them there) are not in the library until one is imported.
   const [comfyFolder, setComfyFolder] = useState({ dir: '', available: false, items: [], error: '' })
+  const matureContent = useMatureContent()
   const [importingComfyWorkflow, setImportingComfyWorkflow] = useState('')
   const [comfyImportMessage, setComfyImportMessage] = useState('')
 
@@ -484,6 +486,14 @@ export default function WorkflowBrowser({
         </div>
       )}
 
+      {!isCreateLauncher && !isTemplatesRoute && (
+        <p className="mt-2 text-[10.5px] text-sf-text-muted" data-testid="generate-mature-hint">
+          {matureContent.enabled
+            ? t('generate.browser.matureOn', undefined, 'Mature content is on: workflows you run with your own checkpoints and LoRAs are badged 18+, and CivitAI shows mature models.')
+            : t('generate.browser.matureOff', undefined, 'Mature content is off. Turn it on in Settings › Content to install mature CivitAI models and badge local 18+ workflows.')}
+        </p>
+      )}
+
       <div className="mt-3 space-y-5">
         {isCustomRoute && (
           <section className="space-y-2">
@@ -778,6 +788,7 @@ export default function WorkflowBrowser({
                   selected={selectedWorkflowId === workflow.id || selectedWorkflowId === workflow.workflowId}
                   onSelect={onSelectWorkflow}
                   showRouteBadge={!isCreateLauncher}
+                  showMature={matureContent.enabled === true}
                 />
               ))}
             </div>

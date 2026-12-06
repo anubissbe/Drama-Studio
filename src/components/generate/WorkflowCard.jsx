@@ -1,6 +1,6 @@
 import { Play } from 'lucide-react'
 
-export default function WorkflowCard({ workflow, selected = false, onSelect, showRouteBadge = true }) {
+export default function WorkflowCard({ workflow, selected = false, onSelect, showRouteBadge = true, showMature = false }) {
   if (!workflow) return null
 
   const coverIsVideo = /\.(mp4|webm|mov)(\?|#|$)/i.test(String(workflow.cover || ''))
@@ -53,6 +53,15 @@ export default function WorkflowCard({ workflow, selected = false, onSelect, sho
         <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur">
           {workflow.badge || workflow.provider}
         </span>
+        {showMature && workflow.mature === true && (
+          <span
+            className="absolute right-2 top-2 inline-flex items-center rounded-full border border-amber-300/40 bg-amber-400/20 px-2 py-0.5 text-[10px] font-semibold text-amber-100"
+            title="Runs on your own machine, so you choose the models"
+            data-testid={`workflow-mature-${workflow.id}`}
+          >
+            18+
+          </span>
+        )}
         {!workflow.runnable && (
           <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-yellow-400/15 px-2 py-0.5 text-[10px] font-semibold text-yellow-200">
             <Play className="h-2.5 w-2.5" />

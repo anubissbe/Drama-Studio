@@ -106,6 +106,7 @@ export default {
     keywords: ['新機能', 'アップデート', 'リリース', '更新履歴'],
     body: [
       { type: 'table', head: ['機能', '場所'], rows: [
+        ['**成人向けコンテンツの設定はアプリ全体で 1 つ**：CivitAI の検索結果、Idea Pad の提案、Motion Studio の 18+ レシピ、Generate の 18+ バッジが対象です。既定はオフで、確認は 1 回だけ。すでに手元にあるものは隠されません', '設定 › コンテンツ'],
         ['**CivitAI でインストールしたワークフローが My Workflows に表示されます**：インポートを押せば他のワークフローと同じように実行できます（フォルダーを探す必要はありません）', 'Generate › My Workflows › ComfyUI フォルダー内'],
         ['**CivitAI のモデル・LoRA・ComfyUI ワークフローをその場で探してインストール**：フィルターは全モデル種別とベースモデルに対応、ダウンロードは CivitAI が公開するチェックサムで検証', 'Generate › My Workflows › Browse CivitAI、または Settings › CivitAI'],
         ['**アシスタントにモデルやワークフローを頼む**：CivitAI を検索し、ファイル・サイズ・チェックサム・保存先を示したうえで、適用を押した後にだけダウンロードします', 'アシスタント：「MiniMax H3 のモーション LoRA を探して」など'],
