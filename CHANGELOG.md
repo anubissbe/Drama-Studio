@@ -6,6 +6,8 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+## [0.6.18] - 2026-12-06
+
 ### Added
 - **Run a workflow on Comfy Cloud.** A Comfy Cloud API key in **Settings › ComfyUI Connection** lets an imported workflow run on cloud.comfy.org instead of a ComfyUI on this machine: **Generate › My Workflows › In your ComfyUI folder** offers **Run in Comfy Cloud** after an import, the job is polled with its status and progress shown, and the images, video or audio it produces are downloaded and imported into the open project as assets. The key is stored encrypted in the main process and never read back by the window; `Test key` reports whether Comfy Cloud accepts it. Cloud needs an active Cloud plan and the same custom nodes as the graph. See `docs/COMFY_CLOUD.md`.
 
