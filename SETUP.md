@@ -80,7 +80,7 @@ External MCP clients (Claude Code, Codex, Cursor) can connect to `http://127.0.0
 
 ## Repository
 
-The project lives in a private GitHub repository, **Drama Studio** (`jeffreycayao/Drama-Studio`). It is disconnected from the upstream Drama Studio repository.
+The project lives in a private GitHub repository, **Drama Studio** (`anubissbe/Drama-Studio`). It is disconnected from the upstream Drama Studio repository.
 
 First-time setup from this folder:
 
@@ -88,7 +88,7 @@ First-time setup from this folder:
 git init -b main
 git add .
 git commit -m "Drama Studio 0.1.1"
-gh repo create jeffreycayao/Drama-Studio --private --source . --remote origin --push
+gh repo create anubissbe/Drama-Studio --private --source . --remote origin --push
 ```
 
 Check `git status` before the first commit: `node_modules/`, `dist/` and `release/` are ignored, but large media under `public/` and `docs/readme/` are included.

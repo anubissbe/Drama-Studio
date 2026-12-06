@@ -53,7 +53,7 @@ test('versions compare numerically, and a release beats its prerelease', () => {
 })
 
 test('only this repository\'s release pages are opened', () => {
-  const tag = 'https://github.com/jeffreycayao/Drama-Studio/releases/tag/v0.6.7'
+  const tag = 'https://github.com/anubissbe/Drama-Studio/releases/tag/v0.6.7'
   assert.equal(safeReleasePageUrl(tag), tag)
   assert.equal(safeReleasePageUrl('https://evil.example/releases/'), RELEASES_PAGE_URL)
   assert.equal(safeReleasePageUrl('https://github.com/someone-else/Drama-Studio/releases/tag/v9'), RELEASES_PAGE_URL)
@@ -76,8 +76,8 @@ test('notify mode asks the releases API and opens only the release page', async 
     app: fakeApp('0.6.6'),
     shell: { openExternal: async (url) => { opened.push(url) } },
     fetch: async (url) => {
-      assert.equal(url, 'https://api.github.com/repos/jeffreycayao/Drama-Studio/releases/latest')
-      return jsonResponse({ tag_name: 'v0.6.7', html_url: 'https://github.com/jeffreycayao/Drama-Studio/releases/tag/v0.6.7' })
+      assert.equal(url, 'https://api.github.com/repos/anubissbe/Drama-Studio/releases/latest')
+      return jsonResponse({ tag_name: 'v0.6.7', html_url: 'https://github.com/anubissbe/Drama-Studio/releases/tag/v0.6.7' })
     },
     mode: 'notify',
     settingsDir: tempDir(),
@@ -87,7 +87,7 @@ test('notify mode asks the releases API and opens only the release page', async 
   assert.equal(state.status, 'available')
   assert.equal(state.latestVersion, '0.6.7')
   await updater.download()
-  assert.deepEqual(opened, ['https://github.com/jeffreycayao/Drama-Studio/releases/tag/v0.6.7'])
+  assert.deepEqual(opened, ['https://github.com/anubissbe/Drama-Studio/releases/tag/v0.6.7'])
 })
 
 test('notify mode reports up to date, and a failed request as an error', async () => {

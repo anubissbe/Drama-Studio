@@ -102,11 +102,11 @@ test('builds all playback URLs from a validated ID rather than caller-provided U
 test('allows only the fixed Drama Studio catalog endpoint and resolves a relative bundled asset', () => {
   assert.equal(isTrustedDiscoverCatalogUrl(DEFAULT_DISCOVER_CATALOG_URL), true)
   assert.equal(
-    isTrustedDiscoverCatalogUrl('https://raw.githubusercontent.com/jeffreycayao/Drama-Studio/main/public/discover/catalog.json'),
+    isTrustedDiscoverCatalogUrl('https://raw.githubusercontent.com/anubissbe/Drama-Studio/main/public/discover/catalog.json'),
     true,
   )
   assert.equal(
-    isTrustedDiscoverCatalogUrl('https://raw.githubusercontent.com/jeffreycayao/other/main/public/discover/catalog.json'),
+    isTrustedDiscoverCatalogUrl('https://raw.githubusercontent.com/anubissbe/other/main/public/discover/catalog.json'),
     false,
   )
   // The upstream project's endpoints are no longer trusted.

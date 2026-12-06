@@ -136,11 +136,11 @@
   "author": "Drama Studio contributors",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jeffreycayao/Drama-Studio.git"
+    "url": "git+https://github.com/anubissbe/Drama-Studio.git"
   },
   "homepage": "http://jepoy.dev/",
   "bugs": {
-    "url": "https://github.com/jeffreycayao/Drama-Studio/issues"
+    "url": "https://github.com/anubissbe/Drama-Studio/issues"
   },
   "license": "GPL-3.0-only",
   "dependencies": {
@@ -201,7 +201,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "jeffreycayao",
+        "owner": "anubissbe",
         "repo": "Drama-Studio",
         "releaseType": "release"
       }

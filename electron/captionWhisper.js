@@ -44,7 +44,7 @@ const ENGINE_BINARY_DOWNLOADS = {
   darwin: {
     // Built by .github/workflows/whisper-mac-engine.yml and published as a release
     // asset of the Drama Studio repository (it must be publicly downloadable).
-    url: `https://github.com/jeffreycayao/Drama-Studio/releases/download/whisper-cli-${WHISPER_RELEASE_TAG}-mac/whisper-cli-macos-universal-${WHISPER_RELEASE_TAG}.zip`,
+    url: `https://github.com/anubissbe/Drama-Studio/releases/download/whisper-cli-${WHISPER_RELEASE_TAG}-mac/whisper-cli-macos-universal-${WHISPER_RELEASE_TAG}.zip`,
     archiveName: `whisper-cli-macos-universal-${WHISPER_RELEASE_TAG}.zip`,
     approxBytes: 2451938,
     // Set once whisper-mac-engine.yml has published the zip (publish=true).

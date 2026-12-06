@@ -21,7 +21,7 @@
 const fs = require('fs')
 const path = require('path')
 
-const UPDATE_OWNER = 'jeffreycayao'
+const UPDATE_OWNER = 'anubissbe'
 const UPDATE_REPO = 'Drama-Studio'
 const RELEASES_PAGE_URL = `https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/latest`
 const RELEASE_PAGE_PREFIX = `https://github.com/${UPDATE_OWNER}/${UPDATE_REPO}/releases/`

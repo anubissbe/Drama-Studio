@@ -4,16 +4,16 @@
 
 **오픈소스 AI 비디오 워크스테이션 — 당신에게는 진짜 편집기를, 당신의 에이전트에게는 100개 이상의 MCP 도구를.**
 
-[![Latest Release](https://img.shields.io/badge/version-0.6.12-D5FA00?labelColor=27231B)](https://github.com/jeffreycayao/Drama-Studio/releases/latest)
+[![Latest Release](https://img.shields.io/badge/version-0.6.12-D5FA00?labelColor=27231B)](https://github.com/anubissbe/Drama-Studio/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue)](../../LICENSE)
-[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-444444)](https://github.com/jeffreycayao/Drama-Studio/releases/latest)
+[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-444444)](https://github.com/anubissbe/Drama-Studio/releases/latest)
 
 [![Website](https://img.shields.io/badge/Website-jepoy.dev-0A9396)](http://jepoy.dev/)
 [![Join our Discord](https://img.shields.io/badge/Discord-커뮤니티%20참여-5865F2?logo=discord&logoColor=white)](https://discord.gg/5nAZVQ7K4)
 
-[![Download for Windows](https://img.shields.io/badge/Windows-다운로드-0078D4?style=for-the-badge)](https://github.com/jeffreycayao/Drama-Studio/releases/latest)
-[![Download for macOS](https://img.shields.io/badge/macOS-다운로드-1a1a1a?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/jeffreycayao/Drama-Studio/releases/latest)
-[![Download for Linux](https://img.shields.io/badge/Linux-다운로드-E95420?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/jeffreycayao/Drama-Studio/releases/latest)
+[![Download for Windows](https://img.shields.io/badge/Windows-다운로드-0078D4?style=for-the-badge)](https://github.com/anubissbe/Drama-Studio/releases/latest)
+[![Download for macOS](https://img.shields.io/badge/macOS-다운로드-1a1a1a?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/anubissbe/Drama-Studio/releases/latest)
+[![Download for Linux](https://img.shields.io/badge/Linux-다운로드-E95420?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/anubissbe/Drama-Studio/releases/latest)
 
 [English](../../README.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · 한국어 · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md)
 
@@ -49,7 +49,7 @@ Drama Studio는 ComfyUI를 대체하지 않습니다. ComfyUI를 둘러싼 프�
 
 ## 다운로드
 
-대부분의 사용자는 [GitHub Releases 페이지](https://github.com/jeffreycayao/Drama-Studio/releases)에서 패키징된 데스크톱 앱을 다운로드하면 됩니다.
+대부분의 사용자는 [GitHub Releases 페이지](https://github.com/anubissbe/Drama-Studio/releases)에서 패키징된 데스크톱 앱을 다운로드하면 됩니다.
 
 릴리스 에셋은 다음을 포함합니다:
 

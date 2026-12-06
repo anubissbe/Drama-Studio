@@ -4,16 +4,16 @@
 
 **La estación de trabajo de vídeo con IA de código abierto: un editor de verdad para ti, y más de 100 herramientas MCP para tu agente.**
 
-[![Latest Release](https://img.shields.io/badge/version-0.6.12-D5FA00?labelColor=27231B)](https://github.com/jeffreycayao/Drama-Studio/releases/latest)
+[![Latest Release](https://img.shields.io/badge/version-0.6.12-D5FA00?labelColor=27231B)](https://github.com/anubissbe/Drama-Studio/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue)](../../LICENSE)
-[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-444444)](https://github.com/jeffreycayao/Drama-Studio/releases/latest)
+[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-444444)](https://github.com/anubissbe/Drama-Studio/releases/latest)
 
 [![Website](https://img.shields.io/badge/Website-jepoy.dev-0A9396)](http://jepoy.dev/)
 [![Join our Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/5nAZVQ7K4)
 
-[![Download for Windows](https://img.shields.io/badge/Windows-Descargar-0078D4?style=for-the-badge)](https://github.com/jeffreycayao/Drama-Studio/releases/latest)
-[![Download for macOS](https://img.shields.io/badge/macOS-Descargar-1a1a1a?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/jeffreycayao/Drama-Studio/releases/latest)
-[![Download for Linux](https://img.shields.io/badge/Linux-Descargar-E95420?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/jeffreycayao/Drama-Studio/releases/latest)
+[![Download for Windows](https://img.shields.io/badge/Windows-Descargar-0078D4?style=for-the-badge)](https://github.com/anubissbe/Drama-Studio/releases/latest)
+[![Download for macOS](https://img.shields.io/badge/macOS-Descargar-1a1a1a?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/anubissbe/Drama-Studio/releases/latest)
+[![Download for Linux](https://img.shields.io/badge/Linux-Descargar-E95420?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/anubissbe/Drama-Studio/releases/latest)
 
 [English](../../README.md) · Español · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md)
 
@@ -49,7 +49,7 @@ Drama Studio no sustituye a ComfyUI. Es la capa de producción alrededor de Comf
 
 ## Descarga
 
-La mayoría de los usuarios deberían descargar la aplicación de escritorio empaquetada desde la [página de Releases de GitHub](https://github.com/jeffreycayao/Drama-Studio/releases).
+La mayoría de los usuarios deberían descargar la aplicación de escritorio empaquetada desde la [página de Releases de GitHub](https://github.com/anubissbe/Drama-Studio/releases).
 
 Los archivos de cada release incluyen:
 

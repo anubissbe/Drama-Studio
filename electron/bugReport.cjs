@@ -8,7 +8,7 @@
  * opened; the renderer sends text, never a URL.
  */
 
-const NEW_ISSUE_URL = 'https://github.com/jeffreycayao/Drama-Studio/issues/new'
+const NEW_ISSUE_URL = 'https://github.com/anubissbe/Drama-Studio/issues/new'
 // Browsers and GitHub reject very long URLs; stay well under 8 KB.
 const MAX_URL_LENGTH = 7000
 const TRUNCATED_NOTE = '\n\n_…the rest did not fit in the link. Paste it here if it matters._'

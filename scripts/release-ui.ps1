@@ -27,7 +27,7 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
-$Repo = 'jeffreycayao/Drama-Studio'
+$Repo = 'anubissbe/Drama-Studio'
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $LogDir = Join-Path $env:TEMP 'drama-studio-release'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null

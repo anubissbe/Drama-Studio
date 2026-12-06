@@ -4,16 +4,16 @@
 
 **开源 AI 视频工作站 —— 为你准备的真正的剪辑器，为你的智能体准备的 100 多个 MCP 工具。**
 
-[![Latest Release](https://img.shields.io/badge/version-0.6.12-D5FA00?labelColor=27231B)](https://github.com/jeffreycayao/Drama-Studio/releases/latest)
+[![Latest Release](https://img.shields.io/badge/version-0.6.12-D5FA00?labelColor=27231B)](https://github.com/anubissbe/Drama-Studio/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue)](../../LICENSE)
-[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-444444)](https://github.com/jeffreycayao/Drama-Studio/releases/latest)
+[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-444444)](https://github.com/anubissbe/Drama-Studio/releases/latest)
 
 [![Website](https://img.shields.io/badge/Website-jepoy.dev-0A9396)](http://jepoy.dev/)
 [![Join our Discord](https://img.shields.io/badge/Discord-加入社区-5865F2?logo=discord&logoColor=white)](https://discord.gg/5nAZVQ7K4)
 
-[![Download for Windows](https://img.shields.io/badge/Windows-下载-0078D4?style=for-the-badge)](https://github.com/jeffreycayao/Drama-Studio/releases/latest)
-[![Download for macOS](https://img.shields.io/badge/macOS-下载-1a1a1a?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/jeffreycayao/Drama-Studio/releases/latest)
-[![Download for Linux](https://img.shields.io/badge/Linux-下载-E95420?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/jeffreycayao/Drama-Studio/releases/latest)
+[![Download for Windows](https://img.shields.io/badge/Windows-下载-0078D4?style=for-the-badge)](https://github.com/anubissbe/Drama-Studio/releases/latest)
+[![Download for macOS](https://img.shields.io/badge/macOS-下载-1a1a1a?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/anubissbe/Drama-Studio/releases/latest)
+[![Download for Linux](https://img.shields.io/badge/Linux-下载-E95420?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/anubissbe/Drama-Studio/releases/latest)
 
 [English](../../README.md) · [Español](README.es.md) · 简体中文 · [日本語](README.ja.md) · [한국어](README.ko.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md)
 
@@ -49,7 +49,7 @@ Drama Studio 不是 ComfyUI 的替代品。它是 ComfyUI 之上的制作层：�
 
 ## 下载
 
-大多数用户应从 [GitHub Releases 页面](https://github.com/jeffreycayao/Drama-Studio/releases)下载打包好的桌面应用。
+大多数用户应从 [GitHub Releases 页面](https://github.com/anubissbe/Drama-Studio/releases)下载打包好的桌面应用。
 
 每个 Release 包含以下文件：
 

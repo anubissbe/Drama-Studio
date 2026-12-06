@@ -47,7 +47,7 @@ For generation, Drama Studio is not a replacement for ComfyUI. It is the product
 
 ## Download
 
-Packaged builds are published on the [Drama Studio releases page](https://github.com/jeffreycayao/Drama-Studio/releases). If there is no build for your platform yet, [build it from source](#build-from-source).
+Packaged builds are published on the [Drama Studio releases page](https://github.com/anubissbe/Drama-Studio/releases). If there is no build for your platform yet, [build it from source](#build-from-source).
 
 Release assets include:
 
@@ -341,7 +341,7 @@ FFmpeg and FFprobe come from npm packages (`ffmpeg-static`, `@derhuerst/ffprobe-
 ### Desktop app
 
 ```bash
-git clone https://github.com/jeffreycayao/Drama-Studio.git
+git clone https://github.com/anubissbe/Drama-Studio.git
 cd Drama-Studio
 npm ci                 # or: npm install
 npm run electron:dev   # Vite on 127.0.0.1:5173 + Electron

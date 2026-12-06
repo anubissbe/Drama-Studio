@@ -1,7 +1,7 @@
 export const DISCOVER_CATALOG_SCHEMA_VERSION = 1
 // Served from the Drama Studio repository. While the repository is private
 // this request fails and the bundled catalog below is used instead.
-export const DEFAULT_DISCOVER_CATALOG_URL = 'https://raw.githubusercontent.com/jeffreycayao/Drama-Studio/main/public/discover/catalog.json'
+export const DEFAULT_DISCOVER_CATALOG_URL = 'https://raw.githubusercontent.com/anubissbe/Drama-Studio/main/public/discover/catalog.json'
 export const DISCOVER_CATALOG_CACHE_KEY = 'drama-studio-discover-catalog-v2'
 export const DISCOVER_CATALOG_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 export const DISCOVER_CATALOG_REMOTE_TIMEOUT_MS = 5_000
