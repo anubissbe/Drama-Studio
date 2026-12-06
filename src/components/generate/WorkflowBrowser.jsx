@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ImagePlus, LayoutGrid, Loader2, Package, Pencil, RefreshCw, Search, Sparkles, Tag, Trash2 } from 'lucide-react'
 import {
   GENERATE_WORKFLOW_CATEGORY_LABELS,
@@ -18,6 +18,7 @@ import WorkflowCard from './WorkflowCard'
 import TemplateCard from './TemplateCard'
 import { useI18n } from '../../i18n/I18nContext'
 import { isPackImportAvailable, requestPackImport } from '../../services/packImport'
+import { importComfyUiWorkflow, listComfyUiWorkflows } from '../../services/comfyUiWorkflows'
 import { isCivitaiBrowserAvailable, requestCivitaiBrowser } from '../../services/civitai'
 
 // Browser tabs are a presentation layer over manifest routes: "featured"
@@ -126,6 +127,48 @@ export default function WorkflowBrowser({
   const customLibrary = useCustomWorkflowLibrary(isCustomRoute)
   const [openingLibraryId, setOpeningLibraryId] = useState(null)
   const [libraryHint, setLibraryHint] = useState({ message: '', error: '' })
+  // Workflow files that already sit in ComfyUI's own folder (CivitAI installs
+  // them there) are not in the library until one is imported.
+  const [comfyFolder, setComfyFolder] = useState({ dir: '', available: false, items: [], error: '' })
+  const [importingComfyWorkflow, setImportingComfyWorkflow] = useState('')
+  const [comfyImportMessage, setComfyImportMessage] = useState('')
+
+  const refreshComfyFolder = useCallback(async () => {
+    setComfyFolder(await listComfyUiWorkflows())
+  }, [])
+
+  useEffect(() => {
+    if (!isCustomRoute) return undefined
+    let cancelled = false
+    void listComfyUiWorkflows().then((listing) => { if (!cancelled) setComfyFolder(listing) })
+    return () => { cancelled = true }
+  }, [isCustomRoute])
+
+  const handleImportComfyWorkflow = async (item) => {
+    if (importingComfyWorkflow) return
+    setImportingComfyWorkflow(item.path)
+    setLibraryHint({ message: '', error: '' })
+    setComfyImportMessage('')
+    try {
+      const result = await importComfyUiWorkflow(item, {
+        onProgress: (_step, message) => setComfyImportMessage(String(message || '')),
+      })
+      const warnings = []
+      if (result.analysis?.unknownNodeTypes?.length) warnings.push(`${result.analysis.unknownNodeTypes.length} node type(s) missing in this ComfyUI`)
+      if (result.analysis?.modelsMissingUrl?.length) warnings.push(`${result.analysis.modelsMissingUrl.length} model file(s) to install`)
+      setLibraryHint({
+        message: `Imported "${result.title}". It is in My Workflows${warnings.length ? ` — ${warnings.join(', ')}` : ''}.`,
+        error: '',
+      })
+      customLibrary.refresh()
+      await refreshComfyFolder()
+    } catch (error) {
+      setLibraryHint({ message: '', error: error?.message || String(error) })
+    } finally {
+      setImportingComfyWorkflow('')
+      setComfyImportMessage('')
+    }
+  }
 
   const handleOpenLibraryWorkflow = async (workflow) => {
     if (openingLibraryId) return
@@ -470,6 +513,46 @@ export default function WorkflowBrowser({
             {(libraryHint.message || libraryHint.error) && (
               <div className={`text-[11px] ${libraryHint.error ? 'text-sf-error' : 'text-emerald-300/90'}`}>
                 {libraryHint.error || libraryHint.message}
+              </div>
+            )}
+            {comfyFolder.items.length > 0 && (
+              <div className="rounded-xl border border-sf-dark-600 bg-sf-dark-800/60 px-3 py-2" data-testid="comfy-folder-list">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-sf-text-secondary">
+                    {t('generate.browser.comfyFolderTitle', undefined, 'In your ComfyUI folder')}
+                    <span className="ml-1.5 font-normal text-sf-text-muted">({comfyFolder.items.length})</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => { void refreshComfyFolder() }}
+                    title={t('generate.browser.comfyFolderRescan', undefined, 'Rescan the folder')}
+                    className="inline-flex shrink-0 items-center gap-1 rounded border border-sf-dark-600 px-2 py-1 text-[11px] text-sf-text-secondary transition-colors hover:border-sf-dark-400 hover:text-sf-text-primary"
+                  >
+                    <RefreshCw className="h-3 w-3" />
+                    {t('generate.browser.comfyFolderRescan', undefined, 'Rescan the folder')}
+                  </button>
+                </div>
+                <p className="mt-0.5 text-[10px] text-sf-text-muted">
+                  {t('generate.browser.comfyFolderHint', undefined, 'CivitAI and ComfyUI save workflows here. Import one to run it from My Workflows.')}
+                </p>
+                <ul className="mt-1.5 space-y-1">
+                  {comfyFolder.items.slice(0, 8).map((item) => (
+                    <li key={item.path} className="flex items-center justify-between gap-2">
+                      <span className="min-w-0 truncate text-[11px] text-sf-text-secondary" title={item.name}>{item.title}</span>
+                      <button
+                        type="button"
+                        data-testid={`comfy-folder-import-${item.name}`}
+                        onClick={() => { void handleImportComfyWorkflow(item) }}
+                        disabled={Boolean(importingComfyWorkflow)}
+                        className="inline-flex shrink-0 items-center gap-1 rounded bg-sf-accent px-2 py-1 text-[11px] font-medium text-sf-accent-on disabled:opacity-50"
+                      >
+                        {importingComfyWorkflow === item.path ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+                        {t('generate.browser.comfyFolderImport', undefined, 'Import')}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {comfyImportMessage && <p className="mt-1 text-[10px] text-sf-text-muted">{comfyImportMessage}</p>}
               </div>
             )}
             {customLibrary.workflows.length === 0 ? (

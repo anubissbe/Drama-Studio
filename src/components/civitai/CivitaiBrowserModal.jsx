@@ -14,8 +14,10 @@ import {
   civitaiSizeBytes,
   civitaiTargetSubdir,
   formatCivitaiSize,
+  isCivitaiWorkflowType,
   shouldFlagCivitaiCard,
 } from '../../utils/civitaiModels.mjs'
+import { importComfyUiWorkflow, workflowTitleFromFileName } from '../../services/comfyUiWorkflows'
 import {
   acknowledgeCivitaiNsfw,
   chooseCivitaiTargetFolder,
@@ -168,6 +170,9 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
   const [listState, setListState] = useState({ loading: true, error: '' })
   const [detail, setDetail] = useState({ model: null, loading: false, error: '', versionId: 0 })
   const [install, setInstall] = useState({ fileId: 0, error: '', done: '', targetPath: '' })
+  // A workflow file lands in ComfyUI's folder, where Drama Studio cannot run it
+  // until it is imported; offer that right here.
+  const [workflowImport, setWorkflowImport] = useState({ busy: false, message: '', error: '' })
   const [progress, setProgress] = useState(null)
 
   const activeTypes = useMemo(() => {
@@ -313,6 +318,7 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
       done: result.ok ? (result.skipped ? 'skipped' : 'installed') : '',
       targetPath: result.targetPath || '',
     })
+    setWorkflowImport({ busy: false, message: '', error: '' })
   }, [detail])
 
   const chooseFolderAndInstall = useCallback(async (file) => {
@@ -320,6 +326,30 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
     if (!folder) return
     await runInstall(file, folder)
   }, [runInstall])
+
+  /** Register the installed workflow file so My Workflows can run it. */
+  const importInstalledWorkflow = useCallback(async () => {
+    const filePath = String(install.targetPath || '')
+    if (!filePath || workflowImport.busy) return
+    setWorkflowImport({ busy: true, message: '', error: '' })
+    try {
+      const fileName = filePath.split(/[\/]/).pop() || ''
+      const result = await importComfyUiWorkflow(
+        { path: filePath, name: fileName, title: workflowTitleFromFileName(fileName) },
+        { onProgress: (_step, message) => setWorkflowImport((current) => ({ ...current, message: String(message || '') })) },
+      )
+      const warnings = []
+      if (result.analysis?.unknownNodeTypes?.length) warnings.push(`${result.analysis.unknownNodeTypes.length} node type(s) missing in this ComfyUI`)
+      if (result.analysis?.modelsMissingUrl?.length) warnings.push(`${result.analysis.modelsMissingUrl.length} model file(s) to download`)
+      setWorkflowImport({
+        busy: false,
+        error: '',
+        message: `Imported "${result.title}"${warnings.length ? ` — ${warnings.join(', ')}` : ''}. Find it in Generate › My Workflows.`,
+      })
+    } catch (error) {
+      setWorkflowImport({ busy: false, message: '', error: error?.message || String(error) })
+    }
+  }, [install.targetPath, workflowImport.busy])
 
   if (!isOpen) return null
 
@@ -606,14 +636,35 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
                     </p>
                   ) : null}
                   {install.done ? (
-                    <p className="flex items-start gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-2 text-[11px] text-emerald-200" role="status">
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                      <span className="min-w-0 break-all">
-                        {install.done === 'skipped'
-                          ? t('civitai.installSkipped', undefined, 'That file is already installed.')
-                          : t('civitai.installDone', { path: install.targetPath }, 'Saved to {{path}}')}
-                      </span>
-                    </p>
+                    <div className="space-y-1.5">
+                      <p className="flex items-start gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-2 text-[11px] text-emerald-200" role="status">
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span className="min-w-0 break-all">
+                          {install.done === 'skipped'
+                            ? t('civitai.installSkipped', undefined, 'That file is already installed.')
+                            : t('civitai.installDone', { path: install.targetPath }, 'Saved to {{path}}')}
+                        </span>
+                      </p>
+                      {activeModel && isCivitaiWorkflowType(activeModel.type) && install.targetPath ? (
+                        <div className="rounded-lg border border-sf-dark-600 bg-sf-dark-900/60 px-2.5 py-2">
+                          <p className="text-[11px] text-sf-text-secondary">
+                            {t('civitai.workflowImportHint', undefined, 'A workflow file only runs once Drama Studio has imported it. You can also import it later from My Workflows.')}
+                          </p>
+                          <button
+                            type="button"
+                            data-testid="civitai-import-workflow"
+                            disabled={workflowImport.busy}
+                            onClick={() => { void importInstalledWorkflow() }}
+                            className="mt-1.5 inline-flex items-center gap-1.5 rounded bg-sf-accent px-2.5 py-1 text-[11px] font-medium text-sf-accent-on disabled:opacity-50"
+                          >
+                            {workflowImport.busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" />}
+                            {t('civitai.workflowImportAction', undefined, 'Import into Drama Studio')}
+                          </button>
+                          {workflowImport.error ? <p className="mt-1 text-[11px] text-red-300" role="alert">{workflowImport.error}</p> : null}
+                          {workflowImport.message ? <p className="mt-1 text-[11px] text-emerald-300" role="status">{workflowImport.message}</p> : null}
+                        </div>
+                      ) : null}
+                    </div>
                   ) : null}
 
                   {activeVersion && (activeVersion.trainedWords || []).length > 0 && (

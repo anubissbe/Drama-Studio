@@ -409,6 +409,7 @@ Search CivitAI for MiniMax H3 motion LoRAs with search_civitai. Show me the mode
 ```
 
 `install_civitai_model` rebuilds the download URL from the version and file ids inside the main process, so an agent never supplies a URL. Files land where ComfyUI reads them (the models subfolder for their type, or `user/default/workflows` for workflow files) through the same extra_model_paths-aware resolver workflow setup uses. Downloads are https-only, resume after an interruption, are verified against CivitAI's SHA-256, move into place only when complete, and never overwrite an existing file. Gated or early-access files need the user's CivitAI token from `Settings > CivitAI`; mature results stay opt-in and are refused while that toggle is off. A workflow file installs as a plain `.json` in the ComfyUI workflows folder — hand its `targetPath` to `import_comfyui_workflow` to make it runnable in Drama Studio.
+A workflow file installs as a plain `.json` in the ComfyUI workflows folder — hand its `targetPath` to `import_comfyui_workflow` to make it runnable in Drama Studio. A person in the app gets the same step without a tool: **Generate › My Workflows** lists that folder under *In your ComfyUI folder* and imports a file in one click.
 
 ### Generation
 

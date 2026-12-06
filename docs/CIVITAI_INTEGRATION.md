@@ -99,6 +99,12 @@ JavaScript + JSDoc throughout; pure planning in `.mjs` with Node tests, per repo
 | Everything else (`MotionModule`, `Other`, …) | Folder picked by the user at install time, defaulting to `models/`. |
 
 Folders resolve through `resolveModelDownloadFolder` (extra_model_paths-aware) exactly like today's workflow installs; only the workflows case bypasses it with an explicit override.
+A workflow file landing in that folder is not runnable by itself: Drama Studio only launches workflows it has
+imported. **Generate › My Workflows** lists `user/default/workflows` under *In your ComfyUI folder* and imports a file
+with one click (`src/utils/comfyWorkflowFolder.mjs` lists and reads, `src/services/comfyUiWorkflows.js` imports through
+the same `analyzeWorkflowForImport` + `importComfyTemplate` path as the MCP `import_comfyui_workflow` tool). The same
+list catches workflow files installed before this existed and files dropped in by hand; API-format graphs are rejected
+with a message pointing at ComfyUI's "Save to Drama Studio" instead.
 
 ### 5.2 Install task contract
 
@@ -218,6 +224,9 @@ Design notes:
 - **A bug found by building it.** The skip path in `installModel` referenced an undeclared `size`, so installing a
   file that was already on disk reported a failed download (`size is not defined`). Found by the end-to-end run,
   fixed, and covered by a regression test.
+- **An installed workflow is importable, not just present.** The workflows folder is listed in **Generate › My
+  Workflows** (*In your ComfyUI folder*) with a one-click **Import** that registers a `tpl-` workflow, so a CivitAI
+  install no longer disappears into a directory nothing read.
 - **"Use" stays in the existing lanes.** A workflow file lands as `.json` in `<comfyRoot>/user/default/workflows`;
   its `targetPath` goes straight into `import_comfyui_workflow`, then `install_workflow_setup` and
   `queue_timeline_template_generation`. LoRAs and checkpoints are referenced by filename from ComfyUI workflows, so

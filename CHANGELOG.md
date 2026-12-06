@@ -6,6 +6,9 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+### Fixed
+- **A workflow installed from CivitAI now appears in My Workflows.** Workflow files went into ComfyUI's own `user/default/workflows` folder, which nothing in Drama Studio read, so an install looked like it did nothing. **Generate › My Workflows** now lists that folder (*In your ComfyUI folder*) with a one-click **Import** that registers the workflow so it runs like any other, and the CivitAI browser offers the same import right after a workflow download. Files you already installed, or dropped in by hand, show up there too; API-format graphs are refused with a message that points at ComfyUI's "Save to Drama Studio".
+
 ## [0.6.15] - 2026-12-06
 
 ### Added

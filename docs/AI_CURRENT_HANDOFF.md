@@ -30,6 +30,14 @@ design doc has both, with a verification record.
   the browser surface, 11/11 for search/detail/preview/NSFW-refusal, 8/8 for a real download through the tools
   (hash verified, no `.part`, progress pill present). Not covered: an installed/packaged build, a valid real
   token, macOS/Linux.
+- **The workflows folder is now readable.** A CivitAI workflow install writes `<comfyRoot>/user/default/workflows`
+  and nothing listed that folder, so an install looked like it did nothing. `src/utils/comfyWorkflowFolder.mjs`
+  lists and reads it over `fs:listDirectory`/`fs:readFile`; `src/services/comfyUiWorkflows.js` imports a file through
+  the MCP `import_comfyui_workflow` path (analyze + `importComfyTemplate`). UI: **Generate › My Workflows › In your
+  ComfyUI folder** (list + Import + Rescan) and a post-install **Import into Drama Studio** button in the CivitAI
+  browser. `npm run test:comfy-workflows` (7) covers listing, formats and errors; verified end-to-end over CDP
+  against the real app (list renders, import fails with "Could not reach ComfyUI" while ComfyUI is offline; a
+  successful import still needs a live ComfyUI).
 - Still open (Phase 2–3 of the design doc): image metadata reuse, installed-model hash detection, favorites,
   license column, and model slot overrides so the easy modes run CivitAI-installed stacks directly.
 

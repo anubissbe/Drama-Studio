@@ -50,6 +50,8 @@
     "noFiles": "このバージョンにはダウンロードできるファイルがありません。",
     "installSkipped": "そのファイルはすでにインストールされています。",
     "installDone": "{{path}} に保存しました",
+    "workflowImportHint": "ワークフローファイルは、Drama Studio にインポートして初めて実行できます。あとから「マイワークフロー」でインポートすることもできます。",
+    "workflowImportAction": "Drama Studio にインポート",
     "triggerWords": "トリガーワード",
     "description": "概要",
     "licenseNote": "商用利用の前に、モデルページでライセンス条件を確認してください。",
@@ -1287,7 +1289,11 @@
       "filters": { "all": "すべて", "image": "画像", "video": "映像", "image-to-video": "画像から映像", "text-to-video": "テキストから映像", "text-to-image": "テキストから画像", "image-edit": "画像編集", "video-tools": "映像ツール", "audio": "音声", "utility": "ユーティリティ" },
       "sources": { "all": "すべて", "local": "ローカル", "cloud": "クラウド" },
       "sort": { "popular": "使用数順", "newest": "新着順" },
-      "showingWorkflows": "{{tab}}ワークフローを{{count}}件表示"
+      "showingWorkflows": "{{tab}}ワークフローを{{count}}件表示",
+      "comfyFolderTitle": "ComfyUI フォルダー内",
+      "comfyFolderHint": "CivitAI と ComfyUI はここにワークフローを保存します。インポートすると「マイワークフロー」から実行できます。",
+      "comfyFolderImport": "インポート",
+      "comfyFolderRescan": "フォルダーを再スキャン"
     },
     "assets": {
       "inputSource": "入力ソース", "search": "素材を検索...", "assets": "素材", "searchingAll": "すべてのフォルダーを検索中", "assignTo": "選択した素材の割り当て先", "nothingSelected": "未選択", "noMatches": "一致する素材がありません", "noneHere": "ここには{{type}}素材がありません", "tryDifferent": "別の検索語またはフォルダー名をお試しください", "importHelp": "別のフォルダーを開くか、素材タブでメディアを読み込んでください", "selectInput": "入力素材を選択するか、タイムラインのフレームを使用してください（プレビューを右クリック → AIで拡張）"
