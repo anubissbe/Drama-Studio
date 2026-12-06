@@ -8,9 +8,6 @@
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue)](../../LICENSE)
 [![Platforms](https://img.shields.io/badge/Platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-444444)](https://github.com/anubissbe/Drama-Studio/releases/latest)
 
-[![Website](https://img.shields.io/badge/Website-jepoy.dev-0A9396)](http://jepoy.dev/)
-[![Join our Discord](https://img.shields.io/badge/Discord-Entre%20na%20comunidade-5865F2?logo=discord&logoColor=white)](https://discord.gg/5nAZVQ7K4)
-
 [![Download for Windows](https://img.shields.io/badge/Windows-Baixar-0078D4?style=for-the-badge)](https://github.com/anubissbe/Drama-Studio/releases/latest)
 [![Download for macOS](https://img.shields.io/badge/macOS-Baixar-1a1a1a?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/anubissbe/Drama-Studio/releases/latest)
 [![Download for Linux](https://img.shields.io/badge/Linux-Baixar-E95420?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/anubissbe/Drama-Studio/releases/latest)
