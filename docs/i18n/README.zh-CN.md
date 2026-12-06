@@ -148,6 +148,10 @@ Stock 标签页使用 Pexels，让你可以直接搜索照片或视频并导入�
   <img src="../readme/stock-pexels.png" alt="Drama Studio Stock 标签页：Pexels 照片和视频搜索" />
 </p>
 
+### CivitAI
+
+**Generate › My Workflows › Browse CivitAI** 可以在 CivitAI 中搜索模型、LoRA、检查点、放大模型、运动模块和现成的 ComfyUI 工作流，并把选中的文件安装到 ComfyUI 真正读取的文件夹（使用共享模型目录时就是该目录；工作流放到 `user/default/workflows`）。每个下载都会用 CivitAI 公布的 SHA-256 校验，中断后可继续，只有完整时才移动到目标位置。浏览无需账号；受限或抢先体验的下载使用你在 `Settings > CivitAI` 中保存的 CivitAI 令牌（在本机加密保存）。成人内容需自行开启。筛选覆盖 CivitAI 提供的全部模型类型和基础模型，安装好的工作流可在 Drama Studio 中打开，助手和 MCP 代理也能以同样方式搜索和安装。
+
 ### ComfyUI 集成
 
 Drama Studio 与本地 ComfyUI 服务器通信，也可以帮助启动它。
@@ -180,6 +184,8 @@ Drama Studio 内置本地 MCP 服务器，提供 100 多个工具，支持 Codex
 <p align="center">
   <img src="../readme/agents-mcp.png" alt="Drama Studio Agents (MCP) 设置：运行中的本地服务器、连接命令和完整工具列表" />
 </p>
+
+代理同样可以搜索并安装 CivitAI 的模型、LoRA 和工作流：先预览大小、校验值和目标文件夹，获得你的批准后才下载。
 
 ## 自定义工作流
 

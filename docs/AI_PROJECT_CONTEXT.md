@@ -74,6 +74,11 @@ Generation supports:
 - Imported API-format workflows and workflows captured through the Drama Studio Bridge.
 - Custom workflow bindings for prompts, media inputs, seeds, dimensions, duration, FPS, and output nodes.
 - Dependency inspection and approved installation of custom nodes/models when metadata is available.
+- CivitAI as the supply side for models, LoRAs, checkpoints, upscalers, motion modules and ready-made ComfyUI
+  workflows: `electron/civitaiBrowser.cjs` owns the token, the rebuilt download URL, Range resume and the
+  SHA-256 check, and one `extra_model_paths`-aware folder resolver places every file where ComfyUI reads it
+  (`user/default/workflows` for workflow files). The browser (`src/components/civitai/`) and the agent tools
+  (`electron/civitaiMcp.cjs`) share that client; do not add a second download path.
 
 Custom workflow support is important. Do not restrict imported workflows to the bundled catalog. Detection code must tolerate real-world node naming while avoiding accidental binding to the wrong string or media field.
 
@@ -93,6 +98,10 @@ Safety expectations:
 4. Ask for approval before file writes, timeline changes, generation, credit spending, model/node installation, or export.
 5. Use project checkpoints for risky multi-step work.
 6. Keep the MCP server loopback-only.
+
+CivitAI installs are agent-driven too: `search_civitai`, `get_civitai_model`, `install_civitai_model` (preview
+first, then a job) and `get_civitai_install_status` live in `electron/civitaiMcp.cjs` and answer without an open
+project. A download is a job because it outlives one tool call; mature results stay opt-in.
 
 See `docs/MCP.md` for the current tool catalog and recipes.
 

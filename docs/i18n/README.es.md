@@ -148,6 +148,10 @@ La pestaña Stock usa Pexels para que puedas buscar e importar fotos o vídeos d
   <img src="../readme/stock-pexels.png" alt="Pestaña Stock de Drama Studio con búsqueda de fotos y vídeos de Pexels" />
 </p>
 
+### CivitAI
+
+**Generate › My Workflows › Browse CivitAI** busca en CivitAI modelos, LoRAs, checkpoints, upscalers, módulos de movimiento y workflows de ComfyUI listos para usar, e instala el archivo que elijas en la carpeta que ComfyUI lee de verdad (tu carpeta de modelos compartida si usas una; los workflows van a `user/default/workflows`). Cada descarga se comprueba con el SHA-256 que publica CivitAI, se reanuda tras una interrupción y solo se mueve a su sitio cuando está completa. Explorar no necesita cuenta; las descargas restringidas o de acceso anticipado usan tu propio token de CivitAI desde `Settings > CivitAI`, guardado cifrado en este ordenador. El contenido para adultos es opcional. Los filtros cubren todos los tipos de modelo y modelos base que informa CivitAI, los workflows instalados se abren en Drama Studio, y el asistente y los agentes MCP buscan e instalan igual.
+
 ### Integración con ComfyUI
 
 Drama Studio se comunica con un servidor local de ComfyUI y también puede ayudar a lanzarlo.
@@ -174,6 +178,8 @@ Drama Studio incluye un servidor MCP local con más de 100 herramientas para Cod
 Los agentes pueden inspeccionar el proyecto abierto, revisar fotogramas de la línea de tiempo y las tomas visibles, diagnosticar la configuración de ComfyUI, previsualizar ediciones seguras de la línea de tiempo, poner en cola trabajos de generación aprobados e iniciar exportaciones de entrega.
 
 Los agentes también pueden traer workflows de ComfyUI de la comunidad: pásale a uno un enlace o archivo de workflow, y analizará el grafo, informará de los nodos personalizados y modelos que falten, los instalará tras tu aprobación y ejecutará el workflow con los assets de tu línea de tiempo.
+
+Los agentes también pueden buscar e instalar modelos, LoRAs y workflows de CivitAI: primero la vista previa con tamaño, hash y carpeta, y la descarga solo tras tu aprobación.
 
 Las herramientas de escritura previsualizan primero su plan y solo lo aplican tras la aprobación, sobre la pila de deshacer normal de Drama Studio. MCP es la vía de automatización recomendada para revisión asistida por agentes, operaciones de línea de tiempo, pulido de gráficos y flujos de generación.
 

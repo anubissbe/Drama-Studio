@@ -63,6 +63,7 @@ The tests are focused Node test scripts, one per area. List them with `npm run` 
 npm run test:chat-panel
 npm run test:versioning
 npm run test:timeline-hotfixes
+npm run test:civitai
 ```
 
 The two RIFE suites (`test:rife-interpolation`, `test:rife-hardening`) are known to fail on Windows checkouts.
@@ -75,6 +76,8 @@ The two RIFE suites (`test:rife-interpolation`, `test:rife-hardening`) are known
    - **LM Studio**: start the local server (port 1234) and load a model with a context length of 8192 or more.
    - **Claude / OpenAI / DeepSeek**: paste your API key. Keys are saved in local settings only and sent only to that provider.
 3. Click **Test connection**, choose a model, and start chatting.
+
+The assistant and external MCP clients can also find and install models: ask for a LoRA, checkpoint, upscaler or ComfyUI workflow and they search CivitAI, show the file, size, checksum and destination folder, and download only after you approve. Installs need the ComfyUI folder from `Settings > Workflow setup`, and gated downloads use the optional CivitAI token from `Settings > CivitAI`. See [docs/CIVITAI_INTEGRATION.md](docs/CIVITAI_INTEGRATION.md).
 
 External MCP clients (Claude Code, Codex, Cursor) can connect to `http://127.0.0.1:19790/mcp`. See [docs/MCP.md](docs/MCP.md).
 

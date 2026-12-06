@@ -148,6 +148,10 @@ Stock タブは Pexels を利用しており、写真や動画を検索して現
   <img src="../readme/stock-pexels.png" alt="Pexels の写真・動画検索を備えた Drama Studio Stock タブ" />
 </p>
 
+### CivitAI
+
+**Generate › My Workflows › Browse CivitAI** で、CivitAI のモデル、LoRA、チェックポイント、アップスケーラー、モーションモジュール、すぐに使える ComfyUI ワークフローを検索し、選んだファイルを ComfyUI が実際に読み込むフォルダーへインストールします（共有モデルフォルダーがあればそこへ、ワークフローは `user/default/workflows` へ）。ダウンロードは CivitAI が公開する SHA-256 で検証され、中断しても再開し、完了してから所定の場所へ移動します。閲覧にアカウントは不要です。限定公開や早期アクセスのダウンロードには `Settings > CivitAI` に保存した自分の CivitAI トークンを使います（この PC 上で暗号化して保存）。成人向けコンテンツはオプトインです。フィルターは CivitAI が示すすべてのモデル種別とベースモデルに対応し、インストールしたワークフローは Drama Studio で開け、アシスタントや MCP エージェントも同じように検索・インストールできます。
+
 ### ComfyUI 連携
 
 Drama Studio はローカルの ComfyUI サーバーと通信し、その起動を補助することもできます。
@@ -180,6 +184,8 @@ Drama Studio には、Codex、Claude Code、Cursor 互換ツール、その他�
 <p align="center">
   <img src="../readme/agents-mcp.png" alt="稼働中のローカルサーバー、接続コマンド、全ツールリストを表示する Drama Studio Agents (MCP) 設定" />
 </p>
+
+エージェントも CivitAI のモデル・LoRA・ワークフローを検索してインストールできます。まずサイズ・ハッシュ・保存先をプレビューし、承認後にのみダウンロードします。
 
 ## カスタムワークフロー
 

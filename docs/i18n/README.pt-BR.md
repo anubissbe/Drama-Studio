@@ -148,6 +148,10 @@ A aba Stock usa o Pexels para você pesquisar e importar fotos ou vídeos direta
   <img src="../readme/stock-pexels.png" alt="Aba Stock do Drama Studio com busca de fotos e vídeos do Pexels" />
 </p>
 
+### CivitAI
+
+**Generate › My Workflows › Browse CivitAI** pesquisa no CivitAI modelos, LoRAs, checkpoints, upscalers, módulos de movimento e workflows prontos de ComfyUI, e instala o arquivo escolhido na pasta que o ComfyUI realmente lê (sua pasta de modelos compartilhada, se houver; workflows vão para `user/default/workflows`). Todo download é conferido com o SHA-256 publicado pelo CivitAI, continua de onde parou e só é movido para o lugar quando está completo. Navegar não exige conta; downloads restritos ou de acesso antecipado usam seu próprio token do CivitAI em `Settings > CivitAI`, guardado criptografado neste computador. Conteúdo adulto é opcional. Os filtros cobrem todos os tipos de modelo e modelos base informados pelo CivitAI, os workflows instalados abrem no Drama Studio, e o assistente e os agentes MCP pesquisam e instalam do mesmo jeito.
+
 ### Integração com o ComfyUI
 
 O Drama Studio se comunica com um servidor local do ComfyUI e também pode ajudar a iniciá-lo.
@@ -180,6 +184,8 @@ As ferramentas de escrita mostram o plano primeiro e só aplicam após aprovaç�
 <p align="center">
   <img src="../readme/agents-mcp.png" alt="Configurações de Agents (MCP) do Drama Studio com o servidor local em execução, comandos de conexão e a lista completa de ferramentas" />
 </p>
+
+Os agentes também podem pesquisar e instalar modelos, LoRAs e workflows do CivitAI: primeiro a prévia com tamanho, hash e pasta, e o download só depois da sua aprovação.
 
 ## Workflows personalizados
 

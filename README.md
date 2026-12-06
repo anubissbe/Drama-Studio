@@ -173,6 +173,10 @@ The Stock tab searches free stock libraries and imports photos or videos straigh
   <img src="docs/readme/stock-pexels.png" alt="Drama Studio Stock tab searching public-domain NASA photos, with the other stock sources above" />
 </p>
 
+### CivitAI
+
+**Generate › My Workflows › Browse CivitAI** searches CivitAI for models, LoRAs, checkpoints, upscalers, motion modules and ready-made ComfyUI workflows, and installs the file you pick into the folder ComfyUI actually reads (your shared models folder when you use one; workflows go to `user/default/workflows`). Every download is checked against the SHA-256 CivitAI publishes, resumes after an interruption, and moves into place only when it is complete. Browsing needs no account; gated or early-access downloads use your own CivitAI token from `Settings > CivitAI`, stored encrypted on this computer. Mature content is opt-in. The filters cover every model type and base model CivitAI reports, installed workflows open in Drama Studio, and the assistant and MCP agents search and install the same way.
+
 ### ComfyUI Integration
 
 Drama Studio talks to a local ComfyUI server and can also help launch it.
@@ -218,6 +222,8 @@ Switch between them from the model name under the Assistant's title.
 
 Every change is shown as a preview first and only happens when you click **Apply**. Applied edits can be undone. Ask it how to use a feature and it answers from the Help Center.
 
+It can also find things to work with: ask for a LoRA, checkpoint, upscaler or ComfyUI workflow and it searches CivitAI, compares versions and files, and shows the file, size and destination folder before anything downloads.
+
 ### AI Agents (MCP)
 
 Drama Studio includes a local MCP server with 100+ tools for Codex, Claude Code, Cursor-compatible tools, and other MCP clients.
@@ -229,6 +235,8 @@ Drama Studio includes a local MCP server with 100+ tools for Codex, Claude Code,
 Agents can inspect the open project, review timeline frames and visible shots, troubleshoot ComfyUI setup, preview safe timeline edits, queue approved generation work, and start delivery exports.
 
 Agents can also bring in community ComfyUI workflows: hand one a workflow link or file, and it analyzes the graph, reports missing custom nodes and models, installs them after your approval, and runs the workflow on your timeline assets.
+
+Agents can also search CivitAI and install models, LoRAs, checkpoints and ComfyUI workflows: they show the exact file, size, checksum and target folder first, and download only after your approval. Downloads run in the background with a progress bar over the app, resume after an interruption and are checksum-verified.
 
 Most MCP write tools support a preview step, and many default to preview-first behavior. Normal timeline edits participate in Drama Studio's undo system. Imports, exports, generated files, project creation, and other filesystem changes are not universally undoable, so agents should get explicit approval before applying them. MCP is the recommended automation path for agent-assisted review, timeline operations, graphics polish, and generation workflows.
 

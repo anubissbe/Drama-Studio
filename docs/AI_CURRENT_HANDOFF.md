@@ -2,27 +2,36 @@
 
 Last updated: 2026-12-06
 
-## CivitAI browser — Slice 1 (docs/CIVITAI_INTEGRATION.md)
+## CivitAI browser and agent tools (docs/CIVITAI_INTEGRATION.md)
 
-- Browse/search/install for CivitAI models, LoRAs and ComfyUI workflows, with an opt-in NSFW toggle.
-  Open it from Generate › My Workflows (**Browse CivitAI**), Settings › **CivitAI**, or Settings ›
-  Workflow setup; it is one lazy modal (`src/components/CivitaiBrowserHost.jsx` →
-  `civitai/CivitaiBrowserModal.jsx`) opened through `OPEN_CIVITAI_BROWSER_EVENT`.
-- Main: `electron/civitaiBrowser.cjs` (client, token, installer) wired to `civitai:*` IPC in `main.js`.
-  The token lives in the main-only `civitai` setting as `safeStorage` ciphertext; the renderer only sees
-  `{ hasToken, encryptionAvailable }`. Downloads are rebuilt from `{versionId, fileId}` in main, resume
-  through a `.part` file and are SHA-256 verified before rename.
-- Shared pure helpers: `src/utils/civitaiModels.mjs` (also listed in `build.files` — main imports it at
-  runtime). Renderer glue: `src/services/civitai.js` (NSFW setting `civitaiNsfw`, `ensureComfyFor` guard).
-- Verified: `npm run test:civitai` (32 tests), `npm run test:i18n`, `npx vite build`, and a scripted CDP run
-  against the real app in a scratch `--user-data-dir` (44/44 checks): bridge surface, enums, search + cursor,
-  detail, a real LoRA install into `models/loras` (SHA-256 match) and a workflow into
-  `user/default/workflows`, progress events, token stored through real `safeStorage` and never echoed back,
-  `Test token` rejecting an invalid token, the main-only settings refusal, the cloud-only guard raising the
-  shared ComfyUI prompt, the modal UI (grid, detail, one-time NSFW confirmation, Escape) and Settings ›
-  CivitAI. Not covered: an installed/packaged build, a valid real token, macOS/Linux.
-- Phases 2–3 (image metadata reuse, MCP tools, model slot overrides for scene makers) are still open; see
-  the design doc.
+Shipped in 0.6.13 and 0.6.15. Slice 1 is the browser, Slice 2 the tools the assistant and MCP clients use; the
+design doc has both, with a verification record.
+
+- **Browser (Slice 1).** Browse/search/install CivitAI models, LoRAs and ComfyUI workflows with an opt-in NSFW
+  toggle. Open it from Generate › My Workflows (**Browse CivitAI**), Settings › **CivitAI**, or Settings ›
+  Workflow setup: one lazy modal (`src/components/CivitaiBrowserHost.jsx` → `civitai/CivitaiBrowserModal.jsx`)
+  opened through `OPEN_CIVITAI_BROWSER_EVENT`. Filters cover every CivitAI model type (**More types…**) and a
+  searchable base model (all 123 the API reports).
+- **Agent tools (Slice 2).** `electron/civitaiMcp.cjs` wraps the same client for `search_civitai`,
+  `get_civitai_model`, `install_civitai_model` (previewOnly by default) and `get_civitai_install_status`, wired
+  into `electron/mcpServer.js` (146 tools) and into the chat panel's core/extended tool lists. Installs are jobs:
+  apply answers with a `jobId` because a download outlives one tool call. `installModel` takes an optional
+  `onProgress` so a job follows a download started without an open browser, and
+  `src/components/CivitaiBrowserHost.jsx` shows it as a progress pill (also on the welcome screen). Mature
+  results stay opt-in: `nsfw: true` is refused while the setting is off.
+- **Main.** `civitai:*` IPC plus `resolveCivitaiTargetFolder` in `main.js`. The token lives in the main-only
+  `civitai` setting as `safeStorage` ciphertext; the renderer only sees `{ hasToken, encryptionAvailable }`.
+  Downloads are rebuilt from `{versionId, fileId}` in main, resume through a `.part` file and are SHA-256
+  verified before rename. Shared pure helpers: `src/utils/civitaiModels.mjs` (also in `build.files`).
+  Renderer glue: `src/services/civitai.js` (NSFW setting `civitaiNsfw`, `ensureComfyFor` guard).
+- **Verified.** `npm run test:civitai` (46 tests across the helpers, the installer and the agent tools),
+  `test:i18n`, `test:help-center`, `test:chat-panel`, `test:security-hardening`, `tests/settingsKeyShield.test.cjs`
+  and `npx vite build`; scripted CDP runs against the real app in scratch `--user-data-dir` profiles: 44/44 for
+  the browser surface, 11/11 for search/detail/preview/NSFW-refusal, 8/8 for a real download through the tools
+  (hash verified, no `.part`, progress pill present). Not covered: an installed/packaged build, a valid real
+  token, macOS/Linux.
+- Still open (Phase 2–3 of the design doc): image metadata reuse, installed-model hash detection, favorites,
+  license column, and model slot overrides so the easy modes run CivitAI-installed stacks directly.
 
 ## Controls redesign — 0.6.2
 
