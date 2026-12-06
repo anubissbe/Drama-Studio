@@ -28,22 +28,22 @@ results. The user's own CivitAI account settings and region still filter on top
 of this. Nothing is deleted or hidden locally when it is turned off.
 
 **Idea Pad.** `buildIdeaAiPrompt(action, input, focusId, { mature })`
-(`src/utils/ideaPad.mjs`) carries an explicit audience rule into every AI
-request: general-audience phrasing when off, and — when on — adult themes are
-allowed *where the story earns them*, never gratuitous, never sexualising minors
-(`IDEA_AI_CONTENT_RULES`). The "AI collaborator" block in the Inspector states
-which rule is in force (`data-testid="idea-pad-mature-hint"`).
+(`src/utils/ideaPad.mjs`) carries one audience line into every AI request: write
+for a general audience when off, write for adults when on (`IDEA_AI_CONTENT_RULES`).
+There are no taste rules in the on state — no "keep it grounded", no "nothing
+gratuitous" — only the audience and the one limit below. The "AI collaborator"
+block in the Inspector states which rule is in force
+(`data-testid="idea-pad-mature-hint"`).
 
 **Motion Studio.** `RECIPES` in `src/utils/motion/contracts.mjs` carries one
 adult recipe, `adult-drama` ("Adult drama (18+)"): slower pace, dissolves, close
 framing, titles only when asked. `recipesForContent({ mature })` decides what
 the picker shows, `MATURE_RECIPE_IDS` lists the gated ones. Its director prompt
-works only from footage already in the project, states that everyone on screen
-is an adult and consenting, and forbids adding people or implying anyone is a
-minor. A production created while the setting was on keeps working after it is
-turned off — the recipe stays resolvable through `RECIPE_BY_ID`; only the picker
-stops offering it, and the picker then shows
-`data-testid="motion-adult-locked"` instead.
+is a plain creative brief — pace, framing, dissolves, music, title only when
+asked — and works from footage already in the project. A production created while
+the setting was on keeps working after it is turned off: the recipe stays
+resolvable through `RECIPE_BY_ID`, only the picker stops offering it, and the
+picker then shows `data-testid="motion-adult-locked"` instead.
 
 **Generate.** Local workflows that people run with their own CivitAI checkpoints
 and LoRAs (`mature: true` in `src/config/generateWorkflowCatalog.js`: the LTX 2.3
@@ -62,8 +62,12 @@ locally.
 - Nothing in the app generates adult material by itself: Idea Pad text and
   Motion Studio edits use the user's own footage, and generation stays in
   ComfyUI with the user's own models.
-- Prompts that touch adult themes state the adults-only framing and the
-  prohibition on minors explicitly.
+- **No editorial moderation.** With the switch on, the prompts do not police
+  taste: they name the audience and stop there. There is no "keep it tasteful",
+  no "nothing explicit", no suggested framing choices presented as rules.
+- **One hard limit, everywhere an adult prompt is built:** nobody is a minor.
+  That line stays in `IDEA_AI_CONTENT_RULES.mature` and in the Motion Studio
+  director briefing.
 
 ## Verification
 

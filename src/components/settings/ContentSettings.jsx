@@ -65,7 +65,7 @@ export default function ContentSettings() {
             {t('settings.content.confirmTitle', undefined, 'Turn on mature content?')}
           </p>
           <p className="mt-1 text-[11px] text-amber-100/80">
-            {t('settings.content.confirmBody', undefined, 'This is an 18+ setting. Drama Studio will offer adult themes, mature CivitAI results and an adult Motion Studio recipe. Only adults who agree to see that material should turn it on, and you are responsible for what you make and share. Adult content involving minors is never allowed.')}
+            {t('settings.content.confirmBody', undefined, 'This is an 18+ setting. Drama Studio will offer adult themes, mature CivitAI results and an adult Motion Studio recipe. Only adults who want to see that material should turn it on, and you are responsible for what you make and share.')}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button

@@ -92,7 +92,7 @@ export const RECIPES = [
       question('targetSeconds', 'Length in seconds', 'number', { min: 15, max: 600 }),
       question('mustInclude', 'Anything it must include?', 'text', { optional: true }),
     ],
-    director: 'Build an adult drama scene, 18+ and for a mature audience. Use only the footage, images and audio in this project: everyone on screen is an adult and consenting, and you never add a person who is not in the material or imply anyone is a minor. Build intimacy through framing, pace and sound rather than explicit depiction: slow the cut, hold on faces and hands, use dissolves, and keep music under the scene. Add a title card only when one is asked for.',
+    director: 'Build an adult drama scene, 18+ and for a mature audience, from the footage, images and audio already in this project. Everyone on screen is an adult and consenting; never imply anyone is a minor and never add a person who is not in the material. Slow pace, close framing, dissolves, music under the scene, and a title card only when one is asked for.',
   },
 ]
 export const RECIPE_BY_ID = Object.fromEntries(RECIPES.map((recipe) => [recipe.id, recipe]))

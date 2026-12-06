@@ -155,13 +155,14 @@ export const IDEA_AI_ACTIONS = Object.freeze({
 })
 
 /**
- * What the AI collaborator may write. Off (the default) keeps suggestions fit
- * for a general audience; on allows adult themes, the same opt-in that governs
- * CivitAI results and the Motion Studio adult recipe.
+ * Who the AI collaborator writes for. Off (the default) writes for a general
+ * audience; on writes for adults. With it on there are no taste rules: the only
+ * limit is that no one is a minor. Same opt-in as CivitAI results and the Motion
+ * Studio adult recipe.
  */
 export const IDEA_AI_CONTENT_RULES = Object.freeze({
   general: 'Audience: general. Keep every suggestion suitable for a general audience: no explicit sex, no nudity, no graphic violence.',
-  mature: 'Audience: adults only. Adult themes are allowed where the story earns them (desire, intimacy, nudity, violence); keep them grounded and never gratuitous. Never sexualise minors.',
+  mature: 'Audience: adults only. Adult themes are allowed (desire, intimacy, nudity, violence). Never sexualise minors.',
 })
 
 export function buildIdeaAiPrompt(action, input, focusId, { mature = false } = {}) {

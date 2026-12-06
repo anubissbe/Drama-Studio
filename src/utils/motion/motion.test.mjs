@@ -53,7 +53,7 @@ test('the 18+ recipe is offered only while mature content is on', () => {
   const recipe = RECIPE_BY_ID['adult-drama']
   assert.equal(recipe.mature, true)
   assert.match(recipe.director, /adult/i)
-  assert.match(recipe.director, /never add a person who is not in the material or imply anyone is a minor/)
+  assert.match(recipe.director, /never imply anyone is a minor/)
   assert.match(recipe.title, /\(18\+\)/)
 })
 

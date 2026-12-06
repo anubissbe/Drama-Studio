@@ -6,6 +6,11 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+## [0.6.17] - 2026-12-06
+
+### Changed
+- **The mature prompts no longer moderate your work.** With mature content on, Idea Pad and the Motion Studio adult recipe used to add taste rules ("keep it grounded", "never gratuitous", "intimacy through framing rather than explicit depiction"). Those are gone: the prompt names the audience and stops there. One line stays in both, the same one an adult production cannot ship without: nobody is a minor. The 18+ confirmation no longer lectures either — it says what the switch does and who it is for.
+
 ## [0.6.16] - 2026-12-06
 
 ### Added

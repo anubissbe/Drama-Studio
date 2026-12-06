@@ -801,7 +801,7 @@
       "label": "Mature content (18+)",
       "help": "Off by default. Nothing mature is hidden from files you already have; Drama Studio simply stops offering it. Your own CivitAI account settings and region still apply.",
       "confirmTitle": "Turn on mature content?",
-      "confirmBody": "This is an 18+ setting. Drama Studio will offer adult themes, mature CivitAI results and an adult Motion Studio recipe. Only adults who agree to see that material should turn it on, and you are responsible for what you make and share. Adult content involving minors is never allowed.",
+      "confirmBody": "This is an 18+ setting. Drama Studio will offer adult themes, mature CivitAI results and an adult Motion Studio recipe. Only adults who want to see that material should turn it on, and you are responsible for what you make and share.",
       "confirmAction": "I am 18 or older — turn it on",
       "affectsTitle": "What it changes",
       "affectsCivitai": "CivitAI: mature models, LoRAs and workflows appear in the browser and in the assistant’s CivitAI tools.",
