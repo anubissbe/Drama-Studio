@@ -330,13 +330,16 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
         { path: filePath, name: fileName, title: workflowTitleFromFileName(fileName) },
         { onProgress: (_step, message) => setWorkflowImport((current) => ({ ...current, message: String(message || '') })) },
       )
-      const warnings = []
-      if (result.analysis?.unknownNodeTypes?.length) warnings.push(`${result.analysis.unknownNodeTypes.length} node type(s) missing in this ComfyUI`)
-      if (result.analysis?.modelsMissingUrl?.length) warnings.push(`${result.analysis.modelsMissingUrl.length} model file(s) to download`)
+      const missingNodes = result.analysis?.unknownNodeTypes?.length || 0
+      const missingModels = result.analysis?.modelsMissingUrl?.length || 0
+      const gaps = [
+        missingNodes ? `${missingNodes} node ${missingNodes === 1 ? 'type is' : 'types are'} not installed in this ComfyUI` : '',
+        missingModels ? `${missingModels} model ${missingModels === 1 ? 'file is' : 'files are'} missing` : '',
+      ].filter(Boolean)
       setWorkflowImport({
         busy: false,
-        error: '',
-        message: `Imported "${result.title}"${warnings.length ? ` — ${warnings.join(', ')}` : ''}. Find it in Generate › My Workflows.`,
+        message: gaps.length ? '' : `Imported "${result.title}". It is now a workflow in Generate › Local.`,
+        error: gaps.length ? `Imported into Generate, but it cannot run yet: ${gaps.join(' and ')}.` : '',
       })
     } catch (error) {
       setWorkflowImport({ busy: false, message: '', error: error?.message || String(error) })

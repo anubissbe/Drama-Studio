@@ -155,13 +155,19 @@ export default function WorkflowBrowser({
       const result = await importComfyUiWorkflow(item, {
         onProgress: (_step, message) => setComfyImportMessage(String(message || '')),
       })
-      const warnings = []
-      if (result.analysis?.unknownNodeTypes?.length) warnings.push(`${result.analysis.unknownNodeTypes.length} node type(s) missing in this ComfyUI`)
-      if (result.analysis?.modelsMissingUrl?.length) warnings.push(`${result.analysis.modelsMissingUrl.length} model file(s) to install`)
-      setLibraryHint({
-        message: `Imported "${result.title}". It is in My Workflows${warnings.length ? ` — ${warnings.join(', ')}` : ''}.`,
-        error: '',
-      })
+      // An import lands in the Generate catalog (Local), not in the saved
+      // library, and it has to say so plainly when the graph cannot run yet.
+      const missingNodes = result.analysis?.unknownNodeTypes?.length || 0
+      const missingModels = result.analysis?.modelsMissingUrl?.length || 0
+      const gaps = [
+        missingNodes ? `${missingNodes} node ${missingNodes === 1 ? 'type is' : 'types are'} not installed in this ComfyUI` : '',
+        missingModels ? `${missingModels} model ${missingModels === 1 ? 'file is' : 'files are'} missing` : '',
+      ].filter(Boolean)
+      if (gaps.length) {
+        setLibraryHint({ message: '', error: `Imported "${result.title}" into Generate, but it cannot run yet: ${gaps.join(' and ')}. Open it in Generate to install them.` })
+      } else {
+        setLibraryHint({ message: `Imported "${result.title}". It is now a workflow in Generate › Local.`, error: '' })
+      }
       customLibrary.refresh()
       await refreshComfyFolder()
     } catch (error) {
