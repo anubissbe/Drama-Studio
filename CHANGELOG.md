@@ -6,6 +6,8 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+## [0.6.11] - 2026-12-06
+
 ### Added
 - **CivitAI browser: find models, LoRAs and ComfyUI workflows and install them in one click.** Open it from **Generate › My Workflows** (**Browse CivitAI**) or **Settings › Workflow setup**, search or filter by type, base model, sort and period, then pick the file that fits your ComfyUI setup. Files land in the folder ComfyUI actually reads (your shared models folder when you use one), workflows go to `user/default/workflows`, and any file can be sent to a folder you choose. Every download is checked against the SHA-256 CivitAI publishes, resumes after an interruption, and moves into place only when it is complete.
 - **A CivitAI token is optional and stays encrypted.** Browsing needs no account; gated or early-access downloads use your own CivitAI token from **Settings › CivitAI**, stored encrypted on this computer and never read back by the window. The **Test token** button tells you whether it works.
