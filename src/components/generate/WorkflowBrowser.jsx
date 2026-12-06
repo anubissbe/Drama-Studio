@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ImagePlus, LayoutGrid, Loader2, Package, Pencil, RefreshCw, Search, Tag, Trash2 } from 'lucide-react'
+import { ImagePlus, LayoutGrid, Loader2, Package, Pencil, RefreshCw, Search, Sparkles, Tag, Trash2 } from 'lucide-react'
 import {
   GENERATE_WORKFLOW_CATEGORY_LABELS,
   GENERATE_WORKFLOW_FILTERS,
@@ -18,6 +18,7 @@ import WorkflowCard from './WorkflowCard'
 import TemplateCard from './TemplateCard'
 import { useI18n } from '../../i18n/I18nContext'
 import { isPackImportAvailable, requestPackImport } from '../../services/packImport'
+import { isCivitaiBrowserAvailable, requestCivitaiBrowser } from '../../services/civitai'
 
 // Browser tabs are a presentation layer over manifest routes: "featured"
 // shows the curated local+cloud manifests (Create mode and the Set up flow
@@ -400,6 +401,18 @@ export default function WorkflowBrowser({
               ? `Showing ${customLibrary.workflows.length} saved workflow${customLibrary.workflows.length === 1 ? '' : 's'}`
               : t('generate.browser.showingWorkflows', { count: filteredWorkflows.length, tab: t(`generate.browser.tabs.${route}`) })}
         </span>
+        {!isCreateLauncher && !isTemplatesRoute && isCivitaiBrowserAvailable() && (
+          <button
+            type="button"
+            data-testid="workflow-browser-civitai"
+            onClick={() => requestCivitaiBrowser()}
+            title={t('civitai.browserButtonTitle', undefined, 'Browse CivitAI models, LoRAs and workflows')}
+            className="inline-flex shrink-0 items-center gap-1 rounded border border-sf-dark-600 px-1.5 py-0.5 text-[10px] text-sf-text-secondary transition-colors hover:border-sf-dark-400 hover:text-sf-text-primary"
+          >
+            <Sparkles className="h-2.5 w-2.5" />
+            {t('civitai.browserButton', undefined, 'Browse CivitAI')}
+          </button>
+        )}
         {isTemplatesRoute && !templatesLoading && (
           <span className="inline-flex shrink-0 items-center gap-2">
             {fetchedAtLabel && (

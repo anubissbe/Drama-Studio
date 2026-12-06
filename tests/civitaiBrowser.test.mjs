@@ -1,0 +1,357 @@
+// CivitAI client and installer (electron/civitaiBrowser.cjs): token storage,
+// the verified API contract, Range resume, SHA-256 verification and the
+// folder resolution the renderer must not control. No Electron app starts.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import crypto from 'node:crypto'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const { CIVITAI_SETTING_KEY, createCivitaiBrowser } = require('../electron/civitaiBrowser.cjs')
+
+const tempDirs = []
+const tempDir = () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-civitai-'))
+  tempDirs.push(dir)
+  return dir
+}
+test.after(() => {
+  for (const dir of tempDirs) fs.rmSync(dir, { recursive: true, force: true })
+})
+
+const sha256 = (buffer) => crypto.createHash('sha256').update(buffer).digest('hex')
+
+/** Minimal safeStorage stand-in: base64 with a marker so leaks are obvious. */
+function fakeSafeStorage({ available = true } = {}) {
+  return {
+    isEncryptionAvailable: () => available,
+    encryptString: (value) => Buffer.from(`enc:${value}`, 'utf8'),
+    decryptString: (buffer) => String(buffer.toString('utf8')).replace(/^enc:/, ''),
+  }
+}
+
+function memorySettings(initial = {}) {
+  let settings = structuredClone(initial)
+  return {
+    read: async () => structuredClone(settings),
+    write: async (updater) => {
+      settings = updater(structuredClone(settings))
+    },
+    dump: () => settings,
+  }
+}
+
+function jsonResponse(payload, { status = 200 } = {}) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: { get: () => 'application/json' },
+    text: async () => JSON.stringify(payload),
+    async: null,
+  }
+}
+
+function binaryResponse(buffer, { status = 200, totalBytes = buffer.length } = {}) {
+  const headers = new Map([['content-length', String(buffer.length)]])
+  if (status === 206) headers.set('content-range', `bytes 0-${buffer.length - 1}/${totalBytes}`)
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    body: null,
+    headers: { get: (name) => headers.get(String(name).toLowerCase()) ?? null },
+    arrayBuffer: async () => buffer,
+    text: async () => '',
+  }
+}
+
+function makeBrowser({ fetchImpl, settings = memorySettings(), safeStorage = fakeSafeStorage(), targetDir = tempDir(), events = [] } = {}) {
+  const browser = createCivitaiBrowser({
+    fetchImpl,
+    readSettings: settings.read,
+    writeSettings: settings.write,
+    safeStorage,
+    emit: (channel, payload) => events.push({ channel, payload }),
+    resolveTargetFolder: async ({ task }) => (task?.absoluteTargetDir ? task.absoluteTargetDir : targetDir),
+    minRequestGapMs: 0,
+  })
+  return { browser, settings, events, targetDir }
+}
+
+// --- Token --------------------------------------------------------------------
+
+test('the token is stored encrypted, never echoed back, and can be forgotten', async () => {
+  const settings = memorySettings()
+  const { browser } = makeBrowser({ fetchImpl: async () => jsonResponse({ items: [] }), settings })
+
+  assert.deepEqual(await browser.describeSettings(), { hasToken: false, encryptionAvailable: true })
+  assert.deepEqual(await browser.saveSettings({ token: 'abc123' }), { hasToken: true, encryptionAvailable: true })
+  assert.equal(Buffer.from(settings.dump()[CIVITAI_SETTING_KEY].tokenEnc, 'base64').toString('utf8'), 'enc:abc123')
+  assert.equal(settings.dump()[CIVITAI_SETTING_KEY].tokenEnc.includes('abc123'), false)
+  assert.equal(JSON.stringify(await browser.describeSettings()).includes('abc123'), false)
+  assert.equal(await browser.readToken(), 'abc123')
+
+  assert.deepEqual(await browser.forgetToken(), { hasToken: false, encryptionAvailable: true })
+  assert.equal(await browser.readToken(), '')
+})
+
+test('a blank save keeps the stored token, and an unencryptable system refuses to store one', async () => {
+  const settings = memorySettings({ [CIVITAI_SETTING_KEY]: { tokenEnc: Buffer.from('enc:keepme', 'utf8').toString('base64') } })
+  const { browser } = makeBrowser({ fetchImpl: async () => jsonResponse({ items: [] }), settings })
+  await browser.saveSettings({ token: '' })
+  assert.equal(await browser.readToken(), 'keepme')
+
+  const refused = makeBrowser({
+    fetchImpl: async () => jsonResponse({ items: [] }),
+    settings: memorySettings(),
+    safeStorage: fakeSafeStorage({ available: false }),
+  })
+  await assert.rejects(() => refused.browser.saveSettings({ token: 'abc' }), /cannot encrypt/i)
+  assert.deepEqual(await refused.browser.describeSettings(), { hasToken: false, encryptionAvailable: false })
+})
+
+// --- Browse -------------------------------------------------------------------
+
+test('search builds the verified query, sends the token, and caches the page', async () => {
+  const calls = []
+  const settings = memorySettings({ [CIVITAI_SETTING_KEY]: { tokenEnc: Buffer.from('enc:tok', 'utf8').toString('base64') } })
+  const { browser } = makeBrowser({
+    settings,
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init })
+      return jsonResponse({
+        items: [{ id: 5, name: 'Thing', type: 'LORA', modelVersions: [{ id: 9, files: [{ id: 3, name: 'a.safetensors' }] }] }],
+        metadata: { nextCursor: 'next-1' },
+      })
+    },
+  })
+
+  const page = await browser.searchModels({ types: ['lora'], sort: 'Most Downloaded', limit: 10 })
+  assert.equal(page.models[0].id, 5)
+  assert.equal(page.nextCursor, 'next-1')
+  assert.match(calls[0].url, /^https:\/\/civitai\.com\/api\/v1\/models\?types=LORA&sort=Most\+Downloaded&limit=10&primaryFileOnly=true$/)
+  assert.equal(calls[0].init.headers.Authorization, 'Bearer tok')
+
+  await browser.searchModels({ types: ['lora'], sort: 'Most Downloaded', limit: 10 })
+  assert.equal(calls.length, 1, 'the page cache answers the second call')
+})
+
+test('a CivitAI error body becomes a readable error, not an empty result list', async () => {
+  const { browser } = makeBrowser({
+    fetchImpl: async () => jsonResponse({ error: { name: 'ZodError', message: 'Invalid sort value' } }, { status: 400 }),
+  })
+  await assert.rejects(
+    () => browser.searchModels({ sort: 'Highest Rated' }),
+    (error) => error.code === 'ZodError' && /Invalid sort value/.test(error.message),
+  )
+})
+
+test('model detail and enums fall back instead of breaking the filter row', async () => {
+  const { browser } = makeBrowser({
+    fetchImpl: async (url) => {
+      if (url.endsWith('/enums')) return jsonResponse({ BaseModel: ['SDXL 1.0'] })
+      return jsonResponse({ id: 827184, name: 'Detail Slider XL', type: 'LORA', modelVersions: [{ id: 2883731, name: 'v2' }] })
+    },
+  })
+  assert.equal((await browser.getModel(827184)).name, 'Detail Slider XL')
+  await assert.rejects(() => browser.getModel(0), /model id/)
+  assert.deepEqual((await browser.getEnums()).baseModels, ['SDXL 1.0'])
+
+  const offline = makeBrowser({ fetchImpl: async () => { throw new Error('offline') } })
+  const options = await offline.browser.getEnums()
+  assert.ok(options.baseModels.length > 5)
+  assert.match(options.error, /offline/)
+})
+
+test('the Test button discriminates valid, rejected and missing tokens', async () => {
+  const seen = []
+  const settings = memorySettings({ [CIVITAI_SETTING_KEY]: { tokenEnc: Buffer.from('enc:good', 'utf8').toString('base64') } })
+  const valid = makeBrowser({
+    settings,
+    fetchImpl: async (url, init) => {
+      seen.push({ url, init })
+      return jsonResponse({ items: [] })
+    },
+  })
+  const ok = await valid.browser.testToken()
+  assert.equal(ok.ok, true)
+  assert.match(seen[0].url, /favorites=true/)
+  assert.equal(seen[0].init.headers.Authorization, 'Bearer good')
+
+  const rejected = makeBrowser({
+    settings,
+    fetchImpl: async () => jsonResponse({ error: { name: 'Unauthorized', message: 'nope' } }, { status: 401 }),
+  })
+  assert.equal((await rejected.browser.testToken()).reason, 'rejected')
+
+  const missing = makeBrowser({ settings: memorySettings(), fetchImpl: async () => jsonResponse({}) })
+  assert.equal((await missing.browser.testToken()).reason, 'missing')
+})
+
+// --- Install ------------------------------------------------------------------
+
+test('install rebuilds the download URL, verifies the hash and reports progress', async () => {
+  const payload = Buffer.from('a'.repeat(4096))
+  const calls = []
+  const { browser, events, targetDir } = makeBrowser({
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init })
+      return binaryResponse(payload)
+    },
+  })
+
+  const result = await browser.installModel({
+    comfyRootPath: 'C:/ComfyUI',
+    tasks: [{
+      filename: 'my-lora.safetensors',
+      targetSubdir: 'loras',
+      civitai: { versionId: 2883731, fileId: 2763986 },
+      sha256: sha256(payload).toUpperCase(),
+      sizeBytes: payload.length,
+      displayName: 'My LoRA — v2',
+    }],
+  })
+
+  assert.deepEqual(result.errors, [])
+  assert.equal(result.results[0].skipped, false)
+  assert.equal(calls[0].url, 'https://civitai.com/api/download/models/2883731?fileId=2763986')
+  const saved = fs.readFileSync(path.join(targetDir, 'my-lora.safetensors'))
+  assert.deepEqual(saved, payload)
+  assert.equal(fs.existsSync(path.join(targetDir, 'my-lora.safetensors.part')), false)
+  assert.equal(events[0].channel, 'civitai:progress')
+  assert.equal(events.at(-1).payload.status, 'finished')
+  assert.equal(events.at(-1).payload.level, 'success')
+})
+
+test('a resumable partial file is continued with a Range request', async () => {
+  const full = Buffer.from('b'.repeat(1000))
+  const head = full.subarray(0, 400)
+  const tail = full.subarray(400)
+  const targetDir = tempDir()
+  fs.writeFileSync(path.join(targetDir, 'resume.safetensors.part'), head)
+  const calls = []
+  const { browser } = makeBrowser({
+    targetDir,
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init })
+      return binaryResponse(tail, { status: 206, totalBytes: full.length })
+    },
+  })
+
+  const result = await browser.installModel({
+    comfyRootPath: 'C:/ComfyUI',
+    tasks: [{
+      filename: 'resume.safetensors',
+      civitai: { versionId: 11, fileId: 22 },
+      sha256: sha256(full),
+      sizeBytes: full.length,
+    }],
+  })
+
+  assert.deepEqual(result.errors, [])
+  assert.equal(calls[0].init.headers.Range, 'bytes=400-')
+  assert.deepEqual(fs.readFileSync(path.join(targetDir, 'resume.safetensors')), full)
+})
+
+test('a checksum mismatch drops the partial file and reports the error', async () => {
+  const payload = Buffer.from('c'.repeat(256))
+  const { browser } = makeBrowser({ fetchImpl: async () => binaryResponse(payload) })
+  const result = await browser.installModel({
+    comfyRootPath: 'C:/ComfyUI',
+    tasks: [{
+      filename: 'bad.safetensors',
+      civitai: { versionId: 1, fileId: 2 },
+      sha256: 'deadbeef',
+      sizeBytes: payload.length,
+    }],
+  })
+  assert.equal(result.results.length, 0)
+  assert.equal(result.errors.length, 1)
+  assert.match(result.errors[0], /Checksum mismatch/)
+})
+
+test('an existing file is skipped, and an in-flight install is refused', async () => {
+  const targetDir = tempDir()
+  fs.writeFileSync(path.join(targetDir, 'there.safetensors'), 'x')
+  let release = () => {}
+  const gate = new Promise((resolve) => { release = resolve })
+  const payload = Buffer.from('d'.repeat(128))
+  const { browser } = makeBrowser({
+    targetDir,
+    fetchImpl: async () => {
+      await gate
+      return binaryResponse(payload)
+    },
+  })
+
+  const first = browser.installModel({
+    comfyRootPath: 'C:/ComfyUI',
+    tasks: [{ filename: 'slow.safetensors', civitai: { versionId: 3, fileId: 4 }, sha256: sha256(payload) }],
+  })
+  await assert.rejects(
+    () => browser.installModel({ comfyRootPath: 'C:/ComfyUI', tasks: [{ filename: 'x.safetensors', civitai: { versionId: 3, fileId: 4 } }] }),
+    /wait for the current/i,
+  )
+  release()
+  const result = await first
+  assert.deepEqual(result.errors, [])
+
+  const skipped = await browser.installModel({
+    comfyRootPath: 'C:/ComfyUI',
+    tasks: [{ filename: 'there.safetensors', civitai: { versionId: 5, fileId: 6 } }],
+  })
+  assert.equal(skipped.results[0].skipped, true)
+})
+
+test('install refuses descriptors without ids and cleans up file names', async () => {
+  const calls = []
+  const { browser } = makeBrowser({
+    fetchImpl: async (url, init) => {
+      calls.push(url)
+      return binaryResponse(Buffer.from('e'))
+    },
+  })
+
+  const missingIds = await browser.installModel({
+    comfyRootPath: 'C:/ComfyUI',
+    tasks: [{ filename: 'a.safetensors', civitai: {} }],
+  })
+  assert.match(missingIds.errors[0], /version id/)
+  assert.equal(calls.length, 0)
+
+  const traversal = await browser.installModel({
+    comfyRootPath: 'C:/ComfyUI',
+    tasks: [{ filename: '../../escape.safetensors', civitai: { versionId: 7, fileId: 8 } }],
+  })
+  assert.deepEqual(traversal.errors, [])
+  assert.equal(traversal.results[0].filename, 'escape.safetensors')
+})
+
+test('the shared helpers ship inside the packaged app', () => {
+  // Main imports src/utils/civitaiModels.mjs at runtime; electron-builder only
+  // copies the paths listed in build.files, so a missing entry breaks browse
+  // and install in installed builds while every source check still passes.
+  const config = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  assert.ok(config.build.files.includes('src/utils/civitaiModels.mjs'))
+})
+
+test('a valid descriptor with a bad token still downloads: downloads carry the Bearer header when present', async () => {
+  const payload = Buffer.from('f'.repeat(64))
+  const settings = memorySettings({ [CIVITAI_SETTING_KEY]: { tokenEnc: Buffer.from('enc:dl-token', 'utf8').toString('base64') } })
+  const calls = []
+  const { browser } = makeBrowser({
+    settings,
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init })
+      return binaryResponse(payload)
+    },
+  })
+  await browser.installModel({
+    comfyRootPath: 'C:/ComfyUI',
+    tasks: [{ filename: 'gated.safetensors', civitai: { versionId: 9, fileId: 10 }, sha256: sha256(payload) }],
+  })
+  assert.equal(calls[0].init.headers.Authorization, 'Bearer dl-token')
+  assert.equal(calls[0].init.redirect, 'follow')
+})

@@ -1,6 +1,28 @@
 # Current AI Handoff
 
-Last updated: 2026-10-19
+Last updated: 2026-12-06
+
+## CivitAI browser — Slice 1 (docs/CIVITAI_INTEGRATION.md)
+
+- Browse/search/install for CivitAI models, LoRAs and ComfyUI workflows, with an opt-in NSFW toggle.
+  Open it from Generate › My Workflows (**Browse CivitAI**), Settings › **CivitAI**, or Settings ›
+  Workflow setup; it is one lazy modal (`src/components/CivitaiBrowserHost.jsx` →
+  `civitai/CivitaiBrowserModal.jsx`) opened through `OPEN_CIVITAI_BROWSER_EVENT`.
+- Main: `electron/civitaiBrowser.cjs` (client, token, installer) wired to `civitai:*` IPC in `main.js`.
+  The token lives in the main-only `civitai` setting as `safeStorage` ciphertext; the renderer only sees
+  `{ hasToken, encryptionAvailable }`. Downloads are rebuilt from `{versionId, fileId}` in main, resume
+  through a `.part` file and are SHA-256 verified before rename.
+- Shared pure helpers: `src/utils/civitaiModels.mjs` (also listed in `build.files` — main imports it at
+  runtime). Renderer glue: `src/services/civitai.js` (NSFW setting `civitaiNsfw`, `ensureComfyFor` guard).
+- Verified: `npm run test:civitai` (32 tests), `npm run test:i18n`, `npx vite build`, and a scripted CDP run
+  against the real app in a scratch `--user-data-dir` (44/44 checks): bridge surface, enums, search + cursor,
+  detail, a real LoRA install into `models/loras` (SHA-256 match) and a workflow into
+  `user/default/workflows`, progress events, token stored through real `safeStorage` and never echoed back,
+  `Test token` rejecting an invalid token, the main-only settings refusal, the cloud-only guard raising the
+  shared ComfyUI prompt, the modal UI (grid, detail, one-time NSFW confirmation, Escape) and Settings ›
+  CivitAI. Not covered: an installed/packaged build, a valid real token, macOS/Linux.
+- Phases 2–3 (image metadata reuse, MCP tools, model slot overrides for scene makers) are still open; see
+  the design doc.
 
 ## Controls redesign — 0.6.2
 

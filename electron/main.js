@@ -85,6 +85,7 @@ const { createPackImporter, registerPackImportIpc } = require('./packImport.cjs'
 const { registerLipSyncMediaIpc } = require('./lipSyncMedia.cjs')
 const { createApprovalPrompt, createCompanionLink, registerCompanionLinkIpc } = require('./companionLink/index.cjs')
 const { loadComfyModelPaths, normalizeModelSearchKey, resolveModelDownloadFolder } = require('./comfyModelPaths.cjs')
+const { CIVITAI_SETTING_KEY, createCivitaiBrowser } = require('./civitaiBrowser.cjs')
 const {
   cancelRtxVideoUpscale,
   checkRtxRuntime,
@@ -5076,10 +5077,13 @@ ipcMain.handle('fonts:listSystem', async (_event, forceRefresh = false) => (
   listSystemFonts({ forceRefresh: forceRefresh === true })
 ))
 
-// Assistant API keys (and the sound-effects R2 keys) live in settings.json but belong to the main process:
-// they are written through llm:setApiKey (with its checks) and read by the
-// LLM gateway. The generic settings IPC never returns or replaces them.
-const isMainOnlySettingKey = (key) => typeof key === 'string' && (key.startsWith('chatApiKey.') || key === 'sfxR2')
+// Assistant API keys (and the sound-effects R2 keys, and the CivitAI token)
+// live in settings.json but belong to the main process: they are written
+// through llm:setApiKey / civitai:settings:save (with their checks) and read by
+// the main process. The generic settings IPC never returns or replaces them.
+const isMainOnlySettingKey = (key) => typeof key === 'string' && (
+  key.startsWith('chatApiKey.') || key === 'sfxR2' || key === CIVITAI_SETTING_KEY
+)
 
 ipcMain.handle('settings:get', async (event, key) => {
   try {
@@ -6038,6 +6042,77 @@ ipcMain.handle('workflowSetup:install', async (event, payload = {}) => {
     errors,
     restartRecommended: nodePackResults.some((entry) => !entry?.skipped),
   }
+})
+
+// ============================================
+// CivitAI browser (models, LoRAs, workflows)
+// ============================================
+
+// The API token lives in settings.json under a main-only key, encrypted with
+// safeStorage; the renderer only learns whether one is stored. Downloads land
+// in the same folders workflow setup uses (extra_model_paths aware), except
+// ComfyUI workflows, which ComfyUI reads from <comfyRoot>/user/default/workflows.
+async function resolveCivitaiTargetFolder({ comfyRootPath, task }) {
+  const validation = await validateWorkflowSetupRootInternal(comfyRootPath)
+  if (!validation.isValid) throw new Error(validation.error || 'Choose a valid ComfyUI folder first.')
+
+  const overrideDir = String(task?.absoluteTargetDir || '').trim()
+  if (overrideDir) {
+    if (!path.isAbsolute(overrideDir)) throw new Error('That install folder is not an absolute path.')
+    const resolvedOverride = path.normalize(overrideDir)
+    await fs.mkdir(resolvedOverride, { recursive: true })
+    return resolvedOverride
+  }
+
+  const civitaiModels = await import('../src/utils/civitaiModels.mjs')
+  if (civitaiModels.isCivitaiWorkflowType(task?.modelType)) {
+    const workflowDir = path.join(validation.normalizedPath, 'user', 'default', 'workflows')
+    await fs.mkdir(workflowDir, { recursive: true })
+    return workflowDir
+  }
+
+  const modelPaths = await loadModelPathsForComfyRoot(validation.normalizedPath)
+  return resolveModelDownloadFolder({
+    modelsPath: validation.modelsPath,
+    targetSubdir: String(task?.targetSubdir || ''),
+    defaultDirsByKey: modelPaths.defaultDirsByKey,
+  })
+}
+
+const civitaiBrowser = createCivitaiBrowser({
+  fetchImpl: (url, init) => net.fetch(url, init),
+  readSettings: () => readSettingsRaw(),
+  writeSettings: (updater) => writeSettingsRaw(updater),
+  safeStorage,
+  emit: (channel, payload) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload)
+  },
+  resolveTargetFolder: resolveCivitaiTargetFolder,
+})
+
+const civitaiHandle = (channel, handler) => ipcMain.handle(channel, async (_event, ...args) => {
+  try {
+    return { success: true, ...(await handler(...args)) }
+  } catch (error) {
+    return { success: false, error: error?.message || String(error), code: error?.code || null }
+  }
+})
+civitaiHandle('civitai:search', (params) => civitaiBrowser.searchModels(params && typeof params === 'object' ? params : {}))
+civitaiHandle('civitai:model', (id) => civitaiBrowser.getModel(id))
+civitaiHandle('civitai:enums', () => civitaiBrowser.getEnums())
+civitaiHandle('civitai:settings:get', () => civitaiBrowser.describeSettings())
+civitaiHandle('civitai:settings:save', (input) => civitaiBrowser.saveSettings(input && typeof input === 'object' ? input : {}))
+civitaiHandle('civitai:token:forget', () => civitaiBrowser.forgetToken())
+civitaiHandle('civitai:token:test', () => civitaiBrowser.testToken())
+civitaiHandle('civitai:install', (payload) => civitaiBrowser.installModel(payload && typeof payload === 'object' ? payload : {}))
+// Model types without a natural ComfyUI folder can be sent anywhere the user picks.
+civitaiHandle('civitai:chooseFolder', async () => {
+  const picked = await dialog.showOpenDialog(mainWindow, {
+    title: 'Where should this CivitAI file go?',
+    properties: ['openDirectory', 'createDirectory'],
+  })
+  if (picked.canceled || !picked.filePaths?.[0]) return { canceled: true, folder: '' }
+  return { canceled: false, folder: path.normalize(picked.filePaths[0]) }
 })
 
 // ============================================

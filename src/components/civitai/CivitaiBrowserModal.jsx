@@ -1,0 +1,639 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AlertTriangle, CheckCircle2, Download, ExternalLink, FolderOpen, Loader2, Search, X } from 'lucide-react'
+import ConfirmDialog from '../ConfirmDialog'
+import { useI18n } from '../../i18n/I18nContext'
+import { trapDialogFocus } from '../../utils/dialogFocus.mjs'
+import {
+  CIVITAI_PERIOD_VALUES,
+  CIVITAI_SORT_VALUES,
+  CIVITAI_TYPE_CHIPS,
+  civitaiCoverImage,
+  civitaiHtmlToText,
+  civitaiNsfwLevel,
+  civitaiSizeBytes,
+  civitaiTargetSubdir,
+  formatCivitaiSize,
+  shouldFlagCivitaiCard,
+} from '../../utils/civitaiModels.mjs'
+import {
+  acknowledgeCivitaiNsfw,
+  chooseCivitaiTargetFolder,
+  getCivitaiEnums,
+  getCivitaiModel,
+  hasAcknowledgedCivitaiNsfw,
+  installCivitaiFile,
+  readCivitaiNsfwSetting,
+  searchCivitaiModels,
+  subscribeCivitaiProgress,
+  writeCivitaiNsfwSetting,
+} from '../../services/civitai'
+
+const SEARCH_DEBOUNCE_MS = 400
+const PAGE_SIZE = 24
+
+const SEARCH_INPUT_CLASS = 'w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 pl-9 text-sm text-sf-text-primary placeholder-sf-text-muted focus:border-sf-accent focus:outline-none'
+const SELECT_CLASS = 'rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-xs text-sf-text-secondary focus:border-sf-accent focus:outline-none'
+
+const statLabel = (value) => {
+  const count = Number(value) || 0
+  if (count >= 1000000) return `${(count / 1000000).toFixed(1)}M`
+  if (count >= 1000) return `${(count / 1000).toFixed(1)}K`
+  return String(count)
+}
+
+const scanBadge = (result) => String(result || '').toLowerCase() === 'success'
+
+function ModelCard({ model, nsfwEnabled, onOpen, t }) {
+  const [coverFailed, setCoverFailed] = useState(false)
+  const flagged = shouldFlagCivitaiCard(model, { nsfwEnabled })
+  const level = civitaiNsfwLevel(model)
+  const cover = civitaiCoverImage(model)
+  const version = model.versions?.[0] || null
+
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(model)}
+      data-testid="civitai-model-card"
+      className="group overflow-hidden rounded-xl border border-sf-dark-700 bg-sf-dark-900 text-left transition-colors hover:border-sf-accent/60"
+    >
+      <span className="relative block aspect-[3/4] w-full overflow-hidden bg-sf-dark-800">
+        {cover && !coverFailed ? (
+          <img
+            src={cover}
+            alt=""
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setCoverFailed(true)}
+            className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${flagged ? 'blur-xl' : ''}`}
+          />
+        ) : (
+          <span className="flex h-full w-full items-center justify-center text-[11px] text-sf-text-muted">{t('civitai.noPreview', undefined, 'No preview')}</span>
+        )}
+        {level !== 'None' && (
+          <span className="absolute left-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-200">
+            {t('civitai.nsfwBadge', undefined, 'NSFW')}
+          </span>
+        )}
+        {flagged && (
+          <span className="absolute inset-x-1.5 bottom-1.5 rounded bg-black/75 px-2 py-1 text-[10px] text-sf-text-secondary">
+            {t('civitai.nsfwHidden', undefined, 'Hidden while the NSFW toggle is off')}
+          </span>
+        )}
+      </span>
+      <span className="block space-y-1 px-2.5 py-2">
+        <span className="line-clamp-2 block text-xs font-medium leading-snug text-sf-text-primary">{model.name}</span>
+        <span className="flex items-center justify-between gap-1 text-[10px] text-sf-text-muted">
+          <span className="truncate">{version?.baseModel || model.type}</span>
+          <span className="shrink-0">{statLabel(model.stats?.downloadCount)} ↓</span>
+        </span>
+        <span className="block truncate text-[10px] text-sf-text-muted">{model.creator?.username || t('civitai.unknownCreator', undefined, 'Unknown creator')}</span>
+      </span>
+    </button>
+  )
+}
+
+function FileRow({ file, busy, onInstall, onChooseFolder, t }) {
+  const size = formatCivitaiSize(civitaiSizeBytes(file.sizeKB))
+  return (
+    <li className="rounded-lg border border-sf-dark-700 bg-sf-dark-900/70 px-2.5 py-2" data-testid="civitai-file-row">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="truncate text-[11px] font-medium text-sf-text-primary" title={file.name}>{file.name}</p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-sf-text-muted">
+            {size && <span>{size}</span>}
+            {file.format && <span>{file.format}</span>}
+            {file.fp && <span>{file.fp}</span>}
+            {scanBadge(file.virusScan) && (
+              <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-1 text-emerald-300">
+                {t('civitai.scanClean', undefined, 'Virus scan passed')}
+              </span>
+            )}
+            {scanBadge(file.pickleScan) && (
+              <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-1 text-emerald-300">
+                {t('civitai.pickleClean', undefined, 'Pickle scan passed')}
+              </span>
+            )}
+          </p>
+          {file.sha256 && <p className="mt-0.5 truncate font-mono text-[9px] text-sf-text-muted">SHA-256 {file.sha256.slice(0, 16)}…</p>}
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => onChooseFolder(file)}
+            title={t('civitai.chooseFolderTitle', undefined, 'Install into a folder you pick')}
+            className="rounded border border-sf-dark-600 p-1 text-sf-text-secondary transition-colors hover:border-sf-dark-400 hover:text-sf-text-primary"
+          >
+            <FolderOpen className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onInstall(file)}
+            disabled={busy}
+            className="inline-flex items-center gap-1 rounded bg-sf-accent px-2 py-1 text-[11px] font-medium text-sf-dark-950 transition-colors hover:bg-sf-accent-hover disabled:opacity-60"
+          >
+            {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" />}
+            {busy ? t('civitai.installing', undefined, 'Installing…') : t('civitai.install', undefined, 'Install')}
+          </button>
+        </div>
+      </div>
+    </li>
+  )
+}
+
+/**
+ * CivitAI browser: models, LoRAs and workflows with search, the verified
+ * filters, an opt-in NSFW toggle and installs into the user's ComfyUI folders.
+ * Opened from Generate and Settings through OPEN_CIVITAI_BROWSER_EVENT.
+ */
+export default function CivitaiBrowserModal({ isOpen, onClose }) {
+  const { t } = useI18n()
+  const dialogRef = useRef(null)
+  const requestRef = useRef(0)
+
+  const [enums, setEnums] = useState({ baseModels: [], types: [] })
+  const [nsfwEnabled, setNsfwEnabled] = useState(false)
+  const [nsfwConfirmOpen, setNsfwConfirmOpen] = useState(false)
+  const [typeChip, setTypeChip] = useState('')
+  const [baseModel, setBaseModel] = useState('')
+  const [sort, setSort] = useState(CIVITAI_SORT_VALUES[0])
+  const [period, setPeriod] = useState('')
+  const [queryInput, setQueryInput] = useState('')
+  const [query, setQuery] = useState('')
+  const [models, setModels] = useState([])
+  const [nextCursor, setNextCursor] = useState('')
+  const [listState, setListState] = useState({ loading: true, error: '' })
+  const [detail, setDetail] = useState({ model: null, loading: false, error: '', versionId: 0 })
+  const [install, setInstall] = useState({ fileId: 0, error: '', done: '', targetPath: '' })
+  const [progress, setProgress] = useState(null)
+
+  const activeTypes = useMemo(() => {
+    const chip = CIVITAI_TYPE_CHIPS.find((entry) => entry.id === typeChip)
+    return chip ? [...chip.types] : []
+  }, [typeChip])
+
+  useEffect(() => {
+    if (!isOpen) return undefined
+    const previousFocus = document.activeElement
+    dialogRef.current?.focus()
+    return () => {
+      if (previousFocus instanceof HTMLElement) previousFocus.focus()
+    }
+  }, [isOpen])
+
+  useEffect(() => {
+    if (!isOpen) return undefined
+    let cancelled = false
+    getCivitaiEnums().then((options) => {
+      if (!cancelled) setEnums({ baseModels: options.baseModels || [], types: options.types || [] })
+    })
+    readCivitaiNsfwSetting().then((value) => {
+      if (!cancelled) setNsfwEnabled(value === true)
+    })
+    return () => { cancelled = true }
+  }, [isOpen])
+
+  useEffect(() => {
+    if (!isOpen) return undefined
+    return subscribeCivitaiProgress((event) => {
+      if (!event || typeof event !== 'object') return
+      setProgress(event)
+    })
+  }, [isOpen])
+
+  useEffect(() => {
+    const handle = setTimeout(() => setQuery(queryInput.trim()), SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(handle)
+  }, [queryInput])
+
+  const runSearch = useCallback(async ({ cursor = '', append = false } = {}) => {
+    const requestId = requestRef.current + 1
+    requestRef.current = requestId
+    setListState((current) => ({ ...current, loading: true, error: '' }))
+    try {
+      const page = await searchCivitaiModels({
+        types: activeTypes,
+        baseModels: baseModel ? [baseModel] : [],
+        sort,
+        period,
+        query,
+        cursor,
+        limit: PAGE_SIZE,
+        nsfw: nsfwEnabled,
+      })
+      if (requestRef.current !== requestId) return
+      setModels((current) => (append ? [...current, ...page.models] : page.models))
+      setNextCursor(page.nextCursor || '')
+      setListState({ loading: false, error: '' })
+    } catch (error) {
+      if (requestRef.current !== requestId) return
+      setListState({ loading: false, error: error?.message || t('civitai.searchFailed', undefined, 'CivitAI search failed.') })
+      if (!append) {
+        setModels([])
+        setNextCursor('')
+      }
+    }
+  }, [activeTypes, baseModel, nsfwEnabled, period, query, sort, t])
+
+  useEffect(() => {
+    if (!isOpen) return
+    setDetail({ model: null, loading: false, error: '', versionId: 0 })
+    void runSearch({})
+  }, [isOpen, runSearch])
+
+  const openModel = useCallback(async (model) => {
+    setDetail({ model, loading: true, error: '', versionId: model?.versions?.[0]?.id || 0 })
+    setInstall({ fileId: 0, error: '', done: '', targetPath: '' })
+    try {
+      const full = await getCivitaiModel(model.id)
+      setDetail({ model: full, loading: false, error: '', versionId: full.versions?.[0]?.id || 0 })
+    } catch (error) {
+      setDetail({
+        model,
+        loading: false,
+        error: error?.message || t('civitai.detailFailed', undefined, 'Could not load the model details.'),
+        versionId: model?.versions?.[0]?.id || 0,
+      })
+    }
+  }, [t])
+
+  const applyNsfw = useCallback((enabled) => {
+    setNsfwEnabled(enabled)
+    acknowledgeCivitaiNsfw()
+    void writeCivitaiNsfwSetting(enabled)
+  }, [])
+
+  const toggleNsfw = useCallback(() => {
+    if (nsfwEnabled) {
+      setNsfwEnabled(false)
+      void writeCivitaiNsfwSetting(false)
+      return
+    }
+    if (hasAcknowledgedCivitaiNsfw()) {
+      applyNsfw(true)
+      return
+    }
+    setNsfwConfirmOpen(true)
+  }, [applyNsfw, nsfwEnabled])
+
+  const runInstall = useCallback(async (file, absoluteTargetDir = '') => {
+    const model = detail.model
+    const version = (model?.versions || []).find((entry) => entry.id === detail.versionId) || model?.versions?.[0] || null
+    if (!model || !version || !file) return
+    setInstall({ fileId: file.id, error: '', done: '', targetPath: '' })
+    setProgress(null)
+    const result = await installCivitaiFile({
+      model,
+      version,
+      file,
+      targetSubdir: civitaiTargetSubdir(model.type),
+      absoluteTargetDir,
+    })
+    setProgress(null)
+    setInstall({
+      fileId: 0,
+      error: result.ok ? '' : result.error || '',
+      done: result.ok ? (result.skipped ? 'skipped' : 'installed') : '',
+      targetPath: result.targetPath || '',
+    })
+  }, [detail])
+
+  const chooseFolderAndInstall = useCallback(async (file) => {
+    const folder = await chooseCivitaiTargetFolder()
+    if (!folder) return
+    await runInstall(file, folder)
+  }, [runInstall])
+
+  if (!isOpen) return null
+
+  const activeModel = detail.model
+  const activeVersion = (activeModel?.versions || []).find((version) => version.id === detail.versionId) || activeModel?.versions?.[0] || null
+  const description = civitaiHtmlToText(activeModel?.description || '')
+  const progressPercent = Number(progress?.overallPercent)
+
+  return (
+    <>
+      <div
+        className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-5"
+        onMouseDown={(event) => {
+          if (event.currentTarget === event.target) onClose?.()
+        }}
+      >
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('civitai.title', undefined, 'CivitAI')}
+          tabIndex={-1}
+          data-testid="civitai-browser"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              event.stopPropagation()
+              if (nsfwConfirmOpen) {
+                setNsfwConfirmOpen(false)
+                return
+              }
+              onClose?.()
+              return
+            }
+            trapDialogFocus(event, dialogRef.current)
+          }}
+          className="flex h-full max-h-[900px] w-full max-w-[1400px] flex-col overflow-hidden rounded-2xl border border-sf-dark-600 bg-sf-dark-950 shadow-2xl outline-none"
+        >
+          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-sf-dark-700 px-4 py-3">
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-sf-text-primary">{t('civitai.title', undefined, 'CivitAI')}</h2>
+              <p className="truncate text-[11px] text-sf-text-muted">
+                {t('civitai.subtitle', undefined, 'Models, LoRAs and ComfyUI workflows, installed into your own folders.')}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleNsfw}
+                aria-pressed={nsfwEnabled}
+                data-testid="civitai-nsfw-toggle"
+                className={`rounded-lg border px-2.5 py-1.5 text-[11px] transition-colors ${
+                  nsfwEnabled
+                    ? 'border-amber-400/60 bg-amber-400/15 text-amber-200'
+                    : 'border-sf-dark-600 text-sf-text-secondary hover:border-sf-dark-400 hover:text-sf-text-primary'
+                }`}
+              >
+                {nsfwEnabled ? t('civitai.nsfwOn', undefined, 'NSFW on') : t('civitai.nsfwOff', undefined, 'NSFW off')}
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded p-1.5 text-sf-text-muted transition-colors hover:bg-sf-dark-700 hover:text-sf-text-primary"
+                title={t('common.close', undefined, 'Close')}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </header>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-sf-dark-700 px-4 py-2.5">
+            <div className="relative min-w-[220px] flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sf-text-muted" />
+              <input
+                type="search"
+                value={queryInput}
+                onChange={(event) => setQueryInput(event.target.value)}
+                placeholder={t('civitai.searchPlaceholder', undefined, 'Search models, LoRAs and workflows')}
+                aria-label={t('civitai.searchPlaceholder', undefined, 'Search models, LoRAs and workflows')}
+                className={SEARCH_INPUT_CLASS}
+              />
+            </div>
+            <select
+              value={baseModel}
+              onChange={(event) => setBaseModel(event.target.value)}
+              aria-label={t('civitai.baseModelLabel', undefined, 'Base model')}
+              className={SELECT_CLASS}
+            >
+              <option value="">{t('civitai.allBaseModels', undefined, 'All base models')}</option>
+              {enums.baseModels.map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+            <select
+              value={sort}
+              onChange={(event) => setSort(event.target.value)}
+              aria-label={t('civitai.sortLabel', undefined, 'Sort by')}
+              className={SELECT_CLASS}
+            >
+              {CIVITAI_SORT_VALUES.map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+            <select
+              value={period}
+              onChange={(event) => setPeriod(event.target.value)}
+              aria-label={t('civitai.periodLabel', undefined, 'Period')}
+              className={SELECT_CLASS}
+            >
+              <option value="">{t('civitai.allTime', undefined, 'All time')}</option>
+              {CIVITAI_PERIOD_VALUES.filter((value) => value !== 'AllTime').map((value) => (
+                <option key={value} value={value}>{t(`civitai.period.${value}`, undefined, value)}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-sf-dark-700 px-4 py-2">
+            <button
+              type="button"
+              onClick={() => setTypeChip('')}
+              className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                typeChip === '' ? 'border-sf-accent bg-sf-accent/15 text-sf-accent' : 'border-sf-dark-600 text-sf-text-secondary hover:border-sf-dark-400'
+              }`}
+            >
+              {t('civitai.allTypes', undefined, 'Everything')}
+            </button>
+            {CIVITAI_TYPE_CHIPS.map((chip) => (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => setTypeChip(chip.id)}
+                className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                  typeChip === chip.id ? 'border-sf-accent bg-sf-accent/15 text-sf-accent' : 'border-sf-dark-600 text-sf-text-secondary hover:border-sf-dark-400'
+                }`}
+              >
+                {t(`civitai.type.${chip.id}`, undefined, chip.label)}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex min-h-0 flex-1">
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+              {listState.error ? (
+                <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-[11px] text-amber-100" role="alert">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span className="flex-1">{listState.error}</span>
+                  <button type="button" onClick={() => { void runSearch({}) }} className="shrink-0 underline">
+                    {t('civitai.retry', undefined, 'Try again')}
+                  </button>
+                </div>
+              ) : null}
+
+              {models.length === 0 && !listState.loading ? (
+                <div className="rounded-xl border border-dashed border-sf-dark-600 px-4 py-10 text-center text-xs text-sf-text-muted">
+                  {listState.error ? t('civitai.noResultsAfterError', undefined, 'Nothing to show yet.') : t('civitai.noResults', undefined, 'No models matched that search.')}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                  {models.map((model) => (
+                    <ModelCard key={model.id} model={model} nsfwEnabled={nsfwEnabled} onOpen={openModel} t={t} />
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-3 flex items-center justify-center gap-2">
+                {listState.loading && <Loader2 className="h-4 w-4 animate-spin text-sf-text-muted" />}
+                {!listState.loading && nextCursor && (
+                  <button
+                    type="button"
+                    onClick={() => { void runSearch({ cursor: nextCursor, append: true }) }}
+                    className="rounded-lg border border-sf-dark-600 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:border-sf-dark-400 hover:text-sf-text-primary"
+                  >
+                    {t('civitai.loadMore', undefined, 'Load more')}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {activeModel && (
+              <aside className="flex w-[380px] shrink-0 flex-col overflow-hidden border-l border-sf-dark-700 bg-sf-dark-900/40">
+                <div className="flex shrink-0 items-start justify-between gap-2 border-b border-sf-dark-700 px-3 py-2.5">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-xs font-semibold text-sf-text-primary">{activeModel.name}</h3>
+                    <p className="truncate text-[10px] text-sf-text-muted">
+                      {activeModel.creator?.username || t('civitai.unknownCreator', undefined, 'Unknown creator')}
+                      {' · '}
+                      {statLabel(activeModel.stats?.downloadCount)} {t('civitai.downloads', undefined, 'downloads')}
+                      {civitaiNsfwLevel(activeModel) !== 'None' ? ` · ${civitaiNsfwLevel(activeModel)}` : ''}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setDetail({ model: null, loading: false, error: '', versionId: 0 })}
+                    className="rounded p-1 text-sf-text-muted transition-colors hover:bg-sf-dark-700 hover:text-sf-text-primary"
+                    title={t('civitai.closeDetails', undefined, 'Close details')}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">
+                  {detail.loading && <p className="text-[11px] text-sf-text-muted">{t('civitai.loadingDetails', undefined, 'Loading details…')}</p>}
+                  {detail.error && <p className="text-[11px] text-amber-200">{detail.error}</p>}
+
+                  {(activeModel.versions || []).length > 1 && (
+                    <div>
+                      <label className="mb-1 block text-[10px] uppercase tracking-wide text-sf-text-muted" htmlFor="civitai-version">
+                        {t('civitai.versionLabel', undefined, 'Version')}
+                      </label>
+                      <select
+                        id="civitai-version"
+                        value={detail.versionId}
+                        onChange={(event) => setDetail((current) => ({ ...current, versionId: Number(event.target.value) }))}
+                        className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-xs text-sf-text-secondary focus:border-sf-accent focus:outline-none"
+                      >
+                        {(activeModel.versions || []).map((version) => (
+                          <option key={version.id} value={version.id}>
+                            {version.name || `v${version.id}`}{version.baseModel ? ` · ${version.baseModel}` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  {activeVersion && (activeVersion.files || []).length > 0 ? (
+                    <div>
+                      <p className="mb-1 text-[10px] uppercase tracking-wide text-sf-text-muted">{t('civitai.filesLabel', undefined, 'Files')}</p>
+                      <ul className="space-y-1.5">
+                        {(activeVersion.files || []).map((file) => (
+                          <FileRow
+                            key={file.id}
+                            file={file}
+                            busy={install.fileId === file.id}
+                            onInstall={(target) => { void runInstall(target) }}
+                            onChooseFolder={(target) => { void chooseFolderAndInstall(target) }}
+                            t={t}
+                          />
+                        ))}
+                      </ul>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-sf-text-muted">{t('civitai.noFiles', undefined, 'This version has no downloadable file.')}</p>
+                  )}
+
+                  {install.fileId !== 0 && progress ? (
+                    <div className="rounded-lg border border-sf-dark-700 bg-sf-dark-900 px-2.5 py-2">
+                      <p className="truncate text-[10px] text-sf-text-secondary">{progress.message || progress.currentLabel}</p>
+                      <div className="mt-1 h-1.5 overflow-hidden rounded bg-sf-dark-700">
+                        <div
+                          className="h-full rounded bg-sf-accent transition-[width] duration-200"
+                          style={{ width: `${Number.isFinite(progressPercent) ? progressPercent : 0}%` }}
+                        />
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {install.error ? (
+                    <p className="rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-2 text-[11px] text-red-200" role="alert">
+                      {install.error}
+                    </p>
+                  ) : null}
+                  {install.done ? (
+                    <p className="flex items-start gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-2 text-[11px] text-emerald-200" role="status">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span className="min-w-0 break-all">
+                        {install.done === 'skipped'
+                          ? t('civitai.installSkipped', undefined, 'That file is already installed.')
+                          : t('civitai.installDone', { path: install.targetPath }, 'Saved to {{path}}')}
+                      </span>
+                    </p>
+                  ) : null}
+
+                  {activeVersion && (activeVersion.trainedWords || []).length > 0 && (
+                    <div>
+                      <p className="mb-1 text-[10px] uppercase tracking-wide text-sf-text-muted">{t('civitai.triggerWords', undefined, 'Trigger words')}</p>
+                      <p className="break-words text-[10px] text-sf-text-secondary">{activeVersion.trainedWords.join(', ')}</p>
+                    </div>
+                  )}
+
+                  {description && (
+                    <div>
+                      <p className="mb-1 text-[10px] uppercase tracking-wide text-sf-text-muted">{t('civitai.description', undefined, 'About')}</p>
+                      <p className="max-h-56 overflow-y-auto whitespace-pre-line text-[10px] leading-relaxed text-sf-text-secondary">{description}</p>
+                    </div>
+                  )}
+
+                  {(activeModel.tags || []).length > 0 && (
+                    <p className="flex flex-wrap gap-1">
+                      {activeModel.tags.slice(0, 12).map((tag) => (
+                        <span key={tag} className="rounded bg-sf-dark-800 px-1.5 py-0.5 text-[9px] text-sf-text-muted">{tag}</span>
+                      ))}
+                    </p>
+                  )}
+
+                  <div className="rounded-lg border border-sf-dark-700 px-2.5 py-2 text-[10px] text-sf-text-muted">
+                    <p>
+                      {t('civitai.licenseNote', undefined, 'Check the model page for license terms before commercial use.')}
+                    </p>
+                    {activeModel.allowCommercialUse?.length > 0 && (
+                      <p className="mt-1 text-sf-text-secondary">
+                        {t('civitai.commercial', undefined, 'Commercial use')}: {activeModel.allowCommercialUse.join(', ')}
+                      </p>
+                    )}
+                    <a
+                      href={`https://civitai.com/models/${activeModel.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-flex items-center gap-1 text-sf-accent hover:underline"
+                    >
+                      {t('civitai.openOnCivitai', undefined, 'Open on civitai.com')}
+                      <ExternalLink className="h-2.5 w-2.5" />
+                    </a>
+                  </div>
+                </div>
+              </aside>
+            )}
+          </div>
+
+          <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-sf-dark-700 px-4 py-2 text-[10px] text-sf-text-muted">
+            <span>{t('civitai.footerNote', undefined, 'Downloads come from civitai.com and are verified with the published SHA-256.')}</span>
+            <span>{t('civitai.tokenHint', undefined, 'Gated models need a CivitAI token in Settings › CivitAI.')}</span>
+          </footer>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        isOpen={nsfwConfirmOpen}
+        tone="accent"
+        title={t('civitai.nsfwConfirmTitle', undefined, 'Show mature content?')}
+        message={t('civitai.nsfwConfirmMessage', undefined, 'CivitAI will include mature results and previews. You can turn this off again at any time. Mature content also depends on your own CivitAI account settings and region.')}
+        confirmLabel={t('civitai.nsfwConfirmAccept', undefined, 'Show mature content')}
+        cancelLabel={t('common.cancel', undefined, 'Cancel')}
+        onConfirm={() => { setNsfwConfirmOpen(false); applyNsfw(true) }}
+        onCancel={() => setNsfwConfirmOpen(false)}
+      />
+    </>
+  )
+}

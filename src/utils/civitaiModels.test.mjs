@@ -1,0 +1,268 @@
+// CivitAI helpers (src/utils/civitaiModels.mjs): the API's case-sensitive
+// enums, cursor pagination, error-body detection, the download-URL contract,
+// and the install descriptor main re-validates.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  CIVITAI_FALLBACK_BASE_MODELS,
+  buildCivitaiInstallTask,
+  buildCivitaiModelsQuery,
+  civitaiCoverImage,
+  civitaiDownloadUrl,
+  civitaiEnumOptions,
+  civitaiHtmlToText,
+  civitaiModelsUrl,
+  civitaiNsfwLevel,
+  civitaiSizeBytes,
+  civitaiTargetSubdir,
+  civitaiVersionOf,
+  formatCivitaiSize,
+  isAllowedCivitaiUrl,
+  normalizeCivitaiModel,
+  normalizeCivitaiModelPage,
+  normalizeCivitaiType,
+  parseCivitaiDownloadUrl,
+  primaryCivitaiFile,
+  readCivitaiError,
+  safeCivitaiFilename,
+  shouldFlagCivitaiCard,
+} from './civitaiModels.mjs'
+
+test('model types are normalized to the API casing and unknown values dropped', () => {
+  assert.equal(normalizeCivitaiType('LoRA'), 'LORA')
+  assert.equal(normalizeCivitaiType('lora'), 'LORA')
+  assert.equal(normalizeCivitaiType('checkpoint'), 'Checkpoint')
+  assert.equal(normalizeCivitaiType('ComfyWorkflows'), 'ComfyWorkflows')
+  assert.equal(normalizeCivitaiType('LoRA '), 'LORA')
+  assert.equal(normalizeCivitaiType('Top Rated'), '')
+  assert.equal(normalizeCivitaiType(''), '')
+  assert.equal(normalizeCivitaiType(null), '')
+})
+
+test('the models query sends uppercase repeated types and no unverified sort', () => {
+  const params = new URLSearchParams(buildCivitaiModelsQuery({
+    types: ['lora', 'DoRA', 'not-a-type'],
+    baseModels: ['SDXL 1.0', ''],
+    sort: 'Most Downloaded',
+    period: 'Month',
+    limit: 12,
+  }))
+  assert.deepEqual(params.getAll('types'), ['LORA', 'DoRA'])
+  assert.deepEqual(params.getAll('baseModels'), ['SDXL 1.0'])
+  assert.equal(params.get('sort'), 'Most Downloaded')
+  assert.equal(params.get('period'), 'Month')
+  assert.equal(params.get('limit'), '12')
+  assert.equal(params.get('primaryFileOnly'), 'true')
+})
+
+test('an unverified sort or period never reaches the API (they answer 400)', () => {
+  const params = new URLSearchParams(buildCivitaiModelsQuery({ sort: 'Top Rated', period: 'Decade' }))
+  assert.equal(params.get('sort'), 'Highest Rated')
+  assert.equal(params.get('period'), null)
+})
+
+test('search uses cursor pagination, browsing may use page numbers', () => {
+  const search = new URLSearchParams(buildCivitaiModelsQuery({ query: 'anime', page: 3, cursor: 'abc123' }))
+  assert.equal(search.get('query'), 'anime')
+  assert.equal(search.get('cursor'), 'abc123')
+  assert.equal(search.get('page'), null)
+
+  const browse = new URLSearchParams(buildCivitaiModelsQuery({ page: 3 }))
+  assert.equal(browse.get('page'), '3')
+
+  const firstSearch = new URLSearchParams(buildCivitaiModelsQuery({ query: 'anime', page: 3 }))
+  assert.equal(firstSearch.get('page'), null)
+})
+
+test('limit is clamped and the NSFW filter is only sent when asked for', () => {
+  assert.equal(new URLSearchParams(buildCivitaiModelsQuery({ limit: 5000 })).get('limit'), '100')
+  assert.equal(new URLSearchParams(buildCivitaiModelsQuery({ limit: 0 })).get('limit'), '24')
+  assert.equal(new URLSearchParams(buildCivitaiModelsQuery({})).get('nsfw'), null)
+  assert.equal(new URLSearchParams(buildCivitaiModelsQuery({ nsfw: true })).get('nsfw'), 'true')
+  assert.equal(new URLSearchParams(buildCivitaiModelsQuery({ nsfw: 'yes' })).get('nsfw'), null)
+})
+
+test('the models URL keeps the verified endpoints', () => {
+  assert.match(civitaiModelsUrl({ types: ['LORA'] }), /^https:\/\/civitai\.com\/api\/v1\/models\?types=LORA&/)
+})
+
+test('error bodies are detected instead of rendering as an empty page', () => {
+  const zod = readCivitaiError({ error: { name: 'ZodError', message: 'Invalid sort value', issues: [{ message: 'Bad sort' }] } }, 400)
+  assert.deepEqual(zod, { name: 'ZodError', message: 'Bad sort' })
+
+  const plain = readCivitaiError({ error: { name: 'ZodError', message: 'Invalid sort value' } }, 400)
+  assert.deepEqual(plain, { name: 'ZodError', message: 'Invalid sort value' })
+
+  // Zod dumps its whole schema on a bad enum; the UI gets the error name and a short line.
+  const dump = readCivitaiError({ error: { name: 'ZodError', message: `[\n  ${'"values": ["Hot", "Highest Rated", "Most Downloaded", "Most Liked", "Most Discussed", "Most Collected", "Most Images", "Newest", "Oldest", "Recently Added"],'.repeat(2)}\n]` } }, 400)
+  assert.deepEqual(dump, { name: 'ZodError', message: 'CivitAI refused the request (HTTP 400).' })
+
+  const issuesOnly = readCivitaiError({ error: { name: 'ZodError', issues: [{ message: 'types: invalid' }] } }, 400)
+  assert.deepEqual(issuesOnly, { name: 'ZodError', message: 'types: invalid' })
+
+  assert.deepEqual(readCivitaiError({ error: 'nope' }, 400), { name: 'Error', message: 'nope' })
+  assert.equal(readCivitaiError({ items: [] }, 200), null)
+  assert.equal(readCivitaiError(null, 404)?.name, 'HTTP 404')
+})
+
+test('the download URL always names the version id and the file id', () => {
+  assert.equal(civitaiDownloadUrl(2883731, 2763986), 'https://civitai.com/api/download/models/2883731?fileId=2763986')
+  assert.equal(civitaiDownloadUrl('2883731'), 'https://civitai.com/api/download/models/2883731')
+  assert.throws(() => civitaiDownloadUrl(0, 12), /version id/)
+  assert.throws(() => civitaiDownloadUrl('abc', 12), /version id/)
+})
+
+test('download URLs round-trip and only civitai.com is accepted', () => {
+  assert.deepEqual(parseCivitaiDownloadUrl('https://civitai.com/api/download/models/2883731?fileId=2763986'), {
+    versionId: 2883731,
+    fileId: 2763986,
+  })
+  assert.equal(parseCivitaiDownloadUrl('https://civitai.com/api/v1/models/827184'), null)
+  assert.equal(parseCivitaiDownloadUrl('https://evil.example/api/download/models/1'), null)
+  assert.equal(parseCivitaiDownloadUrl('http://civitai.com/api/download/models/1'), null)
+  assert.equal(parseCivitaiDownloadUrl('nonsense'), null)
+})
+
+test('the request allowlist is civitai.com, plus cover images when asked', () => {
+  assert.equal(isAllowedCivitaiUrl('https://civitai.com/api/v1/models'), true)
+  assert.equal(isAllowedCivitaiUrl('https://image.civitai.com/x/y.jpg'), false)
+  assert.equal(isAllowedCivitaiUrl('https://image.civitai.com/x/y.jpg', { allowImageHost: true }), true)
+  assert.equal(isAllowedCivitaiUrl('https://civitai.com.evil.example/api'), false)
+  assert.equal(isAllowedCivitaiUrl('http://civitai.com/api/v1/models'), false)
+  assert.equal(isAllowedCivitaiUrl(''), false)
+})
+
+test('a list page normalizes to models plus the next cursor', () => {
+  const page = normalizeCivitaiModelPage({
+    items: [{
+      id: 827184,
+      name: 'Detail Slider XL',
+      type: 'LORA',
+      nsfw: false,
+      creator: { username: 'someone', image: null },
+      tags: ['detail', ''],
+      stats: { downloadCount: 1200, thumbsUpCount: 90 },
+      allowCommercialUse: ['Image'],
+      modelVersions: [{
+        id: 2883731,
+        name: 'v2',
+        baseModel: 'SDXL 1.0',
+        nsfwLevel: 'None',
+        files: [{
+          id: 2763986, name: 'detail.safetensors', sizeKB: 144179.2, type: 'Model', primary: true,
+          metadata: { format: 'SafeTensor', fp: 'fp16', isRequired: true },
+          hashes: { SHA256: 'ABCDEF' }, downloadUrl: 'https://civitai.com/api/download/models/2883731',
+        }],
+        images: [{ url: 'https://image.civitai.com/a.jpg', nsfwLevel: 'None', width: 512, height: 768 }],
+      }],
+    }],
+    metadata: { nextCursor: 'cursor-2' },
+  })
+  assert.equal(page.nextCursor, 'cursor-2')
+  assert.equal(page.models.length, 1)
+  const model = page.models[0]
+  assert.equal(model.type, 'LORA')
+  assert.equal(model.versions[0].files[0].sha256, 'abcdef')
+  assert.equal(model.versions[0].files[0].format, 'SafeTensor')
+  assert.deepEqual(model.tags, ['detail'])
+  assert.equal(civitaiCoverImage(model), 'https://image.civitai.com/a.jpg')
+})
+
+test('an error body throws with CivitAI\'s own error name', () => {
+  assert.throws(
+    () => normalizeCivitaiModelPage({ error: { name: 'ZodError', message: 'Invalid sort value' } }),
+    (error) => error.message === 'Invalid sort value' && error.code === 'ZodError',
+  )
+})
+
+test('versions, primary file and NSFW level resolve for the detail panel', () => {
+  const model = normalizeCivitaiModel({
+    id: 7,
+    name: 'Thing',
+    type: 'Checkpoint',
+    modelVersions: [
+      { id: 11, name: 'v1', nsfwLevel: 'None', files: [{ id: 1, name: 'a.safetensors', sizeKB: 1 }], images: [] },
+      {
+        id: 12, name: 'v2', nsfwLevel: 'Mature',
+        files: [
+          { id: 2, name: 'b.pruned.safetensors', sizeKB: 2, type: 'Pruned Model' },
+          { id: 3, name: 'b.safetensors', sizeKB: 3, type: 'Model', primary: true },
+        ],
+        images: [{ url: 'https://image.civitai.com/b.jpg', nsfwLevel: 'Mature' }],
+      },
+    ],
+  })
+  assert.equal(civitaiVersionOf(model, 12).name, 'v2')
+  assert.equal(civitaiVersionOf(model, 9999).id, 11)
+  assert.equal(primaryCivitaiFile(civitaiVersionOf(model, 12)).id, 3)
+  assert.equal(civitaiNsfwLevel(model), 'Mature')
+  assert.equal(shouldFlagCivitaiCard(model, { nsfwEnabled: false }), true)
+  assert.equal(shouldFlagCivitaiCard(model, { nsfwEnabled: true }), false)
+  assert.equal(shouldFlagCivitaiCard({ nsfw: false, versions: [] }, { nsfwEnabled: false }), false)
+  assert.equal(shouldFlagCivitaiCard({ nsfw: true, versions: [] }, { nsfwEnabled: false }), true)
+})
+
+test('sort counts as KB and formats for the file rows', () => {
+  assert.equal(civitaiSizeBytes(144179.2), 147639501)
+  assert.equal(civitaiSizeBytes('0'), 0)
+  assert.equal(civitaiSizeBytes('nope'), 0)
+  assert.equal(formatCivitaiSize(147639501), '141 MB')
+  assert.equal(formatCivitaiSize(2048), '2.0 KB')
+  assert.equal(formatCivitaiSize(0), '')
+})
+
+test('types map onto ComfyUI model folders, workflows excluded', () => {
+  assert.equal(civitaiTargetSubdir('Checkpoint'), 'checkpoints')
+  assert.equal(civitaiTargetSubdir('lora'), 'loras')
+  assert.equal(civitaiTargetSubdir('DoRA'), 'loras')
+  assert.equal(civitaiTargetSubdir('TextualInversion'), 'embeddings')
+  assert.equal(civitaiTargetSubdir('VAE'), 'vae')
+  assert.equal(civitaiTargetSubdir('Upscaler'), 'ESRGAN')
+  assert.equal(civitaiTargetSubdir('Workflows'), '')
+  assert.equal(civitaiTargetSubdir('MotionModule'), '')
+})
+
+test('install descriptors drop paths, lowercase the hash and carry the sizes', () => {
+  const task = buildCivitaiInstallTask({
+    model: { id: 1, name: 'My LoRA', type: 'LORA' },
+    version: { id: 2883731, name: 'v2' },
+    file: { id: 2763986, name: '../../etc/passwd.safetensors', sizeKB: 1024, sha256: 'ABC123' },
+    targetSubdir: 'loras',
+  })
+  assert.deepEqual(task.civitai, { versionId: 2883731, fileId: 2763986 })
+  assert.equal(task.filename, 'passwd.safetensors')
+  assert.equal(task.targetSubdir, 'loras')
+  assert.equal(task.sha256, 'abc123')
+  assert.equal(task.sizeBytes, 1048576)
+  assert.equal(task.displayName, 'My LoRA — v2')
+
+  const overridden = buildCivitaiInstallTask({
+    model: { name: 'W' }, version: { id: 5 }, file: { id: 6, name: 'w.json' }, targetSubdir: 'loras', absoluteTargetDir: 'D:/Comfy/user/default/workflows',
+  })
+  assert.equal(overridden.targetSubdir, '')
+  assert.equal(overridden.absoluteTargetDir, 'D:/Comfy/user/default/workflows')
+  assert.throws(() => buildCivitaiInstallTask({ version: {}, file: { id: 1 } }), /version/i)
+  assert.throws(() => buildCivitaiInstallTask({ version: { id: 1 }, file: {} }), /file/i)
+})
+
+test('file names never escape the target folder', () => {
+  assert.equal(safeCivitaiFilename('a/b/c.safetensors'), 'c.safetensors')
+  assert.equal(safeCivitaiFilename('..\\..\\x.ckpt'), 'x.ckpt')
+  assert.equal(safeCivitaiFilename(''), 'civitai-model.safetensors')
+  assert.equal(safeCivitaiFilename('bad:name?.pt'), 'bad_name_.pt')
+  assert.equal(safeCivitaiFilename('.hidden.pt'), 'hidden.pt')
+})
+
+test('descriptions become plain text, never markup', () => {
+  const text = civitaiHtmlToText('<p>Hello <strong>world</strong></p><script>alert(1)</script><p>Line &amp; two<br>three</p>')
+  assert.equal(text.includes('<'), false)
+  assert.equal(text.includes('alert'), false)
+  assert.equal(text, 'Hello world\nLine & two\nthree')
+  assert.equal(civitaiHtmlToText(''), '')
+})
+
+test('enums fall back to the built-in base models when the API is unreachable', () => {
+  assert.deepEqual(civitaiEnumOptions({ BaseModel: ['SDXL 1.0'] }).baseModels, ['SDXL 1.0'])
+  assert.deepEqual(civitaiEnumOptions(null).baseModels, [...CIVITAI_FALLBACK_BASE_MODELS])
+  assert.ok(civitaiEnumOptions(null).types.includes('ComfyWorkflows'))
+})

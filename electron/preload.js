@@ -605,6 +605,53 @@ contextBridge.exposeInMainWorld('electronAPI', {
       return () => ipcRenderer.removeListener('sfx:pack:progress', handler)
     },
   },
+  /**
+   * CivitAI browser (models, LoRAs, workflows). The token goes in through
+   * saveSettings and never comes back out; an install is named by
+   * {versionId, fileId} and main rebuilds the download URL itself.
+   */
+  civitai: {
+    search: (params = {}) => ipcRenderer.invoke('civitai:search', {
+      types: Array.isArray(params?.types) ? params.types.map((type) => String(type || '')) : [],
+      baseModels: Array.isArray(params?.baseModels) ? params.baseModels.map((value) => String(value || '')) : [],
+      sort: String(params?.sort || ''),
+      period: String(params?.period || ''),
+      query: String(params?.query || ''),
+      cursor: String(params?.cursor || ''),
+      limit: Number(params?.limit) > 0 ? Number(params.limit) : 24,
+      nsfw: params?.nsfw === true,
+    }),
+    getModel: (id) => ipcRenderer.invoke('civitai:model', Number(id) || 0),
+    enums: () => ipcRenderer.invoke('civitai:enums'),
+    getSettings: () => ipcRenderer.invoke('civitai:settings:get'),
+    saveSettings: (input = {}) => ipcRenderer.invoke('civitai:settings:save', { token: String(input?.token || '') }),
+    forgetToken: () => ipcRenderer.invoke('civitai:token:forget'),
+    testToken: () => ipcRenderer.invoke('civitai:token:test'),
+    chooseFolder: () => ipcRenderer.invoke('civitai:chooseFolder'),
+    install: (payload = {}) => ipcRenderer.invoke('civitai:install', {
+      comfyRootPath: String(payload?.comfyRootPath || ''),
+      tasks: Array.isArray(payload?.tasks)
+        ? payload.tasks.map((task) => ({
+          displayName: String(task?.displayName || ''),
+          filename: String(task?.filename || ''),
+          targetSubdir: String(task?.targetSubdir || ''),
+          absoluteTargetDir: String(task?.absoluteTargetDir || ''),
+          modelType: String(task?.modelType || ''),
+          sha256: String(task?.sha256 || ''),
+          sizeBytes: Number(task?.sizeBytes) > 0 ? Number(task.sizeBytes) : 0,
+          civitai: {
+            versionId: Number(task?.civitai?.versionId) || 0,
+            fileId: Number(task?.civitai?.fileId) || 0,
+          },
+        }))
+        : [],
+    }),
+    onProgress: (callback) => {
+      const handler = (_event, progress) => callback(progress)
+      ipcRenderer.on('civitai:progress', handler)
+      return () => ipcRenderer.removeListener('civitai:progress', handler)
+    },
+  },
   // Drama Studio Companion link: Settings › Browser and "Open in…".
   companionLink: {
     status: () => ipcRenderer.invoke('companionLink:status'),

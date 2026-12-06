@@ -28,6 +28,7 @@ import {
 import ApiKeyDialog from './ApiKeyDialog'
 import { useI18n } from '../i18n/I18nContext'
 import { COMFY_PARTNER_KEY_CHANGED_EVENT } from '../services/comfyPartnerAuth'
+import { isCivitaiBrowserAvailable, requestCivitaiBrowser } from '../services/civitai'
 import { WORKFLOW_SETUP_STARTER_KITS, getWorkflowSetupGalleryMeta } from '../config/workflowSetupGallery'
 import { checkLocalComfyConnection, getLocalComfyConnectionSync } from '../services/localComfyConnection'
 import {
@@ -1318,9 +1319,22 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
       )}
 
       <div className="rounded-lg border border-sf-dark-700 bg-sf-dark-900/60 p-3">
-        <div className="flex items-center gap-2">
-          <FolderSearch className="w-4 h-4 text-sf-text-muted" />
-          <span className="text-sm font-medium text-sf-text-primary">{t('settings.workflowSetup.comfyFolder')}</span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex min-w-0 items-center gap-2">
+            <FolderSearch className="w-4 h-4 text-sf-text-muted" />
+            <span className="text-sm font-medium text-sf-text-primary">{t('settings.workflowSetup.comfyFolder')}</span>
+          </span>
+          {isCivitaiBrowserAvailable() && (
+            <button
+              type="button"
+              data-testid="workflow-setup-civitai"
+              onClick={() => requestCivitaiBrowser()}
+              className="inline-flex shrink-0 items-center gap-1 rounded border border-sf-dark-600 px-2 py-1 text-[11px] text-sf-text-secondary transition-colors hover:border-sf-dark-400 hover:text-sf-text-primary"
+            >
+              <Sparkles className="h-3 w-3" />
+              {t('civitai.browseModels', undefined, 'Browse CivitAI models')}
+            </button>
+          )}
         </div>
 
         <p className="mt-1 text-[11px] text-sf-text-secondary">

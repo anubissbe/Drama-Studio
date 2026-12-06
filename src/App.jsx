@@ -52,6 +52,7 @@ import CastLockerDrawer from './components/cast/CastLockerDrawer'
 import HelpCenter from './components/help/HelpCenter'
 import CommandPalette from './components/CommandPalette'
 import PackImportHost from './components/PackImportHost'
+import CivitaiBrowserHost from './components/CivitaiBrowserHost'
 import PromptLibraryHost from './components/promptLibrary/PromptLibraryHost'
 import { requestPackImport } from './services/packImport'
 import { ComfyRequiredDialog, ComfyRequiredPanel } from './components/ComfyRequired'
@@ -1269,6 +1270,7 @@ function App() {
       <HelpCenter actions={helpActions} />
       <CommandPalette />
       <PackImportHost />
+      <CivitaiBrowserHost />
       <BrowserCaptureNotices />
       <UpdateNotice />
       <SaveErrorNotice />
