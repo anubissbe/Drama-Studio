@@ -6,6 +6,8 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+## [0.6.14] - 2026-12-06
+
 ### Fixed
 - **Every CivitAI model type and base model is now reachable in the browser.** Only a dozen types had a filter chip, so types such as LoCon, DoRA, MotionModule or Poses could not be selected at all; a **More types…** menu now offers every type. The base-model filter suggests the whole list CivitAI reports instead of a short fixed one, so newer base models such as MiniMax H3 can be searched and filtered too.
 
