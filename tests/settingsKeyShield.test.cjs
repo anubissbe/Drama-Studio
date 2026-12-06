@@ -13,6 +13,9 @@ function loadHandlers(initial) {
   const end = main.indexOf("ipcMain.handle('settings:delete'", start)
   const close = main.indexOf('\n})', end) + 3
   assert.ok(start > 0 && end > start && close > end)
+  // The sliced handlers run in a bare context: hand them the key constants the
+  // module imports elsewhere, or a main-only key would silently never match.
+  const civitaiKey = require('../electron/civitaiBrowser.cjs').CIVITAI_SETTING_KEY
   let settings = { ...initial }
   const handlers = {}
   vm.runInNewContext(main.slice(start, close), {
@@ -20,6 +23,7 @@ function loadHandlers(initial) {
     readSettingsRaw: async () => ({ ...settings }),
     writeSettingsRaw: async (mutator) => { settings = mutator({ ...settings }); return settings },
     refreshSettingsDependentCaches: async () => {},
+    CIVITAI_SETTING_KEY: civitaiKey,
     Object,
   })
   return { handlers, current: () => settings }
@@ -45,4 +49,13 @@ test('generic settings IPC never exposes or replaces the sound-effects R2 keys',
   assert.equal((await handlers['settings:set']({}, 'sfxR2', { secretEnc: 'evil' })).success, false)
   assert.equal((await handlers['settings:delete']({}, 'sfxR2')).success, false)
   assert.equal(current().sfxR2.secretEnc, 'ZW5j')
+})
+
+test('generic settings IPC never exposes or replaces the CivitAI token', async () => {
+  const { handlers, current } = loadHandlers({ theme: 'dark', civitai: { tokenEnc: 'ZW5j' }, civitaiNsfw: true })
+  assert.deepEqual(Object.keys(await handlers['settings:get']({}, undefined)).sort(), ['civitaiNsfw', 'theme'])
+  assert.equal(await handlers['settings:get']({}, 'civitai'), null)
+  assert.equal((await handlers['settings:set']({}, 'civitai', { tokenEnc: 'evil' })).success, false)
+  assert.equal((await handlers['settings:delete']({}, 'civitai')).success, false)
+  assert.equal(current().civitai.tokenEnc, 'ZW5j')
 })
