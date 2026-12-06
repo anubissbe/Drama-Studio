@@ -1215,7 +1215,7 @@
   },
   "feedback": {
     "unavailableTitle": "In-app feedback is coming soon",
-    "unavailableBody": "Until it is ready, please post bugs and ideas on our Discord. Copy your system info and paste it with a bug report — it makes problems much easier to fix.",
+    "unavailableBody": "Until it is ready, use Report a bug below: it opens a GitHub issue with your version and system info filled in. Copy your system info to keep the details with your own notes.",
     "copySystemInfo": "Copy system info",
     "copied": "Copied",
     "emailDescription": "Found a bug or have an idea? This opens an email to the team in your mail app, with your message filled in.",
@@ -1223,9 +1223,6 @@
     "thanksEmailBody": "Your mail app should now have the message ready. Send it from there.",
     "title": "Send feedback",
     "description": "Found a bug, missing a feature, or just have a thought? It lands directly with the team — no account, no forms, no GitHub required.",
-    "discordTitle": "Want a faster answer? Join our Discord.",
-    "discordBody": "The team hangs out there — and often another creator has already solved exactly your problem.",
-    "join": "Join",
     "thanks": "Thanks — got it.",
     "thanksBody": "Your feedback goes straight to the team. If you left an email, we may follow up.",
     "sendAnother": "Send another",

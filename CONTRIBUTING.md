@@ -94,7 +94,7 @@ The two RIFE suites (`test:rife-interpolation`, `test:rife-hardening`) are known
 
 ## Reporting bugs and asking for features
 
-Open a GitHub issue with steps to reproduce, what you expected, what happened, your OS and the Drama Studio version (shown in the app's bottom bar). Leave out personal media and API keys. Questions and ideas are also welcome on [Discord](https://discord.gg/5nAZVQ7K4).
+Open a GitHub issue with steps to reproduce, what you expected, what happened, your OS and the Drama Studio version (shown in the app's bottom bar). Leave out personal media and API keys. Questions and feature ideas belong in issues too.
 
 ## Security issues
 

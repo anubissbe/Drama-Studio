@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { IconBrandDiscord, IconHelpCircle } from '@tabler/icons-vue';
+import { IconBrandGithub, IconHelpCircle } from '@tabler/icons-vue';
 
 defineProps<{
   version: string;
@@ -8,7 +8,7 @@ defineProps<{
 
 const emit = defineEmits<{
   help: [];
-  community: [];
+  issues: [];
 }>();
 </script>
 
@@ -42,11 +42,11 @@ const emit = defineEmits<{
       <button
         class="header-tool header-tool--icon"
         type="button"
-        aria-label="Open the Drama Studio Discord"
-        title="Drama Studio Discord"
-        @click="emit('community')"
+        aria-label="Open the Drama Studio issue tracker"
+        title="Drama Studio issue tracker"
+        @click="emit('issues')"
       >
-        <IconBrandDiscord :size="17" aria-hidden="true" />
+        <IconBrandGithub :size="17" aria-hidden="true" />
       </button>
     </div>
     <p class="visually-hidden">{{ description }}</p>

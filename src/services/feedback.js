@@ -34,7 +34,7 @@ export function getFeedbackEndpoint() {
 
 /**
  * How feedback leaves the app: 'service' (the worker), 'email' (a mailto: to
- * SUPPORT_EMAIL), or 'none' — then the form is hidden and Discord is offered.
+ * SUPPORT_EMAIL), or 'none' — then the form is hidden and Report a bug is offered.
  */
 export function getFeedbackDelivery({ endpoint = getFeedbackEndpoint(), supportEmail = SUPPORT_EMAIL } = {}) {
   if (endpoint) return 'service'
@@ -109,7 +109,7 @@ export async function sendFeedback({ category, message, email, diagnostics }) {
 
   const endpoint = getFeedbackEndpoint()
   if (!endpoint) {
-    throw new Error('In-app feedback is not connected yet. Please share it on our Discord (link in the bottom bar).')
+    throw new Error('In-app feedback is not connected yet. Use Report a bug to open an issue on GitHub.')
   }
 
   const controller = new AbortController()

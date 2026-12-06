@@ -107,12 +107,12 @@ test('navigation stays on the app page; web links open outside; other schemes ar
   }
   assert.equal(navigate(`${APP}#/editor`), false)
   assert.equal(navigate('https://example.com/docs'), true)
-  assert.equal(navigate('mailto:hi@jepoy.dev'), true)
+  assert.equal(navigate('mailto:maintainer@example.com'), true)
   assert.equal(navigate('file:///etc/passwd'), true)
   assert.equal(navigate('javascript:alert(1)'), true)
   assert.equal(navigate('comfystudio://C%3A%2Fclip.mp4'), true)
   assert.equal(navigate('https://huggingface.co/x/resolve/main/model.safetensors'), true)
-  assert.deepEqual(opened, ['https://example.com/docs', 'mailto:hi@jepoy.dev'])
+  assert.deepEqual(opened, ['https://example.com/docs', 'mailto:maintainer@example.com'])
   assert.deepEqual(intercepted, ['https://huggingface.co/x/resolve/main/model.safetensors'])
   let webviewBlocked = false
   contents.emit('will-attach-webview', { preventDefault: () => { webviewBlocked = true } })

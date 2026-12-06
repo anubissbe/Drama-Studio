@@ -62,7 +62,8 @@ design doc has both, with a verification record.
 - Assistant: `splitAssistantSegments` (chatAgent.js) folds echoed tool output in replies; message text is
   unchanged. Tests: `npm run test:chat-panel`, `npm run test:command-target`.
 - Send Feedback: `getFeedbackDelivery()` is 'none' while both the worker endpoint and `SUPPORT_EMAIL`
-  (projectInfo.js) are empty, so the form is hidden and Discord is offered. Set either to restore it.
+  (projectInfo.js) are empty, so the form is hidden and the panel offers the in-app **Report a bug** route
+  (GitHub issues for `anubissbe/Drama-Studio`). Set either to restore the form.
 - Prompts button (TitleBar), Tour button (Welcome), Check my setup / Take the guided tour (Help home),
   Import pack in Assets. Verified in the packaged 0.6.1 exe over CDP (`DS_ALLOW_DEVTOOLS=1`).
 

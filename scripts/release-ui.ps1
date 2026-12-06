@@ -12,7 +12,7 @@
        release),
     4. waits for the build, writes the release notes from CHANGELOG.md,
     5. asks again before publishing: a published release reaches every
-       installed copy through auto-update and is announced on Discord.
+       installed copy through auto-update.
 
   Needs git, node and the GitHub CLI (gh) signed in with access to the repo.
   -DryRun (or the Dry run box) does steps 1 and the checks locally and pushes
@@ -449,7 +449,7 @@ The full list is in [CHANGELOG.md](https://github.com/$Repo/blob/main/CHANGELOG.
     $publish = Ask "Publish $tag?" ("The installers for $tag are built and the draft is ready:`r`nhttps://github.com/$Repo/releases/tag/$tag`r`n`r`n" +
       "Publish it now?`r`n`r`n" +
       "  - every installed copy (Windows installer, AppImage) updates itself within hours`r`n" +
-      "  - it is announced on Discord`r`n" +
+      "  - it becomes the latest release on GitHub`r`n" +
       "  - published files cannot be replaced afterwards`r`n`r`n" +
       "Choose No to keep it as a draft and publish it later on GitHub.")
     if ($publish) {

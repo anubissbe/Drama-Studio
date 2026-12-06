@@ -65,5 +65,4 @@ your Drama Studio project.
 
 ## Contact
 
-Questions: the Drama Studio Discord, https://discord.gg/5nAZVQ7K4, or
-http://jepoy.dev/.
+Questions: open an issue at https://github.com/anubissbe/Drama-Studio/issues.

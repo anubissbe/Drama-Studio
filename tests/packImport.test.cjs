@@ -336,7 +336,7 @@ test('pure helpers', () => {
   assert.equal(packs.detectWorkflowFormat({ nodes: [], links: [] }), null)
   assert.equal(packs.detectWorkflowFormat([1, 2]), null)
   assert.equal(packs.parseDsPackManifest({ format: 'other' }), null)
-  assert.equal(packs.parseDsPackManifest({ format: 'dspack', homepage: 'https://jepoy.dev/packs' }).homepage, 'https://jepoy.dev/packs')
+  assert.equal(packs.parseDsPackManifest({ format: 'dspack', homepage: 'https://example.com/packs' }).homepage, 'https://example.com/packs')
   assert.deepEqual(packs.checkEntryPath('a/./b//c.txt'), { rel: 'a/b/c.txt' })
   assert.deepEqual(packs.checkEntryPath('CON.txt'), { skip: 'bad-name' })
   assert.deepEqual(packs.checkEntryPath('a/b?.txt'), { skip: 'bad-name' })

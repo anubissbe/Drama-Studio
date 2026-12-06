@@ -98,5 +98,6 @@ Check `git status` before the first commit: `node_modules/`, `dist/` and `releas
 
 ## Links
 
-- Discord: https://discord.gg/5nAZVQ7K4
-- Website: http://jepoy.dev/
+- Repository: https://github.com/anubissbe/Drama-Studio
+- Issues and feature ideas: https://github.com/anubissbe/Drama-Studio/issues
+- Releases: https://github.com/anubissbe/Drama-Studio/releases

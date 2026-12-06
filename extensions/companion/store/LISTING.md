@@ -72,8 +72,8 @@ Drama Studio Companion is an independent tool. It is not affiliated with or endo
 | Screenshots (1280 × 800)     | `assets/screenshot-1-batch.png`, `assets/screenshot-2-ai-sites.png`, `assets/screenshot-3-send-back.png` |
 | Small promo tile (440 × 280) | `assets/promo-small-440x280.png`                                                                         |
 
-**Official URL / homepage:** http://jepoy.dev/
-**Support URL:** https://discord.gg/5nAZVQ7K4
+**Official URL / homepage:** https://github.com/anubissbe/Drama-Studio
+**Support URL:** https://github.com/anubissbe/Drama-Studio/issues
 
 ## Privacy practices tab
 
@@ -109,7 +109,7 @@ Certify all three:
 - I do not use or transfer user data for purposes that are unrelated to my item's single purpose.
 - I do not use or transfer user data to determine creditworthiness or for lending purposes.
 
-**Privacy policy URL:** publish the text of `PRIVACY.md` as a page on your site, for example `http://jepoy.dev/companion/privacy`, and paste that URL. It must be reachable without signing in.
+**Privacy policy URL:** publish the text of `PRIVACY.md` somewhere public, for example a GitHub-hosted page or `https://example.com/companion/privacy`, and paste that URL. It must be reachable without signing in.
 
 ## Before you submit
 

@@ -62,7 +62,7 @@ Plan: `docs/PLAN_BROWSER_EXTENSIONS.md`. Code: `extensions/companion`.
 - [ ] CI job: `npm ci && npm run ci` in `extensions/companion` — S
 - [x] Chrome Web Store listing: approved 19 Oct 2026, ID `inkjhigflcgkaganbiepogcpcfgndfog` (https://chromewebstore.google.com/detail/inkjhigflcgkaganbiepogcpcfgndfog); Store ID built into Drama Studio, install prompt in AI Sites and Open in…; Help Center updated
 - [x] Companion version = app version (0.6.0), kept by `scripts/bump-version.cjs`, checked by `scripts/check-version-sync.cjs` in the release workflow
-- [ ] Edge Add-ons listing; publish `extensions/companion/PRIVACY.md` on jepoy.dev
+- [ ] Edge Add-ons listing; publish `extensions/companion/PRIVACY.md` on a public URL (a GitHub page works)
 
 ## Editing
 

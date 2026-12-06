@@ -21,7 +21,7 @@ import SettingsPanel from './components/SettingsPanel.vue';
 import SitesPanel from './components/SitesPanel.vue';
 import TipBeforeUseModal from './components/TipBeforeUseModal.vue';
 import { t } from './i18n';
-import { DISCORD_INVITE_URL } from './links';
+import { PROJECT_ISSUES_URL } from './links';
 import {
   cancelPromptGroup,
   detectGrokPage,
@@ -339,11 +339,11 @@ async function dismissTipForever(): Promise<void> {
   }
 }
 
-async function openCommunity(): Promise<void> {
+async function openIssues(): Promise<void> {
   try {
-    await chrome.tabs.create({ url: DISCORD_INVITE_URL });
+    await chrome.tabs.create({ url: PROJECT_ISSUES_URL });
   } catch {
-    showNotice('error', 'Could not open the Drama Studio Discord.');
+    showNotice('error', 'Could not open the Drama Studio issue tracker.');
   }
 }
 
@@ -438,7 +438,7 @@ onUnmounted(() => {
         :version="version"
         :description="t('description')"
         @help="showTip = true"
-        @community="openCommunity"
+        @issues="openIssues"
       />
     </div>
 
@@ -566,8 +566,8 @@ onUnmounted(() => {
       @close="showReport = false"
     >
       <p class="modal-copy">
-        Copy the latest activity log, then paste it into the Drama Studio
-        Discord. Prompts and images are not included.
+        Copy the latest activity log, then paste it into an issue on the
+        Drama Studio issue tracker. Prompts and images are not included.
       </p>
       <template #footer>
         <button class="button ghost" type="button" @click="showReport = false">
