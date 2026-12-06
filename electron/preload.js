@@ -606,6 +606,29 @@ contextBridge.exposeInMainWorld('electronAPI', {
     },
   },
   /**
+   * Comfy Cloud (comfy.org) execution. The API key goes in through
+   * saveCloudKey and never comes back out; running a workflow hands main the
+   * API-format graph, and the saved output paths come back when it finishes.
+   */
+  comfyCloud: {
+    getSettings: () => ipcRenderer.invoke('comfy-cloud:settings:get'),
+    saveKey: (key) => ipcRenderer.invoke('comfy-cloud:settings:save', String(key || '')),
+    forgetKey: () => ipcRenderer.invoke('comfy-cloud:key:forget'),
+    testKey: (key = '') => ipcRenderer.invoke('comfy-cloud:key:test', String(key || '')),
+    run: (payload = {}) => ipcRenderer.invoke('comfy-cloud:run', {
+      workflow: payload?.workflow && typeof payload.workflow === 'object' ? payload.workflow : null,
+      workflowId: String(payload?.workflowId || ''),
+      extraData: payload?.extraData && typeof payload.extraData === 'object' ? payload.extraData : null,
+    }),
+    job: (jobId) => ipcRenderer.invoke('comfy-cloud:job', String(jobId || '')),
+    cancel: (jobId) => ipcRenderer.invoke('comfy-cloud:cancel', String(jobId || '')),
+    onProgress: (callback) => {
+      const handler = (_event, payload) => callback?.(payload)
+      ipcRenderer.on('comfyCloud:progress', handler)
+      return () => ipcRenderer.removeListener('comfyCloud:progress', handler)
+    },
+  },
+  /**
    * CivitAI browser (models, LoRAs, workflows). The token goes in through
    * saveSettings and never comes back out; an install is named by
    * {versionId, fileId} and main rebuilds the download URL itself.

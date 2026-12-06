@@ -1,0 +1,204 @@
+// Comfy Cloud execution lane (electron/comfyCloud.cjs): key handling, the v2
+// job contract, polling and output download. Everything runs against a fake
+// fetch so the contract — not the network — is what gets checked.
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const os = require('node:os')
+const path = require('node:path')
+
+const { createComfyCloud } = require('../electron/comfyCloud.cjs')
+
+const jsonResponse = (status, body) => ({
+  ok: status >= 200 && status < 300,
+  status,
+  headers: { get: () => null },
+  text: async () => JSON.stringify(body),
+  json: async () => body,
+})
+
+const bytesResponse = (status, bytes, location = '') => ({
+  ok: status >= 200 && status < 300,
+  status,
+  headers: { get: (name) => (String(name).toLowerCase() === 'location' ? location : null) },
+  text: async () => '',
+  json: async () => ({}),
+  arrayBuffer: async () => new Uint8Array(Buffer.from(bytes)).buffer,
+})
+
+const memorySettings = (initial = {}) => {
+  let store = { ...initial }
+  return {
+    read: async () => store,
+    write: async (updater) => { store = updater(store) },
+    dump: () => store,
+  }
+}
+
+const fakeSafeStorage = {
+  isEncryptionAvailable: () => true,
+  encryptString: (value) => Buffer.from(`enc:${value}`, 'utf8'),
+  decryptString: (buffer) => String(buffer.toString('utf8')).replace(/^enc:/, ''),
+}
+
+const build = (routes, settings = memorySettings()) => {
+  const calls = []
+  const events = []
+  const cloud = createComfyCloud({
+    fetchImpl: async (url, init = {}) => {
+      calls.push({ url, method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null, headers: init.headers || {}, redirect: init.redirect })
+      const route = routes.find((entry) => entry.match(url, init.method || 'GET'))
+      if (!route) throw new Error(`no route for ${init.method || 'GET'} ${url}`)
+      return route.respond(url, init)
+    },
+    readSettings: settings.read,
+    writeSettings: settings.write,
+    safeStorage: fakeSafeStorage,
+    emit: (channel, payload) => events.push({ channel, payload }),
+    sleep: async () => {},
+    pollIntervalMs: 1,
+    now: () => Date.now(),
+  })
+  return { cloud, calls, events, settings }
+}
+
+const apiWorkflow = { '3': { class_type: 'KSampler', inputs: {} }, '9': { class_type: 'SaveImage', inputs: {} } }
+
+test('the API key is stored encrypted and never returned to the renderer', async () => {
+  const settings = memorySettings()
+  const { cloud } = build([], settings)
+  assert.deepEqual(await cloud.describeSettings(), { hasKey: false, encryptionAvailable: true, baseUrl: 'https://cloud.comfy.org' })
+  await cloud.saveKey('  test-key-123  ')
+  assert.equal(await cloud.readKey(), 'test-key-123')
+  assert.match(settings.dump().comfyCloud.keyEnc, /^[A-Za-z0-9+/=]+$/)
+  assert.equal(JSON.stringify(await cloud.describeSettings()).includes('test-key-123'), false)
+  await cloud.saveKey('')
+  assert.equal(await cloud.readKey(), 'test-key-123', 'an empty save keeps the stored key')
+  await cloud.forgetKey()
+  assert.equal(await cloud.readKey(), '')
+})
+
+test('the key test reads a 404 as success and a 401 as a rejected key', async () => {
+  const settings = memorySettings({ comfyCloud: { keyEnc: fakeSafeStorage.encryptString('good').toString('base64') } })
+
+  const good = build([{ match: () => true, respond: () => jsonResponse(404, { message: 'not found' }) }], settings)
+  assert.equal((await good.cloud.testKey()).ok, true)
+
+  const bad = build([{ match: () => true, respond: () => jsonResponse(401, { message: 'unauthorized' }) }], settings)
+  const rejected = await bad.cloud.testKey()
+  assert.equal(rejected.ok, false)
+  assert.match(rejected.message, /rejected/i)
+
+  const offline = build([{ match: () => true, respond: () => { throw new Error('getaddrinfo ENOTFOUND') } }], settings)
+  assert.equal((await offline.cloud.testKey()).ok, false)
+})
+
+test('submitting needs a stored key and an API-format graph', async () => {
+  const { cloud } = build([])
+  await assert.rejects(() => cloud.submit({ workflow: apiWorkflow }), /Comfy Cloud API key/)
+  await cloud.saveKey('k')
+  await assert.rejects(() => cloud.submit({ workflow: { nodes: [], links: [] } }), /API-format graph/)
+  await assert.rejects(() => cloud.submit({ workflow: null }), /no API-format graph/)
+})
+
+test('submit passes the graph verbatim with the bearer key and maps Cloud errors', async () => {
+  const settings = memorySettings()
+  const created = build([{ match: (url) => url.endsWith('/api/v2/jobs'), respond: () => jsonResponse(201, { id: 'job-1', status: 'queued' }) }], settings)
+  await created.cloud.saveKey('k')
+  const result = await created.cloud.submit({ workflow: apiWorkflow, extraData: { api_key_comfy_org: 'partner' } })
+  assert.equal(result.jobId, 'job-1')
+  const call = created.calls.at(-1)
+  assert.equal(call.headers.Authorization, 'Bearer k')
+  assert.deepEqual(call.body, { workflow: apiWorkflow, extra_data: { api_key_comfy_org: 'partner' } })
+
+  const noCredits = build([{ match: () => true, respond: () => jsonResponse(402, { message: 'insufficient_credits' }) }], settings)
+  await assert.rejects(() => noCredits.cloud.submit({ workflow: apiWorkflow }), (error) => error.code === 'CLOUD_NO_CREDITS')
+
+  const invalid = build([{ match: () => true, respond: () => jsonResponse(422, { message: 'invalid_workflow: unknown node class Foo' }) }], settings)
+  await assert.rejects(() => invalid.cloud.submit({ workflow: apiWorkflow }), /unknown node class Foo/)
+
+  const broken = build([{ match: () => true, respond: () => jsonResponse(500, {}) }], settings)
+  await assert.rejects(() => broken.cloud.submit({ workflow: apiWorkflow }), (error) => error.code === 'CLOUD_SUBMIT_FAILED')
+})
+
+test('run polls to a terminal status, then downloads only media outputs', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-cloud-out-'))
+  const settings = memorySettings()
+  const statuses = ['queued', 'running', 'succeeded']
+  let poll = 0
+  const routes = [
+    { match: (url, method) => method === 'POST' && url.endsWith('/api/v2/jobs'), respond: () => jsonResponse(201, { id: 'job-7', status: 'queued' }) },
+    {
+      match: (url, method) => method === 'GET' && url.includes('/api/v2/jobs/job-7'),
+      respond: () => {
+        const status = statuses[Math.min(poll, statuses.length - 1)]
+        poll += 1
+        const outputs = status === 'succeeded'
+          ? [
+            { node_id: '9', name: 'shot.png', type: 'image', content_type: 'image/png', size_bytes: 3, id: 'asset-1', url: 'https://cloud/x', url_expires_at: '' },
+            { node_id: '9', name: 'notes.txt', type: 'text', content_type: 'text/plain', size_bytes: 1, id: 'asset-2', url: 'https://cloud/y', url_expires_at: '' },
+          ]
+          : []
+        return jsonResponse(200, { id: 'job-7', status, progress: { percent: poll * 10 }, outputs })
+      },
+    },
+    { match: (url) => url.includes('/api/v2/assets/asset-1/content'), respond: () => bytesResponse(302, [], 'https://storage.example/signed?token=abc') },
+    { match: (url) => url.startsWith('https://storage.example/'), respond: () => bytesResponse(200, Buffer.from('PNG')) },
+  ]
+  const { cloud, calls, events } = build(routes, settings)
+  await cloud.saveKey('k')
+  const result = await cloud.run({ workflow: apiWorkflow, outputDir: dir })
+
+  assert.equal(result.jobId, 'job-7')
+  assert.equal(result.outputs.length, 1, 'text outputs are not media')
+  assert.equal(result.outputs[0].name, 'shot.png')
+  assert.equal(fs.readFileSync(result.outputs[0].path, 'utf8'), 'PNG')
+  assert.equal(path.dirname(result.outputs[0].path), dir)
+
+  // The signed URL is fetched without the key, as the docs require.
+  const signed = calls.find((call) => call.url.startsWith('https://storage.example/'))
+  assert.equal(signed.headers.Authorization, undefined)
+  assert.equal(calls.find((call) => call.url.includes('/assets/asset-1/content')).headers.Authorization, 'Bearer k')
+
+  const phases = events.map((event) => event.payload.phase)
+  assert.deepEqual(phases, ['queued', 'running', 'running', 'running', 'done'])
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
+test('a failed job reports Cloud\'s own reason instead of a bare status', async () => {
+  const settings = memorySettings()
+  const routes = [
+    { match: (url, method) => method === 'POST' && url.endsWith('/api/v2/jobs'), respond: () => jsonResponse(201, { id: 'job-9', status: 'queued' }) },
+    {
+      match: (url, method) => method === 'GET' && url.includes('/api/v2/jobs/job-9'),
+      respond: () => jsonResponse(200, {
+        id: 'job-9',
+        status: 'failed',
+        error: { message: 'Prompt outputs failed validation', code: 'prompt_outputs_failed_validation', node_id: '12' },
+        outputs: [],
+      }),
+    },
+  ]
+  const { cloud } = build(routes, settings)
+  await cloud.saveKey('k')
+  await assert.rejects(
+    () => cloud.run({ workflow: apiWorkflow, outputDir: os.tmpdir() }),
+    (error) => error.code === 'CLOUD_JOB_UNSUCCESSFUL' && /prompt outputs failed validation/i.test(error.message) && /node 12/.test(error.message),
+  )
+})
+
+test('a job that never finishes is cancelled instead of hanging forever', async () => {
+  const settings = memorySettings()
+  const routes = [
+    { match: (url, method) => method === 'POST' && url.endsWith('/api/v2/jobs'), respond: () => jsonResponse(201, { id: 'job-3', status: 'queued' }) },
+    { match: (url, method) => method === 'GET' && url.includes('/api/v2/jobs/job-3'), respond: () => jsonResponse(200, { id: 'job-3', status: 'running', outputs: [] }) },
+    { match: (url, method) => method === 'POST' && url.includes('/cancel'), respond: () => jsonResponse(200, {}) },
+  ]
+  const { cloud, calls } = build(routes, settings)
+  await cloud.saveKey('k')
+  await assert.rejects(
+    () => cloud.run({ workflow: apiWorkflow, outputDir: os.tmpdir(), timeoutMs: -1 }),
+    (error) => error.code === 'CLOUD_TIMEOUT',
+  )
+  assert.ok(calls.some((call) => call.url.includes('/cancel')), 'the stuck job is cancelled')
+})

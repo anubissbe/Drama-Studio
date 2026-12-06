@@ -11,6 +11,7 @@ import UpdateSettings from './settings/UpdateSettings'
 import StockKeysSettings from './StockKeysSettings'
 import CivitaiSettings from './settings/CivitaiSettings'
 import ContentSettings from './settings/ContentSettings'
+import ComfyCloudSettings from './settings/ComfyCloudSettings'
 import useProjectStore, { RESOLUTION_PRESETS, FPS_PRESETS, AUTO_SAVE_INTERVALS_MS } from '../stores/projectStore'
 import Hint from './ui/Hint'
 import { resolutionHintKey, fpsHintKey } from '../config/beginnerHints'
@@ -1223,6 +1224,7 @@ function GeneralTab({ initialSection = null }) {
               />
             </button>
           </div>
+          <ComfyCloudSettings />
         </div>
       )
       break

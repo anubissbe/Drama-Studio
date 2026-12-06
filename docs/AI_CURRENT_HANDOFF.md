@@ -2,6 +2,20 @@
 
 Last updated: 2026-12-06
 
+## Comfy Cloud execution lane (docs/COMFY_CLOUD.md)
+
+`electron/comfyCloud.cjs` is the only place Drama Studio leaves this machine for generation: Comfy API v2 on
+`https://cloud.comfy.org` (bearer key, `POST/GET /api/v2/jobs`, `GET /api/v2/assets/{id}/content`), polled to a
+terminal status and downloaded under `<userData>/comfy-cloud-output`. The key lives as `safeStorage` ciphertext in
+`comfyCloud.keyEnc` and `comfyCloud` is a main-only settings key, so the window never sees it. Settings › ComfyUI
+Connection › **Comfy Cloud** (`ComfyCloudSettings.jsx`) saves/tests it (`401` bad key, `404` works). The run entry
+sits in Generate › My Workflows › *In your ComfyUI folder*: after an import the graph is already saved as
+`workflow.json`, so **Run in Comfy Cloud** (`src/services/comfyCloud.js` → IPC `comfy-cloud:run`) submits it and
+imports the outputs into the open project as assets. Verified with `npm run test:comfy-cloud` (11) and a CDP pass that
+stored a bogus key (renderer reads `null` for it) and got "Comfy Cloud rejected that API key." from the real endpoint.
+Still unproven: a successful job (needs a real Cloud key and plan), and the UI entry only appears right after an
+import, not for workflows imported in an earlier session.
+
 ## Mature content: one shared switch (docs/MATURE_CONTENT.md)
 
 Built for 0.6.16. `src/services/matureContent.js` is the single preference (stored key `civitaiNsfw`, 18+ confirmation in localStorage, a `drama-studio-mature-content-changed` event on every write); `src/stores/matureContentStore.js` + `src/hooks/useMatureContent.js` expose it to React, so Settings, the CivitAI browser, Idea Pad, Motion Studio and Generate can never disagree. `src/services/civitai.js` re-exports the old `*CivitaiNsfw*` names. New Settings › Content section (`ContentSettings.jsx`, inline 18+ confirmation); `CivitaiSettings.jsx` only reports the state and links to it. Idea Pad: `buildIdeaAiPrompt(..., { mature })` injects `IDEA_AI_CONTENT_RULES`, and the AI block shows which rule applies. Motion Studio: `adult-drama` recipe (`mature: true`) plus `recipesForContent()` / `MATURE_RECIPE_IDS`; the picker hides it while off with a hint, and an existing production keeps resolving via `RECIPE_BY_ID`. Generate: `mature: true` on the five LTX 2.3 / WAN 2.2 local graphs, an 18+ badge in `WorkflowCard.jsx` (`showMature`) and a state line in `WorkflowBrowser.jsx`. Verified with `npm run test:mature-content` (24), `test:i18n` (10), `test:help-center` (17) and a vite build, plus a CDP pass against the real app.

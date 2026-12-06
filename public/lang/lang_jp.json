@@ -797,6 +797,23 @@
       "updates": { "title": "アップデート", "description": "バージョンの確認、新しいバージョンのチェック、アップデートを自動でダウンロードするかどうかを選びます。" },
       "feedback": { "title": "フィードバックを送信", "description": "不具合やアイデアをチームに伝えます。" }
     },
+    "cloud": {
+      "title": "Comfy Cloud",
+      "help": "このマシンの ComfyUI ではなく cloud.comfy.org でワークフローを実行します。Comfy Cloud 専用の API キーと有効な Cloud プランが必要です。出力は Drama Studio のデータの隣に保存され、プロジェクトに取り込めます。",
+      "getKey": "platform.comfy.org でキーを取得",
+      "placeholder": "Comfy Cloud の API キーを貼り付け",
+      "savedPlaceholder": "保存済み — 置き換えるには新しいキーを貼り付け",
+      "saving": "保存中…",
+      "testing": "テスト中…",
+      "test": "キーをテスト",
+      "remove": "キーを削除",
+      "stored": "キーが保存されています",
+      "noEncryption": "このシステムは保存したキーを暗号化できないため、Comfy Cloud のキーを保存できません。",
+      "saved": "キーをこのコンピューターに保存しました。",
+      "removed": "キーを削除しました。",
+      "emptyKey": "先に Comfy Cloud の API キーを貼り付けてください。",
+      "failed": "うまくいきませんでした。"
+    },
     "content": {
       "label": "成人向けコンテンツ（18+）",
       "help": "既定ではオフです。すでに手元にあるファイルが隠されることはなく、Drama Studio が新たに提供しなくなるだけです。お使いの CivitAI アカウント設定や地域も引き続き適用されます。",
@@ -1311,7 +1328,9 @@
       "comfyFolderImport": "インポート",
       "comfyFolderRescan": "フォルダーを再スキャン",
       "matureOn": "成人向けコンテンツはオンです：手持ちのチェックポイントと LoRA で動かすワークフローに 18+ バッジが付き、CivitAI は成人向けモデルを表示します。",
-      "matureOff": "成人向けコンテンツはオフです。CivitAI の成人向けモデルのインストールや、ローカルの 18+ ワークフローのバッジ表示には「設定 › コンテンツ」でオンにしてください。"
+      "matureOff": "成人向けコンテンツはオフです。CivitAI の成人向けモデルのインストールや、ローカルの 18+ ワークフローのバッジ表示には「設定 › コンテンツ」でオンにしてください。",
+      "cloudRun": "Comfy Cloud で実行",
+      "cloudNoKey": "Comfy Cloud で実行するには、「設定 › ComfyUI 接続」で Comfy Cloud の API キーを追加してください。"
     },
     "assets": {
       "inputSource": "入力ソース", "search": "素材を検索...", "assets": "素材", "searchingAll": "すべてのフォルダーを検索中", "assignTo": "選択した素材の割り当て先", "nothingSelected": "未選択", "noMatches": "一致する素材がありません", "noneHere": "ここには{{type}}素材がありません", "tryDifferent": "別の検索語またはフォルダー名をお試しください", "importHelp": "別のフォルダーを開くか、素材タブでメディアを読み込んでください", "selectInput": "入力素材を選択するか、タイムラインのフレームを使用してください（プレビューを右クリック → AIで拡張）"

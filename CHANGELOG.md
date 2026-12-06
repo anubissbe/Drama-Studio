@@ -6,8 +6,12 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
-- **An imported workflow says where it actually went, and whether it can run.** The success line claimed the graph was in **My Workflows** (that list only holds graphs you saved yourself) and hid the real blockers in a trailing note. It now points at **Generate › Local**, where the import lands, and shows missing node packs or models in red when the graph cannot run yet.
-
+### Added
+- **Run a workflow on Comfy Cloud.** A Comfy Cloud API key in **Settings › ComfyUI Connection** lets an imported workflow run on cloud.comfy.org instead of a ComfyUI on this machine: **Generate › My Workflows › In your ComfyUI folder** offers **Run in Comfy Cloud** after an import, the job is polled with its status and progress shown, and the images, video or audio it produces are downloaded and imported into the open project as assets. The key is stored encrypted in the main process and never read back by the window; `Test key` reports whether Comfy Cloud accepts it. Cloud needs an active Cloud plan and the same custom nodes as the graph. See `docs/COMFY_CLOUD.md`.
+
+### Fixed
+- **An imported workflow says where it actually went, and whether it can run.** The success line claimed the graph was in **My Workflows** (that list only holds graphs you saved yourself) and hid the real blockers in a trailing note. It now points at **Generate › Local**, where the import lands, and shows missing node packs or models in red when the graph cannot run yet.
+
 ## [0.6.17] - 2026-12-06
 
 ### Changed

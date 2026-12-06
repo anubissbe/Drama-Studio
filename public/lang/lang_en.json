@@ -797,6 +797,23 @@
       "updates": { "title": "Updates", "description": "See your version, check for a new one, and choose whether updates download on their own." },
       "feedback": { "title": "Send Feedback", "description": "Report a bug or share an idea with the team." }
     },
+    "cloud": {
+      "title": "Comfy Cloud",
+      "help": "Run a workflow on cloud.comfy.org instead of a ComfyUI on this machine. Comfy Cloud needs its own API key and an active Cloud plan; outputs are saved next to your Drama Studio data and can be imported into the project.",
+      "getKey": "Get a key on platform.comfy.org",
+      "placeholder": "Paste your Comfy Cloud API key",
+      "savedPlaceholder": "Saved — paste a new key to replace it",
+      "saving": "Saving…",
+      "testing": "Testing…",
+      "test": "Test key",
+      "remove": "Remove key",
+      "stored": "A key is stored",
+      "noEncryption": "This system cannot encrypt saved keys, so a Comfy Cloud key cannot be stored here.",
+      "saved": "Key saved on this computer.",
+      "removed": "Key removed.",
+      "emptyKey": "Paste a Comfy Cloud API key first.",
+      "failed": "That did not work."
+    },
     "content": {
       "label": "Mature content (18+)",
       "help": "Off by default. Nothing mature is hidden from files you already have; Drama Studio simply stops offering it. Your own CivitAI account settings and region still apply.",
@@ -1311,7 +1328,9 @@
       "comfyFolderImport": "Import",
       "comfyFolderRescan": "Rescan the folder",
       "matureOn": "Mature content is on: workflows you run with your own checkpoints and LoRAs are badged 18+, and CivitAI shows mature models.",
-      "matureOff": "Mature content is off. Turn it on in Settings › Content to install mature CivitAI models and badge local 18+ workflows."
+      "matureOff": "Mature content is off. Turn it on in Settings › Content to install mature CivitAI models and badge local 18+ workflows.",
+      "cloudRun": "Run in Comfy Cloud",
+      "cloudNoKey": "To run this in Comfy Cloud instead, add a Comfy Cloud API key in Settings › ComfyUI Connection."
     },
     "assets": {
       "inputSource": "Input Source", "search": "Search assets...", "assets": "Assets", "searchingAll": "Searching all folders", "assignTo": "Assign selected asset to", "nothingSelected": "Nothing selected", "noMatches": "No matching assets", "noneHere": "No {{type}} assets here", "tryDifferent": "Try a different search or folder name", "importHelp": "Open another folder or import media in the Assets tab", "selectInput": "Select an input asset or use a timeline frame (right-click preview → Extend with AI)"

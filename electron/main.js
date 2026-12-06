@@ -86,6 +86,7 @@ const { registerLipSyncMediaIpc } = require('./lipSyncMedia.cjs')
 const { createApprovalPrompt, createCompanionLink, registerCompanionLinkIpc } = require('./companionLink/index.cjs')
 const { loadComfyModelPaths, normalizeModelSearchKey, resolveModelDownloadFolder } = require('./comfyModelPaths.cjs')
 const { CIVITAI_SETTING_KEY, createCivitaiBrowser } = require('./civitaiBrowser.cjs')
+const { COMFY_CLOUD_SETTING_KEY, createComfyCloud } = require('./comfyCloud.cjs')
 const { createCivitaiMcpBridge } = require('./civitaiMcp.cjs')
 const {
   cancelRtxVideoUpscale,
@@ -5083,7 +5084,7 @@ ipcMain.handle('fonts:listSystem', async (_event, forceRefresh = false) => (
 // through llm:setApiKey / civitai:settings:save (with their checks) and read by
 // the main process. The generic settings IPC never returns or replaces them.
 const isMainOnlySettingKey = (key) => typeof key === 'string' && (
-  key.startsWith('chatApiKey.') || key === 'sfxR2' || key === CIVITAI_SETTING_KEY
+  key.startsWith('chatApiKey.') || key === 'sfxR2' || key === CIVITAI_SETTING_KEY || key === COMFY_CLOUD_SETTING_KEY
 )
 
 ipcMain.handle('settings:get', async (event, key) => {
@@ -6091,6 +6092,19 @@ const civitaiBrowser = createCivitaiBrowser({
   resolveTargetFolder: resolveCivitaiTargetFolder,
 })
 
+// Comfy Cloud is the one lane that does not talk to a ComfyUI on this machine:
+// it submits an API-format graph to cloud.comfy.org, polls the job and saves the
+// outputs under userData. The API key stays in this process.
+const comfyCloud = createComfyCloud({
+  fetchImpl: (url, init) => net.fetch(url, init),
+  readSettings: () => readSettingsRaw(),
+  writeSettings: (updater) => writeSettingsRaw(updater),
+  safeStorage,
+  emit: (channel, payload) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload)
+  },
+})
+
 // Agents (the MCP server and the built-in assistant) search, preview and
 // install through the same client, so a download they start lands in the same
 // folder and passes the same checks as one the browser starts.
@@ -6108,6 +6122,14 @@ const civitaiMcp = createCivitaiMcpBridge({
   },
 })
 
+const comfyCloudHandle = (channel, handler) => ipcMain.handle(channel, async (_event, ...args) => {
+  try {
+    return { success: true, ...(await handler(...args)) }
+  } catch (error) {
+    return { success: false, error: error?.message || String(error), code: error?.code || null }
+  }
+})
+
 const civitaiHandle = (channel, handler) => ipcMain.handle(channel, async (_event, ...args) => {
   try {
     return { success: true, ...(await handler(...args)) }
@@ -6123,6 +6145,37 @@ civitaiHandle('civitai:settings:save', (input) => civitaiBrowser.saveSettings(in
 civitaiHandle('civitai:token:forget', () => civitaiBrowser.forgetToken())
 civitaiHandle('civitai:token:test', () => civitaiBrowser.testToken())
 civitaiHandle('civitai:install', (payload) => civitaiBrowser.installModel(payload && typeof payload === 'object' ? payload : {}))
+comfyCloudHandle('comfy-cloud:settings:get', () => comfyCloud.describeSettings())
+comfyCloudHandle('comfy-cloud:settings:save', (input) => comfyCloud.saveKey(typeof input === 'string' ? input : input?.key))
+comfyCloudHandle('comfy-cloud:key:forget', () => comfyCloud.forgetKey())
+comfyCloudHandle('comfy-cloud:key:test', (input) => comfyCloud.testKey(typeof input === 'string' ? input : input?.key))
+comfyCloudHandle('comfy-cloud:job', (jobId) => comfyCloud.getJob(jobId))
+comfyCloudHandle('comfy-cloud:cancel', (jobId) => comfyCloud.cancel(jobId))
+// Outputs land in their own folder per job so a project never loses a result
+// to a later run, and the window only ever sees the saved paths.
+comfyCloudHandle('comfy-cloud:run', async (payload) => {
+  const input = payload && typeof payload === 'object' ? payload : {}
+  const workflow = input.workflow && typeof input.workflow === 'object' ? input.workflow : null
+  if (!workflow) throw new Error('This workflow has no API-format graph to run in Comfy Cloud.')
+  const outputDir = path.join(app.getPath('userData'), 'comfy-cloud-output')
+  const result = await comfyCloud.run({
+    workflow,
+    extraData: input.extraData && typeof input.extraData === 'object' ? input.extraData : null,
+    outputDir,
+    meta: { workflowId: String(input.workflowId || '') },
+  })
+  return {
+    jobId: result.jobId,
+    outputs: result.outputs.map((output) => ({
+      name: output.name,
+      path: output.path,
+      type: output.type,
+      contentType: output.contentType,
+      sizeBytes: output.sizeBytes,
+    })),
+  }
+})
+
 // Model types without a natural ComfyUI folder can be sent anywhere the user picks.
 civitaiHandle('civitai:chooseFolder', async () => {
   const picked = await dialog.showOpenDialog(mainWindow, {
