@@ -303,6 +303,26 @@ test('an existing file is skipped, and an in-flight install is refused', async (
     tasks: [{ filename: 'there.safetensors', civitai: { versionId: 5, fileId: 6 } }],
   })
   assert.equal(skipped.results[0].skipped, true)
+  // Skipping is a success, not an error: an installed file must never be
+  // reported as a failed download (that used to throw on a stale reference).
+  assert.deepEqual(skipped.errors, [])
+})
+
+test('an agent-started install reports the same progress the browser sees', async () => {
+  const targetDir = tempDir()
+  const payload = Buffer.from('p'.repeat(256))
+  const { browser } = makeBrowser({ targetDir, fetchImpl: async () => binaryResponse(payload) })
+  const seen = []
+  const result = await browser.installModel({
+    comfyRootPath: 'C:/ComfyUI',
+    tasks: [{ filename: 'agent.safetensors', civitai: { versionId: 7, fileId: 8 }, sha256: sha256(payload) }],
+    onProgress: (event) => seen.push(event),
+  })
+  assert.deepEqual(result.errors, [])
+  assert.ok(seen.length >= 2, 'start and completion events reach the caller')
+  assert.equal(seen[seen.length - 1].overallPercent, 100)
+  assert.ok(seen.some((event) => /saved to/.test(String(event.message))), 'the saved path is reported')
+  assert.ok(seen.some((event) => event.status === 'active'), 'download progress is reported')
 })
 
 test('install refuses descriptors without ids and cleans up file names', async () => {

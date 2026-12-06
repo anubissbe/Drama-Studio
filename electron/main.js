@@ -86,6 +86,7 @@ const { registerLipSyncMediaIpc } = require('./lipSyncMedia.cjs')
 const { createApprovalPrompt, createCompanionLink, registerCompanionLinkIpc } = require('./companionLink/index.cjs')
 const { loadComfyModelPaths, normalizeModelSearchKey, resolveModelDownloadFolder } = require('./comfyModelPaths.cjs')
 const { CIVITAI_SETTING_KEY, createCivitaiBrowser } = require('./civitaiBrowser.cjs')
+const { createCivitaiMcpBridge } = require('./civitaiMcp.cjs')
 const {
   cancelRtxVideoUpscale,
   checkRtxRuntime,
@@ -6090,6 +6091,23 @@ const civitaiBrowser = createCivitaiBrowser({
   resolveTargetFolder: resolveCivitaiTargetFolder,
 })
 
+// Agents (the MCP server and the built-in assistant) search, preview and
+// install through the same client, so a download they start lands in the same
+// folder and passes the same checks as one the browser starts.
+const civitaiMcp = createCivitaiMcpBridge({
+  civitaiBrowser,
+  resolveTargetFolder: resolveCivitaiTargetFolder,
+  readComfyRootPath: async () => String((await readSettingsRaw())?.[COMFY_ROOT_SETTING_KEY] || ''),
+  readNsfwEnabled: async () => (await readSettingsRaw())?.civitaiNsfw === true,
+  fileExists: (targetPath) => {
+    try {
+      return fsSync.existsSync(targetPath)
+    } catch {
+      return false
+    }
+  },
+})
+
 const civitaiHandle = (channel, handler) => ipcMain.handle(channel, async (_event, ...args) => {
   try {
     return { success: true, ...(await handler(...args)) }
@@ -8217,6 +8235,7 @@ app.whenReady().then(async () => {
     validateComfyUINodes: validateComfyUINodesInternal,
     listComfyStudioWorkflows: listComfyStudioWorkflowsInternal,
     inspectComfyStudioWorkflow: inspectComfyStudioWorkflowInternal,
+    civitai: civitaiMcp,
   })
   if (process.env.DRAMA_STUDIO_MCP_ENABLED === '1') mcpServer.start()
     .then((status) => {

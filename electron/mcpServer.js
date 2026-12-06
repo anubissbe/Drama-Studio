@@ -2747,6 +2747,21 @@ function buildAiReviewPasses(snapshot) {
         },
       },
       {
+        id: 'civitai_model_install',
+        title: 'Find And Install A CivitAI Model Or Workflow',
+        goal: 'Find the model, LoRA, checkpoint, upscaler or ComfyUI workflow a shot needs on CivitAI, show exactly what would download, and install it into the connected ComfyUI folder.',
+        prompt: 'Search with search_civitai first (types and baseModel use CivitAI native names, for example "LORA", "Workflows", "MiniMax H3"); mature results stay opt-in and are refused while the NSFW toggle is off. Open the model with get_civitai_model to compare versions and files, sizes and base models, and report what you recommend and why. Then call install_civitai_model with previewOnly to show the exact file, size, SHA-256 and target path, and download only after I approve; downloads are verified, resumable and never overwrite an existing file. Poll get_civitai_install_status until the job reports done. Never start a download you have not shown me the size of.',
+        tools: ['search_civitai', 'get_civitai_model', 'install_civitai_model', 'get_civitai_install_status', 'import_comfyui_workflow', 'install_workflow_setup', 'get_workflow_install_status', 'queue_timeline_template_generation'],
+        safeDefaults: {
+          previewOnlyFirst: true,
+          installsOnlyAfterExplicitApproval: true,
+          matureResultsOptIn: true,
+          verifiesSha256: true,
+          neverOverwritesExistingFiles: true,
+          oneDownloadAtATime: true,
+        },
+      },
+      {
         id: 'community_workflow_import',
         title: 'Community Workflow Import',
         goal: 'Import an arbitrary ComfyUI workflow (comfy.org share URL, local .json, or pasted JSON), install its missing node packs and models after approval, then run it on timeline/library assets.',
@@ -7191,6 +7206,67 @@ function createToolDefinitions() {
       },
     },
     {
+      name: 'search_civitai',
+      description: 'Search CivitAI for models, LoRAs, checkpoints, upscalers, motion modules and ComfyUI workflows. Read-only: returns model ids, type, creator, base models, popularity and version ids, and flags mature results. Type and base-model names are CivitAI\'s own (for example "LORA", "Workflows", "MiniMax H3"); if unsure, browse once with search_civitai and no query. Mature results stay opt-in and are refused while the NSFW toggle is off. Follow up with get_civitai_model, then install_civitai_model to preview the download.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: 'Free-text search, for example "anime lora" or "wan 2.2 i2v". Omit to browse by type/base model only.' },
+          types: {
+            oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+            description: 'CivitAI model type(s): Checkpoint, LORA, LoCon, DoRA, Controlnet, Upscaler, MotionModule, VAE, TextEncoder, UNet, Poses, Wildcards, Workflows, ComfyWorkflows, Detection, VisionLanguage, CLIP, LLM, TextualInversion, Hypernetwork, AestheticGradient, CLIPVision, Other.',
+          },
+          baseModel: {
+            oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+            description: 'Base model filter, for example "MiniMax H3", "Wan Video 2.2", "SDXL 1.0" or "Flux.1 D".',
+          },
+          sort: { type: 'string', description: 'Highest Rated (default), Most Downloaded, Most Liked, Most Discussed, Most Collected, Most Images, Newest, Oldest.' },
+          period: { type: 'string', description: 'AllTime, Year, Month, Week or Day.' },
+          nsfw: { type: 'boolean', description: 'Include mature results. Refused unless the user turned the NSFW toggle on in Drama Studio. Defaults to false.' },
+          limit: { type: 'integer', description: 'Results per page, 1-100. Defaults to 24.' },
+          cursor: { type: 'string', description: 'nextCursor from the previous search_civitai call, for the next page.' },
+          page: { type: 'integer', description: 'Page number; ignored when cursor or query is used.' },
+        },
+      },
+    },
+    {
+      name: 'get_civitai_model',
+      description: 'Describe one CivitAI model by id: versions with their base model and trained words, every downloadable file (id, name, size, precision, SHA-256, scan result), the recommended version and file, and where an install would put it — a ComfyUI models subfolder, or user/default/workflows for workflow files. Read-only.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          modelId: { type: 'integer', description: 'CivitAI model id from search_civitai.' },
+          versionId: { type: 'integer', description: 'Optional version id to treat as recommended. Defaults to the newest version.' },
+        },
+        required: ['modelId'],
+      },
+    },
+    {
+      name: 'install_civitai_model',
+      description: 'Preview or download one CivitAI file into the connected ComfyUI folder (the models subfolder for its type, or user/default/workflows for workflow files). Preview is the default and shows the exact file, size, SHA-256, target path and whether it is already installed — ALWAYS show the user that plan and get explicit approval before applying. Apply returns a jobId immediately; poll get_civitai_install_status. Downloads are https-only, resume after an interruption, are verified against the published SHA-256, move into place only when complete, and never overwrite an existing file. Gated or early-access files need the CivitAI token from Settings › CivitAI.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          modelId: { type: 'integer', description: 'CivitAI model id from search_civitai.' },
+          versionId: { type: 'integer', description: 'Optional version id. Defaults to the newest version; get_civitai_model lists them.' },
+          fileId: { type: 'integer', description: 'Optional file id within that version. Defaults to the primary file; get_civitai_model lists them.' },
+          targetSubdir: { type: 'string', description: 'Optional ComfyUI models subfolder override, for example "loras" or "checkpoints". Defaults to the usual folder for its type.' },
+          previewOnly: { type: 'boolean', description: 'When true, returns the install plan without downloading anything. Defaults to true.' },
+        },
+        required: ['modelId'],
+      },
+    },
+    {
+      name: 'get_civitai_install_status',
+      description: 'Poll a CivitAI download started by install_civitai_model: status (running, done, partial or error), overall percent, current message, saved path and errors. Omit jobId to list the recent downloads of this app session.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          jobId: { type: 'string', description: 'Job id returned by install_civitai_model. Omit to list recent downloads.' },
+        },
+      },
+    },
+    {
       name: 'generate_music',
       description: 'Preview or queue ACE-Step 1.5 turbo text-to-music generation on the connected ComfyUI (local model, no credits): style tags plus optional [verse]/[chorus] lyrics, exact duration 5-240s, BPM, musical key, time signature, up to 4 seed variations. Returns promptIds immediately (turbo model: seconds to a couple minutes depending on GPU) — poll get_music_generation_status, then place a finished take with add_asset_to_timeline. Requires the ACE-Step 1.5 models installed in ComfyUI; the timeline Music popover offers a one-click download if they are missing. Defaults to previewOnly.',
       inputSchema: {
@@ -10690,6 +10766,7 @@ class ComfyStudioMcpServer {
     validateComfyUINodes = null,
     listComfyStudioWorkflows = null,
     inspectComfyStudioWorkflow = null,
+    civitai = null,
   } = {}) {
     this.port = port
     this.authToken = String(authToken)
@@ -10702,6 +10779,7 @@ class ComfyStudioMcpServer {
     this.validateComfyUINodes = typeof validateComfyUINodes === 'function' ? validateComfyUINodes : null
     this.listComfyStudioWorkflows = typeof listComfyStudioWorkflows === 'function' ? listComfyStudioWorkflows : null
     this.inspectComfyStudioWorkflow = typeof inspectComfyStudioWorkflow === 'function' ? inspectComfyStudioWorkflow : null
+    this.civitai = civitai && typeof civitai === 'object' ? civitai : null
     this.server = null
     this.running = false
     this.error = null
@@ -10901,7 +10979,7 @@ class ComfyStudioMcpServer {
               name: 'drama-studio',
               version: this.version,
             },
-            instructions: `${AGENT_GUARDRAILS.rules}\n\n` + 'You are connected to Drama Studio. Use guide_comfyui_setup first for beginner local ComfyUI setup questions like "How do I connect Drama Studio to ComfyUI?"; it diagnoses, probes likely ports, gives Portable/Desktop/Docker/manual steps, and previews safe port fixes. Use diagnose_comfyui_connection, repair_comfyui_connection, set_comfyui_connection, control_comfyui_launcher, get_comfyui_launcher_logs, validate_comfyui_nodes, list_drama_studio_workflows, and inspect_drama_studio_workflow for deeper local ComfyUI setup/support questions. Use get_mcp_recipes or get_ai_review_passes to choose safe review workflows. For agent-guided Music Video creation, begin with get_music_video_session, preserve the multi-turn checkpoint with update_music_video_session, and use the dedicated configure/cast/pass/script/shot/generation/assembly tools so the result stays editable in the visible Director and timeline UI; preview any generation or assembly action and get explicit approval before applying it. Use list_prompts and use_prompt to reuse prompts from the prompt library (ideas, loglines, shots, styles, characters, voices, music, sound, things to avoid), and save_prompt with previewOnly first to add one. Use find_timeline_items before targeting timeline clips, tracks, markers, transitions, or project assets from a natural-language request. Use check_media_health before delivery/relinking work, relink_asset with previewOnly before changing asset paths, and inspect_export_file after rendering when the user asks whether a file exists or has the expected codec, duration, FPS, or dimensions. Use run_mcp_action_plan with previewOnly before applying an approved multi-step edit in one checkpointed pass. Use the tools to inspect the open project, timeline, assets, generation status, music-video workflow state, the composed timeline frame at the playhead, sampled visual timeline ranges, and top-visible shot pages for fast-cut edit review. Use create_project with previewOnly first when the user wants a fresh Drama Studio project, and use duplicate_project with previewOnly first before risky AI experiments on an existing project. Use create_timeline with previewOnly first when the user wants a new sequence/timeline for an alternate edit, review selects, generated variations, or a fresh AI-built layout; use switch_timeline, rename_timeline, duplicate_timeline, and delete_timeline with previewOnly first for sequence management. Use update_track and remove_track with previewOnly first for track cleanup, locking/muting/showing tracks, renaming, and layer order. Use add_transition, update_transition, and remove_transitions with previewOnly first for native dissolves, fades, wipes, slides, zooms, blur transitions, and dip-to-black style edits. Use move_clips, trim_clips, and delete_clips with previewOnly first for timeline edit operations such as cleanup passes, staggered layouts, trims, and ripple deletes. Use create_asset_folder with previewOnly first when a generation batch or AI-built layout should keep its source assets organized in a named/nested project folder. Use move_assets_to_folder with previewOnly first when assets should be cleaned up or moved into a folder, for example rootOnly + constantsOnly into a Constants folder. Use queue_prompt_generation_batch with previewOnly first when the user wants new images or videos generated from a written brief; show prompts, workflows, counts, seeds, resolution, duration, FPS, and output folder, then apply only after approval. Use prepare_generation_from_timeline_context with previewOnly first when the user wants to turn a timeline frame into a Generate-tab image-to-video or keyframe request; applying it only captures the frame and prefills Generate. Use queue_prepared_generation with previewOnly first and explicit user approval before queueing a staged Generate request. Use queue_timeline_generation_batch with previewOnly first when the user asks for multiple variations or multiple workflows from the same timeline frame; show workflow counts and seeds, then apply only after approval. Use list_comfyui_templates and queue_timeline_template_generation with previewOnly first when the user asks to run an official ComfyUI template such as LTX 2.3 LoRA video outpainting on a selected timeline clip; applying may import the template and queue local GPU work. Use import_comfyui_workflow with previewOnly first when the user brings a community ComfyUI workflow (comfy.org share URL, local .json, or pasted JSON); then install_workflow_setup with previewOnly and explicit approval for missing node packs/models (poll get_workflow_install_status, restart ComfyUI via control_comfyui_launcher when recommended), and run it with queue_timeline_template_generation using importedWorkflowId. Use add_asset_to_timeline with previewOnly first when the user wants one generated/imported asset placed back into the edit, or add_assets_to_timeline with previewOnly first when placing multiple results as review lanes or a sequential strip. Use add_solid_color with previewOnly first when the user needs black/color constants or background plates; it can create a bottom video track so solids sit behind the edit. Use add_adjustment_clip with previewOnly first when the user wants a color look, blur, GLSL effect, camera shake, vignette, grain, or keyframed treatment applied to multiple clips below a single adjustment layer. Use add_text_clip, add_shape_clip, update_text_clip, and update_shape_clip with previewOnly first for titles, lower thirds, lines, boxes, circles, frames, graphic accents, and simple motion graphics; use motionBlurEnabled/motionBlurSamples/motionBlurShutter on fast animated layers when requested. Use list_glsl_effects, add_glsl_effect, update_glsl_effect, and remove_glsl_effect with previewOnly first for GPU effects such as camera shake, directional blur, lens blur, fisheye, chroma warp, digital glitch, film grain, film look, flicker, VHS, and vignette; effect parameters can also be keyframed, including when the target clip is an adjustment clip. Use set_clip_keyframes with previewOnly first for visual clip fades, dips to black, moves, blur, crop reveals, and color/transform/shape style automation. Use export_fcpxml with previewOnly first when the user wants an interchange XML for Resolve, Final Cut, or Premiere. Queue tools use the same path as the Drama Studio Queue button and may spend credits or start local GPU work depending on the selected workflow. The write actions currently exposed are ComfyUI setup guidance/settings, ComfyUI launcher start/stop/restart, project creation/duplication/save, agent-guided Music Video setup/cast/pass/script/shot/generation/assembly, asset folder creation, asset folder cleanup/move/relink operations, sequence/timeline creation and management, track management, native transitions, clip move/trim/delete operations, clip label coloring, clip enable/disable, timeline marker creation/removal/property updates, text/title/shape/adjustment clip creation and updates, GLSL effect add/update/remove operations, visual clip keyframes, solid color asset/clip creation, media asset placement, prompt-based generation queueing, preparing/queueing Generate from a timeline frame, official ComfyUI template generation from timeline media, checkpointed multi-step action plans, starting timeline delivery exports through Drama Studio export worker, export-file QC, and FCPXML interchange export. Project creation/duplication writes project folders on disk; timeline/sequence, clip/marker/text/shape/adjustment/effect/media/keyframe actions are undoable in Drama Studio; exports write new files to disk.',
+            instructions: `${AGENT_GUARDRAILS.rules}\n\n` + 'You are connected to Drama Studio. Use guide_comfyui_setup first for beginner local ComfyUI setup questions like "How do I connect Drama Studio to ComfyUI?"; it diagnoses, probes likely ports, gives Portable/Desktop/Docker/manual steps, and previews safe port fixes. Use diagnose_comfyui_connection, repair_comfyui_connection, set_comfyui_connection, control_comfyui_launcher, get_comfyui_launcher_logs, validate_comfyui_nodes, list_drama_studio_workflows, and inspect_drama_studio_workflow for deeper local ComfyUI setup/support questions. Use get_mcp_recipes or get_ai_review_passes to choose safe review workflows. For agent-guided Music Video creation, begin with get_music_video_session, preserve the multi-turn checkpoint with update_music_video_session, and use the dedicated configure/cast/pass/script/shot/generation/assembly tools so the result stays editable in the visible Director and timeline UI; preview any generation or assembly action and get explicit approval before applying it. Use list_prompts and use_prompt to reuse prompts from the prompt library (ideas, loglines, shots, styles, characters, voices, music, sound, things to avoid), and save_prompt with previewOnly first to add one. Use find_timeline_items before targeting timeline clips, tracks, markers, transitions, or project assets from a natural-language request. Use check_media_health before delivery/relinking work, relink_asset with previewOnly before changing asset paths, and inspect_export_file after rendering when the user asks whether a file exists or has the expected codec, duration, FPS, or dimensions. Use run_mcp_action_plan with previewOnly before applying an approved multi-step edit in one checkpointed pass. Use the tools to inspect the open project, timeline, assets, generation status, music-video workflow state, the composed timeline frame at the playhead, sampled visual timeline ranges, and top-visible shot pages for fast-cut edit review. Use create_project with previewOnly first when the user wants a fresh Drama Studio project, and use duplicate_project with previewOnly first before risky AI experiments on an existing project. Use create_timeline with previewOnly first when the user wants a new sequence/timeline for an alternate edit, review selects, generated variations, or a fresh AI-built layout; use switch_timeline, rename_timeline, duplicate_timeline, and delete_timeline with previewOnly first for sequence management. Use update_track and remove_track with previewOnly first for track cleanup, locking/muting/showing tracks, renaming, and layer order. Use add_transition, update_transition, and remove_transitions with previewOnly first for native dissolves, fades, wipes, slides, zooms, blur transitions, and dip-to-black style edits. Use move_clips, trim_clips, and delete_clips with previewOnly first for timeline edit operations such as cleanup passes, staggered layouts, trims, and ripple deletes. Use create_asset_folder with previewOnly first when a generation batch or AI-built layout should keep its source assets organized in a named/nested project folder. Use move_assets_to_folder with previewOnly first when assets should be cleaned up or moved into a folder, for example rootOnly + constantsOnly into a Constants folder. Use queue_prompt_generation_batch with previewOnly first when the user wants new images or videos generated from a written brief; show prompts, workflows, counts, seeds, resolution, duration, FPS, and output folder, then apply only after approval. Use prepare_generation_from_timeline_context with previewOnly first when the user wants to turn a timeline frame into a Generate-tab image-to-video or keyframe request; applying it only captures the frame and prefills Generate. Use queue_prepared_generation with previewOnly first and explicit user approval before queueing a staged Generate request. Use queue_timeline_generation_batch with previewOnly first when the user asks for multiple variations or multiple workflows from the same timeline frame; show workflow counts and seeds, then apply only after approval. Use list_comfyui_templates and queue_timeline_template_generation with previewOnly first when the user asks to run an official ComfyUI template such as LTX 2.3 LoRA video outpainting on a selected timeline clip; applying may import the template and queue local GPU work. Use import_comfyui_workflow with previewOnly first when the user brings a community ComfyUI workflow (comfy.org share URL, local .json, or pasted JSON); then install_workflow_setup with previewOnly and explicit approval for missing node packs/models (poll get_workflow_install_status, restart ComfyUI via control_comfyui_launcher when recommended), and run it with queue_timeline_template_generation using importedWorkflowId. Use search_civitai and get_civitai_model to find models, LoRAs, checkpoints, upscalers and ComfyUI workflows on CivitAI (mature results stay opt-in), then install_civitai_model with previewOnly, showing the exact file, size, SHA-256 and target path, and apply only after approval; it returns a jobId to poll with get_civitai_install_status, and a workflow file installs into ComfyUI workflows so import_comfyui_workflow can take its targetPath next. Use add_asset_to_timeline with previewOnly first when the user wants one generated/imported asset placed back into the edit, or add_assets_to_timeline with previewOnly first when placing multiple results as review lanes or a sequential strip. Use add_solid_color with previewOnly first when the user needs black/color constants or background plates; it can create a bottom video track so solids sit behind the edit. Use add_adjustment_clip with previewOnly first when the user wants a color look, blur, GLSL effect, camera shake, vignette, grain, or keyframed treatment applied to multiple clips below a single adjustment layer. Use add_text_clip, add_shape_clip, update_text_clip, and update_shape_clip with previewOnly first for titles, lower thirds, lines, boxes, circles, frames, graphic accents, and simple motion graphics; use motionBlurEnabled/motionBlurSamples/motionBlurShutter on fast animated layers when requested. Use list_glsl_effects, add_glsl_effect, update_glsl_effect, and remove_glsl_effect with previewOnly first for GPU effects such as camera shake, directional blur, lens blur, fisheye, chroma warp, digital glitch, film grain, film look, flicker, VHS, and vignette; effect parameters can also be keyframed, including when the target clip is an adjustment clip. Use set_clip_keyframes with previewOnly first for visual clip fades, dips to black, moves, blur, crop reveals, and color/transform/shape style automation. Use export_fcpxml with previewOnly first when the user wants an interchange XML for Resolve, Final Cut, or Premiere. Queue tools use the same path as the Drama Studio Queue button and may spend credits or start local GPU work depending on the selected workflow. The write actions currently exposed are ComfyUI setup guidance/settings, ComfyUI launcher start/stop/restart, project creation/duplication/save, agent-guided Music Video setup/cast/pass/script/shot/generation/assembly, asset folder creation, asset folder cleanup/move/relink operations, sequence/timeline creation and management, track management, native transitions, clip move/trim/delete operations, clip label coloring, clip enable/disable, timeline marker creation/removal/property updates, text/title/shape/adjustment clip creation and updates, GLSL effect add/update/remove operations, visual clip keyframes, solid color asset/clip creation, media asset placement, prompt-based generation queueing, preparing/queueing Generate from a timeline frame, official ComfyUI template generation from timeline media, checkpointed multi-step action plans, starting timeline delivery exports through Drama Studio export worker, export-file QC, FCPXML interchange export, and CivitAI file downloads into the ComfyUI folder. Project creation/duplication writes project folders on disk; timeline/sequence, clip/marker/text/shape/adjustment/effect/media/keyframe actions are undoable in Drama Studio; CivitAI downloads write model or workflow files into the ComfyUI install and are not undoable; exports write new files to disk.',
           }
           break
         case 'ping':
@@ -10952,6 +11030,10 @@ class ComfyStudioMcpServer {
       'validate_comfyui_nodes',
       'list_drama_studio_workflows',
       'inspect_drama_studio_workflow',
+      'search_civitai',
+      'get_civitai_model',
+      'install_civitai_model',
+      'get_civitai_install_status',
       'list_comfystudio_workflows',
       'inspect_comfystudio_workflow',
       // Pre-rename tool names; still accepted, never listed.
@@ -11019,6 +11101,11 @@ class ComfyStudioMcpServer {
           assets: assets.slice(0, limit),
         })
       }
+      case 'search_civitai':
+      case 'get_civitai_model':
+      case 'install_civitai_model':
+      case 'get_civitai_install_status':
+        return this.runCivitaiTool(name, args)
       case 'search_stock_media':
         return this.runRendererActionTool('search_stock_media', args, { bridgeName: 'MCP stock search bridge', suggestedTool: 'search_stock_media' })
       case 'import_stock_media':
@@ -11757,6 +11844,64 @@ class ComfyStudioMcpServer {
     } catch (error) {
       return errorResult(`Could not inspect Drama Studio workflow: ${error?.message || String(error)}`)
     }
+  }
+
+
+  /**
+   * CivitAI tools. Search and model detail answer from the main process; an
+   * install is always a preview first and then a job, because a multi-GB
+   * download cannot answer inside one tool call.
+   */
+  async runCivitaiTool(name, args = {}) {
+    if (!this.civitai) {
+      return errorResult('The CivitAI tools are not available. Restart Drama Studio and try again.')
+    }
+    const payload = args && typeof args === 'object' ? args : {}
+    try {
+      if (name === 'search_civitai') return textResult(await this.civitai.search(payload))
+      if (name === 'get_civitai_model') return textResult(await this.civitai.describeModel(payload))
+      if (name === 'get_civitai_install_status') return textResult(await this.civitai.installStatus(payload))
+      return await this.runCivitaiInstall(payload)
+    } catch (error) {
+      return errorResult(`${name} failed: ${error?.message || String(error)}`)
+    }
+  }
+
+  async runCivitaiInstall(args = {}) {
+    if (args.previewOnly !== false) {
+      const { plan } = await this.civitai.buildInstallPlan(args)
+      const size = plan.sizeLabel || 'its published size'
+      return textResult({
+        previewOnly: true,
+        action: 'install_civitai_model',
+        message: plan.alreadyInstalled
+          ? `${plan.filename} is already at ${plan.targetPath}; nothing will download.`
+          : `Ready to download ${plan.filename} (${size}) from "${plan.modelName}" to ${plan.targetPath}.`,
+        plan,
+        suggestedApplyCall: {
+          tool: 'install_civitai_model',
+          arguments: { ...args, previewOnly: false },
+        },
+        note: plan.isWorkflow
+          ? 'This is a workflow file: after applying, import it with import_comfyui_workflow using its targetPath.'
+          : 'ComfyUI workflows reference the installed file by name.',
+      })
+    }
+
+    const { plan, job } = await this.civitai.install(args)
+    return textResult({
+      success: true,
+      previewOnly: false,
+      action: 'install_civitai_model',
+      message: `Download started for ${plan.filename} (${plan.sizeLabel}). Poll get_civitai_install_status with jobId ${job.jobId}.`,
+      jobId: job.jobId,
+      status: job.status,
+      plan,
+      pollWith: { tool: 'get_civitai_install_status', arguments: { jobId: job.jobId } },
+      note: plan.isWorkflow
+        ? `When the job reports done, import the workflow: import_comfyui_workflow { "filePath": ${JSON.stringify(plan.targetPath)} }.`
+        : 'When the job reports done the file is in place and ready for ComfyUI workflows.',
+    })
   }
 
   async runRendererActionTool(action, args = {}, options = {}) {

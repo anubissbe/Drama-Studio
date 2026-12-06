@@ -267,11 +267,21 @@ function createCivitaiBrowser({
     }
   }
 
-  const emitProgress = (payload) => {
+  /**
+   * Progress goes to the open browser window and, when an agent started the
+   * install, to that caller as well — it has no window to watch.
+   */
+  const emitProgress = (payload, onProgress = null) => {
     try {
       emit('civitai:progress', payload)
     } catch {
       // A closed window must not fail an install.
+    }
+    if (typeof onProgress !== 'function') return
+    try {
+      onProgress(payload)
+    } catch {
+      // A listener must not fail an install.
     }
   }
 
@@ -316,8 +326,9 @@ function createCivitaiBrowser({
    * published SHA-256. A partial `.part` file is kept after a network failure
    * so the next attempt resumes; it is deleted when the bytes do not verify.
    */
-  const downloadTask = async (task, targetPath, { currentTaskIndex, totalTasks, completedTasks }) => {
+  const downloadTask = async (task, targetPath, { currentTaskIndex, totalTasks, completedTasks, onProgress = null }) => {
     const helpers = await loadHelpers()
+    const report = (payload) => emitProgress(payload, onProgress)
     const url = helpers.civitaiDownloadUrl(task.civitai?.versionId, task.civitai?.fileId)
     const partialPath = `${targetPath}.part`
     const currentLabel = task.displayName || task.filename
@@ -329,7 +340,7 @@ function createCivitaiBrowser({
     if (token) headers.Authorization = `Bearer ${token}`
     if (existingBytes > 0) headers.Range = `bytes=${existingBytes}-`
 
-    emitProgress({
+    report({
       stage: 'download', status: 'active', currentLabel, currentTaskIndex, totalTasks, completedTasks,
       taskPercent: existingBytes > 0 ? null : 0, bytesDownloaded: existingBytes, totalBytes: Number(task.sizeBytes) || 0,
       overallPercent: overallPercent(completedTasks, totalTasks, 0),
@@ -384,7 +395,7 @@ function createCivitaiBrowser({
             if (at - lastProgressAt < 500 && (!totalBytes || bytesDownloaded < totalBytes)) return
             lastProgressAt = at
             const percent = totalBytes > 0 ? Math.min(100, Math.round((bytesDownloaded / totalBytes) * 100)) : null
-            emitProgress({
+            report({
               stage: 'download', status: 'active', currentLabel, currentTaskIndex, totalTasks, completedTasks,
               taskPercent: percent,
               bytesDownloaded, totalBytes,
@@ -422,7 +433,7 @@ function createCivitaiBrowser({
       }
 
       await fs.rename(partialPath, targetPath)
-      emitProgress({
+      report({
         stage: 'download', status: 'complete', level: 'success', currentLabel, currentTaskIndex, totalTasks,
         completedTasks: completedTasks + 1, taskPercent: 100, bytesDownloaded: writtenBytes, totalBytes: writtenBytes,
         overallPercent: overallPercent(completedTasks + 1, totalTasks, 100),
@@ -452,8 +463,11 @@ function createCivitaiBrowser({
    * Targets come from the injected folder resolver, i.e. the same
    * extra_model_paths-aware logic workflow setup uses.
    */
-  const installModel = async ({ comfyRootPath = '', tasks = [] } = {}) => {
+  const installModel = async ({ comfyRootPath = '', tasks = [], onProgress = null } = {}) => {
     if (installing) throw new Error('Wait for the current CivitAI download to finish first.')
+    // An agent-started install has no open browser window to read the progress
+    // events, so the caller tracks the same payloads through onProgress.
+    const reportProgress = (payload) => emitProgress(payload, onProgress)
     const list = (Array.isArray(tasks) ? tasks : []).filter((task) => task && typeof task === 'object')
     if (!list.length) throw new Error('Nothing to install.')
     if (list.length > 20) throw new Error('Install at most 20 files at a time.')
@@ -465,7 +479,7 @@ function createCivitaiBrowser({
     try {
       const helpers = await loadHelpers()
       const totalTasks = list.length
-      emitProgress({
+      reportProgress({
         stage: 'install', status: 'active', totalTasks, completedTasks: 0, overallPercent: 0,
         message: 'Starting CivitAI download...',
       })
@@ -494,22 +508,21 @@ function createCivitaiBrowser({
           }
 
           if (fsSync.existsSync(targetPath)) {
-            emitProgress({
+            reportProgress({
               stage: 'download', status: 'complete', level: 'success', currentLabel, currentTaskIndex, totalTasks,
               completedTasks: currentTaskIndex, taskPercent: 100, overallPercent: overallPercent(currentTaskIndex, totalTasks, 100),
               message: `${filename}: already exists, skipping.`,
             })
             results.push({ filename, targetPath, skipped: true, bytesDownloaded: 0, sha256: '' })
-            void size
             continue
           }
 
           results.push(await downloadTask(normalizedTask, targetPath, {
-            currentTaskIndex, totalTasks, completedTasks: index,
+            currentTaskIndex, totalTasks, completedTasks: index, onProgress,
           }))
         } catch (error) {
           errors.push(error?.message || `Failed to install ${currentLabel}.`)
-          emitProgress({
+          reportProgress({
             stage: 'download', status: 'complete', level: 'error', currentLabel, currentTaskIndex, totalTasks,
             completedTasks: currentTaskIndex, taskPercent: null, overallPercent: overallPercent(currentTaskIndex, totalTasks, 0),
             message: error?.message || `Failed to install ${currentLabel}.`,
@@ -517,7 +530,7 @@ function createCivitaiBrowser({
         }
       }
 
-      emitProgress({
+      reportProgress({
         stage: 'install', status: 'finished', level: errors.length ? 'warning' : 'success',
         totalTasks, completedTasks: totalTasks, overallPercent: 100,
         message: errors.length ? 'CivitAI install finished with errors.' : 'CivitAI install finished.',

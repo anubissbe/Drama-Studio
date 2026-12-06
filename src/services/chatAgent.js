@@ -41,6 +41,7 @@ export const CORE_TOOL_NAMES = [
   'create_project_checkpoint', 'get_music_video_plan', 'update_music_video_shot',
   'regenerate_music_video_keyframe', 'queue_prompt_generation_batch', 'get_generation_queue_status',
   'export_subtitles', 'translate_captions', 'search_help', 'list_prompts', 'use_prompt', 'save_prompt',
+  'search_civitai', 'get_civitai_model',
 ]
 
 export const EXTENDED_TOOL_NAMES = [
@@ -53,6 +54,7 @@ export const EXTENDED_TOOL_NAMES = [
   'prepare_generation_from_timeline_context', 'queue_prepared_generation', 'queue_timeline_generation_batch',
   'run_mcp_action_plan', 'restore_project_checkpoint', 'transcribe_captions', 'generate_captions', 'export_timeline',
   'conform_draft_clips', 'get_caption_translation', 'set_caption_language',
+  'install_civitai_model', 'get_civitai_install_status',
 ]
 
 const PREVIEW_NOTE = '[Drama Studio] This is a preview only; nothing has changed yet. The user now sees Apply / Cancel buttons for it. Do not call this tool again to apply it.'

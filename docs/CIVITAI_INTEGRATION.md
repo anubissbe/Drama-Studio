@@ -144,7 +144,7 @@ Three layers, all cheap: (1) server-side `nsfw=true` only when the toggle is on;
 
 1. **Slice 1 (this document → build)**: §4–§8 — browse/search/install for models, LoRAs and workflows; NSFW toggle; token settings with Test.
 2. **Phase 2**: generation data from posts — images flagged `hasMeta` offer prompt/workflow reuse into the existing imported-workflow/prompt-library paths (this is where image metadata finally matters; Slice 1 does not need it). Verify `/api/v1/images/{id}` behavior first (§10).
-3. **Phase 3**: MCP tools (`civitai_search`, `civitai_install`) behind the approval rules and `ensureComfyFor` guard; installed-model detection via `workflowSetup:checkFiles` hash matching; favorites/bookmarks (auth param); license column; model slot overrides for bundled local workflows (§10.2) so scene makers run CivitAI-installed stacks directly.
+3. **Phase 3**: **agent tools shipped in Slice 2** (§13: `search_civitai`, `get_civitai_model`, `install_civitai_model`, `get_civitai_install_status`) behind the preview-and-approve rules. Still open: installed-model detection via `workflowSetup:checkFiles` hash matching; favorites/bookmarks (auth param); license column; model slot overrides for bundled local workflows (§10.2) so scene makers run CivitAI-installed stacks directly.
 
 ## 10. How this feeds the scene makers — the NSFW video path
 
@@ -193,6 +193,37 @@ Deviations from the design, on purpose:
 - The browser lives in its own host component rather than inside `help/HelpCenter.jsx`; the WatchHost pattern it copies is unchanged.
 - The file picker override is per file (`civitai:chooseFolder`), not a modal-level folder setting.
 
+## 13. Slice 2 as built — the assistant and external agents
+
+The chat panel and any MCP client can now find, preview and install CivitAI files through the same client the
+browser uses. Four tools, one bridge, no second download path:
+
+| File | What it does |
+| --- | --- |
+| `electron/civitaiMcp.cjs` (+ `tests/civitaiMcp.test.cjs`) | The agent bridge: `search`, `describeModel`, `buildInstallPlan`, `install`, `installStatus`. Owns the product rules — `nsfw: true` is refused unless the user turned the toggle on, installs need a configured ComfyUI folder, and one download runs at a time — and tracks each download as a job with its latest progress, result and errors. |
+| `electron/mcpServer.js` | `search_civitai`, `get_civitai_model`, `install_civitai_model` (previewOnly by default) and `get_civitai_install_status`, plus a "Find And Install A CivitAI Model Or Workflow" recipe, instruction text, and entries in `toolsAllowedWithoutProject` — none of this needs an open project. |
+| `electron/civitaiBrowser.cjs` | `installModel` now takes an optional `onProgress`, so the job can follow a download started from the chat panel or an external client (there is no browser window to read `civitai:progress` then). |
+| `electron/main.js` | Builds the bridge from the existing client: ComfyUI root from settings, the `civitaiNsfw` setting, `fs.existsSync` for the "already installed" answer, and the same `resolveCivitaiTargetFolder`. |
+| `src/services/chatAgent.js` | `search_civitai` and `get_civitai_model` in the core tool set; `install_civitai_model` and `get_civitai_install_status` in the extended set. `install_civitai_model` carries `previewOnly`, so the panel always previews and the user applies. |
+| `src/components/CivitaiBrowserHost.jsx` | A download started by an agent shows as a small progress pill over the app — also on the welcome screen, where no project exists yet. A multi-GB fetch must never be silent. |
+
+Design notes:
+
+- **Install is a job, not a call.** The renderer bridge gives up after 60 s (`performMcpBridge` timeout) and a model
+  is many minutes of download, so the tool answers with a `jobId` and the client polls. Downloads run in the main
+  process where they already ran.
+- **The preview is the approval.** `buildInstallPlan` resolves the model, version, file, task and destination
+  folder without fetching a byte, and reports `alreadyInstalled`, size and SHA-256. `install_civitai_model` defaults
+  to that; the applied call re-resolves everything from CivitAI rather than trusting the previewed descriptor.
+- **A bug found by building it.** The skip path in `installModel` referenced an undeclared `size`, so installing a
+  file that was already on disk reported a failed download (`size is not defined`). Found by the end-to-end run,
+  fixed, and covered by a regression test.
+- **"Use" stays in the existing lanes.** A workflow file lands as `.json` in `<comfyRoot>/user/default/workflows`;
+  its `targetPath` goes straight into `import_comfyui_workflow`, then `install_workflow_setup` and
+  `queue_timeline_template_generation`. LoRAs and checkpoints are referenced by filename from ComfyUI workflows, so
+  per-workflow model-slot overrides (§10.2, Phase 3) remain the piece that would let the easy modes swap them in.
+- Still open from §9 Phase 3: installed-model hash detection, favorites, license column, model slot overrides.
+
 ## Verification record
 
 - `npm run test:civitai`: 31 tests, all passing (`src/utils/civitaiModels.test.mjs`, `tests/civitaiBrowser.test.mjs`).
@@ -234,3 +265,17 @@ Scripted over CDP against the real app (`electron .` + Vite dev server), own scr
   `src/utils/civitaiModels.mjs` matters — asserted by `tests/civitaiBrowser.test.mjs`), a valid real token,
   and macOS/Linux.
 
+### Agent tools over CDP in the running app (2026-12-06)
+
+Two scripted probes against the real app, scratch `--user-data-dir`, `DS_SKIP_COMFY_GATE=1`, and a stand-in
+ComfyUI folder (`models/`, `custom_nodes/`, `user/default/workflows/`), calling the tools through
+`electronAPI.mcp.callTool` — the exact path the chat panel uses:
+
+- **11 of 11** (`search_civitai`, `get_civitai_model`, `install_civitai_model` preview, NSFW refusal, status):
+  146 tools listed, live search for `MiniMax H3` LoRAs returns 5 results with ids/base models/page urls, the detail
+  call lists versions and files, and the preview resolved
+  `<root>/models/loras/minimax_h3_turbo_v4_step600_pruned_comfyui.safetensors` (592 MB, SHA-256 present) while
+  leaving the folder empty. `nsfw: true` was refused with the opt-in message.
+- **8 of 8** (a real download): `easynegative.safetensors` (24.1 KB, `TextualInversion`) previewed, applied,
+  downloaded and hash-verified to `<root>/models/embeddings`, job status `done` at 100 %, no `.part` left, and the
+  in-app progress pill was present in the DOM while it ran.

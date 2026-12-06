@@ -718,6 +718,7 @@ function App() {
     return (
       <>
         <WelcomeScreen />
+        <CivitaiBrowserHost />
         <BrowserCaptureNotices />
         <UpdateNotice />
         <BugReportDialog />

@@ -325,6 +325,10 @@ These tools use the same persistent Director state as the visible Music Video UI
 | `import_comfyui_workflow` | Preview or import a community ComfyUI workflow (comfy.org share URL, local .json, or inline JSON) as a runnable imported template with a dependency report. |
 | `install_workflow_setup` | Preview or run the missing node-pack/model install for a workflow. Applying starts a background job. |
 | `get_workflow_install_status` | Poll a dependency install job for progress, results, and restart guidance. |
+| `search_civitai` | Search CivitAI for models, LoRAs, checkpoints, upscalers and ComfyUI workflows, with type, base-model, sort and period filters. Mature results stay opt-in. |
+| `get_civitai_model` | Describe one CivitAI model: versions, files with sizes and SHA-256, the recommended file, and the ComfyUI folder an install would use. |
+| `install_civitai_model` | Preview or download one CivitAI file into the connected ComfyUI folder. Applying starts a background job; existing files are never overwritten. |
+| `get_civitai_install_status` | Poll a CivitAI download job for status, percent, saved path and errors. |
 
 ### Selection, Navigation, Checkpoints, And Ranges
 
@@ -397,6 +401,14 @@ Search Pexels photos for "ocean drone shots" with search_stock_media. Show me th
 ```
 
 `import_stock_media` re-runs the search before applying so result IDs are validated against Pexels instead of accepting arbitrary download URLs. Imported files become project-owned media and keep Pexels source/creator provenance in their asset metadata.
+
+CivitAI model, LoRA and workflow downloads work the same way:
+
+```text
+Search CivitAI for MiniMax H3 motion LoRAs with search_civitai. Show me the model ids, base models and popularity, then open the two best with get_civitai_model and compare their files. Preview install_civitai_model for the one I pick so I can see the file, size, SHA-256 and target folder, and download only after I approve. Poll get_civitai_install_status until it finishes.
+```
+
+`install_civitai_model` rebuilds the download URL from the version and file ids inside the main process, so an agent never supplies a URL. Files land where ComfyUI reads them (the models subfolder for their type, or `user/default/workflows` for workflow files) through the same extra_model_paths-aware resolver workflow setup uses. Downloads are https-only, resume after an interruption, are verified against CivitAI's SHA-256, move into place only when complete, and never overwrite an existing file. Gated or early-access files need the user's CivitAI token from `Settings > CivitAI`; mature results stay opt-in and are refused while that toggle is off. A workflow file installs as a plain `.json` in the ComfyUI workflows folder — hand its `targetPath` to `import_comfyui_workflow` to make it runnable in Drama Studio.
 
 ### Generation
 
