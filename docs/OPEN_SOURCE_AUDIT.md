@@ -79,12 +79,12 @@ Result of the R2 key leak check: the file holds three key values (two 32-charact
 
 | What | Where | Risk | Action |
 | --- | --- | --- | --- |
-| Affiliate link `https://curzzo.com/ref/…` behind the gold "Learn AI" button | `src/config/projectInfo.js:17` | Medium. Fine in a GPL app, but forks will carry your referral code, and open-source users may see an undisclosed affiliate link as a red flag | Label it as a partner link in the UI and README, or move it to a build-time setting so forks can change it |
+| Affiliate link behind the gold "Learn AI" button | `src/config/projectInfo.js` | Medium: forks carried the referral code, and open-source users may see an undisclosed affiliate link as a red flag | Removed in 0.6.16, together with the button |
 | Discover catalog default URL `raw.githubusercontent.com/jeffreycayao/Drama-Studio/main/public/discover/catalog.json` | `src/services/discoverCatalog.mjs:4` | None after publishing. Today it is a private URL that returns 404 for everyone outside the repo | Keep; it starts working when the repo is public |
 | whisper-cli download from this repo's Releases | `electron/captionWhisper.js:40` | Same: private until public | Keep |
 | Microsoft Store / Partner Center identity `JEPOY.DramaStudio`, `CN=632EB17B-…` | `package.json` `build.appx` | Low. Public in the Store listing anyway. Forks must not publish under it | Keep; mention in CONTRIBUTING or release docs that forks need their own identity |
 | Chrome Web Store ID `inkjhigflcgkaganbiepogcpcfgndfog` | `src/config/projectInfo.js`, `extensions/companion/store/identity.json` | Low. Public. `identity.json` holds no private key | Keep |
-| Maintainer contact `hi@jepoy.dev` | `package.json` Linux maintainer field, now also `SECURITY.md` | Intended | Make sure the inbox exists |
+| Maintainer contact | `package.json` Linux maintainer field (a GitHub no-reply address). `SECURITY.md` now uses private vulnerability reporting instead of email | Intended | Nothing to do while the inbox is unused |
 | `infra/feedback-worker/` | Cloudflare Worker source, no `wrangler.toml`, no account ids or URLs | None | Keep |
 
 ## 4. Internal documents

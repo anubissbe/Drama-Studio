@@ -41,7 +41,8 @@ design doc has both, with a verification record.
   `scripts/check-timeline-layers-packaged.mjs` opens More first). The tier logic still drops labels when narrow.
 - Top bar (TitleBar.jsx): Discover tab removed (Help › Watch via `helpStore.openWatch`, `WatchHost` in
   HelpCenter.jsx renders DiscoverModal; App redirects `mainTab === 'discover'`); ComfyUI tab labelled
-  Advanced at the end; `top-status-group` wraps Cast, Credits, jobs, ComfyUI; Learn AI uses `.ds-gold-quiet`.
+  Advanced at the end; `top-status-group` wraps Cast, Credits, jobs, ComfyUI. The gold **Learn AI** partner
+  button and its `.ds-gold-quiet` utility were removed in 0.6.16.
   The Settings › Appearance "Show Discover tab" switch is gone (setting left in storage, unused).
 - Assets delete: the permanent switch is gone; ConfirmDialog takes `children`, and asset/folder deletes pass
   `deleteChoice` (radio, key `assetsDeleteChoice`, default keep the file, read via `deleteFromDiskRef`).
@@ -422,7 +423,7 @@ The independent pre-release code review found no blocker. Windows/macOS runtime
 verification is not inferred from Linux; check the new targeted CI matrix and
 the release workflow before reporting platform builds/signatures complete.
 
-## Discord timeline hotfixes — local, unreleased
+## Timeline hotfixes reported in chat — local, unreleased
 
 Current work is isolated in `codex/discord-hotfixes`, based exactly on published
 v0.3.36 / `fdd8255fb717db024688a2582022aa048dd16e84`. The managed checkout is

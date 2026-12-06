@@ -224,7 +224,7 @@ flowchart LR
       <article class="finding" style="--c:var(--broken)">
         <h3>Broken or misleading</h3>
         <ol>
-          <li><s>Send Feedback goes nowhere.</s> <b>Fixed in 0.6.1:</b> the form is hidden until a feedback service or support email exists; the page points to Discord and copies system info.</li>
+          <li><s>Send Feedback goes nowhere.</s> <b>Fixed in 0.6.1:</b> the form is hidden until a feedback service or support email exists; the page offers Report a bug and copies system info.</li>
           <li><s>The Assistant shows raw tool output.</s> <b>Fixed in 0.6.1:</b> tool output a model echoes into its reply is folded behind a "details" toggle.</li>
         </ol>
       </article>
@@ -242,7 +242,7 @@ flowchart LR
         <h3>Controls that need a redesign</h3>
         <ol>
           <li><s>Timeline toolbar: about 30 tiny buttons in one row.</s> <b>Fixed in 0.6.2:</b> Tools, Add and Edit groups plus Snap and Ripple; everything else in a More menu; each tool has its own icon; labels when the timeline is wide.</li>
-          <li><s>Top bar: 12 items compete.</s> <b>Fixed in 0.6.2:</b> Cast, Credits, AI jobs and ComfyUI in one status group; Learn AI is quiet gold text; an open Assistant is an outline, so the active tab is the one solid accent.</li>
+          <li><s>Top bar: 12 items compete.</s> <b>Fixed in 0.6.2:</b> Cast, Credits, AI jobs and ComfyUI in one status group; an open Assistant is an outline, so the active tab is the one solid accent. <b>0.6.16:</b> the Learn AI partner button is gone, so the row is shorter still.</li>
           <li><s>"Delete Disk / Project Only" always on screen.</s> <b>Fixed in 0.6.2:</b> each delete confirmation asks Keep the file (default) or Also delete the file.</li>
           <li><s>Track headers: unlabeled S, M, P, names cut off.</s> <b>Fixed in 0.6.2:</b> wider headers, icons with tooltips (target / headphones for solo, crosshair for the cut target), full name on hover.</li>
           <li><s>Idea Pad opens on an empty canvas.</s> <b>Fixed in 0.6.2:</b> Three-act short and Micro-drama episode templates on an empty board.</li>
@@ -388,8 +388,8 @@ const F = [
   ['Appearance and themes', 'Settings', 'Settings › Appearance', 'menu', 'good', ''],
   ['Sound effects library folder', 'Settings', 'Settings › Sound effects library', 'menu', 'good', ''],
   ['Automatic updates', 'Settings', 'Notice at the top right when a new version is ready · Settings › Updates', 'visible', 'good', 'New in 0.6.7. The Windows installer and the AppImage download in the background and install on restart (the project is saved first). The portable app, .deb and Mac app show a new-version notice with a download link. Settings › Updates: version, Check now, automatic downloads on or off.'],
-  ['Learn AI Content Generation (partner)', 'Top bar', 'Top bar, gold text link', 'visible', 'good', '0.6.2: quiet gold outline, no shimmer.'],
-  ['Top bar overall', 'Top bar', 'Window top', 'visible', 'improve', '0.6.2: status chips grouped, Learn AI quieter, Discover gone, ComfyUI is Advanced. Still a busy row on small screens.'],
+  ['Learn AI Content Generation (partner)', 'Top bar', 'Top bar, gold text link', 'removed', 'good', '0.6.16: removed with the affiliate link; nothing in the app links to a third party for money now.'],
+  ['Top bar overall', 'Top bar', 'Window top', 'visible', 'improve', '0.6.2: status chips grouped, Discover gone, ComfyUI is Advanced; 0.6.16: Learn AI gone. Still a busy row on small screens.'],
 ];
 
 const AREAS = [...new Set(F.map((r) => r[1]))];

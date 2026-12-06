@@ -15,7 +15,7 @@ Masks grow up: bezier spline masks you sculpt on the monitor, and mask geometry 
 - Keyframed mask parameters appear as "Mask …" rows in the keyframe editing view once keyed.
 - Render-in-place bakes and preview caches invalidate automatically when mask animation changes.
 - Next on the mask roadmap: per-point spline animation and a click-to-place pen mode.
-- The window title and the Discord release announcer now say Drama Studio. Internal compatibility identifiers are deliberately unchanged, so projects, settings, and installs carry over untouched.
+- The window title and the release announcer now say Drama Studio. Internal compatibility identifiers are deliberately unchanged, so projects, settings, and installs carry over untouched. (The announcer was removed in 0.6.16.)
 
 ## Downloads
 

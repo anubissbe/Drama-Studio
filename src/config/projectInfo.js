@@ -10,9 +10,6 @@ export const PROJECT_REPO_URL = `https://github.com/${PROJECT_REPO}`
 // service endpoint (src/services/feedback.js) are empty, the form is hidden
 // and people are sent to the in-app bug report instead.
 export const SUPPORT_EMAIL = ''
-// Partner (affiliate) link shown as the gold "Learn AI" button in the top bar.
-export const LEARN_AI_URL = 'https://curzzo.com/ref/YGrLfZcAHUtr'
-export const LEARN_AI_LABEL = 'Learn AI Content Generation'
 // Drama Studio Companion in the Chrome Web Store (Edge installs it from there
 // too). Copied from extensions/companion/store/identity.json, which the dev
 // server cannot import (it forwards /extensions/ to ComfyUI); a test keeps

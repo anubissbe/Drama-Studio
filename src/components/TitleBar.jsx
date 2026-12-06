@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
-import { BookMarked, Bug, Copy, GraduationCap, HelpCircle, LayoutTemplate, MessageSquare, Minus, PanelLeft, Search, Square, Users, Wrench, X } from 'lucide-react'
+import { BookMarked, Bug, Copy, HelpCircle, LayoutTemplate, MessageSquare, Minus, PanelLeft, Search, Square, Users, Wrench, X } from 'lucide-react'
 import useCastLockerStore from '../stores/castLockerStore'
 import useHelpStore from '../stores/helpStore'
 import { openBugReport } from '../stores/bugReportStore'
@@ -10,7 +10,6 @@ import ComfyLauncherChip from './ComfyLauncherChip'
 import CreditsChip from './CreditsChip'
 import GenerationMonitorChip from './GenerationMonitorChip'
 import { useI18n } from '../i18n/I18nContext'
-import { LEARN_AI_LABEL, LEARN_AI_URL } from '../config/projectInfo'
 
 const EDITOR_LAYOUTS = [
   { id: 'default', Icon: LayoutTemplate, label: 'Default layout' },
@@ -177,18 +176,6 @@ function TitleBar({
             ))}
           </div>
         )}
-        <a
-          href={LEARN_AI_URL}
-          target="_blank"
-          rel="noreferrer sponsored"
-          title={t('titleBar.learnAiTitle', undefined, 'Learn AI content generation (partner link, opens in your browser)')}
-          data-testid="learn-ai-link"
-          className="ds-gold-quiet mr-2 inline-flex h-6 flex-shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-medium"
-        >
-          <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden 2xl:inline">{t('titleBar.learnAi', undefined, LEARN_AI_LABEL)}</span>
-          <span className="2xl:hidden">{t('titleBar.learnAiShort', undefined, 'Learn AI')}</span>
-        </a>
         <button
           type="button"
           onClick={openPalette}

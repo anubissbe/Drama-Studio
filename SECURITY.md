@@ -6,12 +6,9 @@ Security fixes go into the latest Drama Studio release and the matching Drama St
 
 ## Reporting a vulnerability
 
-**Do not report security problems in public issues, discussions, pull requests, Discord, screenshots or social posts.**
+**Do not report security problems in public issues, discussions, pull requests, chat, screenshots or social posts.**
 
-Report them privately, in either of these ways:
-
-1. **GitHub private vulnerability reporting:** on the repository's **Security** tab, click **Report a vulnerability**.
-2. **Email:** hi@jepoy.dev, with "Drama Studio security" in the subject.
+Report them privately through **GitHub private vulnerability reporting**: on the repository's **Security** tab, click **Report a vulnerability**. Only the maintainers can read what you send.
 
 Please include:
 

@@ -323,7 +323,7 @@
       ],
       "icon": "build/icons",
       "category": "Video",
-      "maintainer": "Drama Studio contributors <hi@jepoy.dev>",
+      "maintainer": "Drama Studio contributors <anubissbe@users.noreply.github.com>",
       "artifactName": "Drama-Studio-${version}-linux-${arch}.${ext}"
     },
     "nsis": {

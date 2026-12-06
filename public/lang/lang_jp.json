@@ -633,10 +633,7 @@
     "motion": "Motion Studio"
   },
   "titleBar": {
-    "statusGroup": "プロジェクトと接続の状態",
-    "learnAi": "AIコンテンツ制作を学ぶ",
-    "learnAiShort": "AIを学ぶ",
-    "learnAiTitle": "AIコンテンツ制作を学ぶ（提携リンク、ブラウザで開きます）"
+    "statusGroup": "プロジェクトと接続の状態"
   },
   "bottomBar": {
     "promptLibrary": "プロンプトライブラリ",

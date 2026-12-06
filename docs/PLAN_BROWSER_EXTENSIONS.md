@@ -46,7 +46,7 @@ own signed-in tab and collects the results.
 - **Downloads:** results saved through `chrome.downloads`.
 - **Settings and activity:** default mode, model, aspect and sequence,
   retries after a timeout, download quality, a capped activity log, a local
-  diagnostic report to paste into the Drama Studio Discord.
+  diagnostic report to paste into a Drama Studio issue.
 - **No account.** The old sign-in, plans and server-authorized Run
   gate were removed (owner decision, 2026-10-17). Run is allowed whenever the
   tab is healthy. Pairing with the desktop app (section 4) is the planned

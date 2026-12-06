@@ -23,7 +23,7 @@ replaces the "paid Store app" and "Store license" parts below.
 - **Windows:** sell through the **Microsoft Store** as a paid app. The Store
   takes the payment, keeps the license and pushes updates. Nothing to build
   for licensing.
-- **macOS and Linux:** sell **direct** from jepoy.dev with the owner's
+- **macOS and Linux:** sell **direct** from the project site with the owner's
   **Stripe** account (decided 2026-10-17). Each purchase produces a **signed
   license key** that the app checks offline.
   - The **Mac App Store is not an option.** It requires the App Sandbox, and
@@ -164,9 +164,9 @@ Drama Studio is a GPL-3.0 fork, so it cannot be relicensed:
 
 ## 2. Downloads and updates
 
-- Buyers download from jepoy.dev. Builds can be public: the key gates use,
+- Buyers download from the project site. Builds can be public: the key gates use,
   not the download. Host the files on **Cloudflare R2**, which the project
-  already uses, behind `downloads.jepoy.dev`. Or use a separate **public**
+  already uses, behind a downloads subdomain. Or use a separate **public**
   GitHub releases repository: the main repository is private, so its release
   files can't be downloaded by buyers.
 - Add **`electron-updater`** for direct builds, with a generic provider pointed
@@ -196,7 +196,7 @@ Drama Studio is a GPL-3.0 fork, so it cannot be relicensed:
 4. Last job:
    - Upload the release files and update manifests to R2.
    - Draft the GitHub release.
-   - Post to Discord (the `discord-release.yml` workflow exists).
+   - Post an announcement in the community chat the project uses.
 5. Run the whole pipeline on a `v0.x.y-rc` tag first, which needs the owner's
    OK.
 
@@ -229,7 +229,7 @@ test on a borrowed Mac before a public launch.
 5. `electron-updater` for direct builds. **S**
 6. Platform pass on real hardware, then fix what it finds. **M**
 7. Store listing price and trial; checkout page and download page on
-   jepoy.dev; Help Center articles; update the privacy policy (license
+   the project site; Help Center articles; update the privacy policy (license
    activation sends the key and the computer name to the payment provider). **S**
 
 ## Owner decisions
@@ -245,7 +245,7 @@ Still open:
 1. Price, and whether 1.x updates are free with a paid 2.0 (recommended), or
    free updates for 12 months.
 2. Device limit: soft limit of 3 through the Worker (phase 2), or no limit.
-3. Where downloads live: R2 at downloads.jepoy.dev (recommended), or a public
+3. Where downloads live: R2 on a downloads subdomain (recommended), or a public
    releases repository.
 4. Which countries Stripe Tax should collect in, and the registrations that
    requires.

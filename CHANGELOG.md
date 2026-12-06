@@ -47,7 +47,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 0.6.8 was built but never published (its Mac build failed); everything below ships in 0.6.9.
 
 ### Added
-- **Sponsor link in the footer.** The bottom bar now has a Sponsor link to jepoy.dev/sponsor, the same page as the Sponsor button on GitHub.
+- **Sponsor link in the footer.** The bottom bar now has a Sponsor link, the same page as the Sponsor button on GitHub. (Removed again in 0.6.16.)
 - **Mac downloads are back.** Each release now has a Mac version for Apple Silicon and Intel. It is not signed with an Apple Developer ID yet, so open it once and then click **Open Anyway** in System Settings › Privacy & Security. Smooth motion is not available in the Mac version until it is signed.
 
 ### Fixed
@@ -140,7 +140,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 - The Assistant folds raw tool output that a model writes into its reply behind a **details** toggle, so the chat shows only the answer.
 
 ### Fixed
-- **Send Feedback** no longer shows a form that sends nothing. Until in-app feedback is ready it points you to Discord and lets you copy your system info for a bug report.
+- **Send Feedback** no longer shows a form that sends nothing. Until in-app feedback is ready it points you to the community chat and lets you copy your system info for a bug report.
 
 ## [0.6.0] - 2026-10-19
 
@@ -392,16 +392,16 @@ First Drama Studio version, disconnected from the upstream Drama Studio project.
 - Assistant edits run through the existing tool layer: every change is previewed first, applied only when you click **Apply**, and can be undone.
 - `tighten_track_gaps` tool: shortens the pauses between clips on one track (for example dialogue) in a single undo step.
 - Drama Studio logo and wordmark at the top left of the window.
-- Bottom bar footer with copyright (current year), app version, a link to join the Discord server and a link to jepoy.dev.
+- Bottom bar footer with copyright (current year), app version, a community chat link and a project website link. (Both removed in 0.6.16.)
 - Automatic versioning: the patch number increases on every build; `version:minor`, `version:major` and `version:set` scripts for bigger changes.
 - `SETUP.md` and this changelog.
 
 ### Changed
 - Workspace tabs moved from the center of the title bar to the left, next to the logo.
 - Active workspace tab text on the lime accent is now charcoal.
-- Repository, issues and homepage now point at the Drama Studio repository and jepoy.dev.
-- The Discover catalog, the macOS Whisper download and the Discord links point at Drama Studio's own repository and server.
+- Repository, issues and homepage now point at the Drama Studio repository and project website.
+- The Discover catalog, the macOS Whisper download and the community chat links point at Drama Studio's own repository and server.
 
 ### Removed
-- In-app feedback no longer posts to the upstream project's feedback service. It asks users to share feedback on Discord until Drama Studio has its own endpoint.
+- In-app feedback no longer posts to the upstream project's feedback service. It asks users to share feedback in the community chat until Drama Studio has its own endpoint.
 - Upstream funding link (`.github/FUNDING.yml`) and upstream social links.

@@ -43,7 +43,7 @@
 ## Generation
 
 - Added Seedance 2.0 Mini text-to-video and reference-to-video workflows with dependency metadata and workflow-library support.
-- Added direct Discord access from Drama Studio's feedback settings.
+- Added direct community chat access from Drama Studio's feedback settings. (Removed in 0.6.16.)
 - Improved Music Video workflow guidance for local and cloud generation paths.
 
 ## Export Reliability

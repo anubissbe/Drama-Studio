@@ -633,10 +633,7 @@
     "motion": "Motion Studio"
   },
   "titleBar": {
-    "statusGroup": "Project and connection status",
-    "learnAi": "Learn AI Content Generation",
-    "learnAiShort": "Learn AI",
-    "learnAiTitle": "Learn AI content generation (partner link, opens in your browser)"
+    "statusGroup": "Project and connection status"
   },
   "bottomBar": {
     "promptLibrary": "Prompt library",
