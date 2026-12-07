@@ -47,6 +47,7 @@ import { findCastMember } from '../types/cast.js'
 import useTimelineStore from '../stores/timelineStore'
 import useGenerationMonitorStore from '../stores/generationMonitorStore'
 import { useFrameForAIStore } from '../stores/frameForAIStore'
+import { isComfyCloudAvailable, readComfyCloudSettings, runBundledWorkflowInCloud } from '../services/comfyCloud'
 import { BUILTIN_WORKFLOW_PATHS } from '../config/workflowRegistry'
 import { comfyui, validateCustomKeyframeWorkflow, validateCustomVideoWorkflow } from '../services/comfyui'
 import { convertCustomLibraryWorkflowToApi } from '../services/customWorkflowLibrary'
@@ -3881,6 +3882,24 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
   const timelineFps = useTimelineStore((s) => s.timelineFps)
   const frameForAI = useFrameForAIStore((s) => s.frame)
   const clearFrameForAI = useFrameForAIStore((s) => s.clearFrame)
+  // Comfy Cloud is the second place a bundled workflow can run: the same graph,
+  // executed on comfy.org, with the reference image uploaded there first.
+  const [cloudRun, setCloudRun] = useState({ busy: false, phase: '', message: '', error: '' })
+  const [cloudHasKey, setCloudHasKey] = useState(false)
+  const cloudLaneAvailable = isComfyCloudAvailable()
+  useEffect(() => {
+    if (!cloudLaneAvailable) return undefined
+    let cancelled = false
+    ;(async () => {
+      try {
+        const settings = await readComfyCloudSettings()
+        if (!cancelled) setCloudHasKey(Boolean(settings?.hasKey))
+      } catch {
+        if (!cancelled) setCloudHasKey(false)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [cloudLaneAvailable])
 
   // ComfyUI launcher state (drives gating banner and auto-dispatch behavior)
   const [launcherState, setLauncherState] = useState(() => (
@@ -13686,6 +13705,101 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     yoloSelectedVideoWorkflowIds,
   ])
 
+  /**
+   * Run the selected bundled workflow on Comfy Cloud: upload the reference
+   * image (Cloud validates that) and submit the same API graph the local queue
+   * uses, with the user's seed. Outputs are imported like any other generation.
+   */
+  const handleRunInCloud = useCallback(async () => {
+    const idle = { busy: false, phase: '', message: '', error: '' }
+    const fail = (message) => {
+      setCloudRun({ ...idle, error: message })
+      return { success: false, message }
+    }
+    if (!cloudLaneAvailable) return fail('Comfy Cloud is only available in the desktop app.')
+    if (!cloudHasKey) return fail('Add a Comfy Cloud API key in Settings › ComfyUI Connection to run this workflow in the cloud.')
+    if (!BUILTIN_WORKFLOW_PATHS[workflowId]) return fail('This workflow has no bundled graph, so there is nothing to send to Comfy Cloud.')
+
+    const needsImage = Boolean(selectedWorkflowManifest?.needsImage ?? currentWorkflow?.needsImage)
+    let imageFile = null
+    if (needsImage) {
+      try {
+        if (frameForAI?.file) {
+          imageFile = frameForAI.file
+        } else if (selectedAsset) {
+          const url = selectedAsset.url || (selectedAsset.path && currentProjectHandle
+            ? await getProjectFileUrl(currentProjectHandle, selectedAsset.path)
+            : null)
+          if (!url) return fail('Could not read the selected image for the cloud run.')
+          const response = await fetch(url)
+          if (!response.ok) return fail(`Could not read the selected image (${response.status}).`)
+          const blob = await response.blob()
+          imageFile = new File([blob], `cloud_input_${Date.now()}.png`, { type: blob.type || 'image/png' })
+        } else {
+          return fail('Select the reference image first, then run it in the cloud.')
+        }
+      } catch (error) {
+        return fail(error?.message || 'Could not prepare the reference image for Comfy Cloud.')
+      }
+    }
+
+    const label = selectedWorkflowManifest?.title || currentWorkflow?.label || workflowId
+    setCloudRun({ busy: true, phase: 'starting', message: '', error: '' })
+    try {
+      const result = await runBundledWorkflowInCloud(workflowId, {
+        imageFile,
+        seed,
+        onProgress: (event) => {
+          const status = String(event?.status || event?.phase || '').trim()
+          if (status) setCloudRun((current) => ({ ...current, phase: status }))
+        },
+      })
+
+      const added = []
+      for (const output of result.outputs) {
+        const type = output.type === 'video' ? 'video' : output.type === 'audio' ? 'audio' : 'images'
+        const assetType = type === 'images' ? 'image' : type
+        if (currentProjectHandle) {
+          try {
+            const info = await importAsset(currentProjectHandle, output.path, type)
+            addAsset({ ...info, type: assetType, url: info.url })
+            added.push(info.name || output.name)
+          } catch {
+            added.push(`${output.name} (kept at ${output.path})`)
+          }
+        } else {
+          added.push(`${output.name} (${output.path})`)
+        }
+      }
+
+      const message = result.outputs.length
+        ? `Comfy Cloud finished "${label}". ${added.length} output${added.length === 1 ? '' : 's'}: ${added.join(', ')}`
+        : `Comfy Cloud finished "${label}" without a media output.`
+      setCloudRun({ busy: false, phase: 'succeeded', message, error: '' })
+      addComfyLog('ok', `Comfy Cloud finished ${label}`)
+      return { success: true, message }
+    } catch (error) {
+      const message = error?.message || String(error)
+      setCloudRun({ busy: false, phase: 'failed', message: '', error: message })
+      addComfyLog('error', `Comfy Cloud: ${message}`)
+      return { success: false, message }
+    }
+  }, [
+    addAsset,
+    addComfyLog,
+    cloudHasKey,
+    cloudLaneAvailable,
+    currentProjectHandle,
+    currentWorkflow?.label,
+    currentWorkflow?.needsImage,
+    frameForAI,
+    importAsset,
+    selectedAsset,
+    selectedWorkflowManifest,
+    seed,
+    workflowId,
+  ])
+
   const handleGenerate = () => {
     if (!isConnected && !allowQueueWhileWaiting) {
       return {
@@ -16944,6 +17058,13 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     : null
 
   const workflowDetailValues = {
+    cloudRun,
+    cloudReady: Boolean(cloudLaneAvailable && cloudHasKey && BUILTIN_WORKFLOW_PATHS[workflowId]),
+    cloudHint: !cloudLaneAvailable
+      ? ''
+      : (cloudHasKey
+        ? ''
+        : 'Add a Comfy Cloud API key in Settings › ComfyUI Connection to also run this workflow on comfy.org.'),
     previewAsset: workflowPreviewAsset,
     previewAssets: workflowPreviewAssets,
     previewAssetIndex: workflowPreviewAssetIndex,
@@ -16984,6 +17105,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
 
   const workflowDetailActions = {
     onGenerate: handleGenerate,
+    onRunInCloud: cloudLaneAvailable ? handleRunInCloud : null,
     onOpenApiKeyDialog: () => setApiKeyDialogOpen(true),
     onPreviewAssetIndexChange: (nextIndex) => {
       setLatestWorkflowPreview((prev) => {

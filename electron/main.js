@@ -6156,6 +6156,7 @@ comfyCloudHandle('comfy-cloud:settings:save', (input) => comfyCloud.saveKey(type
 comfyCloudHandle('comfy-cloud:key:forget', () => comfyCloud.forgetKey())
 comfyCloudHandle('comfy-cloud:key:test', (input) => comfyCloud.testKey(typeof input === 'string' ? input : input?.key))
 comfyCloudHandle('comfy-cloud:job', (jobId) => comfyCloud.getJob(jobId))
+comfyCloudHandle('comfy-cloud:upload', (payload) => comfyCloud.uploadFile(payload && typeof payload === 'object' ? payload : {}))
 comfyCloudHandle('comfy-cloud:cancel', (jobId) => comfyCloud.cancel(jobId))
 // Outputs land in their own folder per job so a project never loses a result
 // to a later run, and the window only ever sees the saved paths.

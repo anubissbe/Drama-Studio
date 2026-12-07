@@ -6,6 +6,11 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+## [0.6.21] - 2026-12-07
+
+### Added
+- **Bundled workflows run on Comfy Cloud too.** Every workflow Drama Studio ships in **Generate › Local** (multiple angles, image edit, the LTX/WAN shots) now offers **Run in Comfy Cloud** under Queue, next to the local lane. It sends that workflow's own API graph, uploads the reference image to comfy.org first so `LoadImage` resolves there, and applies the seed you picked; prompts and model names stay as the workflow defines them. The outputs come back into the project like any other generation, and the button works without a local ComfyUI — a Cloud key and an active Cloud plan are what it needs. Cloud still has to have the workflow's nodes and models, so the Qwen-Edit based helpers only run there when your Cloud workspace has them.
+
 ## [0.6.20] - 2026-12-07
 
 ### Fixed

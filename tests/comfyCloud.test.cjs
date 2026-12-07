@@ -46,7 +46,9 @@ const build = (routes, settings = memorySettings()) => {
   const events = []
   const cloud = createComfyCloud({
     fetchImpl: async (url, init = {}) => {
-      calls.push({ url, method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null, headers: init.headers || {}, redirect: init.redirect })
+      const rawBody = init.body
+      const body = typeof rawBody === 'string' ? JSON.parse(rawBody) : (rawBody || null)
+      calls.push({ url, method: init.method || 'GET', body, headers: init.headers || {}, redirect: init.redirect })
       const route = routes.find((entry) => entry.match(url, init.method || 'GET'))
       if (!route) throw new Error(`no route for ${init.method || 'GET'} ${url}`)
       return route.respond(url, init)
@@ -201,4 +203,57 @@ test('a job that never finishes is cancelled instead of hanging forever', async 
     (error) => error.code === 'CLOUD_TIMEOUT',
   )
   assert.ok(calls.some((call) => call.url.includes('/cancel')), 'the stuck job is cancelled')
+})
+
+test('an input file is uploaded to the Cloud image endpoint so LoadImage can reference it', async () => {
+  const settings = memorySettings()
+  const seen = []
+  const routes = [
+    {
+      match: (url, method) => method === 'POST' && url.endsWith('/api/upload/image'),
+      respond: (url, init) => {
+        seen.push({ url, init })
+        return jsonResponse(200, { name: 'cloud-input.png', subfolder: '', type: 'input' })
+      },
+    },
+  ]
+  const { cloud } = build(routes, settings)
+  await cloud.saveKey('k')
+  const bytes = Buffer.from('fake-png-bytes')
+  const result = await cloud.uploadFile({
+    filename: 'reference.png',
+    contentType: 'image/png',
+    dataBase64: bytes.toString('base64'),
+  })
+  assert.equal(result.name, 'cloud-input.png')
+  assert.equal(result.reference, 'cloud-input.png')
+  assert.equal(seen.length, 1)
+  assert.equal(seen[0].init.headers.Authorization, 'Bearer k', 'the key travels, the window never saw it')
+  assert.ok(seen[0].init.body instanceof FormData, 'upload is multipart, not JSON')
+  const file = seen[0].init.body.get('image')
+  assert.equal(file.name, 'reference.png')
+  assert.equal(seen[0].init.body.get('type'), 'input')
+})
+
+test('a Cloud refusal on upload keeps the reason Cloud gave', async () => {
+  const settings = memorySettings()
+  const routes = [
+    {
+      match: (url, method) => method === 'POST' && url.endsWith('/api/upload/image'),
+      respond: () => jsonResponse(413, { error: { message: 'That file is too large.' } }),
+    },
+  ]
+  const { cloud } = build(routes, settings)
+  await cloud.saveKey('k')
+  await assert.rejects(
+    () => cloud.uploadFile({ filename: 'clip.mp4', dataBase64: Buffer.from('x').toString('base64') }),
+    (error) => error.code === 'CLOUD_UPLOAD_FAILED' && /too large/i.test(error.message),
+  )
+})
+
+test('an upload without a key or without bytes is refused before it reaches Cloud', async () => {
+  const { cloud } = build([], memorySettings())
+  await assert.rejects(() => cloud.uploadFile({ filename: 'a.png', dataBase64: Buffer.from('x').toString('base64') }), /API key/i)
+  await cloud.saveKey('k')
+  await assert.rejects(() => cloud.uploadFile({ filename: 'a.png', dataBase64: '' }), (error) => error.code === 'CLOUD_NO_UPLOAD')
 })

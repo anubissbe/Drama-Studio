@@ -7,6 +7,8 @@
  * reaches this file.
  */
 import { getImportedWorkflowEntry } from '../config/importedWorkflowRegistry'
+import { BUILTIN_WORKFLOW_PATHS } from '../config/workflowRegistry'
+import { applyCloudRunInputs } from '../utils/comfyCloudRun.mjs'
 
 export const COMFY_CLOUD_PROGRESS_EVENT = 'comfyCloud:progress'
 
@@ -89,6 +91,78 @@ export async function runImportedWorkflowInCloud(workflowId, { onProgress } = {}
   try {
     const result = unwrap(await api()?.run({ workflow: graph, workflowId }), 'Comfy Cloud could not run that workflow.')
     return { jobId: result.jobId || '', outputs: Array.isArray(result.outputs) ? result.outputs : [] }
+  } finally {
+    unsubscribe()
+  }
+}
+
+/** Base64 of a File/Blob, in chunks so a large still or video does not blow the stack. */
+async function blobToBase64(blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  const chunkSize = 0x8000
+  let binary = ''
+  for (let index = 0; index < bytes.length; index += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + chunkSize))
+  }
+  return btoa(binary)
+}
+
+/**
+ * Send one input file to Comfy Cloud and return what a LoadImage node has to
+ * reference. Cloud validates that value against the files it stored, so the
+ * bytes have to travel before the graph does.
+ */
+export async function uploadFileToComfyCloud(file, { filename = '' } = {}) {
+  const bridge = api()
+  if (!bridge?.upload) throw new Error('Uploading inputs to Comfy Cloud needs the desktop app.')
+  if (!file) throw new Error('Choose the input file first.')
+  const name = String(filename || file.name || `input_${Date.now()}.png`)
+  const dataBase64 = await blobToBase64(file)
+  const result = unwrap(
+    await bridge.upload({ filename: name, contentType: String(file.type || ''), dataBase64 }),
+    'Comfy Cloud did not accept that input file.',
+  )
+  return {
+    name: String(result.name || name),
+    subfolder: String(result.subfolder || ''),
+    reference: String(result.reference || result.name || name),
+  }
+}
+
+/** The API-format graph a bundled workflow ships with, or null. */
+export async function readBundledWorkflowGraph(workflowId) {
+  const path = BUILTIN_WORKFLOW_PATHS[String(workflowId || '').trim()]
+  if (!path) return null
+  const response = await fetch(path)
+  if (!response.ok) throw new Error(`Could not read the bundled workflow graph (${response.status}).`)
+  const parsed = await response.json()
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('That bundled workflow has no API-format graph.')
+  }
+  return parsed
+}
+
+/**
+ * Run a bundled workflow on Comfy Cloud: its own API graph, the user's seed,
+ * and the reference image uploaded first when the graph loads one.
+ */
+export async function runBundledWorkflowInCloud(workflowId, { imageFile = null, seed = null, onProgress } = {}) {
+  const graph = await readBundledWorkflowGraph(workflowId)
+  if (!graph) throw new Error('That workflow only runs in a local ComfyUI; it has no bundled graph.')
+
+  const upload = imageFile ? await uploadFileToComfyCloud(imageFile) : null
+  const patched = applyCloudRunInputs(graph, { imageReference: upload?.reference || '', seed })
+  if (!upload && patched.imageNodes > 0) {
+    throw new Error('This workflow needs a reference image before Comfy Cloud can run it.')
+  }
+
+  const unsubscribe = onProgress ? subscribeComfyCloudProgress(onProgress) : () => {}
+  try {
+    const result = unwrap(
+      await api()?.run({ workflow: patched.graph, workflowId }),
+      'Comfy Cloud could not run that workflow.',
+    )
+    return { jobId: result.jobId || '', outputs: Array.isArray(result.outputs) ? result.outputs : [], patched }
   } finally {
     unsubscribe()
   }

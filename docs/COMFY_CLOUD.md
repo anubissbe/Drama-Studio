@@ -15,6 +15,7 @@ Every generation path in Drama Studio runs on a ComfyUI on this machine
 | `GET /api/v2/jobs/{id}` | poll: `status`, `progress`, `outputs[]` |
 | `POST /api/v2/jobs/{id}/cancel` | stop a job |
 | `GET /api/v2/assets/{id}/content` | output bytes, redirects to a signed URL |
+| `POST /api/upload/image` (multipart) | input file for a `LoadImage` widget; Cloud lists it in the enum it validates against |
 
 Statuses are `queued → running → succeeded | failed | canceled | expired`;
 `failed` and `expired` carry the reason in `job.error`. A UI-format graph is
@@ -45,6 +46,17 @@ conversion), saves the API graph as `workflow.json` in the imported-workflow
 registry, and then offers **Run in Comfy Cloud** when a key is stored. Without a
 key the same spot explains where to add one.
 
+**Generate › Local (bundled workflows).** The same lane now also serves the
+workflows Drama Studio ships: open one, and **Run in Comfy Cloud** sits under
+Queue once a Cloud key is stored. The app reads the bundled API graph
+(`public/workflows/…`), uploads the reference image to Cloud first (Cloud
+validates `LoadImage` values against the files it stored), sets the seeds the
+user picked, and submits. Prompts and model names stay exactly as the workflow
+defines them. `src/utils/comfyCloudRun.mjs` holds that graph patching, and
+`src/services/comfyCloud.js` (`runBundledWorkflowInCloud`) drives it. The
+button works without a local ComfyUI: it needs a key and a Cloud plan, not a
+GPU on this machine.
+
 **The run.** `src/services/comfyCloud.js` reads the stored API graph and hands it
 to the main process, which submits, polls, downloads every image/video/audio
 output into `<userData>/comfy-cloud-output/` and returns the saved paths. The
@@ -59,7 +71,11 @@ lands where every other generation lands. Progress is pushed over
   Install the node packs first (Generate › Local › the workflow › dependencies).
 - **Cloud needs the same nodes and models.** Comfy Cloud runs its own node set;
   a graph that depends on arbitrary custom nodes will fail there too, with
-  Cloud's own message surfaced in the UI.
+  Cloud's own message surfaced in the UI. The bundled multi-angle helpers use
+  Qwen-Edit nodes plus a LoRA, so those have to exist on your Cloud workspace.
+- **Video-conditioned graphs are shaky on Cloud** (Cloud lists uploaded videos
+  for `LoadVideo` inconsistently). Image inputs work; a video input may need to
+  run locally.
 - **Outputs are copies.** They are downloaded once into userData and imported
   into the project; Cloud's own URLs expire, so the downloaded files are what
   the project keeps.
@@ -74,6 +90,11 @@ lands where every other generation lands. Progress is pushed over
   including the redirect-without-the-key rule, failure reporting, timeout+cancel.
 - `node --test tests/settingsKeyShield.test.cjs` — the key never comes back to
   the window and cannot be overwritten through generic settings IPC.
+- `src/utils/comfyCloudRun.test.mjs` — image pointer + seed patching for a
+  bundled graph, and that prompts stay untouched.
+- A CDP run against the real app with a bogus key: `POST /api/upload/image`
+  answered **"invalid auth token"** from `cloud.comfy.org`, so the upload route
+  and its auth header are real. A finished cloud job still needs a real key.
 - A CDP run against the real app: the block renders, a bogus key is stored
   encrypted and `Test key` answered **"Comfy Cloud rejected that API key."**
   from `cloud.comfy.org` — the route and auth path work. A successful job has

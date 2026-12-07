@@ -621,6 +621,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
       extraData: payload?.extraData && typeof payload.extraData === 'object' ? payload.extraData : null,
     }),
     job: (jobId) => ipcRenderer.invoke('comfy-cloud:job', String(jobId || '')),
+    upload: (payload = {}) => ipcRenderer.invoke('comfy-cloud:upload', {
+      filename: String(payload?.filename || ''),
+      contentType: String(payload?.contentType || ''),
+      dataBase64: String(payload?.dataBase64 || ''),
+    }),
     cancel: (jobId) => ipcRenderer.invoke('comfy-cloud:cancel', String(jobId || '')),
     onProgress: (callback) => {
       const handler = (_event, payload) => callback?.(payload)

@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Cloud,
   Download,
   ExternalLink,
   FolderSearch,
@@ -464,6 +465,33 @@ export default function WorkflowDetail({
             <LayoutGrid className="h-4 w-4" />
             Open in ComfyUI
           </button>
+        )}
+
+        {/* Comfy Cloud: the same bundled graph, executed on comfy.org. */}
+        {values?.cloudReady && (
+          <div className="mt-2">
+            <button
+              type="button"
+              onClick={() => { void actions.onRunInCloud?.() }}
+              disabled={Boolean(values?.cloudRun?.busy)}
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-sf-dark-500 px-4 py-2.5 text-sm font-medium text-sf-text-secondary transition-colors hover:border-sf-accent hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {values?.cloudRun?.busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Cloud className="h-4 w-4" />}
+              {values?.cloudRun?.busy ? 'Running in Comfy Cloud…' : 'Run in Comfy Cloud'}
+            </button>
+            {values?.cloudRun?.busy && values?.cloudRun?.phase && (
+              <div className="mt-1 text-center text-[10px] text-sf-text-muted" role="status">{values.cloudRun.phase}</div>
+            )}
+            {values?.cloudRun?.error && (
+              <div className="mt-1.5 rounded-lg border border-sf-error/30 bg-sf-error/10 p-2 text-[11px] text-sf-error" role="alert">{values.cloudRun.error}</div>
+            )}
+            {values?.cloudRun?.message && (
+              <div className="mt-1.5 rounded-lg border border-emerald-400/25 bg-emerald-400/10 p-2 text-[11px] text-emerald-200" role="status">{values.cloudRun.message}</div>
+            )}
+          </div>
+        )}
+        {!values?.cloudReady && values?.cloudHint && (
+          <p className="mt-2 text-center text-[10px] text-sf-text-muted">{values.cloudHint}</p>
         )}
       </div>
     </div>

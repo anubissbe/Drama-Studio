@@ -147,7 +147,9 @@ function createComfyCloud({
       if (!text) return ''
       try {
         const parsed = JSON.parse(text)
-        return String(parsed?.message || parsed?.error || parsed?.code || text).slice(0, 400)
+        // v2 nests its reason as { error: { message } }; a bare String() of
+        // that object reads "[object Object]" in the UI.
+        return String(parsed?.message || parsed?.error?.message || parsed?.error || parsed?.code || text).slice(0, 400)
       } catch {
         return text.slice(0, 400)
       }
@@ -258,6 +260,50 @@ function createComfyCloud({
   }
 
   /**
+   * Upload one input file (ComfyUI's own `POST /upload/image`, which Comfy
+   * Cloud serves so a LoadImage widget lands in the enum it validates
+   * against). The key stays here; the window only sends bytes.
+   */
+  const uploadFile = async ({ filename = '', dataBase64 = '', contentType = '' } = {}) => {
+    const name = path.basename(String(filename || '').trim()) || `input_${Date.now()}.png`
+    const bytes = Buffer.from(String(dataBase64 || ''), 'base64')
+    if (!bytes.length) throw cloudError('CLOUD_NO_UPLOAD', 'There is nothing to upload to Comfy Cloud.')
+    const key = await requireKey()
+    const form = new FormData()
+    form.append('image', new Blob([bytes], { type: String(contentType || 'application/octet-stream') }), name)
+    form.append('type', 'input')
+    form.append('overwrite', 'true')
+    let response = null
+    try {
+      response = await fetchImpl(`${baseUrl}/api/upload/image`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}` },
+        body: form,
+      })
+    } catch (error) {
+      throw cloudError('CLOUD_UPLOAD_FAILED', `Uploading ${name} to Comfy Cloud failed: ${error?.message || error}`)
+    }
+    if (!response.ok) {
+      const detail = await readErrorBody(response)
+      throw cloudError('CLOUD_UPLOAD_FAILED', detail || `Comfy Cloud refused ${name} (${response.status}).`, response.status)
+    }
+    let payload = null
+    try {
+      payload = await response.json()
+    } catch {
+      payload = null
+    }
+    const uploadedName = String(payload?.name || name)
+    const subfolder = String(payload?.subfolder || '').trim()
+    return {
+      name: uploadedName,
+      subfolder,
+      // What a LoadImage node has to reference: ComfyUI nests subfolders.
+      reference: subfolder ? `${subfolder}/${uploadedName}` : uploadedName,
+      sizeBytes: bytes.length,
+    }
+  }
+  /**
    * Submit, poll until a terminal status, then download every output. This is
    * the whole lane the renderer needs; progress goes back over `emit`.
    */
@@ -306,6 +352,7 @@ function createComfyCloud({
     getJob,
     cancel,
     downloadOutput,
+    uploadFile,
     run,
   }
 }
