@@ -1,6 +1,6 @@
 {
   "name": "drama-studio",
-  "version": "0.6.19",
+  "version": "0.6.20",
   "description": "AI-native video editing built around real creative timelines, generative workflows, and local agent control.",
   "main": "electron/main.js",
   "scripts": {
@@ -121,7 +121,7 @@
     "test:story-tools": "node --test ./src/utils/screenplayParser.test.mjs ./src/utils/songwriter.test.mjs ./src/utils/ideaPad.test.mjs ./src/utils/ideaPadFountain.test.mjs ./src/utils/ideaPadTemplates.test.mjs ./src/utils/ideaBoard.test.mjs ./src/utils/frameChaining.test.mjs",
     "test:music-engines-lipsync": "node --test ./tests/musicEnginesLipSync.test.mjs",
     "test:comfy-model-paths": "node --test ./tests/comfyModelPaths.test.mjs",
-    "test:comfy-autodetect": "node --test ./tests/comfyAutoDetect.test.cjs ./src/utils/comfySetupGateFlow.test.mjs",
+    "test:comfy-autodetect": "node --test ./tests/comfyAutoDetect.test.cjs ./src/utils/comfySetupGateFlow.test.mjs ./src/utils/comfyRootAlignment.test.mjs",
     "test:package-gate": "node --test ./tests/packageContentGate.test.cjs ./tests/organizeLicenses.test.cjs",
     "test:editor-looks": "node --test ./src/utils/builtinLooks.test.mjs ./src/utils/transitionStyles.test.mjs ./src/utils/mediaFiles.test.mjs",
     "exe:latest": "node ./scripts/build-exe-latest.cjs",

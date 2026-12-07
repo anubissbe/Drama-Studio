@@ -6,6 +6,11 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+## [0.6.20] - 2026-12-07
+
+### Fixed
+- **Install missing now installs into the ComfyUI you are actually running.** When the file was already sitting in the ComfyUI folder Drama Studio knew about, the download was skipped, the install was reported as finished, and the workflow kept saying the file was missing — because the ComfyUI you are connected to reads its models from a different folder (Comfy Desktop keeps them in its shared models folder, and a second ComfyUI copy has its own). Drama Studio now notices the skipped download, switches to the ComfyUI it found (the one that is running, or the Comfy Desktop install) and installs there, and when no such folder is known it says which two folders disagree instead of silently doing nothing.
+
 ## [0.6.19] - 2026-12-07
 
 ### Fixed

@@ -1377,7 +1377,7 @@ async function downloadFileWithProgress(task, targetPath, progressMeta = {}) {
     emitWorkflowSetupProgress({
       stage: 'download',
       status: 'complete',
-      level: 'info',
+      level: 'warning',
       taskType: 'model',
       currentLabel,
       currentTaskIndex,
@@ -6041,6 +6041,12 @@ ipcMain.handle('workflowSetup:install', async (event, payload = {}) => {
     validation,
     nodePacks: nodePackResults,
     models: modelResults,
+    // Files that were already in the chosen ComfyUI folder. ComfyUI can still
+    // report them missing when it reads its models from another folder, and
+    // without these the window would call that install a silent success.
+    skippedModels: modelResults
+      .filter((entry) => entry?.skipped)
+      .map((entry) => ({ filename: entry.filename, targetPath: entry.targetPath })),
     errors,
     restartRecommended: nodePackResults.some((entry) => !entry?.skipped),
   }

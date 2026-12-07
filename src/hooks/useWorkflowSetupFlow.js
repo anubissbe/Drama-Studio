@@ -10,6 +10,7 @@ import {
   startComfyLauncher,
   waitForComfyLauncherState,
 } from '../services/comfyLauncher'
+import { folderOfPath, pickAlignmentRoot, sameFolder, skippedInstallMessage } from '../utils/comfyRootAlignment.mjs'
 
 const COMFY_ROOT_PATH_SETTING_KEY = 'comfyRootPath'
 // Downloads need working room beyond the payload itself (temp files, other
@@ -314,7 +315,41 @@ export function useWorkflowSetupFlow({ dependencyCheck, isConnected, recheck }) 
     await validateRoot()
   }, [rootValidation.normalizedPath, validateRoot])
 
-  const startSetup = useCallback(async () => {
+  // The download landed in the folder Drama Studio knows, but the ComfyUI we are
+  // connected to reads its models from somewhere else. Detection knows the
+  // folder that ComfyUI was started from (or the Comfy Desktop install), so move
+  // the install there instead of asking the user to hunt for it.
+  const alignInstallRoot = useCallback(async ({ skippedModels, currentRoot }) => {
+    const api = typeof window !== 'undefined' ? window.electronAPI : null
+    if (!api?.comfySetup?.detect) return null
+    let detected = null
+    try {
+      detected = await api.comfySetup.detect({ scan: false })
+    } catch {
+      return null
+    }
+    const picked = pickAlignmentRoot(detected?.installs, currentRoot)
+    if (!picked) return null
+
+    const validation = await api.validateWorkflowSetupRoot?.(picked.root)
+    if (!validation?.isValid) return null
+
+    // Switching is only worth a retry when the models land somewhere else.
+    const installedFolder = folderOfPath(skippedModels?.[0]?.targetPath)
+    const nextModelsFolder = String(validation.downloadModelsPath || validation.modelsPath || '')
+    if (installedFolder && nextModelsFolder && sameFolder(installedFolder, nextModelsFolder)) return null
+
+    const nextRoot = validation.normalizedPath || picked.root
+    try {
+      await api.setSetting?.(COMFY_ROOT_PATH_SETTING_KEY, nextRoot)
+    } catch {
+      /* the in-memory root still points the retry at the right ComfyUI */
+    }
+    return { root: nextRoot, modelsPath: nextModelsFolder }
+  }, [])
+
+  const startSetupRef = useRef(null)
+  const startSetup = useCallback(async ({ rootPath = '', retried = false } = {}) => {
     if (phaseRef.current === 'installing' || phaseRef.current === 'restarting') return
     if (!plan?.hasActionableTasks) return
 
@@ -324,7 +359,9 @@ export function useWorkflowSetupFlow({ dependencyCheck, isConnected, recheck }) 
       return
     }
 
-    const rootCheck = rootValidation.isValid ? rootValidation : await validateRoot()
+    const rootCheck = rootPath
+      ? { isValid: true, normalizedPath: rootPath, error: '' }
+      : (rootValidation.isValid ? rootValidation : await validateRoot())
     if (!rootCheck?.isValid) {
       setFlowPhase('error', rootCheck?.error || 'Choose a valid ComfyUI folder first.')
       return
@@ -357,6 +394,23 @@ export function useWorkflowSetupFlow({ dependencyCheck, isConnected, recheck }) 
       }
 
       const installErrors = Array.isArray(result.errors) ? result.errors.filter(Boolean) : []
+      const skippedModels = Array.isArray(result.skippedModels) ? result.skippedModels : []
+
+      // Nothing was downloaded: the file was already in the folder Drama Studio
+      // was pointed at, and the ComfyUI we are connected to still misses it.
+      // Install into the ComfyUI that actually runs instead of reporting success.
+      if (skippedModels.length > 0 && !retried) {
+        const aligned = await alignInstallRoot({ skippedModels, currentRoot: rootCheck.normalizedPath || '' })
+        if (installTokenRef.current !== token) return
+        if (aligned) {
+          await validateRoot()
+          if (installTokenRef.current !== token) return
+          await startSetupRef.current({ rootPath: aligned.root, retried: true })
+          return
+        }
+        setFlowPhase('error', skippedInstallMessage({ skippedModels, currentRoot: rootCheck.normalizedPath || '' }))
+        return
+      }
 
       if (result.restartRecommended) {
         setRestartCapability(getRestartCapability())
@@ -375,7 +429,9 @@ export function useWorkflowSetupFlow({ dependencyCheck, isConnected, recheck }) 
       if (installTokenRef.current !== token) return
       setFlowPhase('error', error instanceof Error ? error.message : 'Workflow setup install failed.')
     }
-  }, [plan, recheck, rootValidation, setFlowPhase, validateRoot])
+  }, [alignInstallRoot, plan, recheck, rootValidation, setFlowPhase, validateRoot])
+
+  startSetupRef.current = startSetup
 
   const restartNow = useCallback(async () => {
     if (phaseRef.current !== 'needs-restart') return

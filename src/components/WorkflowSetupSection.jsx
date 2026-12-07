@@ -31,6 +31,7 @@ import { COMFY_PARTNER_KEY_CHANGED_EVENT } from '../services/comfyPartnerAuth'
 import { isCivitaiBrowserAvailable, requestCivitaiBrowser } from '../services/civitai'
 import { WORKFLOW_SETUP_STARTER_KITS, getWorkflowSetupGalleryMeta } from '../config/workflowSetupGallery'
 import { pickInstalledRoot } from '../utils/comfySetupGateFlow.mjs'
+import { folderOfPath, pickAlignmentRoot, sameFolder, skippedInstallMessage } from '../utils/comfyRootAlignment.mjs'
 import { checkLocalComfyConnection, getLocalComfyConnectionSync } from '../services/localComfyConnection'
 import {
   WORKFLOW_SETUP_SECTION_ID,
@@ -855,19 +856,54 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
     setStatusMessage(result.success ? result.hint : result.error)
   }, [])
 
+  // The download landed in the folder Drama Studio knows, but the ComfyUI we are
+  // connected to reads its models from somewhere else, so it keeps reporting the
+  // file as missing. Detection knows where that ComfyUI lives, so install there.
+  const alignInstallRoot = useCallback(async ({ skippedModels, currentRoot }) => {
+    if (!window?.electronAPI?.comfySetup?.detect) return null
+    let detected = null
+    try {
+      detected = await window.electronAPI.comfySetup.detect({ scan: false })
+    } catch {
+      return null
+    }
+    const picked = pickAlignmentRoot(detected?.installs, currentRoot)
+    if (!picked) return null
+
+    const validation = await handleValidateRoot(picked.root)
+    if (!validation?.isValid) return null
+
+    // Only worth a retry when the file would land somewhere else.
+    const installedFolder = folderOfPath(skippedModels?.[0]?.targetPath)
+    const nextModelsFolder = String(validation.downloadModelsPath || validation.modelsPath || '')
+    if (installedFolder && nextModelsFolder && sameFolder(installedFolder, nextModelsFolder)) return null
+
+    const nextRoot = validation.normalizedPath || picked.root
+    try {
+      await window.electronAPI?.setSetting?.(COMFY_ROOT_PATH_SETTING_KEY, nextRoot)
+    } catch {
+      /* the retry below still uses the resolved root */
+    }
+    return { root: nextRoot, modelsPath: nextModelsFolder }
+  }, [handleValidateRoot])
+
+  const runInstallPlanRef = useRef(null)
   const runInstallPlan = useCallback(async ({
     plan,
     startMessage,
     successLabel,
     successStatusMessage,
     emptyMessage,
+    retried = false,
+    rootPath = '',
   }) => {
     if (!plan?.hasActionableTasks) {
       setStatusMessage(emptyMessage || 'There is nothing installable in this selection.')
       return
     }
 
-    if (!rootValidation.isValid) {
+    const installRoot = String(rootPath || rootValidation.normalizedPath || comfyRootPath || '').trim()
+    if (!installRoot) {
       setStatusMessage('Choose a valid ComfyUI folder first.')
       return
     }
@@ -893,7 +929,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
 
     try {
       const result = await window.electronAPI.installWorkflowSetup({
-        comfyRootPath: rootValidation.normalizedPath || comfyRootPath,
+        comfyRootPath: installRoot,
         plan: {
           nodePacks: Array.isArray(plan.nodePacks) ? plan.nodePacks : [],
           models: Array.isArray(plan.models) ? plan.models : [],
@@ -908,6 +944,28 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
       }
 
       const customSuccessMessage = successStatusMessage ? successStatusMessage(result) : null
+      const skippedModels = Array.isArray(result.skippedModels) ? result.skippedModels : []
+
+      // Nothing was downloaded because the file was already in the folder Drama
+      // Studio was pointed at, while the ComfyUI we are connected to still misses
+      // it: that ComfyUI reads its models from somewhere else. Install into the
+      // ComfyUI that is actually running, so the click stops being a no-op.
+      if (skippedModels.length > 0 && !retried) {
+        const aligned = await alignInstallRoot({ skippedModels, currentRoot: installRoot })
+        if (aligned) {
+          await handleValidateRoot(aligned.root)
+          setComfyRootPath(aligned.root)
+          setShowInstallOverlay(false)
+          setInstalling(false)
+          setStatusMessage(skippedInstallMessage({ skippedModels, currentRoot: installRoot, alternativeRoot: aligned.modelsPath || aligned.root }))
+          await runInstallPlanRef.current({ plan, startMessage, successLabel, successStatusMessage, emptyMessage, retried: true, rootPath: aligned.root })
+          return
+        }
+        setShowInstallOverlay(false)
+        setInstalling(false)
+        setStatusMessage(skippedInstallMessage({ skippedModels, currentRoot: installRoot }))
+        return
+      }
 
       // If the install doesn't require a restart, close the overlay and
       // re-scan immediately — same as before.
@@ -961,7 +1019,9 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
       setInstalling(false)
       setStatusMessage(error instanceof Error ? error.message : 'Workflow setup install failed.')
     }
-  }, [comfyRootPath, handleScanAll, rootValidation])
+  }, [alignInstallRoot, comfyRootPath, handleScanAll, handleValidateRoot, rootValidation])
+
+  runInstallPlanRef.current = runInstallPlan
 
   const handleRestartAfterInstall = useCallback(async () => {
     const snapshot = isComfyLauncherAvailable() ? getComfyLauncherSnapshot() : null
