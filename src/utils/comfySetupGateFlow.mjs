@@ -25,6 +25,25 @@ export function planDetection(result, { allowScan = false } = {}) {
 }
 
 /**
+ * The one folder Workflow Setup may adopt without asking: the folder a running
+ * ComfyUI server was started from, or a Comfy Desktop install. A drive-scan hit
+ * is left out on purpose — the gate asks before anything it found on disk is
+ * saved, and Workflow Setup must not decide that on its own.
+ *
+ * Users who connected to a running server in the gate never picked a folder,
+ * which left every one-click install in Settings disabled.
+ */
+export function pickInstalledRoot(result) {
+  const installs = (Array.isArray(result?.installs) ? result.installs : [])
+    .filter(entry => entry && typeof entry.root === 'string' && entry.root.trim())
+  for (const source of ['running', 'comfy-desktop', 'comfy-desktop-legacy']) {
+    const match = installs.find(entry => entry.source === source)
+    if (match) return { root: match.root.trim(), source }
+  }
+  return null
+}
+
+/**
  * Whether to ask about a launcher script after a folder is accepted.
  * A launcher the user already set is kept. Detected scripts are only offered,
  * never saved without a click.

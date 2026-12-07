@@ -30,6 +30,7 @@ import { useI18n } from '../i18n/I18nContext'
 import { COMFY_PARTNER_KEY_CHANGED_EVENT } from '../services/comfyPartnerAuth'
 import { isCivitaiBrowserAvailable, requestCivitaiBrowser } from '../services/civitai'
 import { WORKFLOW_SETUP_STARTER_KITS, getWorkflowSetupGalleryMeta } from '../config/workflowSetupGallery'
+import { pickInstalledRoot } from '../utils/comfySetupGateFlow.mjs'
 import { checkLocalComfyConnection, getLocalComfyConnectionSync } from '../services/localComfyConnection'
 import {
   WORKFLOW_SETUP_SECTION_ID,
@@ -226,6 +227,7 @@ function WorkflowSetupExpandedBody({
   onOpenComfy,
   onInstallWorkflow,
   onConfigureApiKey,
+  onChooseFolder,
 }) {
   const canInstallWorkflow = result.hasActionableInstalls && rootValidation.isValid && !installing
   const longDescription = galleryMeta?.longDescription || galleryMeta?.description || ''
@@ -373,6 +375,13 @@ function WorkflowSetupExpandedBody({
         </div>
       )}
 
+      {result.hasActionableInstalls && !rootValidation.isValid && (
+        <div className="rounded border border-amber-500/30 bg-amber-500/10 p-3 text-[11px] text-amber-100">
+          {rootValidation.error
+            || 'Point Drama Studio at your ComfyUI folder so it can download these files for you.'}
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -399,7 +408,7 @@ function WorkflowSetupExpandedBody({
             <ExternalLink className="w-3 h-3" />
           </a>
         )}
-        {result.hasActionableInstalls && (
+        {result.hasActionableInstalls && (rootValidation.isValid ? (
           <button
             type="button"
             onClick={() => { void onInstallWorkflow(result) }}
@@ -413,7 +422,16 @@ function WorkflowSetupExpandedBody({
             {installing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Wrench className="w-3 h-3" />}
             Install missing
           </button>
-        )}
+        ) : (
+          <button
+            type="button"
+            onClick={() => { void onChooseFolder() }}
+            className="inline-flex items-center gap-1 rounded border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-xs font-medium text-amber-100 transition-colors hover:bg-amber-500/25"
+          >
+            <FolderSearch className="w-3 h-3" />
+            Choose your ComfyUI folder
+          </button>
+        ))}
       </div>
     </div>
   )
@@ -533,7 +551,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
     }
 
     const result = await window.electronAPI.validateWorkflowSetupRoot(normalized)
-    setRootValidation({
+    const next = {
       success: Boolean(result?.success),
       isValid: Boolean(result?.isValid),
       error: result?.error || '',
@@ -546,8 +564,43 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
       pythonCommand: result?.pythonCommand || '',
       extraModelConfigPath: result?.extraModelConfigPath || '',
       extraModelPathCount: Number(result?.extraModelPathCount || 0) || 0,
-    })
+    }
+    setRootValidation(next)
+    return next
   }, [])
+
+  // Connecting to a running ComfyUI in the setup gate saves no folder, and the
+  // folder is what one-click installs need. Adopt the folder that server runs
+  // from (or a Comfy Desktop install) once, so "Install missing" works instead
+  // of sitting there disabled with a tooltip as the only explanation.
+  const adoptDetectedRoot = useCallback(async () => {
+    if (!window?.electronAPI?.comfySetup?.detect) return null
+    let detected = null
+    try {
+      detected = await window.electronAPI.comfySetup.detect({ scan: false })
+    } catch {
+      return null
+    }
+    const picked = pickInstalledRoot(detected)
+    if (!picked) return null
+
+    const validation = await handleValidateRoot(picked.root)
+    if (!validation?.isValid) return null
+
+    const accepted = validation.normalizedPath || picked.root
+    setComfyRootPath(accepted)
+    // Only the folder the running server was started from is saved: that is the
+    // ComfyUI the user is actually working with. A Comfy Desktop folder stays
+    // session-only, since the setup gate still owns that choice.
+    if (picked.source === 'running') {
+      try {
+        await window.electronAPI?.setSetting?.(COMFY_ROOT_PATH_SETTING_KEY, accepted)
+      } catch {
+        /* the in-memory root still unlocks installs for this session */
+      }
+    }
+    return validation
+  }, [handleValidateRoot])
 
   const handleRefreshConnection = useCallback(async () => {
     const current = getLocalComfyConnectionSync()
@@ -649,33 +702,32 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
     let cancelled = false
 
     ;(async () => {
+      let stored = ''
       try {
         if (window?.electronAPI?.getSetting) {
-          const stored = String(await window.electronAPI.getSetting(COMFY_ROOT_PATH_SETTING_KEY) || '')
-          if (!cancelled) {
-            setComfyRootPath(stored)
-            if (stored) {
-              await handleValidateRoot(stored)
-            } else {
-              await handleValidateRoot('')
-            }
-          }
+          stored = String(await window.electronAPI.getSetting(COMFY_ROOT_PATH_SETTING_KEY) || '').trim()
         }
       } catch (_) {
-        if (!cancelled) {
-          await handleValidateRoot('')
-        }
+        stored = ''
+      }
+      if (cancelled) return
+
+      setComfyRootPath(stored)
+      const validation = await handleValidateRoot(stored)
+      if (cancelled) return
+
+      if (!validation?.isValid) {
+        await adoptDetectedRoot()
+        if (cancelled) return
       }
 
-      if (!cancelled) {
-        void handleScanAll()
-      }
+      void handleScanAll()
     })()
 
     return () => {
       cancelled = true
     }
-  }, [handleScanAll, handleValidateRoot])
+  }, [adoptDetectedRoot, handleScanAll, handleValidateRoot])
 
   useEffect(() => {
     if (!window?.electronAPI?.onWorkflowSetupProgress) return undefined
@@ -1665,23 +1717,38 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
                       </div>
                       {result.hasActionableInstalls && (
                         <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              void handleInstallWorkflow(result)
-                            }}
-                            disabled={!canInstallWorkflow}
-                            className={`inline-flex items-center gap-1 rounded px-2.5 py-1.5 text-[10px] font-medium transition-colors ${
-                              canInstallWorkflow
-                                ? 'border border-orange-400/35 bg-orange-400/15 text-orange-200 hover:border-orange-300/45 hover:bg-orange-400/20'
-                                : 'cursor-not-allowed border border-sf-dark-600 bg-sf-dark-800 text-sf-text-muted'
-                            }`}
-                            title={rootValidation.isValid ? 'Install missing dependencies for this workflow' : 'Choose a valid ComfyUI folder first'}
-                          >
-                            {installing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wrench className="h-3 w-3" />}
-                            Install missing
-                          </button>
+                          {rootValidation.isValid ? (
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                void handleInstallWorkflow(result)
+                              }}
+                              disabled={!canInstallWorkflow}
+                              className={`inline-flex items-center gap-1 rounded px-2.5 py-1.5 text-[10px] font-medium transition-colors ${
+                                canInstallWorkflow
+                                  ? 'border border-orange-400/35 bg-orange-400/15 text-orange-200 hover:border-orange-300/45 hover:bg-orange-400/20'
+                                  : 'cursor-not-allowed border border-sf-dark-600 bg-sf-dark-800 text-sf-text-muted'
+                              }`}
+                              title="Install missing dependencies for this workflow"
+                            >
+                              {installing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wrench className="h-3 w-3" />}
+                              Install missing
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                void handleChooseRoot()
+                              }}
+                              className="inline-flex items-center gap-1 rounded border border-amber-500/50 bg-amber-500/15 px-2.5 py-1.5 text-[10px] font-medium text-amber-100 transition-colors hover:bg-amber-500/25"
+                              title="Downloads run into your own ComfyUI install, so Drama Studio needs to know where it is"
+                            >
+                              <FolderSearch className="h-3 w-3" />
+                              Choose ComfyUI folder
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1697,6 +1764,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
                           onOpenComfy={handleOpenWorkflowInComfy}
                           onInstallWorkflow={handleInstallWorkflow}
                           onConfigureApiKey={() => setApiKeyDialogOpen(true)}
+                          onChooseFolder={() => { void handleChooseRoot() }}
                         />
                       </div>
                     )}
@@ -1755,7 +1823,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
                         </div>
                       </div>
                     </button>
-                    {result.hasActionableInstalls && (
+                    {result.hasActionableInstalls && (rootValidation.isValid ? (
                       <button
                         type="button"
                         onClick={() => { void handleInstallWorkflow(result) }}
@@ -1765,12 +1833,22 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
                             ? 'border border-orange-400/35 bg-orange-400/15 text-orange-200 hover:border-orange-300/45 hover:bg-orange-400/20'
                             : 'cursor-not-allowed border border-sf-dark-600 bg-sf-dark-800 text-sf-text-muted'
                         }`}
-                        title={rootValidation.isValid ? 'Install missing dependencies for this workflow' : 'Choose a valid ComfyUI folder first'}
+                        title="Install missing dependencies for this workflow"
                       >
                         {installing ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wrench className="h-3 w-3" />}
                         Install Missing
                       </button>
-                    )}
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => { void handleChooseRoot() }}
+                        className="inline-flex flex-shrink-0 items-center gap-1 rounded border border-amber-500/50 bg-amber-500/15 px-2.5 py-1.5 text-[10px] font-medium text-amber-100 transition-colors hover:bg-amber-500/25"
+                        title="Downloads run into your own ComfyUI install, so Drama Studio needs to know where it is"
+                      >
+                        <FolderSearch className="h-3 w-3" />
+                        Choose folder
+                      </button>
+                    ))}
                     <div className={`rounded-full border px-2 py-1 text-[10px] font-medium ${statusMeta.tone}`}>
                       {statusMeta.label}
                     </div>
@@ -1786,6 +1864,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
                       onOpenComfy={handleOpenWorkflowInComfy}
                       onInstallWorkflow={handleInstallWorkflow}
                       onConfigureApiKey={() => setApiKeyDialogOpen(true)}
+                      onChooseFolder={() => { void handleChooseRoot() }}
                     />
                   )}
                 </div>

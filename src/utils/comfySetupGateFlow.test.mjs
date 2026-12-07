@@ -59,3 +59,20 @@ test('cloud only passes the gate until ComfyUI is set up', async () => {
   assert.equal(gatePasses({ confirmedVia: '' }), false)
   assert.equal(gatePasses(null), false)
 })
+
+test('Workflow Setup only adopts a root a running server or Comfy Desktop already points at', async () => {
+  const { pickInstalledRoot } = await import('./comfySetupGateFlow.mjs')
+  assert.deepEqual(
+    pickInstalledRoot({ installs: [install('C:\Scan\ComfyUI'), install('D:\ComfyUI', 'running')] }),
+    { root: 'D:\ComfyUI', source: 'running' },
+    'a running server beats a drive-scan hit',
+  )
+  assert.deepEqual(
+    pickInstalledRoot({ installs: [install('C:\Scan\ComfyUI'), install('C:\Users\a\Documents\ComfyUI', 'comfy-desktop')] }),
+    { root: 'C:\Users\a\Documents\ComfyUI', source: 'comfy-desktop' },
+  )
+  assert.equal(pickInstalledRoot({ installs: [install('C:\Scan\ComfyUI')] }), null, 'an unconfirmed drive-scan hit is never adopted')
+  assert.equal(pickInstalledRoot({ installs: [install('  ', 'running'), null] }), null, 'blank roots are dropped')
+  assert.equal(pickInstalledRoot({ servers: [{ port: 8188 }] }), null, 'a server alone names no folder')
+  assert.equal(pickInstalledRoot(null), null)
+})

@@ -6,6 +6,11 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+## [0.6.19] - 2026-12-07
+
+### Fixed
+- **Install missing now works when you connected to an already running ComfyUI.** Setup that passed the first-launch screen by connecting to a running ComfyUI never stored a ComfyUI folder, and the folder is what one-click installs need: in **Settings › Workflow Setup** every **Install missing** button was disabled, so clicking it did nothing at all — the only hint was a tooltip. Workflow Setup now adopts the folder the running ComfyUI was started from (that path is saved) or a Comfy Desktop install (kept for the session, so the setup screen still owns that choice), and when no folder can be found the button turns into **Choose ComfyUI folder**, with the reason spelled out in the expanded workflow instead of staying grey.
+
 ## [0.6.18] - 2026-12-06
 
 ### Added
