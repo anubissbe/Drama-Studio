@@ -34,6 +34,8 @@ import {
   QWEN3_TTS_VOICE_MODES,
 } from '../../utils/qwen3TtsVoiceWorkflow.mjs'
 import { useI18n } from '../../i18n/I18nContext'
+import { useMatureContent } from '../../hooks/useMatureContent'
+import { applyDirectorTemplate, directorTemplatesForContent } from '../../utils/directorTemplates.mjs'
 import PackTemplatePicker from './PackTemplatePicker'
 
 const DRAFT_STORAGE_KEY = 'comfystudio-short-film-easy-mode-draft-v1'
@@ -775,6 +777,11 @@ export default function ShortFilmEasyMode({
     return QWEN3_TTS_PRESET_VOICES.find((voice) => voice.id === character.localVoicePreset)?.label || character.localVoicePreset
   }
 
+  const { enabled: matureContentEnabled } = useMatureContent()
+  const directorTemplates = useMemo(
+    () => directorTemplatesForContent({ mature: matureContentEnabled }),
+    [matureContentEnabled],
+  )
   const updateDraft = (patch) => setDraft((prev) => ({ ...prev, ...patch }))
   // Idea Pad "Send to Short Film" while this view is open.
   useEffect(() => {
@@ -1117,6 +1124,34 @@ export default function ShortFilmEasyMode({
           This builds the LLM brief. After the script exists, the script becomes the source of truth.
         </p>
       </div>
+
+      {directorTemplates.length > 0 && (
+        <div className="rounded-xl border border-sf-dark-700 bg-sf-dark-900/60 p-4">
+          <FieldLabel>Start from a template</FieldLabel>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {directorTemplates.map((template) => (
+              <button
+                key={template.id}
+                type="button"
+                title={template.description}
+                onClick={() => updateDraft(applyDirectorTemplate(template))}
+                className="max-w-[28rem] rounded-lg border border-sf-dark-700 px-3 py-2 text-left transition hover:border-sf-accent"
+              >
+                <span className="flex items-center gap-2 text-xs font-medium text-sf-text-primary">
+                  {template.title}
+                  {template.mature ? (
+                    <span className="rounded border border-sf-accent/60 px-1 text-[10px] uppercase text-sf-accent">18+</span>
+                  ) : null}
+                </span>
+                <span className="mt-1 block text-[11px] text-sf-text-muted">{template.description}</span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-sf-text-muted">
+            Fills the title, premise and creative direction below. Everything stays editable; a template replaces what is already in those three fields.
+          </p>
+        </div>
+      )}
 
       <div className="grid gap-3 lg:grid-cols-[0.9fr_1.1fr]">
         <div className="rounded-xl border border-sf-dark-700 bg-sf-dark-900/80 p-4">

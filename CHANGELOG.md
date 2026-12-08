@@ -6,6 +6,11 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+## [0.6.22] - 2026-12-08
+
+### Added
+- **Director › Short Film starts from a template.** The Story step now opens with starter briefs you fill in instead of an empty box: **Character portrait** and **Two-hander dialogue**, plus **Intimate drama (18+)** once mature content is switched on. A template fills the title, premise and creative direction — a tone, a look, sound, pacing, a six-shot ladder with framing and durations, and continuity notes — and leaves everything editable. The adult preset stays structure only: it sets the shots, the light and the pacing, and an open **Your direction** line is where you write the scene itself.
+
 ## [0.6.21] - 2026-12-07
 
 ### Added

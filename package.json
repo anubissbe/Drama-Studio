@@ -1,6 +1,6 @@
 {
   "name": "drama-studio",
-  "version": "0.6.21",
+  "version": "0.6.22",
   "description": "AI-native video editing built around real creative timelines, generative workflows, and local agent control.",
   "main": "electron/main.js",
   "scripts": {
@@ -118,7 +118,7 @@
     "test:bug-report": "node --test ./tests/bugReport.test.cjs",
     "test:app-updater": "node --test ./tests/appUpdater.test.cjs",
     "test:security-hardening": "node --test ./tests/assistantKeyStore.test.cjs ./tests/publicLookup.test.cjs ./tests/mcpServerOriginGuard.test.cjs ./tests/settingsKeyShield.test.cjs ./tests/remoteDebuggingGuard.test.cjs ./src/utils/comfyBridgeOrigin.test.mjs ./src/utils/comfySetupGateFlow.test.mjs ./tests/contentSecurityPolicy.test.mjs ./tests/ipcSenderGuard.test.cjs ./tests/ciBuilderConfig.test.cjs ./tests/captionEnginePin.test.cjs ./tests/comfyLauncherReclaim.test.cjs",
-    "test:story-tools": "node --test ./src/utils/screenplayParser.test.mjs ./src/utils/songwriter.test.mjs ./src/utils/ideaPad.test.mjs ./src/utils/ideaPadFountain.test.mjs ./src/utils/ideaPadTemplates.test.mjs ./src/utils/ideaBoard.test.mjs ./src/utils/frameChaining.test.mjs",
+    "test:story-tools": "node --test ./src/utils/screenplayParser.test.mjs ./src/utils/songwriter.test.mjs ./src/utils/ideaPad.test.mjs ./src/utils/ideaPadFountain.test.mjs ./src/utils/ideaPadTemplates.test.mjs ./src/utils/ideaBoard.test.mjs ./src/utils/frameChaining.test.mjs ./src/utils/directorTemplates.test.mjs",
     "test:music-engines-lipsync": "node --test ./tests/musicEnginesLipSync.test.mjs",
     "test:comfy-model-paths": "node --test ./tests/comfyModelPaths.test.mjs",
     "test:comfy-autodetect": "node --test ./tests/comfyAutoDetect.test.cjs ./src/utils/comfySetupGateFlow.test.mjs ./src/utils/comfyRootAlignment.test.mjs",
