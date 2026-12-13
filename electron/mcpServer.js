@@ -1,4 +1,6 @@
 const AGENT_GUARDRAILS = require('./agentGuardrails.json')
+// eslint-disable-next-line no-undef -- Node module; the lint config treats this file as browser code.
+const storyboardPlanner = require('./storyboardPlanner.cjs')
 const fsSync = require('fs')
 const fs = fsSync.promises
 const http = require('http')
@@ -2701,6 +2703,21 @@ function buildAiReviewPasses(snapshot) {
         },
       },
       {
+        id: 'storyboard_planner',
+        title: 'Storyboard Planner',
+        goal: 'Turn a written brief into a numbered storyboard: shot list and prompts, generated stills or clips, and a "Storyboard review" timeline with a title card per shot.',
+        prompt: 'Plan a storyboard from my brief with plan_storyboard (preview first): show me the shot list, the image/video prompts, the workflows, seeds and whether it spends credits. Apply it only after I approve; for the cloud route, apply with confirmSpend true only after I agree to the cost. Then poll with assemble_storyboard_review_cut (preview) until the shots are ready, and after I approve, apply it to build the Storyboard review timeline and show me its contact sheet.',
+        tools: ['plan_storyboard', 'get_generation_queue_status', 'assemble_storyboard_review_cut', 'inspect_timeline_range', 'restore_project_checkpoint'],
+        safeDefaults: {
+          previewOnlyFirst: true,
+          queuesGenerationOnlyAfterApproval: true,
+          cloudRouteNeedsConfirmSpend: true,
+          maxShots: storyboardPlanner.STORYBOARD_MAX_SHOTS,
+          maxJobs: storyboardPlanner.STORYBOARD_MAX_JOBS,
+          defaultRoute: 'local',
+        },
+      },
+      {
         id: 'guided_music_video_creation',
         title: 'Guided Music Video Creation',
         goal: 'Create a complete, editable Music Video through a collaborative, approval-based conversation using the same Director state as the Drama Studio UI.',
@@ -2875,6 +2892,7 @@ function buildAiReviewPasses(snapshot) {
       'Use set_clip_style with previewOnly before batch label-color, enable/disable, transform, blur, blend mode, or motion blur changes.',
       'Use import_asset_from_path with previewOnly before copying a local media file into the active project.',
       'Use queue_prompt_generation_batch with previewOnly and explicit approval when creating new stills/videos from a written creative brief.',
+      'Use plan_storyboard with previewOnly first to turn a brief into a shot list; apply only after approval (cloud route also needs confirmSpend), then assemble_storyboard_review_cut to build the review timeline.',
       'Use prepare_generation_from_timeline_context with previewOnly before opening Generate from a selected clip or playhead frame.',
       'Use queue_prepared_generation with previewOnly and explicit approval before starting any prepared Generate job.',
       'Use queue_timeline_generation_batch with previewOnly and explicit approval before queueing multiple timeline-frame variations across WAN 2.2/LTX 2.3.',
@@ -7544,6 +7562,64 @@ function createToolDefinitions() {
       },
     },
     {
+      name: 'plan_storyboard',
+      description: 'Storyboard planner, step 1 and 2. Preview (default) turns a brief into a numbered shot list with an image prompt and a video prompt per shot, plus the exact generation jobs, and spends nothing. After the user approves, call again with the preview\'s suggestedApplyCall (previewOnly:false, the same shots): it saves a checkpoint, creates a "Storyboards / <title>" asset folder and queues the jobs through queue_prompt_generation_batch. route "local" runs on the user\'s ComfyUI (GPU time, no credits); route "cloud" uses Comfy API nodes and spends credits, so applying it also needs confirmSpend:true after the user agreed to the cost. Returns a storyboard manifest for assemble_storyboard_review_cut.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          brief: { type: 'string', description: 'What the film is about, in plain words. Each sentence becomes a story beat.' },
+          title: { type: 'string', description: 'Optional storyboard title, used for the asset folder. Defaults to the first sentence of the brief.' },
+          style: { type: 'string', description: 'Optional look added to every prompt, for example "moody teal-orange grade, 35mm film grain".' },
+          targetSeconds: { type: 'number', description: 'Target running time in seconds (3-600). Defaults to 30.' },
+          aspect: { type: 'string', description: 'Frame shape: 16:9, 9:16, 1:1, 4:5 or 21:9 (also landscape, vertical, square). Defaults to 16:9.' },
+          shotCount: { type: 'integer', description: 'Number of shots (1-12). Defaults to about one shot per 4 seconds.' },
+          route: { type: 'string', enum: ['local', 'cloud'], description: 'local = the user\'s ComfyUI (Z Image Turbo / LTX 2.3), cloud = Comfy API nodes (GPT Image 2 / Seedance 2.0, spends credits). Defaults to local.' },
+          generate: { type: 'string', enum: ['image', 'video', 'both'], description: 'What to generate per shot. Defaults to image (storyboard stills).' },
+          imageWorkflowId: { type: 'string', description: 'Optional override for the still workflow (a queue_prompt_generation_batch workflow id).' },
+          videoWorkflowId: { type: 'string', description: 'Optional override for the video workflow.' },
+          shots: {
+            type: 'array',
+            description: 'Optional explicit shot list (your own breakdown). On apply, pass the shots from the preview unchanged.',
+            items: {
+              type: 'object',
+              properties: {
+                title: { type: 'string' },
+                description: { type: 'string' },
+                imagePrompt: { type: 'string' },
+                videoPrompt: { type: 'string' },
+                negativePrompt: { type: 'string' },
+                durationSeconds: { type: 'number' },
+              },
+            },
+          },
+          baseSeed: { type: 'integer', description: 'Seed for the first job; each next job adds 1. The preview picks one so apply repeats the same seeds.' },
+          folderName: { type: 'string', description: 'Optional asset folder path. Defaults to "Storyboards / <title>".' },
+          confirmSpend: { type: 'boolean', description: 'Required as true to apply a cloud-route storyboard, only after the user agreed to spend credits.' },
+          createCheckpointFirst: { type: 'boolean', description: 'Save a project checkpoint before applying. Defaults to true.' },
+          previewOnly: { type: 'boolean', description: 'When true (default), returns the shot list and job plan without spending anything.' },
+        },
+      },
+    },
+    {
+      name: 'assemble_storyboard_review_cut',
+      description: 'Storyboard planner, step 3. Takes the storyboard manifest from plan_storyboard, waits up to waitSeconds for its generation jobs, and collects the finished assets by job id in shot order. Preview (default) shows which shots are ready and the planned cut. Applying saves a checkpoint, creates a new "Storyboard review" timeline, places the ready shots back to back with a title card per shot, and returns an inspect_timeline_range contact sheet. Undoable in Drama Studio.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          storyboard: {
+            type: 'object',
+            description: 'The storyboard manifest returned by plan_storyboard (title, aspect, shots[], jobs[{ shotIndex, kind, jobId }]).',
+          },
+          waitSeconds: { type: 'number', description: 'How long to wait for unfinished jobs before answering (0-300). Defaults to 30.' },
+          timelineName: { type: 'string', description: 'Name of the new timeline. Defaults to "Storyboard review".' },
+          includeContactSheet: { type: 'boolean', description: 'Return a contact sheet of the new cut after applying. Defaults to true.' },
+          createCheckpointFirst: { type: 'boolean', description: 'Save a project checkpoint before applying. Defaults to true.' },
+          previewOnly: { type: 'boolean', description: 'When true (default), returns the readiness report and planned cut without changing the project.' },
+        },
+        required: ['storyboard'],
+      },
+    },
+    {
       name: 'inspect_timeline_range',
       description: 'Sample a timeline range and return a labeled visual contact sheet/storyboard plus clip context for each sampled frame. Each sample reports renderer: "live" (true playback pipeline — mattes, corner pin, speed ramps, effects) or "legacy" (simplified fallback — basic transforms only). Live sampling needs the timeline preview open and playback paused; the playhead moves per sample and is restored afterwards.',
       inputSchema: {
@@ -10879,7 +10955,10 @@ class ComfyStudioMcpServer {
     inspectComfyStudioWorkflow = null,
     civitai = null,
     browserJobs = null,
+    sleep = null,
   } = {}) {
+    // Injectable so tests can run the storyboard waits without real time.
+    this.sleep = typeof sleep === 'function' ? sleep : (ms) => new Promise((resolve) => globalThis.setTimeout(resolve, ms))
     this.port = port
     this.authToken = String(authToken)
     this.version = version
@@ -11092,7 +11171,7 @@ class ComfyStudioMcpServer {
               name: 'drama-studio',
               version: this.version,
             },
-            instructions: `${AGENT_GUARDRAILS.rules}\n\n` + 'You are connected to Drama Studio. Use guide_comfyui_setup first for beginner local ComfyUI setup questions like "How do I connect Drama Studio to ComfyUI?"; it diagnoses, probes likely ports, gives Portable/Desktop/Docker/manual steps, and previews safe port fixes. Use diagnose_comfyui_connection, repair_comfyui_connection, set_comfyui_connection, control_comfyui_launcher, get_comfyui_launcher_logs, validate_comfyui_nodes, list_drama_studio_workflows, and inspect_drama_studio_workflow for deeper local ComfyUI setup/support questions. Use get_mcp_recipes or get_ai_review_passes to choose safe review workflows. For agent-guided Music Video creation, begin with get_music_video_session, preserve the multi-turn checkpoint with update_music_video_session, and use the dedicated configure/cast/pass/script/shot/generation/assembly tools so the result stays editable in the visible Director and timeline UI; preview any generation or assembly action and get explicit approval before applying it. Use list_prompts and use_prompt to reuse prompts from the prompt library (ideas, loglines, shots, styles, characters, voices, music, sound, things to avoid), and save_prompt with previewOnly first to add one. For Motion Studio productions (the user\'s own media cut into a finished edit), use motion_list_recipes, then motion_start, motion_get_state, motion_approve and motion_apply_edit, each write previewOnly first and approved by the user; applying builds a new timeline after a checkpoint. Use find_timeline_items before targeting timeline clips, tracks, markers, transitions, or project assets from a natural-language request. Use check_media_health before delivery/relinking work, relink_asset with previewOnly before changing asset paths, and inspect_export_file after rendering when the user asks whether a file exists or has the expected codec, duration, FPS, or dimensions. Use run_mcp_action_plan with previewOnly before applying an approved multi-step edit in one checkpointed pass. Use the tools to inspect the open project, timeline, assets, generation status, music-video workflow state, the composed timeline frame at the playhead, sampled visual timeline ranges, and top-visible shot pages for fast-cut edit review. Use create_project with previewOnly first when the user wants a fresh Drama Studio project, and use duplicate_project with previewOnly first before risky AI experiments on an existing project. Use create_timeline with previewOnly first when the user wants a new sequence/timeline for an alternate edit, review selects, generated variations, or a fresh AI-built layout; use switch_timeline, rename_timeline, duplicate_timeline, and delete_timeline with previewOnly first for sequence management. Use update_track and remove_track with previewOnly first for track cleanup, locking/muting/showing tracks, renaming, and layer order. Use add_transition, update_transition, and remove_transitions with previewOnly first for native dissolves, fades, wipes, slides, zooms, blur transitions, and dip-to-black style edits. Use move_clips, trim_clips, and delete_clips with previewOnly first for timeline edit operations such as cleanup passes, staggered layouts, trims, and ripple deletes. Use create_asset_folder with previewOnly first when a generation batch or AI-built layout should keep its source assets organized in a named/nested project folder. Use move_assets_to_folder with previewOnly first when assets should be cleaned up or moved into a folder, for example rootOnly + constantsOnly into a Constants folder. Use queue_prompt_generation_batch with previewOnly first when the user wants new images or videos generated from a written brief; show prompts, workflows, counts, seeds, resolution, duration, FPS, and output folder, then apply only after approval. Use prepare_generation_from_timeline_context with previewOnly first when the user wants to turn a timeline frame into a Generate-tab image-to-video or keyframe request; applying it only captures the frame and prefills Generate. Use queue_prepared_generation with previewOnly first and explicit user approval before queueing a staged Generate request. Use queue_timeline_generation_batch with previewOnly first when the user asks for multiple variations or multiple workflows from the same timeline frame; show workflow counts and seeds, then apply only after approval. Use list_comfyui_templates and queue_timeline_template_generation with previewOnly first when the user asks to run an official ComfyUI template such as LTX 2.3 LoRA video outpainting on a selected timeline clip; applying may import the template and queue local GPU work. Use import_comfyui_workflow with previewOnly first when the user brings a community ComfyUI workflow (comfy.org share URL, local .json, or pasted JSON); then install_workflow_setup with previewOnly and explicit approval for missing node packs/models (poll get_workflow_install_status, restart ComfyUI via control_comfyui_launcher when recommended), and run it with queue_timeline_template_generation using importedWorkflowId. Use search_civitai and get_civitai_model to find models, LoRAs, checkpoints, upscalers and ComfyUI workflows on CivitAI (mature results stay opt-in), then install_civitai_model with previewOnly, showing the exact file, size, SHA-256 and target path, and apply only after approval; it returns a jobId to poll with get_civitai_install_status, and a workflow file installs into ComfyUI workflows so import_comfyui_workflow can take its targetPath next. Use list_ai_sites, open_ai_site_job (previewOnly first, then apply only after approval) and get_browser_captures when the user wants to make something on an AI site they use in their own browser (Google Flow, Grok Imagine, Kling, Midjourney, Suno…); Drama Studio fills the site in through Drama Studio Companion but never presses Generate, and needs no ComfyUI for it. Use add_asset_to_timeline with previewOnly first when the user wants one generated/imported asset placed back into the edit, or add_assets_to_timeline with previewOnly first when placing multiple results as review lanes or a sequential strip. Use add_solid_color with previewOnly first when the user needs black/color constants or background plates; it can create a bottom video track so solids sit behind the edit. Use add_adjustment_clip with previewOnly first when the user wants a color look, blur, GLSL effect, camera shake, vignette, grain, or keyframed treatment applied to multiple clips below a single adjustment layer. Use add_text_clip, add_shape_clip, update_text_clip, and update_shape_clip with previewOnly first for titles, lower thirds, lines, boxes, circles, frames, graphic accents, and simple motion graphics; use motionBlurEnabled/motionBlurSamples/motionBlurShutter on fast animated layers when requested. Use list_glsl_effects, add_glsl_effect, update_glsl_effect, and remove_glsl_effect with previewOnly first for GPU effects such as camera shake, directional blur, lens blur, fisheye, chroma warp, digital glitch, film grain, film look, flicker, VHS, and vignette; effect parameters can also be keyframed, including when the target clip is an adjustment clip. Use set_clip_keyframes with previewOnly first for visual clip fades, dips to black, moves, blur, crop reveals, and color/transform/shape style automation. Use export_fcpxml with previewOnly first when the user wants an interchange XML for Resolve, Final Cut, or Premiere. Queue tools use the same path as the Drama Studio Queue button and may spend credits or start local GPU work depending on the selected workflow. The write actions currently exposed are ComfyUI setup guidance/settings, ComfyUI launcher start/stop/restart, project creation/duplication/save, agent-guided Music Video setup/cast/pass/script/shot/generation/assembly, asset folder creation, asset folder cleanup/move/relink operations, sequence/timeline creation and management, track management, native transitions, clip move/trim/delete operations, clip label coloring, clip enable/disable, timeline marker creation/removal/property updates, text/title/shape/adjustment clip creation and updates, GLSL effect add/update/remove operations, visual clip keyframes, solid color asset/clip creation, media asset placement, prompt-based generation queueing, preparing/queueing Generate from a timeline frame, official ComfyUI template generation from timeline media, checkpointed multi-step action plans, starting timeline delivery exports through Drama Studio export worker, export-file QC, FCPXML interchange export, and CivitAI file downloads into the ComfyUI folder. Project creation/duplication writes project folders on disk; timeline/sequence, clip/marker/text/shape/adjustment/effect/media/keyframe actions are undoable in Drama Studio; CivitAI downloads write model or workflow files into the ComfyUI install and are not undoable; exports write new files to disk.',
+            instructions: `${AGENT_GUARDRAILS.rules}\n\n` + 'You are connected to Drama Studio. Use guide_comfyui_setup first for beginner local ComfyUI setup questions like "How do I connect Drama Studio to ComfyUI?"; it diagnoses, probes likely ports, gives Portable/Desktop/Docker/manual steps, and previews safe port fixes. Use diagnose_comfyui_connection, repair_comfyui_connection, set_comfyui_connection, control_comfyui_launcher, get_comfyui_launcher_logs, validate_comfyui_nodes, list_drama_studio_workflows, and inspect_drama_studio_workflow for deeper local ComfyUI setup/support questions. Use get_mcp_recipes or get_ai_review_passes to choose safe review workflows. For agent-guided Music Video creation, begin with get_music_video_session, preserve the multi-turn checkpoint with update_music_video_session, and use the dedicated configure/cast/pass/script/shot/generation/assembly tools so the result stays editable in the visible Director and timeline UI; preview any generation or assembly action and get explicit approval before applying it. Use list_prompts and use_prompt to reuse prompts from the prompt library (ideas, loglines, shots, styles, characters, voices, music, sound, things to avoid), and save_prompt with previewOnly first to add one. For Motion Studio productions (the user\'s own media cut into a finished edit), use motion_list_recipes, then motion_start, motion_get_state, motion_approve and motion_apply_edit, each write previewOnly first and approved by the user; applying builds a new timeline after a checkpoint. Use find_timeline_items before targeting timeline clips, tracks, markers, transitions, or project assets from a natural-language request. Use check_media_health before delivery/relinking work, relink_asset with previewOnly before changing asset paths, and inspect_export_file after rendering when the user asks whether a file exists or has the expected codec, duration, FPS, or dimensions. Use run_mcp_action_plan with previewOnly before applying an approved multi-step edit in one checkpointed pass. Use the tools to inspect the open project, timeline, assets, generation status, music-video workflow state, the composed timeline frame at the playhead, sampled visual timeline ranges, and top-visible shot pages for fast-cut edit review. Use create_project with previewOnly first when the user wants a fresh Drama Studio project, and use duplicate_project with previewOnly first before risky AI experiments on an existing project. Use create_timeline with previewOnly first when the user wants a new sequence/timeline for an alternate edit, review selects, generated variations, or a fresh AI-built layout; use switch_timeline, rename_timeline, duplicate_timeline, and delete_timeline with previewOnly first for sequence management. Use update_track and remove_track with previewOnly first for track cleanup, locking/muting/showing tracks, renaming, and layer order. Use add_transition, update_transition, and remove_transitions with previewOnly first for native dissolves, fades, wipes, slides, zooms, blur transitions, and dip-to-black style edits. Use move_clips, trim_clips, and delete_clips with previewOnly first for timeline edit operations such as cleanup passes, staggered layouts, trims, and ripple deletes. Use create_asset_folder with previewOnly first when a generation batch or AI-built layout should keep its source assets organized in a named/nested project folder. Use move_assets_to_folder with previewOnly first when assets should be cleaned up or moved into a folder, for example rootOnly + constantsOnly into a Constants folder. Use queue_prompt_generation_batch with previewOnly first when the user wants new images or videos generated from a written brief; show prompts, workflows, counts, seeds, resolution, duration, FPS, and output folder, then apply only after approval. Use plan_storyboard with previewOnly first when the user wants a storyboard from a brief: it returns a numbered shot list with image/video prompts without spending; apply it only after approval (cloud route also needs confirmSpend true), then use assemble_storyboard_review_cut (preview, then apply) to collect the finished shots by job id and build a "Storyboard review" timeline with a title card per shot and a contact sheet. Use prepare_generation_from_timeline_context with previewOnly first when the user wants to turn a timeline frame into a Generate-tab image-to-video or keyframe request; applying it only captures the frame and prefills Generate. Use queue_prepared_generation with previewOnly first and explicit user approval before queueing a staged Generate request. Use queue_timeline_generation_batch with previewOnly first when the user asks for multiple variations or multiple workflows from the same timeline frame; show workflow counts and seeds, then apply only after approval. Use list_comfyui_templates and queue_timeline_template_generation with previewOnly first when the user asks to run an official ComfyUI template such as LTX 2.3 LoRA video outpainting on a selected timeline clip; applying may import the template and queue local GPU work. Use import_comfyui_workflow with previewOnly first when the user brings a community ComfyUI workflow (comfy.org share URL, local .json, or pasted JSON); then install_workflow_setup with previewOnly and explicit approval for missing node packs/models (poll get_workflow_install_status, restart ComfyUI via control_comfyui_launcher when recommended), and run it with queue_timeline_template_generation using importedWorkflowId. Use search_civitai and get_civitai_model to find models, LoRAs, checkpoints, upscalers and ComfyUI workflows on CivitAI (mature results stay opt-in), then install_civitai_model with previewOnly, showing the exact file, size, SHA-256 and target path, and apply only after approval; it returns a jobId to poll with get_civitai_install_status, and a workflow file installs into ComfyUI workflows so import_comfyui_workflow can take its targetPath next. Use list_ai_sites, open_ai_site_job (previewOnly first, then apply only after approval) and get_browser_captures when the user wants to make something on an AI site they use in their own browser (Google Flow, Grok Imagine, Kling, Midjourney, Suno…); Drama Studio fills the site in through Drama Studio Companion but never presses Generate, and needs no ComfyUI for it. Use add_asset_to_timeline with previewOnly first when the user wants one generated/imported asset placed back into the edit, or add_assets_to_timeline with previewOnly first when placing multiple results as review lanes or a sequential strip. Use add_solid_color with previewOnly first when the user needs black/color constants or background plates; it can create a bottom video track so solids sit behind the edit. Use add_adjustment_clip with previewOnly first when the user wants a color look, blur, GLSL effect, camera shake, vignette, grain, or keyframed treatment applied to multiple clips below a single adjustment layer. Use add_text_clip, add_shape_clip, update_text_clip, and update_shape_clip with previewOnly first for titles, lower thirds, lines, boxes, circles, frames, graphic accents, and simple motion graphics; use motionBlurEnabled/motionBlurSamples/motionBlurShutter on fast animated layers when requested. Use list_glsl_effects, add_glsl_effect, update_glsl_effect, and remove_glsl_effect with previewOnly first for GPU effects such as camera shake, directional blur, lens blur, fisheye, chroma warp, digital glitch, film grain, film look, flicker, VHS, and vignette; effect parameters can also be keyframed, including when the target clip is an adjustment clip. Use set_clip_keyframes with previewOnly first for visual clip fades, dips to black, moves, blur, crop reveals, and color/transform/shape style automation. Use export_fcpxml with previewOnly first when the user wants an interchange XML for Resolve, Final Cut, or Premiere. Queue tools use the same path as the Drama Studio Queue button and may spend credits or start local GPU work depending on the selected workflow. The write actions currently exposed are ComfyUI setup guidance/settings, ComfyUI launcher start/stop/restart, project creation/duplication/save, agent-guided Music Video setup/cast/pass/script/shot/generation/assembly, asset folder creation, asset folder cleanup/move/relink operations, sequence/timeline creation and management, track management, native transitions, clip move/trim/delete operations, clip label coloring, clip enable/disable, timeline marker creation/removal/property updates, text/title/shape/adjustment clip creation and updates, GLSL effect add/update/remove operations, visual clip keyframes, solid color asset/clip creation, media asset placement, prompt-based generation queueing, preparing/queueing Generate from a timeline frame, official ComfyUI template generation from timeline media, checkpointed multi-step action plans, starting timeline delivery exports through Drama Studio export worker, export-file QC, FCPXML interchange export, and CivitAI file downloads into the ComfyUI folder. Project creation/duplication writes project folders on disk; timeline/sequence, clip/marker/text/shape/adjustment/effect/media/keyframe actions are undoable in Drama Studio; CivitAI downloads write model or workflow files into the ComfyUI install and are not undoable; exports write new files to disk.',
           }
           break
         case 'ping':
@@ -11295,6 +11374,10 @@ class ComfyStudioMcpServer {
         return this.runRendererActionTool('get_generation_queue_status', args, { bridgeName: 'MCP generation queue status bridge', suggestedTool: 'get_generation_queue_status' })
       case 'queue_prompt_generation_batch':
         return this.queuePromptGenerationBatch(snapshot, args)
+      case 'plan_storyboard':
+        return this.planStoryboard(snapshot, args)
+      case 'assemble_storyboard_review_cut':
+        return this.assembleStoryboardReviewCut(snapshot, args)
       case 'generate_music':
         return this.runRendererActionTool('generate_music', args, { bridgeName: 'MCP music generation bridge', suggestedTool: 'generate_music', defaultPreviewOnly: true })
       case 'get_music_generation_status':
@@ -12756,6 +12839,354 @@ class ComfyStudioMcpServer {
       plan,
       result,
     })
+  }
+
+  // ---------------------------------------------------------------------------
+  // Storyboard planner (plan_storyboard, assemble_storyboard_review_cut).
+  // Planning logic lives in electron/storyboardPlanner.cjs; these methods only
+  // chain the existing tools (checkpoint, folder, prompt batch, timeline,
+  // placement, text, contact sheet) so every write takes its normal path.
+
+  async callToolForData(name, args = {}) {
+    const response = await this.callTool(name, args)
+    let data = null
+    try {
+      data = JSON.parse(response?.content?.[0]?.text || 'null')
+    } catch {
+      data = null
+    }
+    const ok = !response?.isError && data?.success !== false
+    return { ok, data, response, text: response?.content?.[0]?.text || '' }
+  }
+
+  async waitForSnapshot(predicate, timeoutMs = 4000) {
+    const deadline = Date.now() + Math.max(0, timeoutMs)
+    for (;;) {
+      const snapshot = getSnapshotOrEmpty(this.lastSnapshot)
+      if (predicate(snapshot)) return snapshot
+      if (Date.now() >= deadline) return null
+      await this.sleep(100)
+    }
+  }
+
+  async planStoryboard(snapshot, args = {}) {
+    const normalized = storyboardPlanner.normalizeStoryboardRequest(args)
+    if (normalized.error) return errorResult(normalized.error)
+    const request = normalized.request
+    const shotList = storyboardPlanner.buildStoryboardShotList(request)
+    if (shotList.error) return errorResult(shotList.error)
+    const shots = shotList.shots
+    const previewOnly = args.previewOnly !== false
+    if (request.baseSeed === null) request.baseSeed = Math.floor(Math.random() * 2_000_000_000)
+    // A slash in the title would otherwise nest extra folders.
+    const folderPath = String(args.folderName || '').trim() || `Storyboards / ${request.title.replace(/[\\/]+/g, '-')}`
+    const spendNote = request.spendsCredits
+      ? 'Cloud route: queueing spends Comfy.org credits.'
+      : 'Local route: runs on your ComfyUI (GPU time, no credits).'
+
+    if (previewOnly) {
+      // Validate the exact jobs with the batch tool's own preview (no queueing).
+      const batchArgs = storyboardPlanner.buildStoryboardBatchArgs(request, shots)
+      const batchPreview = await this.queuePromptGenerationBatch(snapshot, { ...batchArgs, previewOnly: true })
+      if (batchPreview?.isError) return batchPreview
+      let batchPlan = null
+      try {
+        batchPlan = JSON.parse(batchPreview.content[0].text)?.plan || null
+      } catch {
+        batchPlan = null
+      }
+      const totalJobs = batchPlan?.totalJobs ?? shots.length * request.kinds.length
+      return textResult({
+        previewOnly: true,
+        action: 'plan_storyboard',
+        message: `Storyboard plan only: ${shots.length} shot${shots.length === 1 ? '' : 's'}, ${totalJobs} generation job${totalJobs === 1 ? '' : 's'}. Nothing was queued and nothing was spent. ${spendNote}`,
+        storyboard: {
+          title: request.title,
+          brief: request.brief,
+          style: request.style,
+          targetSeconds: request.targetSeconds,
+          aspect: request.aspect,
+          resolution: request.resolution,
+          route: request.route,
+          spendsCredits: request.spendsCredits,
+          generate: request.generate,
+          imageWorkflowId: request.kinds.includes('image') ? request.imageWorkflowId : undefined,
+          videoWorkflowId: request.kinds.includes('video') ? request.videoWorkflowId : undefined,
+          folderPath,
+        },
+        shots,
+        jobs: (batchPlan?.jobs || []).map((job) => ({
+          workflowId: job.workflowId,
+          workflowLabel: job.workflowLabel,
+          promptLabel: job.promptLabel,
+          seed: job.seed,
+          resolution: job.resolution,
+          durationSeconds: job.durationSeconds || undefined,
+        })),
+        suggestedApplyCall: {
+          tool: 'plan_storyboard',
+          arguments: {
+            brief: request.brief || undefined,
+            title: request.title,
+            style: request.style || undefined,
+            targetSeconds: request.targetSeconds,
+            aspect: request.aspect,
+            route: request.route,
+            generate: request.generate,
+            imageWorkflowId: request.imageWorkflowId,
+            videoWorkflowId: request.videoWorkflowId,
+            baseSeed: request.baseSeed,
+            folderName: folderPath,
+            shots: shots.map((shot) => ({
+              title: shot.title,
+              description: shot.description,
+              imagePrompt: shot.imagePrompt,
+              videoPrompt: shot.videoPrompt,
+              negativePrompt: shot.negativePrompt || undefined,
+              durationSeconds: shot.durationSeconds,
+            })),
+            confirmSpend: request.spendsCredits ? true : undefined,
+            previewOnly: false,
+          },
+        },
+      })
+    }
+
+    // Apply: only the approved shot list from the preview is queued.
+    if (!Array.isArray(args.shots) || args.shots.length === 0) {
+      return errorResult('Preview the storyboard first. Applying needs the shots list from plan_storyboard\'s preview (its suggestedApplyCall).')
+    }
+    if (request.spendsCredits && args.confirmSpend !== true) {
+      return errorResult('This storyboard uses the cloud route and spends Comfy.org credits. Ask the user to approve the cost, then apply with confirmSpend: true.')
+    }
+    if (!this.performAction) {
+      return errorResult('MCP storyboard bridge is not available. Restart Drama Studio and try again.')
+    }
+
+    // Same guard as every ComfyUI-backed entry point: in cloud-only mode the
+    // app shows its "needs ComfyUI" dialog and nothing is queued.
+    let comfy = null
+    try {
+      comfy = await this.performAction({ action: 'ensure_comfy_for', payload: { feature: 'Storyboard generation' } })
+    } catch (error) {
+      return errorResult(`Could not check ComfyUI: ${error?.message || String(error)}`)
+    }
+    if (comfy?.available !== true) {
+      return errorResult('Storyboard generation needs ComfyUI. Drama Studio is in cloud-only mode and is showing the ComfyUI setup prompt; nothing was queued.')
+    }
+
+    const steps = []
+    if (args.createCheckpointFirst !== false) {
+      const checkpoint = await this.callToolForData('create_project_checkpoint', { label: `Before storyboard: ${request.title}`.slice(0, 120), previewOnly: false })
+      steps.push({ tool: 'create_project_checkpoint', success: checkpoint.ok })
+      if (!checkpoint.ok) return errorResult(`Storyboard stopped: the safety checkpoint could not be saved. ${checkpoint.text}`.trim())
+    }
+
+    const folder = await this.callToolForData('create_asset_folder', { path: folderPath, previewOnly: false })
+    steps.push({ tool: 'create_asset_folder', success: folder.ok })
+    if (!folder.ok) return errorResult(`Storyboard stopped: the asset folder could not be created. ${folder.text}`.trim())
+    const folderId = folder.data?.result?.folder?.id || null
+
+    const batchArgs = storyboardPlanner.buildStoryboardBatchArgs(request, shots, { folderId })
+    const queued = await this.callToolForData('queue_prompt_generation_batch', { ...batchArgs, previewOnly: false })
+    steps.push({ tool: 'queue_prompt_generation_batch', success: queued.ok })
+    if (!queued.ok) {
+      return textResult({
+        success: false,
+        action: 'plan_storyboard',
+        message: `Storyboard folder is ready but the jobs were not queued: ${queued.data?.message || queued.text}`,
+        steps,
+      })
+    }
+
+    const queuedJobs = Array.isArray(queued.data?.result?.jobs) ? queued.data.result.jobs : []
+    const manifest = storyboardPlanner.buildStoryboardManifest(request, shots, queuedJobs, { folderId })
+    return textResult({
+      success: true,
+      action: 'plan_storyboard',
+      message: `Queued ${queuedJobs.length} storyboard job${queuedJobs.length === 1 ? '' : 's'} for ${shots.length} shot${shots.length === 1 ? '' : 's'}. ${spendNote} When they finish, run assemble_storyboard_review_cut with this storyboard.`,
+      storyboard: manifest,
+      steps,
+      suggestedNextCall: {
+        tool: 'assemble_storyboard_review_cut',
+        arguments: { storyboard: manifest, waitSeconds: 60, previewOnly: true },
+      },
+    })
+  }
+
+  async collectStoryboardStatus(manifest, waitSeconds = 0) {
+    const jobIds = manifest.jobs.map((job) => job.jobId)
+    const deadline = Date.now() + Math.max(0, waitSeconds) * 1000
+    let collected = null
+    let queueError = ''
+    for (;;) {
+      let queueJobs = []
+      try {
+        const status = await this.performAction({
+          action: 'get_generation_queue_status',
+          payload: { jobIds, includeDone: true, limit: 100 },
+        })
+        queueJobs = Array.isArray(status?.jobs) ? status.jobs : []
+        queueError = ''
+      } catch (error) {
+        queueError = error?.message || String(error)
+      }
+      const snapshot = getSnapshotOrEmpty(this.lastSnapshot)
+      const assetsById = new Map((snapshot.assets || []).map((asset) => [String(asset?.id || ''), asset]))
+      collected = storyboardPlanner.collectStoryboardResults(manifest, queueJobs, assetsById)
+      if (collected.complete || Date.now() >= deadline) break
+      await this.sleep(3000)
+    }
+    return { collected, queueError }
+  }
+
+  async assembleStoryboardReviewCut(snapshot, args = {}) {
+    const normalized = storyboardPlanner.normalizeStoryboardManifest(args.storyboard)
+    if (normalized.error) return errorResult(normalized.error)
+    const manifest = normalized.manifest
+    if (!this.performAction) {
+      return errorResult('MCP storyboard bridge is not available. Restart Drama Studio and try again.')
+    }
+    const waitSeconds = Math.min(300, Math.max(0, Number.isFinite(Number(args.waitSeconds)) ? Number(args.waitSeconds) : 30))
+    const timelineName = String(args.timelineName || '').trim().slice(0, 120) || storyboardPlanner.STORYBOARD_TIMELINE_NAME
+    const { collected, queueError } = await this.collectStoryboardStatus(manifest, waitSeconds)
+    const layout = storyboardPlanner.buildReviewCutLayout(collected)
+    const report = {
+      counts: collected.counts,
+      shots: collected.shots.map((shot) => ({
+        index: shot.index,
+        title: shot.title,
+        state: shot.state,
+        assetId: shot.assetId,
+        assetName: shot.assetName,
+        kind: shot.kind,
+        jobs: shot.jobs,
+      })),
+      queueWarning: queueError || undefined,
+    }
+
+    if (args.previewOnly !== false) {
+      if (layout.placements.length === 0) {
+        return textResult({
+          previewOnly: true,
+          success: false,
+          action: 'assemble_storyboard_review_cut',
+          message: collected.counts.pending > 0
+            ? `No storyboard shots are ready yet (${collected.counts.pending} still generating). Try again in a little while.`
+            : 'None of the storyboard shots produced a result. Check get_generation_queue_status for the errors.',
+          ...report,
+        })
+      }
+      return textResult({
+        previewOnly: true,
+        action: 'assemble_storyboard_review_cut',
+        message: `Review cut plan only: ${layout.placements.length} of ${collected.shots.length} shots ready (${layout.totalSeconds}s). Applying creates a new "${timelineName}" timeline with a title card per shot.${layout.skipped.length ? ` ${layout.skipped.length} shot${layout.skipped.length === 1 ? ' is' : 's are'} left out for now.` : ''}`,
+        timelineName,
+        layout,
+        ...report,
+        suggestedApplyCall: {
+          tool: 'assemble_storyboard_review_cut',
+          arguments: { ...args, waitSeconds: 0, timelineName, previewOnly: false },
+        },
+      })
+    }
+
+    if (layout.placements.length === 0) {
+      return errorResult('No storyboard shots are ready yet, so no review cut was made.')
+    }
+
+    const steps = []
+    const stop = (message) => textResult({ success: false, action: 'assemble_storyboard_review_cut', message, steps, ...report })
+
+    if (args.createCheckpointFirst !== false) {
+      const checkpoint = await this.callToolForData('create_project_checkpoint', { label: `Before ${timelineName}`.slice(0, 120), previewOnly: false })
+      steps.push({ tool: 'create_project_checkpoint', success: checkpoint.ok })
+      if (!checkpoint.ok) return stop('Stopped: the safety checkpoint could not be saved.')
+    }
+
+    const previousTimelineId = getSnapshotOrEmpty(this.lastSnapshot).currentTimeline?.id || null
+    const created = await this.callToolForData('create_timeline', {
+      name: timelineName,
+      width: manifest.resolution.width,
+      height: manifest.resolution.height,
+      durationSeconds: Math.max(10, Math.ceil(layout.totalSeconds + 5)),
+      switchToTimeline: true,
+      previewOnly: false,
+    })
+    steps.push({ tool: 'create_timeline', success: created.ok })
+    if (!created.ok) return stop(`Stopped: the review timeline could not be created. ${created.data?.message || created.text}`)
+    const createdName = created.data?.plan?.name || timelineName
+
+    // The editor publishes its state shortly after a change; wait for the new
+    // timeline to be active before placing anything on it.
+    const active = await this.waitForSnapshot((current) => (
+      current.currentTimeline
+      && current.currentTimeline.id !== previousTimelineId
+      && current.currentTimeline.name === createdName
+    ))
+    if (!active) return stop(`Stopped: "${createdName}" was created but did not become the active timeline. Switch to it and run this step again.`)
+
+    const placed = await this.callToolForData('add_assets_to_timeline', {
+      assets: layout.placements.map((placement) => ({ assetId: placement.assetId, durationSeconds: placement.durationSeconds })),
+      trackStrategy: 'singleTrack',
+      layout: 'sequential',
+      trackName: 'Storyboard',
+      startSeconds: 0,
+      includeAudio: false,
+      selectAfterAdd: false,
+      previewOnly: false,
+    })
+    steps.push({ tool: 'add_assets_to_timeline', success: placed.ok })
+    if (!placed.ok) return stop(`Stopped: the shots could not be placed. ${placed.data?.message || placed.text}`)
+
+    let titleFailures = 0
+    for (const card of layout.titleCards) {
+      const title = await this.callToolForData('add_text_clip', {
+        text: card.text,
+        startSeconds: card.startSeconds,
+        durationSeconds: card.durationSeconds,
+        style: {
+          fontSize: 40,
+          fontWeight: '600',
+          textColor: '#F6F1E6',
+          backgroundColor: '#27231B',
+          backgroundOpacity: 0.7,
+          textAlign: 'left',
+          verticalAlign: 'top',
+        },
+        previewOnly: false,
+      })
+      if (!title.ok) titleFailures += 1
+    }
+    steps.push({ tool: 'add_text_clip', success: titleFailures === 0, count: layout.titleCards.length, failed: titleFailures })
+
+    let contactSheet = null
+    if (args.includeContactSheet !== false) {
+      const expectedClips = layout.placements.length + layout.titleCards.length - titleFailures
+      await this.waitForSnapshot((current) => (
+        Array.isArray(current.currentTimeline?.clips) && current.currentTimeline.clips.length >= expectedClips
+      ))
+      contactSheet = await this.callTool('inspect_timeline_range', {
+        startSeconds: 0,
+        endSeconds: layout.totalSeconds,
+        sampleCount: Math.min(12, Math.max(1, layout.placements.length)),
+      })
+      steps.push({ tool: 'inspect_timeline_range', success: !contactSheet?.isError })
+    }
+
+    const summary = {
+      success: true,
+      action: 'assemble_storyboard_review_cut',
+      message: `Built "${createdName}": ${layout.placements.length} shot${layout.placements.length === 1 ? '' : 's'} in order with title cards (${layout.totalSeconds}s).${layout.skipped.length ? ` ${layout.skipped.length} shot${layout.skipped.length === 1 ? ' was' : 's were'} not ready and left out.` : ''} Undo or restore the checkpoint to remove it.`,
+      timelineName: createdName,
+      layout,
+      steps,
+      ...report,
+    }
+    const images = Array.isArray(contactSheet?.content)
+      ? contactSheet.content.filter((part) => part?.type === 'image')
+      : []
+    return mixedResult(summary, images)
   }
 
   async inspectTimelineFrame(snapshot, args = {}) {

@@ -28,7 +28,7 @@ Effort: **S** = days, **M** = 1–2 weeks, **L** = a month or more. Last updated
 - [x] Music Video: separate the vocals once per song, not on every shot — S *(backlog)* (done 2026-12-13, agent)
 - [x] Music Video: dedicated storyboard pass from each shot's reference prompt — S *(backlog)* (done 2026-12-13, agent)
 - [x] Music Video: lyric-to-shot timing from the vocal track — M (done 2026-12-13, agent)
-- [ ] Agent tool: storyboard planner (brief → prompts → results → review cut) — M *(backlog)*
+- [x] Agent tool: storyboard planner (brief → prompts → results → review cut) — M *(backlog)* (done 2026-12-13, agent)
 
 ## Motion Studio (AI does the edit)
 

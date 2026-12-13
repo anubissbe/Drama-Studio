@@ -44,6 +44,7 @@ import buildPremiereXml from './premiereXmlExporter'
 import { enqueuePlaybackTranscode } from './playbackCache'
 import { enqueueProxyTranscode, isProxyPlaybackEnabled } from './proxyCache'
 import { getPexelsApiKey } from './pexelsSettings'
+import { ensureComfyFor } from '../stores/comfySetupStore'
 import { analyzeAutoDucking, toAutoDuckingUpdates } from './audioMastering.js'
 import { planCurrentConform, queueHeroRenders, swapHeroRenders } from './projectConformer.js'
 import { DEFAULT_AUTO_DUCKING_SETTINGS, normalizeMixRole } from '../utils/audioMastering.mjs'
@@ -9089,6 +9090,10 @@ async function handleMcpAction(request = {}) {
       return handleGetWorkflowInstallStatus(request.payload || {})
     case 'queue_prompt_generation_batch':
       return handleQueuePromptGenerationBatch(request.payload || {})
+    case 'ensure_comfy_for':
+      // ComfyUI guard for agent entry points (plan_storyboard). In cloud-only
+      // mode this shows the "needs ComfyUI" dialog and reports unavailable.
+      return { available: ensureComfyFor(String(request.payload?.feature || 'This feature')) }
     case 'generate_music':
       return handleGenerateMusic(request.payload || {})
     case 'get_music_generation_status':

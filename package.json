@@ -106,6 +106,7 @@
     "test:alpha-media": "node --test ./tests/mediaAlpha.test.js ./tests/imageSequenceTranscode.test.js ./src/utils/alphaMedia.test.mjs",
     "test:mcp-h3": "node --test ./tests/mcpH3ReferenceVideo.test.js",
     "test:mcp-motion": "node --test ./tests/mcpMotionTools.test.js",
+    "test:mcp-storyboard": "node --test ./tests/mcpStoryboardPlanner.test.cjs",
     "test:mcp-my-workflows": "node --test ./tests/myWorkflowCatalog.test.js",
     "test:mcp-browser-jobs": "node --test ./tests/mcpBrowserJobs.test.cjs",
     "test:setup-doctor": "node --test ./src/utils/setupDoctorReport.test.mjs ./tests/setupDoctorNative.test.cjs",

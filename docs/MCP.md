@@ -218,6 +218,14 @@ Use this when the user gives a creative brief instead of a timeline source:
 6. `add_assets_to_timeline`
 7. Add titles, shapes, adjustment clips, and keyframes as needed.
 
+### Storyboard Planner
+
+The same path in three calls, for "storyboard this brief" requests (recipe `storyboard_planner` in `get_mcp_recipes`; the in-app Assistant has both tools):
+
+1. `plan_storyboard` with `brief`, and optionally `targetSeconds` (default 30), `aspect` (`16:9`, `9:16`, `1:1`, `4:5`, `21:9`), `shotCount` (1-12, default about one per 4 seconds), `route` (`local` or `cloud`), `generate` (`image`, `video` or `both`) and `style`. The preview returns the numbered shot list, an image and a video prompt per shot, and the exact jobs (workflow, seed, resolution, duration). Nothing is queued or spent. An agent may pass its own `shots` breakdown instead of letting the planner split the brief.
+2. After the user approves, call the preview's `suggestedApplyCall` unchanged. Applying requires the previewed `shots`, re-uses the previewed seeds, and checks ComfyUI first (in cloud-only mode Drama Studio shows its ComfyUI setup prompt and nothing is queued). It saves a project checkpoint, creates the `Storyboards / <title>` asset folder and queues the jobs through the `queue_prompt_generation_batch` path. `route: "cloud"` (GPT Image 2 / Seedance 2.0 through Comfy API nodes) spends credits, so it is refused unless `confirmSpend: true` is passed after the user agreed to the cost. The result is a `storyboard` manifest (shots plus job ids).
+3. `assemble_storyboard_review_cut` with that `storyboard`. It waits up to `waitSeconds` (default 30, max 300) for the jobs and reports each shot as ready, pending or failed. Preview shows the planned cut; applying saves a checkpoint, creates and opens a new `Storyboard review` timeline, places the ready shots back to back in shot order (the video take when both were made), adds a title card per shot on the layer above, and returns an `inspect_timeline_range` contact sheet. Shots that are not ready are left out and listed; run it again later for a fuller cut. `restore_project_checkpoint` (or Undo, step by step) removes it.
+
 ### Captions
 
 Use this for timeline-wide captions or per-asset transcription:
@@ -431,6 +439,8 @@ A workflow file installs as a plain `.json` in the ComfyUI workflows folder — 
 | `queue_h3_reference_video` | Preview/queue one MiniMax H3 image+audio reference performance shot without opening the ComfyUI canvas. |
 | `get_generation_queue_status` | Poll live Generate jobs, prompt IDs, progress, failures, and imported result asset IDs. |
 | `queue_prompt_generation_batch` | Preview/queue text-to-image or text-to-video generations from prompts. |
+| `plan_storyboard` | Preview a numbered shot list with image/video prompts from a brief (no spend); after approval, checkpoint, create a `Storyboards / <title>` folder and queue the jobs. Cloud route also needs `confirmSpend: true`. |
+| `assemble_storyboard_review_cut` | Collect a storyboard's finished assets by job id and build a `Storyboard review` timeline with a title card per shot, plus a contact sheet. |
 
 ### Captions
 

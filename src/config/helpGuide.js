@@ -1304,7 +1304,7 @@ export const HELP_ARTICLES = [
     title: 'The AI Assistant: let AI edit for you',
     summary: 'Ask in plain words. It inspects your project, shows a preview, and edits when you approve.',
     questions: ['can ai edit for me', 'can the assistant edit', 'can the mcp edit', 'automatic editing', 'chat with ai', 'what can the assistant do'],
-    keywords: ['assistant', 'chat', 'ai editor', 'agent', 'mcp', 'automate', 'commands'],
+    keywords: ['assistant', 'chat', 'ai editor', 'agent', 'mcp', 'automate', 'commands', 'storyboard', 'shot list'],
     body: [
       { type: 'p', text: '**Yes, the Assistant can do real editing.** Click **Assistant** at the top right and describe what you want. It looks at your timeline, explains its plan, shows a preview, and changes nothing until you click **Apply**.' },
       { type: 'p', text: 'You can also ask it how to do something ("how do I save subtitles?"). It answers from this Help Center, so its answers match what you read here.' },
@@ -1315,6 +1315,7 @@ export const HELP_ARTICLES = [
         ['Graphics', '"Add a title that says Chapter One at the start." "Add a slow zoom to the first shot."'],
         ['Media', '"Find 10 drone shots of the ocean on Pexels and import them." "Put the newest generated video at the playhead."'],
         ['Generate', '"Make 3 versions of this frame as video with LTX 2.3." (It asks before using credits.)'],
+        ['Storyboard', '"Storyboard this idea as 6 vertical shots." It shows the shot list and prompts first, generates after you Apply, then builds a **Storyboard review** timeline with a title card on each shot.'],
         ['Captions', '"Add captions to the interview." "Translate the captions into Spanish and save an SRT."'],
         ['Review', '"Which shots are too long?" "Is anything missing before export?"'],
         ['Export', '"Export a 9:16 and a 16:9 version."'],

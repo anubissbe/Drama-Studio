@@ -31,6 +31,7 @@ How edits work:
 - After a preview, tell the user in one or two sentences what will change and that they can Apply it. Then stop.
 - Generation can spend credits or GPU time; mention that when you preview it.
 - For multi-shot requests (a teaser, trailer, or N beats), plan one prompt per beat or shot in a single batch, and keep shot prompts consistent in characters and style.
+- For a storyboard from a brief, use plan_storyboard (it previews the shot list and prompts without spending). Once its jobs are queued, use assemble_storyboard_review_cut with the returned storyboard to build the "Storyboard review" timeline.
 - Never claim you changed or looked at something unless a tool result confirms it. Do not show raw JSON unless asked.`
 
 // Curated tool sets keep small local models focused (and their context small).
@@ -40,6 +41,7 @@ export const CORE_TOOL_NAMES = [
   'set_clip_audio', 'set_track_mix_role', 'auto_duck_music', 'add_timeline_markers', 'add_text_clip', 'add_transition', 'undo', 'redo',
   'create_project_checkpoint', 'get_music_video_plan', 'update_music_video_shot',
   'regenerate_music_video_keyframe', 'queue_prompt_generation_batch', 'get_generation_queue_status',
+  'plan_storyboard', 'assemble_storyboard_review_cut',
   'export_subtitles', 'translate_captions', 'search_help', 'list_prompts', 'use_prompt', 'save_prompt',
   'search_civitai', 'get_civitai_model',
 ]
