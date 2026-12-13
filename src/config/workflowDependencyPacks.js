@@ -1211,6 +1211,52 @@ export const WORKFLOW_DEPENDENCY_PACKS = Object.freeze({
     docsUrl: COMFY_REGISTRY_URL,
   }),
 
+  // Timeline › clip menu › Remove an object (AI)…  Core nodes checked against
+  // ComfyUI 0.41.1 (comfy_extras/nodes_wan.py, nodes_mask.py, nodes_images.py,
+  // nodes_post_processing.py, nodes_video.py). SAM3 is only needed when the
+  // object is described in text; a drawn shape mask skips it.
+  'object-removal': Object.freeze({
+    id: 'object-removal',
+    displayName: 'Object Removal (Wan VACE)',
+    requiredNodes: Object.freeze([
+      { classType: 'VHS_LoadVideo' },
+      { classType: 'WanVaceToVideo', notes: 'Core Wan VACE node. Update ComfyUI if it is missing.' },
+      { classType: 'TrimVideoLatent' },
+      { classType: 'GrowMask' },
+      { classType: 'ImageCompositeMasked' },
+      { classType: 'EmptyImage' },
+      { classType: 'RepeatImageBatch' },
+      { classType: 'ImageBlur' },
+      { classType: 'CreateVideo' },
+      { classType: 'SaveVideo' },
+      { classType: 'LoadSAM3Model', notes: 'Only needed when you describe the object in words.' },
+      { classType: 'SAM3VideoSegmentation', notes: 'Only needed when you describe the object in words.' },
+      { classType: 'SAM3Propagate', notes: 'Only needed when you describe the object in words.' },
+      { classType: 'SAM3VideoOutput', notes: 'Only needed when you describe the object in words.' },
+    ]),
+    requiredModels: Object.freeze([
+      {
+        classType: 'CLIPLoader',
+        inputKey: 'clip_name',
+        filename: 'umt5_xxl_fp8_e4m3fn_scaled.safetensors',
+        targetSubdir: 'text_encoders',
+      },
+      {
+        classType: 'VAELoader',
+        inputKey: 'vae_name',
+        filename: 'wan_2.1_vae.safetensors',
+        targetSubdir: 'vae',
+      },
+      {
+        classType: 'UNETLoader',
+        inputKey: 'unet_name',
+        filename: 'wan2.1_vace_1.3B_fp16.safetensors',
+        targetSubdir: 'diffusion_models',
+      },
+    ]),
+    docsUrl: 'https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged',
+  }),
+
   'caption-qwen-asr': Object.freeze({
     id: 'caption-qwen-asr',
     displayName: 'Caption Transcription (Qwen ASR)',

@@ -1,0 +1,342 @@
+{
+  "1": {
+    "inputs": {
+      "video": "object_removal_source.mp4",
+      "force_rate": 0,
+      "custom_width": 0,
+      "custom_height": 0,
+      "frame_load_cap": 81,
+      "skip_first_frames": 0,
+      "select_every_nth": 1,
+      "format": "None"
+    },
+    "class_type": "VHS_LoadVideo",
+    "_meta": {
+      "title": "Load Video (Source range)"
+    }
+  },
+  "2": {
+    "inputs": {
+      "image": ["1", 0],
+      "upscale_method": "area",
+      "width": 848,
+      "height": 480,
+      "crop": "disabled"
+    },
+    "class_type": "ImageScale",
+    "_meta": {
+      "title": "Scale to processing size"
+    }
+  },
+  "10": {
+    "inputs": {
+      "precision": "auto",
+      "compile": false
+    },
+    "class_type": "LoadSAM3Model",
+    "_meta": {
+      "title": "(Down)Load SAM3 Model"
+    }
+  },
+  "11": {
+    "inputs": {
+      "prompt_mode": "text",
+      "video_frames": ["2", 0],
+      "text_prompt": "",
+      "frame_idx": 0,
+      "score_threshold": 0.3
+    },
+    "class_type": "SAM3VideoSegmentation",
+    "_meta": {
+      "title": "SAM3 Find Object (text)"
+    }
+  },
+  "12": {
+    "inputs": {
+      "sam3_model_config": ["10", 0],
+      "video_state": ["11", 0],
+      "start_frame": 0,
+      "end_frame": -1,
+      "direction": "forward"
+    },
+    "class_type": "SAM3Propagate",
+    "_meta": {
+      "title": "SAM3 Follow Object"
+    }
+  },
+  "13": {
+    "inputs": {
+      "masks": ["12", 0],
+      "video_state": ["12", 2],
+      "scores": ["12", 1],
+      "obj_id": -1,
+      "plot_all_masks": true
+    },
+    "class_type": "SAM3VideoOutput",
+    "_meta": {
+      "title": "SAM3 Masks"
+    }
+  },
+  "20": {
+    "inputs": {
+      "image": "object_removal_mask.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Load Drawn Mask"
+    }
+  },
+  "21": {
+    "inputs": {
+      "image": ["20", 0],
+      "upscale_method": "bilinear",
+      "width": 848,
+      "height": 480,
+      "crop": "disabled"
+    },
+    "class_type": "ImageScale",
+    "_meta": {
+      "title": "Scale Drawn Mask"
+    }
+  },
+  "22": {
+    "inputs": {
+      "image": ["21", 0],
+      "amount": 81
+    },
+    "class_type": "RepeatImageBatch",
+    "_meta": {
+      "title": "Drawn Mask on Every Frame"
+    }
+  },
+  "23": {
+    "inputs": {
+      "image": ["22", 0],
+      "channel": "red"
+    },
+    "class_type": "ImageToMask",
+    "_meta": {
+      "title": "Drawn Mask to Mask"
+    }
+  },
+  "30": {
+    "inputs": {
+      "mask": ["13", 0],
+      "expand": 12,
+      "tapered_corners": true
+    },
+    "class_type": "GrowMask",
+    "_meta": {
+      "title": "Grow Mask"
+    }
+  },
+  "40": {
+    "inputs": {
+      "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+      "type": "wan",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Load Text Encoder"
+    }
+  },
+  "41": {
+    "inputs": {
+      "text": "empty background, clean natural scene continuing the surroundings, consistent lighting and texture, high quality",
+      "clip": ["40", 0]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Positive Prompt"
+    }
+  },
+  "42": {
+    "inputs": {
+      "text": "blurry, smudge, artifacts, ghosting, flicker, distorted, low quality, watermark, text",
+      "clip": ["40", 0]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Negative Prompt"
+    }
+  },
+  "43": {
+    "inputs": {
+      "vae_name": "wan_2.1_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Load VAE"
+    }
+  },
+  "44": {
+    "inputs": {
+      "unet_name": "wan2.1_vace_1.3B_fp16.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Load Wan VACE 1.3B"
+    }
+  },
+  "45": {
+    "inputs": {
+      "model": ["44", 0],
+      "shift": 8
+    },
+    "class_type": "ModelSamplingSD3",
+    "_meta": {
+      "title": "Model Sampling"
+    }
+  },
+  "50": {
+    "inputs": {
+      "width": 848,
+      "height": 480,
+      "batch_size": 1,
+      "color": 8355711
+    },
+    "class_type": "EmptyImage",
+    "_meta": {
+      "title": "Neutral Grey"
+    }
+  },
+  "51": {
+    "inputs": {
+      "destination": ["2", 0],
+      "source": ["50", 0],
+      "x": 0,
+      "y": 0,
+      "resize_source": false,
+      "mask": ["30", 0]
+    },
+    "class_type": "ImageCompositeMasked",
+    "_meta": {
+      "title": "Grey Out Object"
+    }
+  },
+  "46": {
+    "inputs": {
+      "positive": ["41", 0],
+      "negative": ["42", 0],
+      "vae": ["43", 0],
+      "width": 848,
+      "height": 480,
+      "length": 81,
+      "batch_size": 1,
+      "strength": 1,
+      "control_video": ["51", 0],
+      "control_masks": ["30", 0]
+    },
+    "class_type": "WanVaceToVideo",
+    "_meta": {
+      "title": "Wan VACE Inpaint"
+    }
+  },
+  "47": {
+    "inputs": {
+      "model": ["45", 0],
+      "seed": 0,
+      "steps": 20,
+      "cfg": 6,
+      "sampler_name": "uni_pc",
+      "scheduler": "simple",
+      "positive": ["46", 0],
+      "negative": ["46", 1],
+      "latent_image": ["46", 2],
+      "denoise": 1
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "KSampler"
+    }
+  },
+  "48": {
+    "inputs": {
+      "samples": ["47", 0],
+      "trim_amount": ["46", 3]
+    },
+    "class_type": "TrimVideoLatent",
+    "_meta": {
+      "title": "Trim Video Latent"
+    }
+  },
+  "49": {
+    "inputs": {
+      "samples": ["48", 0],
+      "vae": ["43", 0]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAE Decode"
+    }
+  },
+  "60": {
+    "inputs": {
+      "mask": ["30", 0]
+    },
+    "class_type": "MaskToImage",
+    "_meta": {
+      "title": "Mask to Image"
+    }
+  },
+  "61": {
+    "inputs": {
+      "image": ["60", 0],
+      "blur_radius": 6,
+      "sigma": 3
+    },
+    "class_type": "ImageBlur",
+    "_meta": {
+      "title": "Soften Mask Edge"
+    }
+  },
+  "62": {
+    "inputs": {
+      "image": ["61", 0],
+      "channel": "red"
+    },
+    "class_type": "ImageToMask",
+    "_meta": {
+      "title": "Soft Mask"
+    }
+  },
+  "63": {
+    "inputs": {
+      "destination": ["1", 0],
+      "source": ["49", 0],
+      "x": 0,
+      "y": 0,
+      "resize_source": true,
+      "mask": ["62", 0]
+    },
+    "class_type": "ImageCompositeMasked",
+    "_meta": {
+      "title": "Patch Into Original Frames"
+    }
+  },
+  "70": {
+    "inputs": {
+      "images": ["63", 0],
+      "fps": 24
+    },
+    "class_type": "CreateVideo",
+    "_meta": {
+      "title": "Create Video"
+    }
+  },
+  "71": {
+    "inputs": {
+      "video": ["70", 0],
+      "filename_prefix": "video/drama_studio_object_removal",
+      "format": "auto",
+      "format.codec": "auto",
+      "codec": "auto"
+    },
+    "class_type": "SaveVideo",
+    "_meta": {
+      "title": "Save Video"
+    }
+  }
+}

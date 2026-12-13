@@ -203,6 +203,41 @@ export const CORE_NODE_HINTS = Object.freeze({
     docsUrl: `${COMFY_REGISTRY_URL}`,
     notes: 'Core checkpoint loader. Missing this usually means the ComfyUI install is incomplete or very outdated.',
   }),
+  WanVaceToVideo: createCoreNodeHint({
+    classType: 'WanVaceToVideo',
+    docsUrl: `${COMFY_REGISTRY_URL}`,
+    notes: 'Core Wan VACE conditioning node used by Object Removal. Missing this usually means ComfyUI is outdated.',
+  }),
+  TrimVideoLatent: createCoreNodeHint({
+    classType: 'TrimVideoLatent',
+    docsUrl: `${COMFY_REGISTRY_URL}`,
+    notes: 'Core latent node used by Wan VACE graphs. Missing this usually means ComfyUI is outdated.',
+  }),
+  GrowMask: createCoreNodeHint({
+    classType: 'GrowMask',
+    docsUrl: `${COMFY_REGISTRY_URL}`,
+    notes: 'Core mask node. Missing this usually means the ComfyUI install is incomplete.',
+  }),
+  ImageCompositeMasked: createCoreNodeHint({
+    classType: 'ImageCompositeMasked',
+    docsUrl: `${COMFY_REGISTRY_URL}`,
+    notes: 'Core compositing node. Missing this usually means the ComfyUI install is incomplete.',
+  }),
+  EmptyImage: createCoreNodeHint({
+    classType: 'EmptyImage',
+    docsUrl: `${COMFY_REGISTRY_URL}`,
+    notes: 'Core image node. Missing this usually means the ComfyUI install is incomplete.',
+  }),
+  RepeatImageBatch: createCoreNodeHint({
+    classType: 'RepeatImageBatch',
+    docsUrl: `${COMFY_REGISTRY_URL}`,
+    notes: 'Core batch node. Missing this usually means the ComfyUI install is incomplete.',
+  }),
+  ImageBlur: createCoreNodeHint({
+    classType: 'ImageBlur',
+    docsUrl: `${COMFY_REGISTRY_URL}`,
+    notes: 'Core filter node. Missing this usually means the ComfyUI install is incomplete.',
+  }),
   CLIPLoader: createCoreNodeHint({
     classType: 'CLIPLoader',
     docsUrl: `${COMFY_REGISTRY_URL}`,
@@ -963,6 +998,17 @@ export const MODEL_INSTALL_RECIPES = Object.freeze({
     licenseUrl: 'https://huggingface.co/Wan-AI/Wan2.2-I2V-A14B',
     sizeBytes: 14294742832,
     notes: 'One of the two MoE expert models required for WAN 2.2 image-to-video.',
+  }),
+  [modelKey('diffusion_models', 'wan2.1_vace_1.3B_fp16.safetensors')]: createModelRecipe({
+    filename: 'wan2.1_vace_1.3B_fp16.safetensors',
+    targetSubdir: 'diffusion_models',
+    displayName: 'Wan 2.1 VACE 1.3B diffusion model',
+    downloadUrl: hfResolve('Comfy-Org/Wan_2.1_ComfyUI_repackaged', 'split_files/diffusion_models/wan2.1_vace_1.3B_fp16.safetensors'),
+    sourceUrl: hfBlob('Comfy-Org/Wan_2.1_ComfyUI_repackaged', 'split_files/diffusion_models/wan2.1_vace_1.3B_fp16.safetensors'),
+    licenseUrl: 'https://huggingface.co/Wan-AI/Wan2.1-VACE-1.3B',
+    sizeBytes: 4309519800,
+    sha256: '640ccc0577e6a5d4bb15cd91b11b699ef914fc55f126c5a1c544e152130784f2',
+    notes: 'Video inpainting model for Object Removal. Fits a 24 GB GPU with room to spare.',
   }),
   [modelKey('vae', 'wan_2.1_vae.safetensors')]: createModelRecipe({
     filename: 'wan_2.1_vae.safetensors',

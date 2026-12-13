@@ -75,6 +75,7 @@ export const BUILTIN_WORKFLOWS = [
   { id: 'stable-audio-underscore', label: 'Ambient Underscore (Stable Audio Open)', category: 'audio', needsImage: false, description: 'Local instrumental underscore beds up to 47 seconds (runs from the Music popover)', file: 'audio_stable_audio_open_underscore.json' },
   { id: 'minimax-music3-cloud', label: 'Song Generation (MiniMax Music 3, Cloud)', category: 'audio', needsImage: false, description: 'Cloud song generation with MiniMax Music 3 on Comfy Cloud (runs from the Music popover)', file: 'api_minimax_music3_t2a.json' },
   { id: 'foley-mmaudio', label: 'AI Sound Effects (MMAudio)', category: 'audio', needsImage: false, description: 'Local video-to-audio: sound effects and ambience that match a timeline video clip (runs from the Timeline clip menu)', file: 'video_to_audio_mmaudio.json' },
+  { id: 'object-removal', label: 'Object Removal (Wan VACE)', category: 'video', needsImage: false, description: 'Remove an object from a timeline video clip with local Wan 2.1 VACE inpainting (runs from the Timeline clip menu)', file: 'video_object_removal.json' },
   { id: 'sync-lipsync', label: 'Lip-Sync Existing Footage (sync.so)', category: 'video', needsImage: false, description: 'Cloud lip-sync of a timeline video clip to dialogue audio (runs from the Timeline clip menu)', file: 'api_sync_so_lip_sync.json' },
   { id: 'google-gemini-flash-lite', label: 'Prompt Helper (Gemini 3.1 Flash Lite)', category: 'text', needsImage: false, description: 'Cloud prompt-writing helper using Gemini 3.1 Flash Lite', file: 'api_google_gemini.json' },
 ]
@@ -126,6 +127,7 @@ export const BUILTIN_WORKFLOW_PATHS = {
   'minimax-music3-cloud': getBundledWorkflowPath('api_minimax_music3_t2a.json'),
   'foley-mmaudio': getBundledWorkflowPath('video_to_audio_mmaudio.json'),
   'sync-lipsync': getBundledWorkflowPath('api_sync_so_lip_sync.json'),
+  'object-removal': getBundledWorkflowPath('video_object_removal.json'),
   'google-gemini-flash-lite': getBundledWorkflowPath('api_google_gemini.json'),
   'caption-qwen-asr': getBundledWorkflowPath('caption_qwen_asr_transcription.json'),
   'mask-gen': getBundledWorkflowPath('mask_generation_text_prompt.json'),

@@ -135,6 +135,7 @@
     "test:music-engines-lipsync": "node --test ./tests/musicEnginesLipSync.test.mjs",
     "test:music-video": "node --test ./src/config/musicVideoShotConfig.test.mjs ./src/utils/musicLyricTiming.test.mjs",
     "test:foley": "node --test ./src/utils/foleyWorkflow.test.mjs ./tests/foleyWiring.test.mjs",
+    "test:object-removal": "node --test ./src/utils/objectRemovalWorkflow.test.mjs",
     "test:comfy-model-paths": "node --test ./tests/comfyModelPaths.test.mjs",
     "test:comfy-autodetect": "node --test ./tests/comfyAutoDetect.test.cjs ./src/utils/comfySetupGateFlow.test.mjs ./src/utils/comfyRootAlignment.test.mjs",
     "test:package-gate": "node --test ./tests/packageContentGate.test.cjs ./tests/organizeLicenses.test.cjs",

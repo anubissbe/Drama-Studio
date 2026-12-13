@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow'
 import {
   Volume2, VolumeX, Lock, Unlock, Link, Unlink, Eye, EyeOff,
   Plus, Video, Type, Image as ImageIcon,
-  Sparkles, GripVertical, Magnet, ArrowRightLeft, Square, X, Check, Pencil, AudioLines,
+  Sparkles, GripVertical, Magnet, ArrowRightLeft, Square, X, Check, Pencil, AudioLines, Eraser,
   Diamond, Zap, AlertTriangle, Loader2, ChevronLeft, ChevronRight, Maximize2, Flag, Scissors, Clock,
   Copy, ClipboardPaste, Trash2, Music as MusicIcon, MoreHorizontal, Layers, ArrowLeft,
   AlignHorizontalJustifyStart, MousePointer2, FoldHorizontal, ChevronsLeftRight, MoveHorizontal, Mic, Headphones, Target, Crosshair,
@@ -34,6 +34,8 @@ import { canLipSyncClip } from '../utils/lipSyncPlan.mjs'
 import LipSyncDialog from './LipSyncDialog'
 import FoleyDialog from './FoleyDialog'
 import { canMakeFoleyForClip } from '../utils/foleyWorkflow.mjs'
+import { canRemoveObjectFromClip } from '../utils/objectRemovalWorkflow.mjs'
+import ObjectRemovalDialog from './ObjectRemovalDialog'
 import TranslateCaptionsDialog from './TranslateCaptionsDialog'
 import DubbingWizard from './dubbing/DubbingWizard'
 import { saveSubtitlesWithDialog } from '../services/subtitleService'
@@ -746,6 +748,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
   const [smartReplaceSession, setSmartReplaceSession] = useState(null)
   const [lipSyncClipId, setLipSyncClipId] = useState(null)
   const [foleyClipId, setFoleyClipId] = useState(null)
+  const [objectRemovalClipId, setObjectRemovalClipId] = useState(null)
   const [translateCaptionsClipId, setTranslateCaptionsClipId] = useState(null)
   const [dubbingClipId, setDubbingClipId] = useState(null)
   const [compoundClipSession, setCompoundClipSession] = useState(null)
@@ -6435,6 +6438,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
     continueFromLastFrame,
     openLipSync: (clipId) => { if (ensureComfyFor('Lip-sync')) setLipSyncClipId(clipId) },
     openFoley: (clipId) => { if (ensureComfyFor('AI sound effects')) setFoleyClipId(clipId) },
+    openObjectRemoval: (clipId) => { if (ensureComfyFor('Object removal')) setObjectRemovalClipId(clipId) },
     openSmartReplace: (clipId) => openSmartReplace(clipId),
     detectBeats: (clipId) => { void handleDetectBeatsForClip(clipId) },
     openMusicPopover: () => { if (!ensureComfyFor('Music generation')) return; setMusicPopoverAnchor(null); setIsMusicPopoverOpen(true) },
@@ -8695,6 +8699,18 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
             </button>
           })()}
           {(() => {
+            // Object removal (local Wan VACE): the dialog builds the mask, runs the
+            // job and swaps the cleaned take in through Smart Replace.
+            const removeClip = clips.find(c => c.id === clipContextMenu.clipId)
+            const removeTrack = removeClip ? tracks.find(t => t.id === removeClip.trackId) : null
+            if (!canRemoveObjectFromClip(removeClip, removeTrack)) return null
+            return <button type="button" data-testid="object-removal-open" onClick={() => { setClipContextMenu(null); if (ensureComfyFor('Object removal')) setObjectRemovalClipId(removeClip.id) }}
+              title="Paint an object out of this clip with Wan VACE on your ComfyUI"
+              className="w-full px-3 py-1.5 text-left text-xs text-sf-text-primary hover:bg-sf-dark-700 flex items-center gap-2 transition-colors">
+              <Eraser className="h-3 w-3" /><span>Remove an object (AI)…</span>
+            </button>
+          })()}
+          {(() => {
             const contextClip = clips.find(c => c.id === clipContextMenu.clipId)
             const contextAsset = contextClip?.assetId ? getAssetById(contextClip.assetId) : null
             if (!contextAsset) return null
@@ -9122,6 +9138,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
       {lipSyncClipId && <LipSyncDialog clipId={lipSyncClipId} onClose={() => setLipSyncClipId(null)} />}
       {foleyClipId && <FoleyDialog clipId={foleyClipId} onClose={() => setFoleyClipId(null)} />}
       <AudioSyncDialog session={audioSyncSession} onApply={applyAudioSyncSession} onNudge={nudgeAudioSyncRow} onClose={closeAudioSync} />
+      {objectRemovalClipId && <ObjectRemovalDialog clipId={objectRemovalClipId} onClose={() => setObjectRemovalClipId(null)} />}
       {translateCaptionsClipId && <TranslateCaptionsDialog clipId={translateCaptionsClipId} onClose={() => setTranslateCaptionsClipId(null)} />}
       {dubbingClipId && <DubbingWizard clipId={dubbingClipId} onClose={() => setDubbingClipId(null)} />}
       {compoundClipSession && <CompoundClipDialog session={compoundClipSession} onClose={closeCompoundCreate} />}

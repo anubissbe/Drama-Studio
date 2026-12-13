@@ -176,6 +176,7 @@ const LONG_DESCRIPTIONS = {
   'music-gen': 'Local music generation with ACE-Step. Feed it a short tag list and optional lyrics and it produces a short musical clip you can drop straight into a timeline.',
   'google-gemini-flash-lite': 'Cloud prompt helper using Gemini 3.1 Flash Lite. Feed it a rough brief and optional image reference and it returns a cleaner, more descriptive prompt you can pass downstream into image or video generation. Requires a Comfy Partner API key.',
   'foley-mmaudio': 'Local video-to-audio with MMAudio. Right-click a video clip on the timeline and choose Make sound effects (AI): it watches the picture and makes matching footsteps, impacts and ambience (up to 20 seconds per run) on a new audio track. An optional text hint steers the sound. The model weights are CC BY-NC 4.0 (non-commercial use).',
+  'object-removal': 'Removes an object from a video clip on the timeline. Describe the object (SAM 3 finds and follows it) or draw a shape mask over it, and Wan 2.1 VACE 1.3B paints the background back in. Only the masked area changes; the rest of the frame keeps its original quality. Runs locally from the clip menu, up to about 5 seconds per run.',
   'mask-gen': 'Text-prompted video/image masking using SAM 3 plus MatAnyone. Describe the subject you want isolated and it produces an alpha mask you can use for rotoscoping, replacement, or compositing.',
 }
 

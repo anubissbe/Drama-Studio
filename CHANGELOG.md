@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- New: right-click a video clip › "Remove an object (AI)…" to describe or draw over an object and paint it out with Wan VACE on your own ComfyUI; the cleaned take swaps in as one undo step and the original is kept.
 - New Long Shot in Generate › Video: make one longer video from chained segments, each starting on the last frame of the one before. You see the credit total before anything runs, can stop after the current segment and keep what finished, and get the result on a new timeline.
 - New: Sync by Sound lines up a separate audio recording or a second camera with your main camera by listening to the sound (a clap or the dialogue). Select the clips, right-click › Sync by Sound, check the list and click Line up. One Undo reverts it.
 - Paste and clip nudges (Alt+Left/Right, Move by…) no longer cut clips: they take a free layer, and holding Ctrl overwrites (Ctrl+Shift+V to paste over). The timeline now shows which layer a drop or drag will land on, and Add text, Add shape and Add adjustment layer are in the command palette.

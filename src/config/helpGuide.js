@@ -891,7 +891,26 @@ export const HELP_ARTICLES = [
         'Confirm. The fixed clip replaces the original in the same spot (one Undo brings the original back).',
       ] },
     ],
-    related: ['voices', 'dubbing'],
+    related: ['voices', 'dubbing', 'object-removal'],
+  },
+  {
+    id: 'object-removal',
+    category: 'ai',
+    title: 'Remove an object from a video clip',
+    summary: 'Paint out a boom mic, a sign or a passer-by with AI, on your own GPU.',
+    questions: ['remove an object', 'erase something from video', 'remove boom mic', 'remove a logo', 'remove a person', 'clean plate', 'inpaint video'],
+    keywords: ['object removal', 'remove', 'erase', 'inpaint', 'inpainting', 'clean plate', 'vace', 'wan', 'sam3', 'mask'],
+    body: [
+      { type: 'steps', items: [
+        'Right-click the video clip on the timeline › **Remove an object (AI)…** (also in the clip’s **AI tools** button).',
+        'Choose what should go: **Describe it** in a few words ("red car", "boom microphone") and click **Preview mask**, or **Use the shape mask drawn on this clip** if you drew one over the object.',
+        'Check the highlighted area on the first frame, then click **Remove object**. It runs on your ComfyUI and takes a few minutes.',
+        'The cleaned take is added to your assets. Click **Swap into clip** to put it in place of the original (one Undo brings the original back).',
+      ] },
+      { type: 'note', text: 'Needs local ComfyUI with the Object Removal (Wan VACE) setup: open Settings › Workflow Setup to download it (about 4.3 GB plus the shared Wan text encoder). Describing the object also needs the ComfyUI-SAM3 nodes. One run covers up to about 5 seconds; split longer clips.' },
+      { type: 'tip', text: 'A described object is found on the first frame and followed through the clip, so it should be visible at the start. A drawn shape stays in place, which suits logos, signs and things on a locked-off shot.' },
+    ],
+    related: ['lip-sync', 'how-generation-works'],
   },
   {
     id: 'sound-effects',
@@ -1593,7 +1612,7 @@ export const HELP_ARTICLES = [
       { type: 'table', head: ['Feature', 'Status', 'Meanwhile'], rows: [
         ['Smart auto-reframe for vertical', 'Planned', 'Center crop, then adjust position by hand'],
         ['Edit by deleting words from the transcript', 'Planned', 'Ask the Assistant to tighten pauses'],
-        ['Stabilization, green screen, object removal', 'Planned', 'Masks and Mask Generation'],
+        ['Stabilization and green screen', 'Planned', 'Masks and Mask Generation'],
       ] },
       { type: 'p', text: 'Have an idea or found a bug? Open an issue on GitHub, or use Settings › Send Feedback.' },
       { type: 'action', action: 'openSettings:feedback', label: 'Send feedback' },

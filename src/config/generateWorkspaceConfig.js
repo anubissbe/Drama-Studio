@@ -378,6 +378,7 @@ const WORKFLOW_DISPLAY_LABELS = Object.freeze({
   'minimax-music3-cloud': 'MiniMax Music 3 (Cloud)',
   'sync-lipsync': 'sync.so Lip Sync',
   'foley-mmaudio': 'AI Sound Effects (MMAudio)',
+  'object-removal': 'Object Removal (Wan VACE)',
   'seedream-5-lite-image-edit': 'Seedream 5.0 Lite',
   'image-edit-model-product': 'Qwen Image Edit 2509 (Model + Product)',
   'mask-gen': 'Mask Generation',
@@ -622,6 +623,13 @@ const WORKFLOW_HARDWARE = Object.freeze({
   'sync-lipsync': {
     tierId: 'cloud',
     runtime: 'cloud',
+  },
+  // Wan VACE 1.3B at ~480p, up to 121 frames.
+  'object-removal': {
+    tierId: 'standard',
+    runtime: 'local',
+    minimumVramGb: 12,
+    recommendedVramGb: 24,
   },
   // VRAM needs below are not measured here; ComfyUI offloads both models.
   'yue2-song': {
