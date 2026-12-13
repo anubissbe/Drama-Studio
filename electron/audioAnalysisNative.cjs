@@ -1,6 +1,7 @@
 const path = require('path')
 const { Worker } = require('worker_threads')
 const { AUDIO_ANALYSIS_LIMITS, resolveAudioAnalysisSources, normalizeAudioAnalysisOptions } = require('./audioAnalysisCore.cjs')
+const { normalizeAudioSyncRequest, audioSyncJobTimeoutMs } = require('./audioSyncCore.cjs')
 
 function failure(code, error) { return { success: false, code, error } }
 
@@ -9,7 +10,10 @@ function createAudioAnalysisService({
   ffprobePath,
   workerPath = path.join(__dirname, 'audioAnalysisWorker.cjs'),
   dspPath = path.join(__dirname, '..', 'src', 'utils', 'audioAnalysisDsp.mjs'),
+  syncWorkerPath = path.join(__dirname, 'audioSyncWorker.cjs'),
+  syncDspPath = path.join(__dirname, '..', 'src', 'utils', 'audioSyncOffset.mjs'),
   jobTimeoutMs = AUDIO_ANALYSIS_LIMITS.jobTimeoutMs,
+  syncJobTimeoutMs,
   WorkerClass = Worker,
   killProcess = (pid) => process.kill(pid, 'SIGKILL'),
 } = {}) {
@@ -25,6 +29,30 @@ function createAudioAnalysisService({
     } catch (error) {
       return Promise.resolve(failure(error.code || 'AUDIO_ANALYSIS_INVALID_REQUEST', error.message))
     }
+    return runJob({
+      owner, workerPath, resultKey: 'analysis', timeoutMs: jobTimeoutMs,
+      workerData: { inputPaths, options, ffmpegPath, ffprobePath, dspPath },
+    })
+  }
+
+  // Sync by sound: decode the reference and every other clip in one bounded
+  // worker job; only offsets and confidence scores come back over IPC.
+  function syncBySound(request = {}, owner) {
+    if (active) return Promise.resolve(failure('AUDIO_ANALYSIS_BUSY', 'Audio analysis is already running. Wait for it to finish and try again.'))
+    let job
+    try {
+      job = normalizeAudioSyncRequest(request)
+    } catch (error) {
+      return Promise.resolve(failure(error.code || 'AUDIO_SYNC_INVALID_REQUEST', error.message))
+    }
+    return runJob({
+      owner, workerPath: syncWorkerPath, resultKey: 'sync',
+      timeoutMs: syncJobTimeoutMs ?? audioSyncJobTimeoutMs(job.others.length),
+      workerData: { ...job, ffmpegPath, ffprobePath, dspPath: syncDspPath },
+    })
+  }
+
+  function runJob({ owner, workerPath: jobWorkerPath, workerData, resultKey, timeoutMs }) {
     if (owner?.isDestroyed?.()) return Promise.resolve(failure('AUDIO_ANALYSIS_CANCELLED', 'The audio analysis window has closed.'))
     return new Promise((resolve) => {
       const job = { ownerId: owner?.id, worker: null, pids: new Set(), cancelled: null, finishing: false, timer: null, cancelTimer: null }
@@ -60,10 +88,10 @@ function createAudioAnalysisService({
       const ownerClosed = () => job.cancel()
       owner?.once?.('destroyed', ownerClosed)
       owner?.once?.('render-process-gone', ownerClosed)
-      job.timer = setTimeout(() => job.cancel(failure('AUDIO_ANALYSIS_TIMEOUT', 'Audio analysis timed out. Try a shorter range.')), jobTimeoutMs)
+      job.timer = setTimeout(() => job.cancel(failure('AUDIO_ANALYSIS_TIMEOUT', 'Audio analysis timed out. Try a shorter range.')), timeoutMs)
       try {
-        job.worker = new WorkerClass(workerPath, {
-          workerData: { inputPaths, options, ffmpegPath, ffprobePath, dspPath },
+        job.worker = new WorkerClass(jobWorkerPath, {
+          workerData,
           resourceLimits: { maxOldGenerationSizeMb: 128, maxYoungGenerationSizeMb: 16 },
         })
         job.worker.on('message', (message) => {
@@ -73,7 +101,7 @@ function createAudioAnalysisService({
           } else if (message?.type === 'child-end') {
             job.pids.delete(message.pid)
           } else if (message?.type === 'result') {
-            finish(message.result?.success === true && message.result.analysis
+            finish(message.result?.success === true && message.result[resultKey]
               ? message.result : failure(message.result?.code || 'AUDIO_ANALYSIS_FAILED', message.result?.error || 'Audio analysis failed.'))
           }
         })
@@ -87,6 +115,7 @@ function createAudioAnalysisService({
 
   return {
     analyze,
+    syncBySound,
     cancelOwner(ownerId) { if (active?.ownerId === ownerId) active.cancel() },
     cancelAll() { active?.cancel() },
   }
@@ -95,6 +124,7 @@ function createAudioAnalysisService({
 function registerAudioAnalysisHandlers({ ipcMain, app, ...options }) {
   const service = createAudioAnalysisService(options)
   ipcMain.handle('media:analyzeAudio', (event, request) => service.analyze(request, event.sender))
+  ipcMain.handle('media:syncAudioBySound', (event, request) => service.syncBySound(request, event.sender))
   app?.on('before-quit', () => service.cancelAll())
   return service
 }

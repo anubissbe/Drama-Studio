@@ -952,6 +952,25 @@ export const HELP_ARTICLES = [
     related: ['music', 'cut-trim'],
   },
   {
+    id: 'sync-by-sound',
+    category: 'sound',
+    title: 'Line up separate audio or cameras by sound',
+    summary: 'Sync a separate recorder or a second camera to your main camera automatically.',
+    questions: ['sync audio', 'sync external audio', 'line up cameras', 'multicam sync', 'audio out of sync with video', 'clap sync', 'separate recorder'],
+    keywords: ['sync', 'synchronize', 'align', 'multicam', 'clap', 'slate', 'recorder', 'lav', 'zoom', 'external audio', 'waveform'],
+    body: [
+      { type: 'steps', items: [
+        'Put the clips on the timeline, roughly where they belong (within about a minute of each other).',
+        'Select them all: the camera clip, the separate audio, and any other camera.',
+        'Right-click one of them › **Sync by Sound** (or search "Sync by sound" with Ctrl+K).',
+        'Check the list and click **Line up**. The longest clip with picture stays put; the others move to match it.',
+      ] },
+      { type: 'p', text: 'Drama Studio listens to the sound itself (a clap, a slate or simply the dialogue), so it works without ComfyUI and without timecode. You can also mute the camera sound so only the separate recording plays, and link the clips so they move together. One Undo puts everything back.' },
+      { type: 'tip', text: 'If a clip shows **not sure**, it is not moved. Play it to check, tick it anyway, or click **Nudge…** to move it by hand. A clap at the start of each take makes syncing reliable.' },
+    ],
+    related: ['audio-mixing', 'cut-trim'],
+  },
+  {
     id: 'vocal-extract',
     category: 'sound',
     title: 'Separate vocals from a song',
@@ -1572,7 +1591,6 @@ export const HELP_ARTICLES = [
     keywords: ['roadmap', 'missing', 'planned', 'not yet', 'future', 'request'],
     body: [
       { type: 'table', head: ['Feature', 'Status', 'Meanwhile'], rows: [
-        ['Sync separate audio or cameras by sound', 'Planned', 'Line up by the clap or a visual cue by hand'],
         ['Smart auto-reframe for vertical', 'Planned', 'Center crop, then adjust position by hand'],
         ['Edit by deleting words from the transcript', 'Planned', 'Ask the Assistant to tighten pauses'],
         ['Stabilization, green screen, object removal', 'Planned', 'Masks and Mask Generation'],

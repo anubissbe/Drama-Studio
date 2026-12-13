@@ -427,6 +427,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   /** Analyze a bounded local audio range outside the renderer; returns a summary only. */
   analyzeAudio: (request) => ipcRenderer.invoke('media:analyzeAudio', request),
 
+  /** Sync by sound: offsets + confidence for clips against a reference (no audio crosses IPC). */
+  syncAudioBySound: (request) => ipcRenderer.invoke('media:syncAudioBySound', request),
+
   /**
    * Trim a short audio segment with FFmpeg and return a temporary WAV path.
    * @param {object} options - { inputPath, startSeconds, durationSeconds, outputName?, timeoutMs? }

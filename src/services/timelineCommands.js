@@ -203,6 +203,20 @@ export function buildTimelineCommands(handlers, context = {}) {
       run: () => handlers.detectBeats(clip.id),
     },
     {
+      id: 'clip.sync-by-sound',
+      title: 'Sync by sound…',
+      group: 'Audio',
+      icon: AudioLines,
+      keywords: ['sync audio', 'multicam', 'line up', 'clap', 'external audio', 'separate recorder', 'pluraleyes', 'align cameras'],
+      where: 'Select the camera and audio clips, then right-click › Sync by Sound',
+      clipTypes: ['video', 'audio'],
+      available: () => {
+        if ((context.selectionCount || 0) < 2) return 'Select two or more clips with sound first (camera, recorder, other camera).'
+        return handlers.canSyncBySound?.() === false ? 'Select two or more clips with sound first (camera, recorder, other camera).' : true
+      },
+      run: () => handlers.syncBySound(),
+    },
+    {
       id: 'clip.add-mask',
       title: 'Add mask…',
       group: 'Edit',

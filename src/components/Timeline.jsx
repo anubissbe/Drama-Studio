@@ -86,6 +86,9 @@ import MasterAudioMeter from './AudioMeter'
 import GenerateMusicPopover from './GenerateMusicPopover'
 import { analyzeAudioSource } from '../services/audioAnalysis'
 import { captureBeatMarkerRequest, isBeatMarkerRequestCurrent, buildDetectedBeatMarkers } from '../utils/beatMarkers.mjs'
+import { requestAudioSyncOffsets } from '../services/audioSync'
+import { audioSyncTimingKey, buildAudioSyncApply, buildAudioSyncRows, collectAudioSyncUnits, planAudioSync } from '../utils/audioSyncPlan.mjs'
+import AudioSyncDialog from './AudioSyncDialog'
 import { getClipPlaybackTimeAtTimeline } from '../utils/clipPlaybackTiming'
 import { canRevealAssetInFileManager, getRevealInFileManagerLabel, revealAssetInFileManager } from '../utils/revealInFileManager'
 import { useI18n } from '../i18n/I18nContext'
@@ -3013,6 +3016,87 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
     useTimelineStore.getState().offsetSelectedClips(parsed.seconds, { overwrite })
     closeMoveOffsetDialog()
   }, [closeMoveOffsetDialog, moveOffsetFramesInput, moveOffsetInput, moveOffsetMode, selectedClipIds, timecodeFps])
+
+  // "Sync by sound": compare the selected clips' sound in the main process and
+  // offer to line them up against the reference (longest clip with picture).
+  // Nothing moves until the creator confirms; applying is one undo step.
+  const [audioSyncSession, setAudioSyncSession] = useState(null)
+  const audioSyncRequestRef = useRef(null)
+  // Timeline hotkeys stay off while the dialog is open, like other modal timeline dialogs.
+  if (audioSyncSession) pasteAttributesOpenRef.current = true
+  useEffect(() => () => { audioSyncRequestRef.current = null }, [])
+
+  const closeAudioSync = useCallback(() => {
+    audioSyncRequestRef.current = null
+    setAudioSyncSession(null)
+  }, [])
+
+  const startAudioSync = useCallback(async () => {
+    if (audioSyncRequestRef.current) return
+    const state = useTimelineStore.getState()
+    const project = useProjectStore.getState()
+    const getAsset = (id) => useAssetsStore.getState().getAssetById(id)
+    setClipContextMenu(null)
+    setMaskSubmenuOpen(false)
+    let plan
+    try {
+      plan = planAudioSync({
+        clips: state.clips, selectedClipIds: state.selectedClipIds, getAsset,
+        projectPath: typeof project.currentProjectHandle === 'string' ? project.currentProjectHandle : '',
+      })
+    } catch (err) {
+      setAudioSyncSession({ phase: 'error', error: err?.message || 'These clips cannot be synced.' })
+      return
+    }
+    const token = {}
+    audioSyncRequestRef.current = token
+    const context = {
+      timingKey: audioSyncTimingKey(state.clips, plan),
+      timelineSessionId: state.timelineSessionId,
+      currentTimelineId: project.currentTimelineId,
+    }
+    setAudioSyncSession({ phase: 'analyzing', referenceName: plan.reference.name, clipCount: plan.others.length + 1 })
+    try {
+      const results = await requestAudioSyncOffsets(plan.request)
+      if (audioSyncRequestRef.current !== token) return
+      setAudioSyncSession({
+        phase: 'review', plan, context, referenceName: plan.reference.name, skipped: plan.skipped,
+        rows: buildAudioSyncRows(plan, results),
+        hasSeparateAudio: [plan.reference, ...plan.others.map((entry) => entry.unit)].some((unit) => !unit.hasVideo),
+      })
+    } catch (err) {
+      if (audioSyncRequestRef.current === token) setAudioSyncSession({ phase: 'error', referenceName: plan.reference.name, error: err?.message || 'Sync by sound failed.' })
+    } finally {
+      if (audioSyncRequestRef.current === token) audioSyncRequestRef.current = null
+    }
+  }, [])
+
+  const applyAudioSyncSession = useCallback((options) => {
+    const session = audioSyncSession
+    if (!session?.plan) return
+    const state = useTimelineStore.getState()
+    if (state.timelineSessionId !== session.context.timelineSessionId
+      || useProjectStore.getState().currentTimelineId !== session.context.currentTimelineId
+      || audioSyncTimingKey(state.clips, session.plan) !== session.context.timingKey) {
+      setAudioSyncSession({ ...session, phase: 'error', error: 'The clips changed while their sound was compared. Nothing was moved; run Sync by sound again.' })
+      return
+    }
+    const edit = buildAudioSyncApply(session.plan, session.rows, { ...options, clips: state.clips })
+    state.applyAudioSync(edit)
+    closeAudioSync()
+  }, [audioSyncSession, closeAudioSync])
+
+  // Unsure match: select that clip and open Move by offset with the best guess.
+  const nudgeAudioSyncRow = useCallback((row) => {
+    useTimelineStore.getState().selectClips(row.clipIds)
+    closeAudioSync()
+    const delta = Number.isFinite(row.deltaSeconds) ? row.deltaSeconds : 0
+    setMoveOffsetMode('timecode')
+    setMoveOffsetInput(`${delta < 0 ? '-' : '+'}${Math.abs(delta).toFixed(3)}`)
+    setMoveOffsetFramesInput('+0')
+    setMoveOffsetError('')
+    setMoveOffsetDialogOpen(true)
+  }, [closeAudioSync])
 
   const applyDurationDelta = useCallback(() => {
     if (selectedClipIds.length === 0) {
@@ -6366,6 +6450,11 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
     addShapeAtPlayhead: () => addShapeClipAtPlayhead(),
     addAdjustmentAtPlayhead: () => handleAddAdjustmentLayer(),
     canAddOverlay: () => !compoundEditContext,
+    syncBySound: () => { void startAudioSync() },
+    canSyncBySound: () => {
+      const state = useTimelineStore.getState()
+      return collectAudioSyncUnits(state.clips, state.selectedClipIds, (id) => useAssetsStore.getState().getAssetById(id)).units.length >= 2
+    },
     getSmartReplaceEligibility: (clipId) => getSmartReplaceEligibility({ clips: useTimelineStore.getState().clips, tracks: useTimelineStore.getState().tracks, selectedClipIds: useTimelineStore.getState().selectedClipIds }, clipId),
   }
   useEffect(() => registerCommandProvider('timeline', (context) => buildTimelineCommands(commandHandlersRef.current, context)), [])
@@ -8823,6 +8912,24 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
             )
           })()}
           {(() => {
+            const soundUnits = collectAudioSyncUnits(clips, selectedClipIds, (id) => useAssetsStore.getState().getAssetById(id)).units
+            if (soundUnits.length < 2) return null
+            return (
+              <>
+                <button
+                  onClick={() => { void startAudioSync() }}
+                  disabled={Boolean(audioSyncSession)}
+                  title="Line up the selected clips by their sound (clap, dialogue)"
+                  className="w-full px-3 py-1.5 text-left text-xs text-sf-text-primary hover:bg-sf-dark-700 flex items-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-default"
+                >
+                  <AudioLines className="w-3 h-3 text-sf-text-muted" />
+                  <span>Sync by Sound</span>
+                </button>
+                <div className="h-px bg-sf-dark-600 my-1" />
+              </>
+            )
+          })()}
+          {(() => {
             const contextClip = clips.find(c => c.id === clipContextMenu.clipId)
             const hasCache =
               !!contextClip?.cacheUrl ||
@@ -9014,6 +9121,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
       {smartReplaceSession && <SmartReplaceDialog session={smartReplaceSession} onClose={closeSmartReplace} />}
       {lipSyncClipId && <LipSyncDialog clipId={lipSyncClipId} onClose={() => setLipSyncClipId(null)} />}
       {foleyClipId && <FoleyDialog clipId={foleyClipId} onClose={() => setFoleyClipId(null)} />}
+      <AudioSyncDialog session={audioSyncSession} onApply={applyAudioSyncSession} onNudge={nudgeAudioSyncRow} onClose={closeAudioSync} />
       {translateCaptionsClipId && <TranslateCaptionsDialog clipId={translateCaptionsClipId} onClose={() => setTranslateCaptionsClipId(null)} />}
       {dubbingClipId && <DubbingWizard clipId={dubbingClipId} onClose={() => setDubbingClipId(null)} />}
       {compoundClipSession && <CompoundClipDialog session={compoundClipSession} onClose={closeCompoundCreate} />}

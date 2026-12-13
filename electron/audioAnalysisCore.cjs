@@ -190,16 +190,21 @@ function buildAudioProbeArgs(inputPath) {
     '-show_entries', 'stream=channels,duration:format=duration', '-of', 'json', '-i', inputPath]
 }
 
-function buildAudioDecodeArgs(inputPath, { startSeconds, durationSeconds, channels }) {
+function buildAudioDecodeArgs(inputPath, { startSeconds, durationSeconds, channels, sampleRate = AUDIO_ANALYSIS_LIMITS.sampleRate }) {
   const args = ['-hide_banner', '-loglevel', 'error', '-nostdin', '-threads', '1', '-protocol_whitelist', 'file,pipe']
   if (startSeconds > 0) args.push('-ss', String(startSeconds))
   args.push('-i', inputPath, '-map', '0:a:0', '-vn', '-sn', '-dn', '-t', String(durationSeconds),
     '-filter_threads', '1', '-af', channels === 1 ? 'pan=mono|c0=c0' : 'pan=stereo|c0=c0|c1=c1',
-    '-ac', String(channels), '-ar', String(AUDIO_ANALYSIS_LIMITS.sampleRate), '-c:a', 'pcm_f32le', '-f', 'f32le', 'pipe:1')
+    '-ac', String(channels), '-ar', String(sampleRate), '-c:a', 'pcm_f32le', '-f', 'f32le', 'pipe:1')
   return args
 }
 
-async function decodeAnalysisAudio({ inputPath, inputPaths = [inputPath], options, ffmpegPath, ffprobePath, state, spawnProcess }) {
+// Sync by sound asks for a smaller mono decode (8 kHz, first channel) through
+// sampleRate/maxChannels; analysis keeps the 24 kHz stereo defaults.
+async function decodeAnalysisAudio({
+  inputPath, inputPaths = [inputPath], options, ffmpegPath, ffprobePath, state, spawnProcess,
+  sampleRate = AUDIO_ANALYSIS_LIMITS.sampleRate, maxChannels = AUDIO_ANALYSIS_LIMITS.maxChannels,
+}) {
   assertNotCancelled(state)
   for (const [label, binary] of [['FFmpeg', ffmpegPath], ['FFprobe', ffprobePath]]) {
     if (!binary || typeof binary !== 'string') throw analysisError('AUDIO_ANALYSIS_NATIVE_UNAVAILABLE', `${label} is unavailable. Reinstall Drama Studio to restore audio analysis.`)
@@ -222,7 +227,7 @@ async function decodeAnalysisAudio({ inputPath, inputPaths = [inputPath], option
   if (!stream || !Number.isInteger(Number(stream.channels)) || Number(stream.channels) < 1) {
     throw analysisError('AUDIO_ANALYSIS_NO_AUDIO', 'This source does not contain a readable audio track.')
   }
-  const channels = Math.min(AUDIO_ANALYSIS_LIMITS.maxChannels, Number(stream.channels))
+  const channels = Math.min(maxChannels, AUDIO_ANALYSIS_LIMITS.maxChannels, Number(stream.channels))
   const durations = [stream.duration, metadata.format?.duration].map(Number)
   const sourceDuration = durations.find((value) => Number.isFinite(value) && value > 0)
   const endSeconds = options.endSeconds === undefined ? sourceDuration : Math.min(options.endSeconds, sourceDuration ?? Infinity)
@@ -233,7 +238,6 @@ async function decodeAnalysisAudio({ inputPath, inputPaths = [inputPath], option
   if (selectedDuration !== undefined && selectedDuration < 0.25) {
     throw analysisError('AUDIO_ANALYSIS_TOO_SHORT', 'Audio range is too short to analyze (under 0.25s).')
   }
-  const sampleRate = AUDIO_ANALYSIS_LIMITS.sampleRate
   // If duration is unknown, one extra sample detects over-limit inputs rather
   // than silently reporting a truncated 10-minute analysis as complete.
   const decodeDuration = selectedDuration ?? (AUDIO_ANALYSIS_LIMITS.maxSeconds + 1 / sampleRate)
@@ -243,7 +247,7 @@ async function decodeAnalysisAudio({ inputPath, inputPaths = [inputPath], option
   let frames = 0
   let remainder = Buffer.alloc(0)
   await runBoundedProcess(ffmpegPath, buildAudioDecodeArgs(inputPath, {
-    startSeconds: options.startSeconds, durationSeconds: decodeDuration, channels,
+    startSeconds: options.startSeconds, durationSeconds: decodeDuration, channels, sampleRate,
   }), {
     state, timeoutMs: AUDIO_ANALYSIS_LIMITS.decodeTimeoutMs,
     maxBytes: (frameLimit + 1) * frameBytes,

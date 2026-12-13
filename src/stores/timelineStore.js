@@ -3446,6 +3446,52 @@ export const useTimelineStore = create(
     return true
   },
 
+  /**
+   * Sync by sound: move the synced clips, optionally mute camera audio and
+   * link everything, as one undo step. Returns false when nothing changes.
+   * @param {{ moves?: Array<{id: string, startTime: number}>, disableClipIds?: string[], linkClipIds?: string[] }} edit
+   */
+  applyAudioSync: ({ moves = [], disableClipIds = [], linkClipIds = [] } = {}) => {
+    const state = get()
+    const clipsById = new Map(state.clips.map((clip) => [clip.id, clip]))
+    const changedMoves = (Array.isArray(moves) ? moves : []).filter((move) => (
+      clipsById.has(move?.id) && Number.isFinite(move.startTime)
+        && Math.abs(clipsById.get(move.id).startTime - move.startTime) > 1e-6
+    ))
+    const disable = new Set((Array.isArray(disableClipIds) ? disableClipIds : [])
+      .filter((id) => clipsById.has(id) && isClipEnabled(clipsById.get(id))))
+    const link = dedupeClipIds((Array.isArray(linkClipIds) ? linkClipIds : []).filter((id) => clipsById.has(id)))
+    if (!changedMoves.length && !disable.size && link.length < 2) return false
+
+    get().saveToHistory()
+    if (changedMoves.length) {
+      const moveIds = changedMoves.map((move) => move.id)
+      get().setSelectedClipPositions(changedMoves, moveIds)
+      get().moveSelectedClips(0, null, true, moveIds)
+    }
+    if (disable.size || link.length >= 2) {
+      // The clip counter does not change between two syncs, so make sure a
+      // second "link synced clips" never reuses (and merges into) an older group.
+      let linkGroupId = null
+      if (link.length >= 2) {
+        const usedGroupIds = new Set(state.clips.map((clip) => clip.linkGroupId).filter(Boolean))
+        const seed = `sync-${getNextClipCounter(state.clips, state.clipCounter || 1)}`
+        linkGroupId = buildLinkGroupId(seed)
+        for (let suffix = 2; usedGroupIds.has(linkGroupId); suffix += 1) linkGroupId = buildLinkGroupId(`${seed}-${suffix}`)
+      }
+      const linkSet = new Set(link)
+      set((current) => ({
+        clips: current.clips.map((clip) => {
+          let next = clip
+          if (disable.has(clip.id)) next = { ...next, enabled: false }
+          if (linkGroupId && linkSet.has(clip.id)) next = { ...next, linkGroupId }
+          return next
+        }),
+      }))
+    }
+    return true
+  },
+
   unlinkSelectedClips: () => {
     const state = get()
     const targetIds = expandClipIdsWithLinked(state.clips, state.selectedClipIds)
