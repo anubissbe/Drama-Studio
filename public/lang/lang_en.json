@@ -200,7 +200,8 @@
       "lens-distortion": "Lens & Distortion",
       "film-color": "Film & Color",
       "analog-glitch": "Analog & Glitch",
-      "framing": "Framing"
+      "framing": "Framing",
+      "keying": "Keying"
     },
     "catalog": {
       "glslCameraShake": {
@@ -282,6 +283,11 @@
         "label": "Vignette",
         "description": "GPU shader vignette with the same basic controls as the standard version.",
         "presets": { "soft": "Soft", "cinematic": "Cinematic", "tunnel": "Tunnel" }
+      },
+      "glslChromaKey": {
+        "label": "Chroma Key",
+        "description": "Green or blue screen removal. Pick the screen color, then raise Tolerance until the background disappears.",
+        "presets": { "green": "Green Screen", "blue": "Blue Screen" }
       }
     }
   },
@@ -2187,7 +2193,7 @@
     "more": "More",
     "ai": "AI",
     "edit": "Edit",
-    "labelColor": "Label colour"
+    "labelColor": "Label color"
   },
   "comfyRequired": {
     "title": "{{feature}} needs ComfyUI",

@@ -200,7 +200,8 @@
       "lens-distortion": "レンズ＆ディストーション",
       "film-color": "フィルム＆カラー",
       "analog-glitch": "アナログ＆グリッチ",
-      "framing": "フレーミング"
+      "framing": "フレーミング",
+      "keying": "キーイング"
     },
     "catalog": {
       "glslCameraShake": {
@@ -282,6 +283,11 @@
         "label": "ビネット",
         "description": "標準版と同じ基本調整を備えた、GPUシェーダーによるビネットです。",
         "presets": { "soft": "ソフト", "cinematic": "シネマティック", "tunnel": "トンネル" }
+      },
+      "glslChromaKey": {
+        "label": "クロマキー",
+        "description": "グリーンバックやブルーバックを抜きます。背景色を選び、背景が消えるまで「許容範囲」を上げてください。",
+        "presets": { "green": "グリーンバック", "blue": "ブルーバック" }
       }
     }
   },

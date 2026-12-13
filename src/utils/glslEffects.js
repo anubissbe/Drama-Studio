@@ -1,4 +1,5 @@
 import { getAnimatedEffectSettings } from './effects'
+import { CHROMA_KEY_DISABLED_UNIFORMS, getChromaKeyUniforms } from './chromaKey.mjs'
 
 const GLSL_EFFECT_IDS = new Set([
   'glslCameraShake',
@@ -13,6 +14,7 @@ const GLSL_EFFECT_IDS = new Set([
   'glslFlicker',
   'glslVhsLook',
   'glslVignette',
+  'glslChromaKey',
 ])
 
 export const GLSL_PREVIEW_QUALITY_SCALE = {
@@ -105,6 +107,13 @@ uniform float u_vhsSpeed;
 uniform float u_vignetteAmount;
 uniform float u_vignetteSize;
 uniform float u_vignetteSoftness;
+uniform float u_chromaKeyEnabled;
+uniform float u_chromaKeyCb;
+uniform float u_chromaKeyCr;
+uniform float u_chromaKeySimilarity;
+uniform float u_chromaKeySoftness;
+uniform float u_chromaKeySpill;
+uniform float u_chromaKeyShowMatte;
 varying vec2 v_texCoord;
 
 const float PI = 3.141592653589793;
@@ -455,8 +464,41 @@ vec3 applyVhsLook(vec2 uv, vec3 currentColor) {
   return clamp(mix(currentColor, col, u_vhsAmount), 0.0, 1.0);
 }
 
+// Chroma key: CPU reference and parameter mapping live in utils/chromaKey.mjs.
+float g_chromaKeyMask = 1.0;
+
+float chromaKeyDistance(vec3 rgb) {
+  vec2 cbcr = vec2(
+    dot(rgb, vec3(-0.168736, -0.331264, 0.5)),
+    dot(rgb, vec3(0.5, -0.418688, -0.081312))
+  );
+  return distance(cbcr, vec2(u_chromaKeyCb, u_chromaKeyCr));
+}
+
+vec4 applyChromaKey(vec2 uv, vec4 color) {
+  if (u_chromaKeyEnabled < 0.5) return color;
+  // Average the chroma distance over a small cross to calm sensor noise.
+  vec2 px = u_texelSize;
+  float dist = chromaKeyDistance(color.rgb) * 4.0;
+  dist += chromaKeyDistance(sampleBaseSource(uv + vec2(px.x, 0.0)).rgb);
+  dist += chromaKeyDistance(sampleBaseSource(uv - vec2(px.x, 0.0)).rgb);
+  dist += chromaKeyDistance(sampleBaseSource(uv + vec2(0.0, px.y)).rgb);
+  dist += chromaKeyDistance(sampleBaseSource(uv - vec2(0.0, px.y)).rgb);
+  dist /= 8.0;
+
+  float baseMask = dist - u_chromaKeySimilarity;
+  float mask = pow(clamp(baseMask / max(u_chromaKeySoftness, 0.0001), 0.0, 1.0), 1.5);
+  float spillKeep = pow(clamp(baseMask / max(u_chromaKeySpill, 0.0001), 0.0, 1.0), 1.5);
+  color.rgb = mix(vec3(luminance(color.rgb)), color.rgb, spillKeep);
+  color.a *= mask;
+  g_chromaKeyMask = mask;
+  return color;
+}
+
 void main() {
   vec4 color = u_chromaWarpAmount > 0.001 ? applyChromaWarp(v_texCoord) : sampleShakenSource(v_texCoord);
+  float sourceAlpha = color.a;
+  color = applyChromaKey(v_texCoord, color);
 
   color.rgb = applyDirectionalBlur(v_texCoord, color.rgb);
 
@@ -504,6 +546,11 @@ void main() {
     float outer = min(0.85, inner + mix(0.02, 0.42, u_vignetteSoftness));
     float shade = smoothstep(inner, outer, dist) * u_vignetteAmount;
     color.rgb *= 1.0 - shade;
+  }
+
+  if (u_chromaKeyEnabled > 0.5 && u_chromaKeyShowMatte > 0.5) {
+    // White = kept, black = keyed out; outside the clip stays transparent.
+    color = vec4(vec3(g_chromaKeyMask), sourceAlpha);
   }
 
   gl_FragColor = color;
@@ -678,6 +725,7 @@ export function getAnimatedGlslEffectUniforms(effects, clipTime = 0) {
     vignetteAmount: 0,
     vignetteSize: 0.7,
     vignetteSoftness: 0.6,
+    ...CHROMA_KEY_DISABLED_UNIFORMS,
   }
 
   if (!Array.isArray(effects)) return uniforms
@@ -755,6 +803,8 @@ export function getAnimatedGlslEffectUniforms(effects, clipTime = 0) {
       uniforms.vignetteAmount = clamp01(Number(settings.amount || 0) / 100)
       uniforms.vignetteSize = clamp01(Number(settings.size ?? 70) / 100)
       uniforms.vignetteSoftness = clamp01(Number(settings.softness ?? 60) / 100)
+    } else if (effect.type === 'glslChromaKey') {
+      Object.assign(uniforms, getChromaKeyUniforms(settings))
     }
   }
 
@@ -836,6 +886,8 @@ export function createGlslEffectRenderer(canvas) {
   const vignetteAmountLocation = gl.getUniformLocation(program, 'u_vignetteAmount')
   const vignetteSizeLocation = gl.getUniformLocation(program, 'u_vignetteSize')
   const vignetteSoftnessLocation = gl.getUniformLocation(program, 'u_vignetteSoftness')
+  const chromaKeyLocations = Object.keys(CHROMA_KEY_DISABLED_UNIFORMS)
+    .map((key) => [key, gl.getUniformLocation(program, `u_${key}`)])
 
   const positionBuffer = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer)
@@ -968,6 +1020,9 @@ export function createGlslEffectRenderer(canvas) {
     gl.uniform1f(vignetteAmountLocation, uniforms.vignetteAmount)
     gl.uniform1f(vignetteSizeLocation, uniforms.vignetteSize)
     gl.uniform1f(vignetteSoftnessLocation, uniforms.vignetteSoftness)
+    for (const [key, location] of chromaKeyLocations) {
+      if (location) gl.uniform1f(location, uniforms[key])
+    }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
     return true
   }

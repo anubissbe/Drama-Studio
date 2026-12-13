@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect } from 'react'
-import { Search, Info, ChevronDown, ChevronRight, Waves, Radio, Sparkles, CircleDot, Sun, RectangleHorizontal, MoveRight, Plus } from 'lucide-react'
+import { Search, Info, ChevronDown, ChevronRight, Waves, Radio, Sparkles, CircleDot, Sun, RectangleHorizontal, MoveRight, Plus, Pipette } from 'lucide-react'
 import { useTimelineStore } from '../../stores/timelineStore'
 import { TRANSITION_TYPES, TRANSITION_DURATIONS, FRAME_RATE, TRANSITION_DEFAULT_SETTINGS, TRANSITION_CATEGORIES } from '../../constants/transitions'
 import { EFFECT_PICKER_GROUPS, getEffectTypeDefinition } from '../../utils/effects'
@@ -25,6 +25,7 @@ const EFFECT_PANEL_ICONS = {
   vignette: CircleDot,
   glslVhsLook: Radio,
   letterbox: RectangleHorizontal,
+  glslChromaKey: Pipette,
 }
 
 const TRANSITION_DEFAULT_DURATION_KEY = 'comfystudio-transition-default-duration-frames'

@@ -24,6 +24,7 @@
     "test:multi-clip-inspector": "node --test ./src/utils/multiClipInspector.test.mjs ./src/utils/multiClipColor.test.mjs",
     "test:color-match": "node --test ./src/utils/colorMatch.test.mjs",
     "test:multi-clip-effects": "node --test ./src/utils/multiClipEffects.test.mjs",
+    "test:chroma-key": "node --test ./src/utils/chromaKey.test.mjs",
     "test:paste-attributes": "node --test ./src/utils/pasteAttributes.test.mjs",
     "test:trim-preview": "node --test ./src/utils/trimPreview.test.mjs ./src/utils/trimPreviewSource.test.mjs",
     "test:roll-edit-preview": "node --test ./src/utils/rollEditPreview.test.mjs ./src/utils/trimPreview.test.mjs ./src/utils/trimPreviewSource.test.mjs ./src/utils/trimPreviewSeeking.test.mjs",

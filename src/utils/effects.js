@@ -18,6 +18,7 @@ import { getValueAtTime } from './keyframes'
 // getAnimatedEffectSettings from here); both sides export hoisted function
 // declarations, so the cycle is safe.
 import { hasGlslEffect } from './glslEffects'
+import { CHROMA_KEY_DEFAULTS, CHROMA_KEY_PRESET_COLORS } from './chromaKey.mjs'
 
 const clampNumber = (value, min, max, fallback = 0) => {
   const parsed = Number(value)
@@ -584,6 +585,30 @@ export const EFFECT_TYPES = Object.freeze([
       { id: 'tunnel', label: 'Tunnel', settings: { amount: 75, size: 50, softness: 40 } },
     ]),
   },
+  {
+    id: 'glslChromaKey',
+    label: 'Chroma Key',
+    category: EFFECT_CATEGORIES.stylistic,
+    icon: 'Pipette',
+    description: 'Green or blue screen removal. Pick the screen color, then raise Tolerance until the background disappears.',
+    params: [
+      // The key color is edited as one swatch / eyedropper control in the
+      // Inspector (ui: 'keyColor'); it is stored as three numbers so it fits
+      // the shared settings, keyframe, multi-clip and MCP paths.
+      { key: 'keyRed', label: 'Key Red', min: 0, max: 255, step: 1, ui: 'keyColor' },
+      { key: 'keyGreen', label: 'Key Green', min: 0, max: 255, step: 1, ui: 'keyColor' },
+      { key: 'keyBlue', label: 'Key Blue', min: 0, max: 255, step: 1, ui: 'keyColor' },
+      { key: 'similarity', label: 'Tolerance', min: 0, max: 100, step: 1, unit: '%' },
+      { key: 'softness', label: 'Edge Softness', min: 0, max: 100, step: 1, unit: '%' },
+      { key: 'spill', label: 'Spill Suppression', min: 0, max: 100, step: 1, unit: '%' },
+      { key: 'showMatte', label: 'Show Matte', type: 'toggle' },
+    ],
+    defaults: Object.freeze({ ...CHROMA_KEY_DEFAULTS }),
+    presets: Object.freeze([
+      { id: 'green', label: 'Green Screen', settings: { ...CHROMA_KEY_PRESET_COLORS.green } },
+      { id: 'blue', label: 'Blue Screen', settings: { ...CHROMA_KEY_PRESET_COLORS.blue } },
+    ]),
+  },
 ])
 
 const LEGACY_EFFECTS_WITH_GLSL_REPLACEMENTS = new Set([
@@ -630,6 +655,11 @@ const EFFECT_PICKER_CATEGORY_DEFINITIONS = Object.freeze([
     id: 'framing',
     label: 'Framing',
     effectIds: ['letterbox', 'glslVignette'],
+  },
+  {
+    id: 'keying',
+    label: 'Keying',
+    effectIds: ['glslChromaKey'],
   },
 ])
 

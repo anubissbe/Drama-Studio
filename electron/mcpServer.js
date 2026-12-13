@@ -288,6 +288,7 @@ const MCP_GLSL_EFFECT_IDS = Object.freeze([
   'glslFlicker',
   'glslVhsLook',
   'glslVignette',
+  'glslChromaKey',
 ])
 const MCP_CLIP_KEYFRAME_NUMBER_FIELDS = {
   positionX: [0, -20000, 20000],
@@ -10592,7 +10593,7 @@ function createToolDefinitions() {
           presetId: { type: 'string', description: 'Optional preset ID or label for the chosen effect.' },
           settings: {
             type: 'object',
-            description: 'Effect parameter values by key, such as { amount: 40 }, { speed: 8 }, { samples: 16 }, or { look: 3 }. Unknown keys are rejected.',
+            description: 'Effect parameter values by key, such as { amount: 40 }, { speed: 8 }, { samples: 16 }, or { look: 3 }. glslChromaKey (green/blue screen) also accepts keyColor: "green", "blue" or "#rrggbb" plus similarity, softness, spill and showMatte. Unknown keys are rejected.',
           },
           enabled: { type: 'boolean', description: 'Whether the new effect starts enabled. Defaults to true.' },
           replaceExisting: { type: 'boolean', description: 'When true, remove existing effects of the same type on this clip before adding the new one.' },

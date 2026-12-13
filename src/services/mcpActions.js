@@ -6,6 +6,7 @@ import { captureTimelineFrameAt, getTopmostVideoOrImageClipAtTime } from '../uti
 import { generateColorMatteBlob } from '../utils/overlayGenerators'
 import { DEFAULT_SHAPE_PROPERTIES, getShapeDisplayName, normalizeShapeProperties } from '../utils/shapes'
 import { EFFECT_TYPES, getEffectPropertyId, getEffectTypeDefinition } from '../utils/effects'
+import { CHROMA_KEY_EFFECT_ID, expandChromaKeyColorInput } from '../utils/chromaKey.mjs'
 import { normalizeAdjustmentSettings } from '../utils/adjustments'
 import { normalizeTrackMatte } from '../utils/trackMatte'
 import { DEFAULT_SHAPE_MASK, DEFAULT_SPLINE_POINTS, SHAPE_MASK_TYPES, normalizeShapeMask, normalizeSplinePoints } from '../utils/shapeMask'
@@ -804,6 +805,10 @@ const GLSL_EFFECT_ALIASES = new Map([
   ['vhs', 'glslVhsLook'],
   ['vhslook', 'glslVhsLook'],
   ['vignette', 'glslVignette'],
+  ['chromakey', 'glslChromaKey'],
+  ['greenscreen', 'glslChromaKey'],
+  ['bluescreen', 'glslChromaKey'],
+  ['keying', 'glslChromaKey'],
 ])
 
 const SHAPE_KEYFRAME_NUMBER_FIELDS = {
@@ -1217,6 +1222,11 @@ function collectEffectSettingsInput(payload = {}, effectDefinition = null) {
   }
   for (const param of effectDefinition?.params || []) {
     if (hasOwn(payload, param.key)) source[param.key] = payload[param.key]
+  }
+  if (effectDefinition?.id === CHROMA_KEY_EFFECT_ID) {
+    // Chroma key also takes keyColor: "green" | "blue" | "#rrggbb".
+    if (hasOwn(payload, 'keyColor') && !hasOwn(source, 'keyColor')) source.keyColor = payload.keyColor
+    return expandChromaKeyColorInput(source)
   }
   return source
 }

@@ -16,6 +16,7 @@ import {
   RectangleHorizontal,
   MoveRight,
   Tv,
+  Pipette,
 } from 'lucide-react'
 import {
   EFFECT_PICKER_GROUPS,
@@ -27,6 +28,12 @@ import {
   getAnimatedEffectSettings,
 } from '../../utils/effects'
 import { getKeyframeAtTime, getKeyframeTimeTolerance } from '../../utils/keyframes'
+import {
+  CHROMA_KEY_COLOR_KEYS,
+  CHROMA_KEY_PRESET_COLORS,
+  chromaKeyColorToHex,
+  hexToChromaKeyColor,
+} from '../../utils/chromaKey.mjs'
 import useTimelineStore from '../../stores/timelineStore'
 import {
   getMultiClipEffectGroups,
@@ -58,6 +65,93 @@ const EFFECT_ICONS = {
   vignette: CircleDot,
   glslVignette: CircleDot,
   letterbox: RectangleHorizontal,
+  glslChromaKey: Pipette,
+}
+
+const canUseEyeDropper = () => typeof window !== 'undefined' && typeof window.EyeDropper === 'function'
+
+/**
+ * One swatch + eyedropper for the chroma key color, which is stored as the
+ * three numeric params flagged `ui: 'keyColor'`.
+ */
+function KeyColorControl({ settings, mixed, blockedReason, onPick, onLiveChange, onLiveEnd, onEyeDropperStart, onEyeDropperEnd }) {
+  const [picking, setPicking] = useState(false)
+  const disabled = Boolean(blockedReason) || picking
+  const hex = chromaKeyColorToHex(settings)
+  const apply = (color) => { if (color && !blockedReason) onPick(color) }
+
+  const pickFromScreen = async () => {
+    if (disabled || !canUseEyeDropper()) return
+    setPicking(true)
+    // Show the unkeyed picture while picking, so the screen color is visible.
+    onEyeDropperStart?.()
+    let picked = null
+    try {
+      const result = await new window.EyeDropper().open()
+      picked = hexToChromaKeyColor(result?.sRGBHex)
+    } catch (_) {
+      // Escape / cancelled: keep the current color.
+    } finally {
+      onEyeDropperEnd?.()
+      setPicking(false)
+    }
+    apply(picked)
+  }
+
+  const quickColor = (id, label, color) => (
+    <button
+      key={id}
+      type="button"
+      data-chroma-key-color={id}
+      disabled={disabled}
+      onClick={() => apply(color)}
+      title={blockedReason || `Key out ${label.toLowerCase()}`}
+      className="px-2 py-0.5 rounded text-[10px] border border-sf-dark-600 bg-sf-dark-900 text-sf-text-secondary hover:border-sf-accent hover:text-sf-text-primary transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+    >
+      {label}
+    </button>
+  )
+
+  return (
+    <div data-effect-param="keyColor">
+      <div className="text-[10px] text-sf-text-secondary mb-1">Key Color</div>
+      <div className="flex items-center gap-1.5 flex-wrap">
+        <input
+          type="color"
+          aria-label="Key color"
+          value={hex}
+          disabled={disabled}
+          // The native picker streams changes while open; treat them as one
+          // gesture (one undo step) that ends when the picker closes.
+          onChange={(event) => {
+            const color = hexToChromaKeyColor(event.target.value)
+            if (color && !blockedReason) onLiveChange(color)
+          }}
+          onBlur={() => onLiveEnd()}
+          title={blockedReason || (mixed ? 'Mixed colors. Pick one to set it on all selected clips.' : `Key color ${hex}`)}
+          className="w-7 h-5 p-0 border border-sf-dark-600 rounded bg-sf-dark-900 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+        />
+        {canUseEyeDropper() && (
+          <button
+            type="button"
+            data-chroma-key-eyedropper
+            disabled={disabled}
+            onClick={pickFromScreen}
+            title={blockedReason || 'Pick the screen color from the preview'}
+            aria-label="Pick key color from the preview"
+            className={`p-1 rounded border transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
+              picking ? 'border-sf-accent text-sf-accent' : 'border-sf-dark-600 text-sf-text-secondary hover:border-sf-accent hover:text-sf-text-primary'
+            }`}
+          >
+            <Pipette className="w-3 h-3" />
+          </button>
+        )}
+        {quickColor('green', 'Green', CHROMA_KEY_PRESET_COLORS.green)}
+        {quickColor('blue', 'Blue', CHROMA_KEY_PRESET_COLORS.blue)}
+        <span className="text-[10px] text-sf-text-muted">{mixed ? 'Mixed' : hex.toUpperCase()}</span>
+      </div>
+    </div>
+  )
 }
 
 function EffectParamSlider({
@@ -266,6 +360,7 @@ function EffectCard({
   group,
 }) {
   const [expanded, setExpanded] = useState(true)
+  const colorGestureRef = useRef(false)
   const timelineFps = useTimelineStore((state) => state.timelineFps)
   const definition = getEffectTypeDefinition(effect.type)
   const Icon = EFFECT_ICONS[effect.type] || Sparkles
@@ -449,7 +544,49 @@ function EffectCard({
             </div>
           )}
 
-          {definition.params.map((param) => {
+          {definition.params.some((param) => param.ui === 'keyColor') && (() => {
+            const colorFields = CHROMA_KEY_COLOR_KEYS.map((key) => fieldFor(key))
+            const colorSettings = Object.fromEntries(CHROMA_KEY_COLOR_KEYS.map((key, i) => (
+              [key, colorFields[i]?.values?.[0] ?? normalizedEffect.settings[key]]
+            )))
+            const wasEnabled = effect.enabled !== false
+            const updateColor = (color, saveHistory) => {
+              onUpdate(effect.id, { settings: { ...normalizedEffect.settings, ...color } }, saveHistory)
+            }
+            return (
+              <KeyColorControl
+                settings={colorSettings}
+                mixed={colorFields.some((field) => field?.mixed)}
+                blockedReason={batch ? operationBlock(CHROMA_KEY_COLOR_KEYS) : ''}
+                onPick={(color) => {
+                  if (batch) {
+                    batch.apply({ action: 'update', group, settings: { ...color } })
+                    batch.endGesture()
+                    return
+                  }
+                  updateColor(color, true)
+                }}
+                onLiveChange={(color) => {
+                  if (batch) {
+                    batch.apply({ action: 'update', group, settings: { ...color } }, true)
+                    return
+                  }
+                  updateColor(color, !colorGestureRef.current)
+                  colorGestureRef.current = true
+                }}
+                onLiveEnd={() => {
+                  if (batch) batch.endGesture()
+                  colorGestureRef.current = false
+                }}
+                // Single clip only: hide the key while the eyedropper is open.
+                // Both updates skip history so undo lands on the color change.
+                onEyeDropperStart={batch || !wasEnabled ? null : () => onUpdate(effect.id, { enabled: false }, false)}
+                onEyeDropperEnd={batch || !wasEnabled ? null : () => onUpdate(effect.id, { enabled: true }, false)}
+              />
+            )
+          })()}
+
+          {definition.params.filter((param) => param.ui !== 'keyColor').map((param) => {
             const propertyId = getEffectPropertyId(effect.id, param.key)
             const paramKeyframes = clip?.keyframes?.[propertyId] || []
             const keyframeAtTime = getKeyframeAtTime(paramKeyframes, clipTime, getKeyframeTimeTolerance(timelineFps))
