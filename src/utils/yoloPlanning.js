@@ -1,3 +1,6 @@
+import { extractVisualStyleNotes } from './musicVisualStyle.js'
+import { resolveMusicVideoShotTypeFromText } from '../config/musicVideoShotConfig.js'
+
 const DEFAULT_ANGLE_PRESETS = [
   'Wide shot',
   'Medium shot',
@@ -617,6 +620,106 @@ export function buildYoloPlanFromScript(script = '', options = {}) {
   })
 }
 
+const MUSIC_STORYBOARD_FRAMING = Object.freeze({
+  performance: 'Shot type: performance close-up. Frame the performer close, face readable and expressive, natural performance posture.',
+  performance_wide: 'Shot type: wide performance shot. Show the performer at a distance within the environment, natural body posture, readable expression.',
+  b_roll: 'Shot type: b-roll cutaway. The environment, objects, or action are the subject, not a lip-sync performance.',
+})
+
+/**
+ * True when a plan shot came from the music-video planner. Ad and Short Film
+ * plans never carry these fields; music plans always carry at least one
+ * (legacy persisted music plans may lack musicShotType but keep the
+ * referenceImagePrompt and the scene's pass stamp).
+ */
+export function isMusicVideoPlanShot(shot = {}, scene = null) {
+  return Boolean(
+    String(shot?.musicShotType || '').trim()
+    || String(shot?.referenceImagePrompt || '').trim()
+    || (scene?.pass && typeof scene.pass === 'object')
+  )
+}
+
+/**
+ * Storyboard (keyframe still) prompt for a music-video shot.
+ *
+ * Unlike the shared Ad/Short Film template this does not wrap the prompt in
+ * commercial lines (beat, product, talent, overlay, end card). It is built
+ * from the shot's own reference prompt plus the performer lock, the shot-type
+ * framing, the song's visual style and the one-frame/no-collage guard.
+ *
+ * Prompt source: the planner's referenceImagePrompt, unless the creator has
+ * edited the keyframe prompt (imageBeat differs), in which case the edit wins.
+ *
+ * @param {object} shot - Music plan shot.
+ * @param {object} [options]
+ * @param {string} [options.styleNotes] - Raw "Song style / visual look" notes;
+ *   defaults to shot.musicVisualStyle. Music-audio vocabulary is dropped.
+ * @param {string} [options.angle] - Camera angle, used when the shot has no
+ *   known music shot type.
+ * @param {string} [options.fallbackPrompt] - Used when the shot has no prompt.
+ */
+export function buildMusicVideoStoryboardPrompt(shot = {}, options = {}) {
+  const referencePrompt = compactPromptText(shot?.referenceImagePrompt || '')
+  const imageBeat = compactPromptText(shot?.imageBeat || '')
+  const creatorEdited = Boolean(imageBeat && referencePrompt && imageBeat !== referencePrompt)
+  const source = (creatorEdited ? imageBeat : '')
+    || referencePrompt
+    || imageBeat
+    || compactPromptText(shot?.beat || '')
+    || compactPromptText(options?.fallbackPrompt || '')
+  const sourceLower = source.toLowerCase()
+  const alreadySays = (text) => Boolean(text) && sourceLower.includes(String(text).toLowerCase())
+
+  const shotTypeId = resolveMusicVideoShotTypeFromText(shot?.musicShotType || '')
+  const isBroll = shotTypeId === 'b_roll'
+  const angle = compactPromptText(options?.angle || '')
+  const framingLine = MUSIC_STORYBOARD_FRAMING[shotTypeId]
+    || (angle ? `Camera framing: ${angle.toLowerCase()}.` : '')
+  const cameraDirection = compactPromptText(shot?.cameraDirection || '')
+  const cameraLine = cameraDirection && !alreadySays(cameraDirection)
+    ? `Camera treatment: ${cameraDirection}.`
+    : ''
+
+  const castLabels = (Array.isArray(shot?.resolvedArtistLabels) ? shot.resolvedArtistLabels : [])
+    .map((label) => compactPromptText(label))
+    .filter(Boolean)
+    .slice(0, 2)
+  const castAssetIds = Array.isArray(shot?.resolvedArtistAssetIds) ? shot.resolvedArtistAssetIds.filter(Boolean) : []
+  const overrideAssetIds = shot?.nanoBananaReferenceOverrideEnabled
+    ? [shot?.nanoBananaReferenceAssetId1, shot?.nanoBananaReferenceAssetId2].filter(Boolean)
+    : []
+  const referenceCount = Math.min(2, Math.max(castLabels.length, castAssetIds.length, overrideAssetIds.length))
+  const referenceNoun = referenceCount > 1 ? 'reference images' : 'reference image'
+  let castLine = ''
+  if (castLabels.length > 0) {
+    castLine = `Performer lock: keep ${castLabels.join(' and ')} identity, face, hairstyle and wardrobe locked to the attached ${referenceNoun}.`
+  } else if (referenceCount > 0) {
+    castLine = `Performer lock: keep the performer identity, face, hairstyle and wardrobe locked to the attached ${referenceNoun}.`
+  } else if (isBroll) {
+    castLine = 'Do not add a performer unless this prompt describes one.'
+  } else {
+    castLine = 'Keep the performer identity and wardrobe consistent across every shot of the video.'
+  }
+
+  const rawStyle = Object.prototype.hasOwnProperty.call(options || {}, 'styleNotes')
+    ? options.styleNotes
+    : shot?.musicVisualStyle
+  const visualStyle = compactPromptText(extractVisualStyleNotes(rawStyle || ''))
+  const styleLine = visualStyle && !alreadySays(visualStyle) ? `Visual style: ${visualStyle}.` : ''
+
+  return compactPromptText([
+    source,
+    framingLine,
+    cameraLine,
+    castLine,
+    styleLine,
+    'Render one image only: one frame, one moment, one continuous camera view.',
+    'Do not create split-screen, collage, diptych, triptych, storyboard grid, comic panels, or multiple images in one frame.',
+    'No on-screen text, no captions, no subtitles, no labels, no watermarks.',
+  ].filter(Boolean).join(' '))
+}
+
 export function flattenYoloPlanVariants(plan = []) {
   const variants = []
 
@@ -649,6 +752,8 @@ export function flattenYoloPlanVariants(plan = []) {
       const textOverlay = sanitizeSnippet(shot?.textOverlay || '', 220)
       const endCard = sanitizeSnippet(shot?.endCard || '', 260)
       const dialogue = sanitizeSnippet(shot?.dialogue || '', 260)
+      // Music-video shots get their own storyboard pass (no Ad template).
+      const isMusicShot = isMusicVideoPlanShot(shot, scene)
       const coverage = {
         type: sanitizeSnippet(shot?.coverageType || sceneCoverage.type || '', 80),
         label: sanitizeSnippet(shot?.coverageLabel || sceneCoverage.label || '', 100),
@@ -684,7 +789,9 @@ export function flattenYoloPlanVariants(plan = []) {
             .filter(Boolean)
             .join(' ')
           const keyframePrompt = compactPromptText(imageBeat || scene?.summary || sceneBody)
-          const storyboardPrompt = [
+          const storyboardPrompt = isMusicShot
+            ? buildMusicVideoStoryboardPrompt(shot, { angle, fallbackPrompt: scene?.summary || sceneBody })
+            : [
             `Single cinematic keyframe still for ${scene.id} ${shot.id}.`,
             sceneBody ? `Scene context: ${sceneBody}.` : '',
             adBeat ? `Commercial beat: ${adBeat}.` : '',

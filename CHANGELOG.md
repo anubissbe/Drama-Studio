@@ -7,6 +7,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 ## [Unreleased]
 
 - The Help Center no longer lists automatic app updates as a planned feature, because they already ship.
+- Music Video keyframes are now built from each shot's own reference prompt, with performer, framing and song-style cues, and no longer carry ad and product wording.
 
 ## [0.6.22] - 2026-12-08
 

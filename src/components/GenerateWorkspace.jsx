@@ -1827,6 +1827,9 @@ function buildMusicVideoPlanFromScript(options = {}) {
           length: Number(clampedLength.toFixed(2)),
           shotPrompt: videoPrompt,
           referenceImagePrompt: referencePrompt,
+          // Visual-only song style, read by buildMusicVideoStoryboardPrompt
+          // (flattenYoloPlanVariants) for the music storyboard pass.
+          musicVisualStyle: extractVisualStyleNotes(styleNotes),
           // Resolved per-shot artist references. queueYoloStoryboardVariants
           // reads these (in music mode) to fill referenceAssetId1/2 before
           // falling back to the default single-artist field.

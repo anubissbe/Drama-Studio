@@ -74,6 +74,7 @@
     "test:caption-word-timing": "node --test ./src/services/captionWordTiming.test.js",
     "test:caption-cue-editing": "node --test ./src/utils/captionCueEditing.test.mjs",
     "test:music-visual-style": "node --test ./src/utils/musicVisualStyle.test.js",
+    "test:yolo-planning": "node --test ./src/utils/yoloPlanning.test.mjs",
     "test:i18n": "node --test ./src/i18n/core.test.js",
     "test:dirty-tracker": "node --test ./src/services/projectDirtyTracker.test.js",
     "test:premiere-xml": "node --test ./src/services/premiereXmlExporter.test.js",
