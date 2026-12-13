@@ -77,6 +77,13 @@ import {
 } from './mcpSubtitles'
 import { handleSearchHelp } from './mcpHelp'
 import { handleListPrompts, handleSavePrompt, handleUsePrompt } from './mcpPrompts'
+import {
+  handleMotionApplyEdit,
+  handleMotionApprove,
+  handleMotionGetState,
+  handleMotionListRecipes,
+  handleMotionStart,
+} from './mcpMotion'
 
 export const MCP_ACTION_BRIDGE_VERSION = 6
 
@@ -9182,6 +9189,16 @@ async function handleMcpAction(request = {}) {
       return handleUsePrompt(request.payload || {})
     case 'save_prompt':
       return handleSavePrompt(request.payload || {})
+    case 'motion_list_recipes':
+      return handleMotionListRecipes(request.payload || {})
+    case 'motion_start':
+      return handleMotionStart(request.payload || {})
+    case 'motion_get_state':
+      return handleMotionGetState(request.payload || {})
+    case 'motion_approve':
+      return handleMotionApprove(request.payload || {})
+    case 'motion_apply_edit':
+      return handleMotionApplyEdit(request.payload || {})
     case 'translate_captions':
       return handleTranslateCaptions(request.payload || {})
     case 'get_caption_translation':
