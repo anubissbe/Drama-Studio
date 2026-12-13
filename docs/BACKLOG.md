@@ -12,6 +12,15 @@ Add new entries to the bottom. Keep each one self-contained.
 **Added:** 2026-04-16
 **Severity:** Minor (workflow usable, produces wrong captions for muted audio)
 **Last touched:** Captions feature stabilization pass
+**Status:** Fixed on branch `agent/muted-clips-captions`. Both hypotheses are
+covered: the clip/track rules now live in `electron/captionMixFilter.mjs`
+(shared by the FFmpeg mixer and the renderer preflight / Web Audio fallback,
+with string/number/missing flags normalized, tracks matched by string id, and
+audio linked to a disabled video clip skipped), and a silence guard rejects a
+mix whose loudest 400 ms window is below -45 dBFS with "No audible speech in
+the unmuted tracks." before either engine runs. The diagnostic log is gone.
+Tests: `npm run test:captions`. The VAD pre-pass below is still open as an
+optional upgrade.
 
 ### Symptom
 

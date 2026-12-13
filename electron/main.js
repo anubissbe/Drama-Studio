@@ -4829,6 +4829,7 @@ registerCaptionWhisperHandlers({
 ipcMain.handle('captions:mixTimelineAudio', async (event, options = {}) => {
   const { buildAudioVolumeEnvelopeFilter } = await import('./audioVolumeEnvelope.mjs')
   const { buildAudioEqFilters } = await import('./audioEq.mjs')
+  const { createCaptionMixContext, getCaptionMixClipDecision } = await import('./captionMixFilter.mjs')
   if (!ffmpegPath) {
     return { success: false, error: 'FFmpeg binary not available.' }
   }
@@ -4848,47 +4849,15 @@ ipcMain.handle('captions:mixTimelineAudio', async (event, options = {}) => {
     return { success: false, error: 'Timeline duration is zero — nothing to mix.' }
   }
 
-  const trackMap = new Map((tracks || []).map((track) => [track.id, track]))
-  const assetMap = new Map((assets || []).map((asset) => [asset.id, asset]))
+  // Clip/track rules live in captionMixFilter.mjs so the renderer preflight
+  // and Web Audio fallback skip exactly the same clips as this mixer.
+  const mixContext = createCaptionMixContext({ clips, tracks, assets: Array.isArray(assets) ? assets : [] })
   const preparedInputs = []
-
-  // Diagnostic: per-clip include/skip decision. Logged at the end so we can
-  // eyeball exactly which clips the mixer pulled in when captions show text
-  // for a clip the user thought was silenced.
-  const decisions = []
-  const skip = (clip, reason) => {
-    decisions.push({
-      clipId: clip?.id,
-      type: clip?.type,
-      trackId: clip?.trackId,
-      decision: 'skip',
-      reason,
-    })
-  }
 
   for (const clip of clips || []) {
     if (!clip) continue
-    // Audio-track clips only — the same audibility model as playback
-    // (AudioLayerRenderer) and export (export:mixAudio). Video clips are
-    // picture-only everywhere else in the app; captions must hear exactly
-    // the mix the user hears.
-    if (clip.type !== 'audio') { skip(clip, `type=${clip.type}`); continue }
-    if (clip.enabled === false) { skip(clip, 'clip.enabled=false'); continue }
-
-    const track = trackMap.get(clip.trackId)
-    if (!track) { skip(clip, 'no-matching-track'); continue }
-    if (track.type !== 'audio') { skip(clip, `track.type=${track.type}`); continue }
-    if (track.muted) { skip(clip, 'track.muted=true'); continue }
-    if (track.visible === false) { skip(clip, 'track.visible=false'); continue }
-
-    const asset = assetMap.get(clip.assetId)
-    if (!asset) { skip(clip, 'no-matching-asset'); continue }
-    if (asset.hasAudio === false) { skip(clip, 'asset.hasAudio=false'); continue }
-    // asset.audioEnabled is deliberately NOT checked: it is the video-clip
-    // embedded-audio toggle, and playback ignores it for audio-track clips —
-    // dropping a file onto an audio track is an explicit request to hear it.
-    if (clip.audioEnabled === false) { skip(clip, 'clip.audioEnabled=false'); continue }
-    if (clip.reverse) { skip(clip, 'clip.reverse=true'); continue }
+    if (!getCaptionMixClipDecision(clip, mixContext).include) continue
+    const asset = mixContext.assetById.get(String(clip.assetId))
 
     let inputPath = null
     if (asset.path && projectPath) {
@@ -4906,28 +4875,28 @@ ipcMain.handle('captions:mixTimelineAudio', async (event, options = {}) => {
     if (!inputPath && clip.url) {
       inputPath = resolveMediaInputPath(clip.url)
     }
-    if (!inputPath || !fsSync.existsSync(inputPath)) { skip(clip, 'no-resolvable-input-path'); continue }
+    if (!inputPath || !fsSync.existsSync(inputPath)) continue
 
     const clipStart = Number(clip.startTime) || 0
     const clipDuration = Math.max(0, Number(clip.duration) || 0)
-    if (clipDuration <= 0.001) { skip(clip, 'clipDuration<=0'); continue }
+    if (clipDuration <= 0.001) continue
     const clipEnd = clipStart + clipDuration
 
     const windowStart = Number.isFinite(clip.playbackWindowStart) ? clip.playbackWindowStart : clipStart
     const windowEnd = Number.isFinite(clip.playbackWindowEnd) ? clip.playbackWindowEnd : clipEnd
     const visibleStart = Math.max(0, clipStart, windowStart)
     const visibleEnd = Math.min(programDuration, clipEnd, windowEnd)
-    if (visibleEnd <= visibleStart) { skip(clip, 'off-program'); continue }
+    if (visibleEnd <= visibleStart) continue
 
     const clipOffsetOnTimeline = visibleStart - clipStart
     const timeScale = getExportClipTimeScale(clip)
-    if (!Number.isFinite(timeScale) || timeScale <= 0) { skip(clip, `bad-timescale=${timeScale}`); continue }
+    if (!Number.isFinite(timeScale) || timeScale <= 0) continue
 
     const trimStart = Math.max(0, Number(clip.trimStart) || 0)
     const sourceOffsetSec = Math.max(0, trimStart + clipOffsetOnTimeline * timeScale)
     const timelineVisibleSec = visibleEnd - visibleStart
     const sourceDurationSec = Math.max(0, timelineVisibleSec * timeScale)
-    if (sourceDurationSec <= 0.001) { skip(clip, 'sourceDurationSec<=0'); continue }
+    if (sourceDurationSec <= 0.001) continue
 
     const delayMs = Math.max(0, Math.round(visibleStart * 1000))
     preparedInputs.push({
@@ -4939,26 +4908,7 @@ ipcMain.handle('captions:mixTimelineAudio', async (event, options = {}) => {
       volumeEnvelopeFilter: buildAudioVolumeEnvelopeFilter(clip, clipOffsetOnTimeline),
       audioEq: clip.audioEq,
     })
-    decisions.push({
-      clipId: clip.id,
-      type: clip.type,
-      trackId: clip.trackId,
-      decision: 'include',
-      delayMs,
-      sourceDurationSec: Number(sourceDurationSec.toFixed(3)),
-    })
   }
-
-  // Compact summary: prints one log line that you can paste back to me.
-  console.log('[captions:mix] filter decisions:', JSON.stringify({
-    clipCount: (clips || []).length,
-    trackCount: (tracks || []).length,
-    assetCount: (assets || []).length,
-    included: preparedInputs.length,
-    skipped: decisions.filter((d) => d.decision === 'skip').length,
-    tracks: (tracks || []).map((t) => ({ id: t.id, type: t.type, muted: !!t.muted, visible: t.visible !== false })),
-    decisions,
-  }))
 
   if (preparedInputs.length === 0) {
     return { success: false, error: 'No audible clips on audio tracks — captions transcribe the same mix you hear. Unmute or solo an audio track, or add the audio to an audio track first.' }

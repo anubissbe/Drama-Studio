@@ -551,6 +551,7 @@ export async function transcribeTimeline({ onProgress } = {}) {
   report('mix', 'Mixing timeline audio…', 2)
   const mix = await mixTimelineAudioToWav({
     onProgress: (status, pct) => report('mix', status, pct),
+    requireAudibleSpeech: true,
   })
 
   report('upload', 'Uploading timeline audio to ComfyUI…', 40)

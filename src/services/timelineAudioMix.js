@@ -27,7 +27,17 @@ import { useTimelineStore } from '../stores/timelineStore'
 import { useAssetsStore } from '../stores/assetsStore'
 import { useProjectStore } from '../stores/projectStore'
 import { audioBufferToWav } from './exporter'
-import { applySoloAsMute, hasAudioSolo, isAudioTrackAudible } from '../utils/audioTrackAudibility'
+import { applySoloAsMute } from '../utils/audioTrackAudibility'
+import {
+  NO_AUDIBLE_SPEECH_MESSAGE,
+  isClipEnabledForMix,
+  isMixTooQuietForSpeech,
+  isTrackMutedForMix,
+  isTrackSoloForMix,
+  isTrackVisibleForMix,
+  measureWavLevel,
+  selectCaptionMixClips,
+} from '../../electron/captionMixFilter.mjs'
 import { normalizeAudioVolumeEnvelope } from '../utils/audioVolumeEnvelope.mjs'
 import { scheduleAudioVolumeEnvelope } from '../utils/audioVolumeAutomation.mjs'
 import { normalizeAudioEq } from '../utils/audioEq.mjs'
@@ -49,30 +59,25 @@ function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value))
 }
 
-function clipHasUsableAudio(clip, asset) {
-  // Audio-track clips only — the same audibility model as playback
-  // (AudioLayerRenderer) and export (export:mixAudio). Video clips are
-  // picture-only everywhere else in the app, so captions must not hear
-  // audio the user cannot: video-embedded audio joins the mix by living
-  // on an audio track.
-  //
-  // The remaining checks must stay in EXACT parity with the main-process
-  // mixer's filter (captions:mixTimelineAudio): if this preflight says
-  // "audible" while the main mixer says "nothing to mix", the FFmpeg path
-  // errors and the Web Audio fallback tries to decode whole media files in
-  // renderer memory — which crashes the renderer on video-backed clips.
-  // asset.audioEnabled is deliberately NOT checked: it is the video-clip
-  // embedded-audio toggle, and playback (AudioLayerRenderer) ignores it for
-  // audio-track clips — dropping a file onto an audio track is an explicit
-  // request to hear it. hasAudio === false stays (the file factually has no
-  // audio stream), as do clip-level mute and reverse.
-  if (!asset) return false
-  if (clip.type !== 'audio') return false
-  if (asset.hasAudio === false) return false
-  if (clip.audioEnabled === false) return false
-  if (clip.reverse) return false
-  return true
+const NO_AUDIBLE_CLIPS_MESSAGE = 'No audible clips on audio tracks — captions transcribe the same mix you hear. Unmute or solo an audio track, or add the audio to an audio track first.'
+
+// Which clips the captions mix hears. The rules live in
+// electron/captionMixFilter.mjs and are shared with the main-process FFmpeg
+// mixer (captions:mixTimelineAudio): if this preflight says "audible" while
+// the main mixer says "nothing to mix", the FFmpeg path errors and the Web
+// Audio fallback tries to decode whole media files in renderer memory —
+// which crashes the renderer on video-backed clips.
+function selectAudibleClips(timelineState, assetsState) {
+  return selectCaptionMixClips({
+    clips: Array.isArray(timelineState.clips) ? timelineState.clips : [],
+    tracks: Array.isArray(timelineState.tracks) ? timelineState.tracks : [],
+    assets: Array.isArray(assetsState.assets) ? assetsState.assets : [],
+  })
 }
+
+const selectEnabledMediaClips = (clips) => clips
+  .filter((clip) => isClipEnabledForMix(clip))
+  .filter((clip) => clip.type === 'video' || clip.type === 'audio')
 
 function computeProgramDuration(clips) {
   let end = 0
@@ -107,7 +112,9 @@ function buildIpcPayload({ duration }) {
     sourceFps: clip.sourceFps,
     speed: clip.speed,
     reverse: !!clip.reverse,
-    enabled: clip.enabled !== false,
+    enabled: isClipEnabledForMix(clip),
+    linkGroupId: clip.linkGroupId || null,
+    linkedVideoClipId: clip.linkedVideoClipId || null,
     audioEnabled: clip.audioEnabled,
     volumeEnvelope: normalizeAudioVolumeEnvelope(clip.volumeEnvelope),
     audioEq: normalizeAudioEq(clip.audioEq),
@@ -119,8 +126,9 @@ function buildIpcPayload({ duration }) {
   const tracks = applySoloAsMute(timelineState.tracks || []).map((track) => ({
     id: track.id,
     type: track.type,
-    muted: !!track.muted,
-    visible: track.visible !== false,
+    muted: isTrackMutedForMix(track),
+    visible: isTrackVisibleForMix(track),
+    solo: isTrackSoloForMix(track),
   }))
 
   const assets = (assetsState.assets || []).map((asset) => ({
@@ -218,28 +226,17 @@ async function mixViaWebAudio({ report }) {
   const assetsState = useAssetsStore.getState()
 
   const clips = Array.isArray(timelineState.clips) ? timelineState.clips : []
-  const tracks = Array.isArray(timelineState.tracks) ? timelineState.tracks : []
 
-  const enabledClips = clips
-    .filter((clip) => clip.enabled !== false)
-    .filter((clip) => clip.type === 'video' || clip.type === 'audio')
+  const enabledClips = selectEnabledMediaClips(clips)
 
   if (enabledClips.length === 0) {
     throw new Error('The timeline has no audio-producing clips to transcribe.')
   }
 
-  const trackById = new Map(tracks.map((t) => [t.id, t]))
-  const anySolo = hasAudioSolo(tracks)
-  const audibleClips = enabledClips.filter((clip) => {
-    if (clip.type !== 'audio') return false
-    const track = trackById.get(clip.trackId)
-    if (!track || track.type !== 'audio' || !isAudioTrackAudible(track, anySolo)) return false
-    const asset = assetsState.getAssetById(clip.assetId)
-    return clipHasUsableAudio(clip, asset)
-  })
+  const audibleClips = selectAudibleClips(timelineState, assetsState)
 
   if (audibleClips.length === 0) {
-    throw new Error('No audible clips on audio tracks — captions transcribe the same mix you hear. Unmute or solo an audio track, or add the audio to an audio track first.')
+    throw new Error(NO_AUDIBLE_CLIPS_MESSAGE)
   }
 
   const rawDuration = computeProgramDuration(enabledClips)
@@ -374,15 +371,17 @@ async function mixViaWebAudio({ report }) {
 /**
  * Mix the current timeline's program audio to a WAV Blob.
  *
- * @param {{ onProgress?: (status: string, pct: number) => void }} [options]
+ * Pass `requireAudibleSpeech: true` (captions) to reject a mix that is too
+ * quiet to contain speech with 'No audible speech in the unmuted tracks.'
+ *
+ * @param {{ onProgress?: (status: string, pct: number) => void, requireAudibleSpeech?: boolean }} [options]
  * @returns {Promise<{ blob: Blob, duration: number, sampleRate: number, channels: number }>}
  */
-export async function mixTimelineAudioToWav({ onProgress } = {}) {
+export async function mixTimelineAudioToWav({ onProgress, requireAudibleSpeech = false } = {}) {
   const timelineState = getCompoundRenderState(useTimelineStore.getState())
   if (timelineState.compoundRenderErrors?.length) throw new Error(timelineState.compoundRenderErrors.join(' '))
   const assetsState = useAssetsStore.getState()
   const clips = Array.isArray(timelineState.clips) ? timelineState.clips : []
-  const tracks = Array.isArray(timelineState.tracks) ? timelineState.tracks : []
 
   const report = (status, pct) => {
     if (typeof onProgress === 'function') onProgress(status, clamp(pct, 0, 100))
@@ -391,23 +390,13 @@ export async function mixTimelineAudioToWav({ onProgress } = {}) {
 
   // Pre-flight: make sure there's actually audio to mix (gives nicer errors
   // than whatever FFmpeg would emit).
-  const enabledClips = clips
-    .filter((clip) => clip.enabled !== false)
-    .filter((clip) => clip.type === 'video' || clip.type === 'audio')
+  const enabledClips = selectEnabledMediaClips(clips)
   if (enabledClips.length === 0) {
     throw new Error('The timeline has no audio-producing clips to transcribe.')
   }
-  const trackById = new Map(tracks.map((t) => [t.id, t]))
-  const anySolo = hasAudioSolo(tracks)
-  const audibleClips = enabledClips.filter((clip) => {
-    if (clip.type !== 'audio') return false
-    const track = trackById.get(clip.trackId)
-    if (!track || track.type !== 'audio' || !isAudioTrackAudible(track, anySolo)) return false
-    const asset = assetsState.getAssetById(clip.assetId)
-    return clipHasUsableAudio(clip, asset)
-  })
+  const audibleClips = selectAudibleClips(timelineState, assetsState)
   if (audibleClips.length === 0) {
-    throw new Error('No audible clips on audio tracks — captions transcribe the same mix you hear. Unmute or solo an audio track, or add the audio to an audio track first.')
+    throw new Error(NO_AUDIBLE_CLIPS_MESSAGE)
   }
 
   const rawDuration = computeProgramDuration(enabledClips)
@@ -426,9 +415,29 @@ export async function mixTimelineAudioToWav({ onProgress } = {}) {
   const audibleSpans = computeAudibleSpans(audibleClips, duration)
 
   const ffmpegResult = await mixViaFFmpeg({ duration, report })
-  if (ffmpegResult) return { ...ffmpegResult, audibleSpans }
+  const mix = { ...(ffmpegResult || await mixViaWebAudio({ report })), audibleSpans }
+  if (requireAudibleSpeech) await assertMixHasAudibleSpeech(mix.blob)
+  return mix
+}
 
-  return { ...(await mixViaWebAudio({ report })), audibleSpans }
+/**
+ * Silence guard for captions. Speech recognizers invent text when fed
+ * silence, so a mix whose loudest moment is below about -45 dBFS never
+ * reaches the Whisper or ComfyUI engine.
+ */
+async function assertMixHasAudibleSpeech(blob) {
+  let level = null
+  try {
+    level = measureWavLevel(await blob.arrayBuffer())
+  } catch {
+    // An unreadable WAV is the engine's problem to report, not a silence verdict.
+    return
+  }
+  if (isMixTooQuietForSpeech(level)) {
+    const error = new Error(NO_AUDIBLE_SPEECH_MESSAGE)
+    error.code = 'NO_AUDIBLE_SPEECH'
+    throw error
+  }
 }
 
 function computeAudibleSpans(clips, programDuration) {

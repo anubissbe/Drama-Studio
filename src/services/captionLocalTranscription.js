@@ -332,6 +332,7 @@ export async function transcribeTimelineLocally({ onProgress, modelId, vocabular
   report('mix', 'Mixing timeline audio…', 2)
   const mix = await mixTimelineAudioToWav({
     onProgress: (status, pct) => report('mix', status, Math.round((pct || 0) * 0.4)),
+    requireAudibleSpeech: true,
   })
 
   const wavBuffer = await mix.blob.arrayBuffer()
