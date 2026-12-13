@@ -24,6 +24,8 @@ describe('AI site catalog', () => {
         'hailuo',
         'luma',
         'pika',
+        'higgsfield',
+        'invideo',
         'chatgpt-images',
         'gemini-images',
         'midjourney',
@@ -120,5 +122,33 @@ describe('AI site catalog', () => {
       'gemini-images',
     ]);
     expect(aiSitesOnPromptSite('claude')).toEqual([]);
+  });
+
+  it('runs Higgsfield and InVideo jobs on their own hosts only', () => {
+    const higgsfield = AI_SITES.find((site) => site.id === 'higgsfield');
+    const invideo = AI_SITES.find((site) => site.id === 'invideo');
+    expect(higgsfield?.kinds).toEqual(['video', 'image']);
+    expect(invideo?.kinds).toEqual(['video']);
+    expect(aiSitesOnPromptSite('higgsfield').map((site) => site.id)).toEqual([
+      'higgsfield',
+    ]);
+    expect(aiSitesOnPromptSite('invideo').map((site) => site.id)).toEqual([
+      'invideo',
+    ]);
+    expect(
+      higgsfield?.mediaHosts.some((pattern) =>
+        hostMatchesPattern(pattern, 'cdn.higgsfield.ai'),
+      ),
+    ).toBe(true);
+    expect(
+      invideo?.mediaHosts.some((pattern) =>
+        hostMatchesPattern(pattern, 'web-assets.invideo.io'),
+      ),
+    ).toBe(true);
+    expect(
+      invideo?.mediaHosts.some((pattern) =>
+        hostMatchesPattern(pattern, 'invideo.io.evil.example'),
+      ),
+    ).toBe(false);
   });
 });

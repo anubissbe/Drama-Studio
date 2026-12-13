@@ -44,6 +44,8 @@ const JOB_SITES = Object.freeze([
   { id: 'hailuo', label: 'Hailuo AI', url: 'https://hailuoai.video/create', kinds: ['video', 'image'], group: 'video' },
   { id: 'luma', label: 'Luma Dream Machine', url: 'https://dream-machine.lumalabs.ai/', kinds: ['video', 'image'], group: 'video' },
   { id: 'pika', label: 'Pika', url: 'https://create.pika.art/', kinds: ['video'], group: 'video' },
+  { id: 'higgsfield', label: 'Higgsfield', url: 'https://higgsfield.ai/ai/video', kinds: ['video', 'image'], group: 'video' },
+  { id: 'invideo', label: 'InVideo AI', url: 'https://invideo.io/agent-two', kinds: ['video'], group: 'video' },
   { id: 'chatgpt-images', label: 'ChatGPT images', url: 'https://chatgpt.com/', kinds: ['image'], group: 'image' },
   { id: 'gemini-images', label: 'Gemini', url: 'https://gemini.google.com/app', kinds: ['image', 'video'], group: 'image' },
   { id: 'midjourney', label: 'Midjourney', url: 'https://www.midjourney.com/imagine', kinds: ['image', 'video'], group: 'image' },

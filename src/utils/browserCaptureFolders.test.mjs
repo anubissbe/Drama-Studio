@@ -14,3 +14,8 @@ test('unknown sites get a readable, bounded folder name', () => {
   assert.equal(captureSiteLabel('../..'), 'Other')
   assert.ok(captureSiteLabel('x'.repeat(100)).length <= 40)
 })
+
+test('Higgsfield and InVideo captures get their brand names', () => {
+  assert.deepEqual(captureFolderPath('higgsfield'), [AI_SITES_FOLDER, 'Higgsfield'])
+  assert.deepEqual(captureFolderPath('invideo'), [AI_SITES_FOLDER, 'InVideo'])
+})

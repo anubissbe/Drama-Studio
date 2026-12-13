@@ -242,7 +242,7 @@ export default {
       ] },
       { type: 'p', text: '**まだ設定していない？** ブラウザーがつながる前に AI サイトへ送ろうとすると、Drama Studio がこの手順を **Chrome に追加** ボタン付きで表示して待ちます。ブラウザーがつながると、そのまま続けてサイトを開きます。' },
       { type: 'p', text: '**プロンプトを送る。** プロンプトライブラリでプロンプトを選び、空欄を埋めて **開く…** をクリックし、サイトを選びます。いつものブラウザーでサイトが開き、Companion がプロンプトを入力します。プロンプトはウェブアドレスに入らないので、ブラウザーの履歴に残りません。1 回の送信は一度だけ、数分以内に使えます。' },
-      { type: 'p', text: '**結果を持ち帰る。** Grok、Google Flow、Kling、Runway、Hailuo、Luma、Pika、ChatGPT、Gemini、Midjourney、Ideogram、Leonardo で、作った画像や動画を右クリックして **Send to Drama Studio** を選びます。各サイトで初めてのときは、Chrome がそのサイトからのダウンロードを Companion に許可するかたずねるので、**許可** を選びます。ファイルは開いているプロジェクトの素材パネルの、サイト名の付いた **AI Sites** フォルダーに追加されます。Drama Studio が送ったプロンプトから作ったものなら、そのプロンプトも一緒です。プロジェクトを開いていなければ待機し、開いたときに追加されます。届くと隅に短いメッセージが出ます。' },
+      { type: 'p', text: '**結果を持ち帰る。** Grok、Google Flow、Kling、Runway、Hailuo、Luma、Pika、Higgsfield、InVideo、ChatGPT、Gemini、Midjourney、Ideogram、Leonardo で、作った画像や動画を右クリックして **Send to Drama Studio** を選びます。各サイトで初めてのときは、Chrome がそのサイトからのダウンロードを Companion に許可するかたずねるので、**許可** を選びます。ファイルは開いているプロジェクトの素材パネルの、サイト名の付いた **AI Sites** フォルダーに追加されます。Drama Studio が送ったプロンプトから作ったものなら、そのプロンプトも一緒です。プロジェクトを開いていなければ待機し、開いたときに追加されます。届くと隅に短いメッセージが出ます。' },
       { type: 'p', text: '**Grok Imagine にはボタンもあります。** Grok が作った画像や動画にマウスを乗せると、隅に **Send to Drama Studio** ボタンが出ます。クリックすると、右クリックメニューと同じようにそのファイルが送られます。そのサイトでまだ Chrome が Companion を許可していない場合、Chrome が確認できるよう、一度だけ右クリックメニューを使うようにボタンが案内します。' },
       { type: 'p', text: '送られるのは選んだファイルだけで、送り先はこのパソコンの Drama Studio だけです。Drama Studio はファイルが最後まで届いたことを確かめてから保存します。そこで作るものには、あなた自身のアカウントとそのサイトのルールが適用されます。' },
       { type: 'p', text: '**許可したブラウザー** は 設定 › ブラウザー に一覧があります。**削除** をクリックすると、そのブラウザーからは何も送れなくなり、もう一度許可するまで送れません。' },
@@ -254,12 +254,12 @@ export default {
   'ai-sites': {
     title: 'いつもの AI サイトで画像や動画を作る（Google Flow、Kling、Midjourney…）',
     summary: 'サイトを選び、プロンプトを書き、参考画像を加えると、すべて入力済みでブラウザーにサイトが開きます。生成はそのサイトで押します。',
-    questions: ['Suno を使う', 'Suno で歌を作る', 'Suno に歌詞を送る', 'Google Flow を使う', 'Drama Studio で Veo', 'Kling を使う', 'Midjourney を使う', 'Runway を使う', 'ComfyUI なしで生成', '自分のサブスクリプションを使う', 'AI サイト', 'Drama Studio から Grok Imagine', 'Hailuo で動画を作る', 'Leonardo', 'Ideogram', 'Pika', 'Luma Dream Machine'],
+    questions: ['Suno を使う', 'Suno で歌を作る', 'Suno に歌詞を送る', 'Google Flow を使う', 'Drama Studio で Veo', 'Kling を使う', 'Midjourney を使う', 'Runway を使う', 'ComfyUI なしで生成', '自分のサブスクリプションを使う', 'AI サイト', 'Drama Studio から Grok Imagine', 'Hailuo で動画を作る', 'Leonardo', 'Ideogram', 'Pika', 'Luma Dream Machine', 'Higgsfield を使う', 'InVideo で動画を作る'],
     keywords: ['AI Sites', 'AI サイト', 'Google Flow', 'Kling', 'Midjourney', 'Suno', 'ブラウザー'],
     body: [
       { type: 'p', text: '**AI Sites** を使うと、すでにアカウントを持っている画像や動画のサイトを、ComfyUI なしで自分のブラウザーから使えます。Drama Studio がプロンプトを入力し、参考の画像やクリップを加えた状態でサイトを開きます。確認してサイトの **生成** を押します。できあがったら、結果をプロジェクトに送り返します。' },
       { type: 'table', head: ['種類', 'サイト'], rows: [
-        ['動画', 'Google Flow、Grok Imagine、Kling AI、Runway、Hailuo AI、Luma Dream Machine、Pika'],
+        ['動画', 'Google Flow、Grok Imagine、Kling AI、Runway、Hailuo AI、Luma Dream Machine、Pika、Higgsfield、InVideo AI'],
         ['画像', 'ChatGPT、Gemini、Midjourney、Ideogram、Leonardo（多くは動画も作れます）'],
         ['音楽', 'Suno'],
       ] },

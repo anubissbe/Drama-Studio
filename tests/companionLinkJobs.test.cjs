@@ -132,6 +132,21 @@ test('job sites are the Companion AI sites, on https and in a group', () => {
   }
 })
 
+test('Higgsfield and InVideo are video job sites and open on their own hosts', () => {
+  const higgsfield = JOB_SITES.find((site) => site.id === 'higgsfield')
+  const invideo = JOB_SITES.find((site) => site.id === 'invideo')
+  assert.equal(higgsfield?.group, 'video')
+  assert.equal(invideo?.group, 'video')
+  assert.deepEqual([...higgsfield.kinds], ['video', 'image'])
+  assert.deepEqual([...invideo.kinds], ['video'])
+  const { jobs } = jobFixture()
+  const created = jobs.create({ siteId: 'invideo', kind: 'video', prompt: 'a rainy neon street', params: { aspect: '9:16' } })
+  assert.match(created.url, /^https:\/\/invideo\.io\/agent-two#dsjob=/)
+  assert.throws(() => jobs.create({ siteId: 'invideo', kind: 'image', prompt: 'x' }), /cannot make that kind/)
+  const picture = jobs.create({ siteId: 'higgsfield', kind: 'image', prompt: 'portrait in rim light' })
+  assert.match(picture.url, /^https:\/\/higgsfield\.ai\/ai\/video#dsjob=/)
+})
+
 test('a Suno song keeps its lyrics, title and mode, and refuses lyrics over the limit', () => {
   const { jobs } = jobFixture()
   const created = jobs.create({ siteId: 'suno', kind: 'audio', prompt: 'lo-fi synthwave, 90 bpm', params: { custom: true, lyrics: '[Verse]\nNeon rain', title: '  Neon\u0007Rain  ', instrumental: false, aspect: undefined } })

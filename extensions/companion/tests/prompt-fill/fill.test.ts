@@ -69,6 +69,15 @@ const FIXTURES: Record<PromptSiteId, { html: string; expected: string }> = {
     html: `<textarea placeholder="Describe your video" id="target"></textarea>`,
     expected: 'target',
   },
+  higgsfield: {
+    html: `<input type="search" placeholder="Search presets" id="decoy-search" />
+      <textarea placeholder="Describe the scene you imagine" id="target"></textarea>`,
+    expected: 'target',
+  },
+  invideo: {
+    html: `<textarea placeholder="Give me a topic, a script or what kind of video you want" id="target"></textarea>`,
+    expected: 'target',
+  },
   midjourney: {
     html: `<textarea id="desktop_input_bar" placeholder="What will you imagine?"></textarea>`,
     expected: 'desktop_input_bar',

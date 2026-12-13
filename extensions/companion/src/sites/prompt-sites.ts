@@ -26,6 +26,8 @@ export type PromptSiteId =
   | 'hailuo'
   | 'luma'
   | 'pika'
+  | 'higgsfield'
+  | 'invideo'
   | 'midjourney'
   | 'ideogram'
   | 'leonardo'
@@ -144,6 +146,18 @@ export const PROMPT_SITES: readonly PromptSite[] = [
     id: 'pika',
     label: 'Pika',
     hostnames: ['create.pika.art', 'pika.art', 'www.pika.art'],
+    inputSelectors: GENERIC_INPUTS,
+  },
+  {
+    id: 'higgsfield',
+    label: 'Higgsfield',
+    hostnames: ['higgsfield.ai', 'www.higgsfield.ai'],
+    inputSelectors: GENERIC_INPUTS,
+  },
+  {
+    id: 'invideo',
+    label: 'InVideo AI',
+    hostnames: ['invideo.io', 'ai.invideo.io'],
     inputSelectors: GENERIC_INPUTS,
   },
   {

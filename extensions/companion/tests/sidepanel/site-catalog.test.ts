@@ -8,7 +8,7 @@ describe('Sites tab catalog', () => {
     expect(SITE_CATALOG.map((entry) => entry.id)).toEqual(
       AI_SITES.map((site) => site.id),
     );
-    expect(SITE_CATALOG.length).toBeGreaterThanOrEqual(13);
+    expect(SITE_CATALOG.length).toBeGreaterThanOrEqual(15);
   });
 
   it('says how each result comes back', () => {

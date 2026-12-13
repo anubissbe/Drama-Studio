@@ -18,6 +18,8 @@ const SITE_LABELS = Object.freeze({
   hailuo: 'Hailuo',
   luma: 'Luma',
   pika: 'Pika',
+  higgsfield: 'Higgsfield',
+  invideo: 'InVideo',
   'chatgpt-images': 'ChatGPT',
   'gemini-images': 'Gemini',
   midjourney: 'Midjourney',

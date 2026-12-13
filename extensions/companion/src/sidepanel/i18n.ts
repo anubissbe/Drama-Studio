@@ -4,7 +4,7 @@
  */
 const english = {
   description:
-    'Sends your Drama Studio prompts and references to 13 AI sites and brings the results back to your project.',
+    'Sends your Drama Studio prompts and references to 15 AI sites and brings the results back to your project.',
   sites: 'Sites',
   sitesTitle: 'Supported sites',
   sitesIntro:

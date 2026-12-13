@@ -27,6 +27,8 @@ const HANDOFF_SITES = Object.freeze([
   { id: 'hailuo', label: 'Hailuo AI', url: 'https://hailuoai.video/' },
   { id: 'luma', label: 'Luma Dream Machine', url: 'https://dream-machine.lumalabs.ai/' },
   { id: 'pika', label: 'Pika', url: 'https://create.pika.art/' },
+  { id: 'higgsfield', label: 'Higgsfield', url: 'https://higgsfield.ai/ai/video' },
+  { id: 'invideo', label: 'InVideo AI', url: 'https://invideo.io/agent-two' },
   { id: 'midjourney', label: 'Midjourney', url: 'https://www.midjourney.com/imagine' },
   { id: 'ideogram', label: 'Ideogram', url: 'https://ideogram.ai/t/explore' },
   { id: 'leonardo', label: 'Leonardo', url: 'https://app.leonardo.ai/' },

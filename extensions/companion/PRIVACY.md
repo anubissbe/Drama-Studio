@@ -33,8 +33,9 @@ publisher collects nothing.
 ## Connections
 
 - **The AI sites you use** (Google Flow, Grok Imagine, Kling AI, Runway,
-  Hailuo AI, Luma Dream Machine, Pika, ChatGPT, Gemini, Claude, Perplexity,
-  Manus, Midjourney, Ideogram, Leonardo and Suno), only on pages you open.
+  Hailuo AI, Luma Dream Machine, Pika, Higgsfield, InVideo AI, ChatGPT,
+  Gemini, Claude, Perplexity, Manus, Midjourney, Ideogram, Leonardo and
+  Suno), only on pages you open.
   What each site does with your prompts and files is covered by that site's
   own terms and privacy policy.
 - **The Drama Studio app on this computer**, through Chrome's native

@@ -132,7 +132,7 @@ export default {
         ['**バージョン番号をひとつに**：Drama Studio と Companion は常に同じバージョンなので、組み合わせがひと目でわかります', 'ウェルカム画面のバージョン、Companion のサイドパネルの見出し'],
         ['**Grok Imagine で縦横比が自動で設定され**、作った画像や動画に **Send to Drama Studio** ボタンが表示されます', '生成 › AI Sites › Grok Imagine（Drama Studio Companion を使用）'],
         ['**Suno で歌を作る**：曲の説明、またはスタイル、歌詞、タイトルを、自分のブラウザーの Suno に送ります', '生成 › AI Sites › Suno、または音楽ポップオーバー › 代わりに Suno で作る'],
-        ['**AI Sites**：Google Flow、Grok、Kling、Runway、Hailuo、Luma、Pika、ChatGPT、Gemini、Midjourney、Ideogram、Leonardo で、参照画像を添えて、自分のブラウザーで画像や動画を作ります', '生成 › AI Sites、または Ctrl+Shift+P で「AI site」と入力'],
+        ['**AI Sites**：Google Flow、Grok、Kling、Runway、Hailuo、Luma、Pika、Higgsfield、InVideo、ChatGPT、Gemini、Midjourney、Ideogram、Leonardo で、参照画像を添えて、自分のブラウザーで画像や動画を作ります', '生成 › AI Sites、または Ctrl+Shift+P で「AI site」と入力'],
         ['**Motion Studio**：手持ちの素材から AI が編集全体を計画し、承認すると新しいタイムラインに組み立てます', 'ウィンドウ上部の Motion Studio'],
         ['**最近の編集ソフトのようなレイヤー**：テキスト、図形、ドロップしたクリップは専用のレイヤーに入り、動画を切りません', 'タイムライン。「レイヤー：クリップの重なり方」を参照'],
         ['**プロンプトライブラリ**：用意されたプロンプト、パックのプロンプト、自分のプロンプトを、空欄を埋めて使えます', '上のバーのプロンプト、Ctrl+Shift+P、またはプロンプト欄の上の「ライブラリ」'],

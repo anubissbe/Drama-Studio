@@ -29,7 +29,7 @@ const chip = (active) => `rounded-md border px-2.5 py-1 text-[11px] transition-c
 
 /**
  * "AI Sites": make an image or video on a site you already use (Google Flow,
- * Grok Imagine, Kling, Midjourney…) in your own browser. Drama Studio opens
+ * Grok Imagine, Kling, Higgsfield, InVideo, Midjourney…) in your own browser. Drama Studio opens
  * the site, the Companion fills the prompt and adds the references, you
  * press Generate there, and "Send to Drama Studio" brings the result back.
  * Hidden outside the desktop app; needs no ComfyUI.
