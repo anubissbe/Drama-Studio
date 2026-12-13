@@ -59,12 +59,13 @@ export const HELP_ARTICLES = [
     category: 'start',
     title: 'What you need before you start',
     summary: 'ComfyUI, a project folder, and either a good graphics card or a cloud key.',
-    questions: ['what do i need to install', 'system requirements', 'why do i need comfyui', 'do i need a gpu', 'minimum pc'],
-    keywords: ['requirements', 'install', 'comfyui', 'gpu', 'graphics card', 'vram', 'setup'],
+    questions: ['what do i need to install', 'system requirements', 'why do i need comfyui', 'do i need a gpu', 'minimum pc', 'which macos version', 'does it run on my mac'],
+    keywords: ['requirements', 'install', 'comfyui', 'gpu', 'graphics card', 'vram', 'setup', 'windows', 'macos', 'mac', 'linux', 'operating system'],
     body: [
       { type: 'p', text: 'To make AI images, video and music, Drama Studio uses one other free program: **ComfyUI**, the engine that actually runs the AI. On first launch the app looks for ComfyUI and helps you install or connect it.' },
       { type: 'p', text: '**No strong graphics card?** Choose **Continue without ComfyUI** on that screen. Editing, captions, caption translation, subtitle files and export all work; AI features offer to set ComfyUI up when you open them.' },
       { type: 'table', head: ['You want to…', 'You need'], rows: [
+        ['Run Drama Studio', 'Windows 10 or 11 (64-bit), macOS 13 Ventura or newer (Intel or Apple Silicon), or 64-bit Linux. Older Macs (macOS 12 and earlier) are not supported.'],
         ['Edit videos only', 'Drama Studio on any modern PC. ComfyUI is optional: choose Continue without ComfyUI.'],
         ['Make AI with your own PC (free)', 'An NVIDIA graphics card. Images: 6 GB of graphics memory or more (12 GB is comfortable). Video: 12 GB or more (16 GB is comfortable).'],
         ['Make AI with any PC (paid)', 'A Comfy.org account and API key. The AI runs on their computers and you pay per result with credits.'],

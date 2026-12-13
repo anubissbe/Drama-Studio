@@ -111,6 +111,7 @@ itself; generation stays in ComfyUI with your own models. Details in
 
 ## Requirements
 
+- **Operating system:** Windows 10 or 11 (x64), macOS 13 Ventura or newer (Intel or Apple Silicon), or Linux x64. Drama Studio runs on Electron 44, which no longer supports macOS 12 or older, 32-bit Windows or 32-bit ARM Linux.
 - **Editing, captions, export, the Assistant, MCP:** no ComfyUI and no account needed. Allow disk space for assets, cache and exports.
 - **Generation:** a separately installed local ComfyUI on the same machine with compatible hardware, models and custom nodes; heavy video workflows may want 24 GB+ VRAM, and partner-node workflows need Comfy.org credentials.
 - **Optional:** free keys for the stock sources, an ElevenLabs key for cloud voices, a cloud or local LLM for the Assistant, and Chrome or Edge for the Companion.

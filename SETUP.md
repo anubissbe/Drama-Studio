@@ -6,7 +6,7 @@ How to set up, run, build and version Drama Studio from source.
 
 - **Node.js 22 or newer** and npm (CI uses Node 22).
 - **Git** and, for the repository steps, the [GitHub CLI](https://cli.github.com/) (`gh`).
-- Windows 10/11, macOS or Linux.
+- Windows 10/11 (x64), macOS 13 Ventura or newer (Intel or Apple Silicon), or Linux x64. Electron 44 does not run on macOS 12 or older.
 - Optional, for generation: a local [ComfyUI](https://github.com/comfyanonymous/ComfyUI) install (default `http://127.0.0.1:8188`).
 - Optional, for the AI assistant: [Ollama](https://ollama.com/) or [LM Studio](https://lmstudio.ai/) for local models, or a Claude, OpenAI or DeepSeek API key.
 
