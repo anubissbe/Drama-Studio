@@ -326,6 +326,8 @@ export const duplicateProjectFolder = async (sourceProjectDir) => {
     created: now,
     modified: now,
   }
+  // A duplicate is a separate project for the sync folder.
+  delete duplicatedProject.projectId
   await saveProject(duplicatePath, duplicatedProject)
 
   return {

@@ -11,6 +11,7 @@ import UpdateSettings from './settings/UpdateSettings'
 import StockKeysSettings from './StockKeysSettings'
 import CivitaiSettings from './settings/CivitaiSettings'
 import ContentSettings from './settings/ContentSettings'
+import ProjectSyncSettings from './settings/ProjectSyncSettings'
 import ComfyCloudSettings from './settings/ComfyCloudSettings'
 import useProjectStore, { RESOLUTION_PRESETS, FPS_PRESETS, AUTO_SAVE_INTERVALS_MS } from '../stores/projectStore'
 import Hint from './ui/Hint'
@@ -883,6 +884,8 @@ function GeneralTab({ initialSection = null }) {
               </button>
             </div>
           )}
+
+          <ProjectSyncSettings />
 
           <div className="rounded-lg border border-sf-dark-700 bg-sf-dark-900/60 px-3 py-3">
             <div className="flex items-start justify-between gap-4">

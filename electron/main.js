@@ -83,6 +83,7 @@ const { createAppUpdater, registerAppUpdaterIpc, resolveUpdateMode } = require('
 const { createWaveformAccumulator, createWaveformCache } = require('./audioWaveformPeaks.cjs')
 const { registerBugReportIpc } = require('./bugReport.cjs')
 const { createPackImporter, registerPackImportIpc } = require('./packImport.cjs')
+const { createProjectSync, registerProjectSyncIpc } = require('./projectSync.cjs')
 const { registerLipSyncMediaIpc } = require('./lipSyncMedia.cjs')
 const { createApprovalPrompt, createCompanionLink, registerCompanionLinkIpc } = require('./companionLink/index.cjs')
 const { createBrowserJobsMcpBridge } = require('./companionLink/mcpBrowserJobs.cjs')
@@ -4480,6 +4481,15 @@ const packImporter = createPackImporter({
   getUserDataDir: () => app.getPath('userData'),
 })
 registerPackImportIpc({ ipcMain, dialog, app, getMainWindow: () => mainWindow, importer: packImporter })
+// Project backups (Welcome > Restore a backup) and the sync folder between PCs
+// (Settings > Projects & Storage). Which version this PC last sent or got stays
+// in userData, so nothing is ever overwritten without the user's answer.
+registerProjectSyncIpc({
+  ipcMain,
+  dialog,
+  getMainWindow: () => mainWindow,
+  sync: createProjectSync({ stateFile: path.join(app.getPath('userData'), 'project-sync-state.json') }),
+})
 // App updates from published GitHub releases: installed in the background for
 // the Windows installer and the AppImage, a "new version" notice otherwise.
 const appUpdater = createAppUpdater({

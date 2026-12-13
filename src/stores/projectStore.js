@@ -18,7 +18,7 @@ import {
 import { useTimelineStore } from './timelineStore'
 import { useAssetsStore } from './assetsStore'
 import { captureAndSaveProjectThumbnail } from '../utils/projectThumbnail'
-import { getProjectChangeCount, markProjectClean, markProjectSavedAt, withoutDirtyTracking } from '../services/projectDirtyTracker'
+import { getProjectChangeCount, isProjectDirty, markProjectClean, markProjectSavedAt, withoutDirtyTracking } from '../services/projectDirtyTracker'
 import {
   createDefaultFlowAiProjectData,
   normalizeFlowAiProjectData,
@@ -853,10 +853,11 @@ export const useProjectStore = create(
       /**
        * Close the current project
        */
-      closeProject: async () => {
+      closeProject: async ({ saveIfClean = true } = {}) => {
         if (!finishCompoundFocus()) return false
-        // Save before closing
-        await get().saveProject()
+        // Save before closing. Sync passes saveIfClean: false so an unchanged
+        // project keeps its file (and its "last synced" state) as it is.
+        if (saveIfClean || isProjectDirty()) await get().saveProject()
         
         // Clear current project handle from storage
         await removeStoredDirectoryHandle('currentProject')
@@ -1224,6 +1225,52 @@ export const useProjectStore = create(
         }
       },
       
+      /**
+       * Put a project (e.g. one restored or got from the sync folder) at the
+       * top of the recent list.
+       */
+      addRecentProject: (project) => {
+        if (!project?.name) return
+        const entry = {
+          name: project.name,
+          path: project.path || null,
+          modified: project.modified || new Date().toISOString(),
+          created: project.created,
+          settings: project.settings,
+          thumbnail: project.thumbnail || null,
+        }
+        set((state) => ({
+          recentProjects: [
+            entry,
+            ...state.recentProjects.filter((p) => (
+              (p.path || '') !== (entry.path || '') && !(p.name === entry.name && !p.path)
+            )),
+          ].slice(0, 10),
+        }))
+      },
+
+      /**
+       * Make the open project ready to send to the sync folder: unsaved edits
+       * are saved first (never sync half a session) and the project gets the
+       * stable projectId the sync folder matches on.
+       * @returns {Promise<boolean>} false when the save failed
+       */
+      prepareProjectForSync: async () => {
+        const state = get()
+        if (!state.currentProject || !state.currentProjectHandle) return false
+        if (isProjectDirty()) {
+          const saved = await get().saveProject({}, { thumbnail: false })
+          if (!saved) return false
+        }
+        if (!get().currentProject?.projectId) {
+          const projectId = globalThis.crypto?.randomUUID?.()
+            || `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+          const saved = await get().saveProject({ projectId }, { thumbnail: false })
+          if (!saved) return false
+        }
+        return !isProjectDirty()
+      },
+
       /**
        * Remove a project from the recent list (does not delete the project from disk)
        * @param {object} project - Recent project object with name and optional path

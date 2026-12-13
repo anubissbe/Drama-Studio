@@ -572,6 +572,31 @@ contextBridge.exposeInMainWorld('electronAPI', {
     },
   },
 
+  /** Restore a project from its automatic backups (project folder + backup file name only). */
+  projectBackups: {
+    list: (projectDir) => ipcRenderer.invoke('projectBackups:list', { projectDir: String(projectDir || '') }),
+    restore: (projectDir, backupName, mode) => ipcRenderer.invoke('projectBackups:restore', {
+      projectDir: String(projectDir || ''),
+      backupName: String(backupName || ''),
+      mode: mode === 'replace' ? 'replace' : 'copy',
+    }),
+  },
+  /** Sync folder between PCs: main owns the folder choice and what this PC last synced. */
+  projectSync: {
+    getFolder: () => ipcRenderer.invoke('projectSync:getFolder'),
+    chooseFolder: () => ipcRenderer.invoke('projectSync:chooseFolder'),
+    send: (projectDir, projectsDir, resolution = null) => ipcRenderer.invoke('projectSync:send', {
+      projectDir: String(projectDir || ''),
+      projectsDir: String(projectsDir || ''),
+      resolution: resolution ? String(resolution) : null,
+    }),
+    list: (projectsDir) => ipcRenderer.invoke('projectSync:list', { projectsDir: String(projectsDir || '') }),
+    get: (folder, projectsDir, resolution = null) => ipcRenderer.invoke('projectSync:get', {
+      folder: String(folder || ''),
+      projectsDir: String(projectsDir || ''),
+      resolution: resolution ? String(resolution) : null,
+    }),
+  },
   /** Shared packs (.zip / .dspack): main unzips with limits and classifies; items are named by id. Code is never run. */
   packs: {
     choose: () => ipcRenderer.invoke('packs:choose'),

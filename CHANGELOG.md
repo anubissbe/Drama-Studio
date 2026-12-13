@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Restore a project from its automatic backups (Welcome screen › Restore a backup…), and move projects between PCs through a sync folder such as OneDrive or Dropbox (Settings › Projects & Storage), which asks before overwriting anything.
 - New Chroma Key effect (Effects › Keying): remove a green or blue screen with an eyedropper, tolerance, edge softness, spill suppression and a matte view, all keyframeable.
 - The CivitAI browser now shows which files you already have: if the same file (same SHA-256, or same name and size) is already in your ComfyUI folder, its Install button reads "Installed" and shows where it is. Agents can see this too.
 - New: AI tools › Remove fillers and silences… finds the "um"s, "uh"s and long pauses in a dialogue clip, lets you untick any you want to keep, and cuts the rest in one undo step, with linked sound and captions kept in sync.

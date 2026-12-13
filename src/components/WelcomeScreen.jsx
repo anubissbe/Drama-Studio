@@ -1,8 +1,9 @@
 import { lazy, Suspense, useState, useEffect, useRef } from 'react'
-import { FolderOpen, Plus, Film, AlertCircle, Loader2, Trash2, KeyRound, CheckCircle2, LayoutGrid, List, Minus, Square, Copy, X, Stethoscope, HelpCircle, Compass, Bug } from 'lucide-react'
+import { FolderOpen, Plus, Film, AlertCircle, Loader2, Trash2, KeyRound, CheckCircle2, LayoutGrid, List, Minus, Square, Copy, X, Stethoscope, HelpCircle, Compass, Bug, History } from 'lucide-react'
 import useProjectStore from '../stores/projectStore'
 import useAssetsStore from '../stores/assetsStore'
 import NewProjectDialog from './NewProjectDialog'
+import ProjectBackupsDialog from './ProjectBackupsDialog'
 import ComfyLauncherChip from './ComfyLauncherChip'
 import CreditsChip from './CreditsChip'
 import GettingStartedModal from './GettingStartedModal'
@@ -45,6 +46,7 @@ function WelcomeScreen() {
   const [deleteProjectError, setDeleteProjectError] = useState('')
   const [isDeletingProject, setIsDeletingProject] = useState(false)
   const [duplicatingProjectKey, setDuplicatingProjectKey] = useState('')
+  const [backupsProject, setBackupsProject] = useState(null)
   
   const {
     isFirstRun,
@@ -218,6 +220,13 @@ function WelcomeScreen() {
     } finally {
       setDuplicatingProjectKey('')
     }
+  }
+
+  const canRestoreBackup = (project) => Boolean(desktopMode && project?.path && window.electronAPI?.projectBackups)
+
+  const openBackupsDialog = (event, project) => {
+    event.stopPropagation()
+    if (canRestoreBackup(project)) setBackupsProject(project)
   }
 
   const openDeleteProjectDialog = (event, project) => {
@@ -787,6 +796,16 @@ function WelcomeScreen() {
                     </button>
                     <button
                       type="button"
+                      onClick={(e) => openBackupsDialog(e, project)}
+                      disabled={!canRestoreBackup(project)}
+                      className="flex-shrink-0 p-1.5 rounded-md hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
+                      title={t('backups.button', undefined, 'Restore a backup…')}
+                      aria-label={t('backups.button', undefined, 'Restore a backup…')}
+                    >
+                      <History className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={(e) => openDeleteProjectDialog(e, project)}
                       className="flex-shrink-0 p-1.5 rounded-md hover:bg-sf-error/80 text-sf-text-muted hover:text-white opacity-0 group-hover:opacity-100 transition-opacity"
                       title="Delete or remove project"
@@ -872,6 +891,16 @@ function WelcomeScreen() {
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => openBackupsDialog(e, project)}
+                        disabled={!canRestoreBackup(project)}
+                        className="p-1 rounded-md bg-sf-dark-900/90 hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary disabled:opacity-30 disabled:cursor-not-allowed"
+                        title={t('backups.button', undefined, 'Restore a backup…')}
+                        aria-label={t('backups.button', undefined, 'Restore a backup…')}
+                      >
+                        <History className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
@@ -967,6 +996,10 @@ function WelcomeScreen() {
         onClose={() => setApiKeyDialogOpen(false)}
         onSaved={(value) => setPartnerKeyConfigured(Boolean(String(value || '').trim()))}
       />
+
+      {backupsProject && (
+        <ProjectBackupsDialog project={backupsProject} onClose={() => setBackupsProject(null)} />
+      )}
 
       {deleteProjectDialog && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70" onClick={closeDeleteProjectDialog}>
