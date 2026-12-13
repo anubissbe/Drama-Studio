@@ -6,13 +6,16 @@ const os = require('node:os')
 const path = require('node:path')
 const { SFX_LIBRARY_FOLDER_NAME, isDirectoryWritable, resolveDefaultSfxLibraryDir } = require('../electron/sfxLibraryDir.cjs')
 
-const USER_DATA = path.join(os.tmpdir(), 'ds-user-data')
-const EXE = path.join(os.tmpdir(), 'ds-install', 'Drama Studio.exe')
+// Unique per run so parallel test processes never share these folders.
+const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-sfx-dir-'))
+test.after(() => fs.rmSync(ROOT, { recursive: true, force: true }))
+const USER_DATA = path.join(ROOT, 'ds-user-data')
+const EXE = path.join(ROOT, 'ds-install', 'Drama Studio.exe')
 const INSTALL_SFX = path.join(path.dirname(EXE), SFX_LIBRARY_FOLDER_NAME)
 const USER_SFX = path.join(USER_DATA, SFX_LIBRARY_FOLDER_NAME)
 
 test('portable builds keep the SFX pack beside the portable exe', () => {
-  const portableExecutableDir = path.join(os.tmpdir(), 'ds-portable')
+  const portableExecutableDir = path.join(ROOT, 'ds-portable')
   const dir = resolveDefaultSfxLibraryDir({
     portableExecutableDir, isPackaged: true, exePath: EXE, userDataDir: USER_DATA, probeWritable: () => true,
   })

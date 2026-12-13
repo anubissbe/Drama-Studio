@@ -115,7 +115,7 @@ Plan: `docs/PLAN_BROWSER_EXTENSIONS.md`. Code: `extensions/companion`.
 - [x] Muted clips still appear in timeline captions — listed in BACKLOG, not re-checked (done 2026-12-13, agent)
 - [x] ComfyUI launcher port mismatch repair (agent tool) — S *(backlog)* (done 2026-12-13, agent)
 - [ ] Live checks never run: caption translation with a real model; MiniMax Music 3; sync.so lip-sync; Qwen3 TTS voices
-- [ ] `test:sfx-library` failed once during a full test run and passed on three reruns: find the flaky test
+- [x] `test:sfx-library` failed once during a full test run and passed on three reruns: find the flaky test (done 2026-12-13, agent)
 - [x] Help Center roadmap still listed Automatic app updates as Planned (done 2026-12-13, agent)
 - [x] Rename useAsInput in comfyCastBinder (false rules-of-hooks hits) (done 2026-12-13, agent)
 - [x] VideoLayerRenderer: getTransitionClipIds is used but never imported (runtime ReferenceError) (done 2026-12-13, agent)

@@ -12,11 +12,29 @@ const { createSfxLibrary } = require('../electron/sfxLibrary.cjs')
 
 const sha = buffer => crypto.createHash('sha256').update(buffer).digest('hex')
 const bytes = (size, seed = 1) => Buffer.from(Array.from({ length: size }, (_, index) => (index * 31 + seed) & 255))
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+// Poll until `predicate` (sync or async) is truthy. Condition waits instead of
+// fixed sleeps keep these tests stable on a loaded machine.
+async function waitFor(predicate, { timeout = 10000, interval = 10, message = 'condition' } = {}) {
+  const deadline = Date.now() + timeout
+  for (;;) {
+    const value = await predicate()
+    if (value) return value
+    if (Date.now() >= deadline) throw new Error(`Timed out after ${timeout} ms waiting for ${message}`)
+    await delay(interval)
+  }
+}
 
 // Synthetic loopback server. `files` maps path -> Buffer. Supports Range
-// unless `ignoreRange`; `/slow/*` streams in small delayed chunks.
+// unless `ignoreRange`; `/slow/*` streams in small delayed chunks. While the
+// gate is held (`hold()`), every `/slow/*` response sends its first chunk and
+// then waits for `release()`, so a test can act while transfers are in flight.
 async function startServer(files, { ignoreRange = false } = {}) {
   const log = []
+  let gate = null
+  const hold = () => { if (!gate) { let open; gate = { promise: new Promise(resolve => { open = resolve }), open } } }
+  const release = () => { if (gate) { gate.open(); gate = null } }
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1')
     log.push({ path: url.pathname, range: req.headers.range || null })
@@ -43,12 +61,14 @@ async function startServer(files, { ignoreRange = false } = {}) {
     for (let offset = start; offset < body.length; offset += 4096) {
       if (res.destroyed) return
       res.write(body.subarray(offset, offset + 4096))
-      await new Promise(resolve => setTimeout(resolve, 15))
+      if (gate) await gate.promise
+      else await delay(15)
     }
     res.end()
   })
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
-  return { server, log, base: `http://127.0.0.1:${server.address().port}`, close: () => new Promise(resolve => server.close(resolve)) }
+  return { server, log, hold, release, base: `http://127.0.0.1:${server.address().port}`,
+    close: () => { release(); return new Promise(resolve => server.close(resolve)) } }
 }
 
 async function setup(files, catalogEntries, serverOptions) {
@@ -59,6 +79,14 @@ async function setup(files, catalogEntries, serverOptions) {
   const library = createSfxLibrary({ cacheDir, allowLoopback: true, emit: (channel, payload) => events.push(payload),
     readSettings: async () => ({ sfxLibrary: { catalogUrl: `${srv.base}/catalog.json` } }) })
   return { srv, cacheDir, library, events, cleanup: async () => { await srv.close(); await fsp.rm(cacheDir, { recursive: true, force: true }) } }
+}
+
+const partFiles = async (dir, { nonEmpty = false } = {}) => {
+  let names = []
+  try { names = (await fsp.readdir(dir)).filter(name => name.endsWith('.part')) } catch { return [] }
+  if (!nonEmpty) return names
+  const sizes = await Promise.all(names.map(name => fsp.stat(path.join(dir, name)).then(stat => stat.size, () => 0)))
+  return names.filter((_, index) => sizes[index] > 0)
 }
 
 const entry = (base, id, body, patch = {}) => ({ id, name: id, category: 'Impacts', tags: ['Hit', 'hit', 'boom'], duration: 1,
@@ -198,21 +226,25 @@ test('offline pack downloads everything with progress, and pause/resume keeps pa
   const files = {}, bodies = {}
   for (let index = 0; index < 5; index += 1) { bodies[`p${index}`] = bytes(60000, index); files[`/p${index}.wav`] = bodies[`p${index}`] }
   const t = await setup(files, base => Object.keys(bodies).map(id => entry(base, id, bodies[id], { remoteUrl: `${base}/slow/${id}.wav` })))
+  const impacts = path.join(t.cacheDir, 'Impacts')
   try {
+    t.srv.hold() // Each transfer sends one chunk, then stalls until released.
     const started = await t.library.packStart()
     assert.equal(started.state, 'running')
     assert.equal(started.total, 5)
-    await new Promise(resolve => setTimeout(resolve, 120))
+    await waitFor(() => t.library.packStatus().bytesDone > 0, { message: 'pack bytes' })
+    await waitFor(() => partFiles(impacts, { nonEmpty: true }).then(names => names.length > 0), { message: 'non-empty .part files' })
+    assert.equal(t.library.packStatus().state, 'running', 'still downloading when paused')
     const paused = t.library.packPause()
     assert.equal(paused.state, 'paused')
-    await new Promise(resolve => setTimeout(resolve, 150))
+    await waitFor(() => t.library.packStatus().active.length === 0, { message: 'paused workers to unwind' })
     assert.equal(t.library.packStatus().failed, 0, 'pausing is not a failure')
-    const partials = (await fsp.readdir(path.join(t.cacheDir, 'Impacts'))).filter(name => name.endsWith('.part'))
+    assert.equal(t.library.packStatus().state, 'paused')
+    const partials = await partFiles(impacts)
     assert.ok(partials.length > 0, 'partial files are kept while paused')
+    t.srv.release()
     t.library.packResume()
-    for (let i = 0; i < 200 && !['done', 'done-with-errors'].includes(t.library.packStatus().state); i++) {
-      await new Promise(resolve => setTimeout(resolve, 25))
-    }
+    await waitFor(() => ['done', 'done-with-errors'].includes(t.library.packStatus().state), { timeout: 15000, interval: 25, message: 'pack to finish' })
     const done = t.library.packStatus()
     assert.equal(done.state, 'done')
     assert.equal(done.completed, 5)
@@ -227,14 +259,18 @@ test('canceling the pack removes partial files; a drag resolve survives a pack p
   const body = bytes(80000, 3)
   const t = await setup({ '/c.wav': body }, base => [entry(base, 'c', body, { remoteUrl: `${base}/slow/c.wav` })])
   try {
+    t.srv.hold()
     await t.library.packStart()
-    await new Promise(resolve => setTimeout(resolve, 60))
+    await waitFor(() => t.library.packStatus().bytesDone > 0, { message: 'pack transfer to start' })
     const dragging = t.library.resolve('c') // joins the pack transfer
     t.library.packPause()
+    t.srv.release()
     assert.deepEqual(await fsp.readFile((await dragging).path), body)
     await fsp.rm(path.join(t.cacheDir, 'Impacts', 'c.wav'))
+    t.srv.hold()
     await t.library.packStart()
-    await new Promise(resolve => setTimeout(resolve, 60))
+    await waitFor(() => t.library.packStatus().bytesDone > 0, { message: 'second pack transfer to start' })
+    assert.deepEqual(t.library.packStatus().active, ['c'], 'transfer still in flight at cancel')
     const canceled = await t.library.packCancel()
     assert.equal(canceled.state, 'canceled')
     assert.equal(fs.existsSync(path.join(t.cacheDir, 'Impacts', 'c.wav.part')), false)
