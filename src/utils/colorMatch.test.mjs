@@ -1,0 +1,215 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  COLOR_MATCH_PATHS,
+  blendColorMatch,
+  computeColorStats,
+  colorStatsDistance,
+  getColorMatchCandidates,
+  getColorMatchControlRange,
+  getColorMatchSampleTime,
+  getColorMatchTargets,
+  gradePixels,
+  matchClipsToReference,
+  planColorMatch,
+  samplePixels,
+  solveColorMatch,
+} from './colorMatch.mjs'
+import { applyAdjustmentSettingsToImageData, normalizeAdjustmentSettings } from './adjustments.js'
+
+// A 48x32 test card: a lightness ramp across, a hue sweep down, and a cast
+// applied per channel (cast = [r, g, b] multipliers).
+function makeImage({ width = 48, height = 32, cast = [1, 1, 1], lift = 0 } = {}) {
+  const data = new Uint8ClampedArray(width * height * 4)
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const light = 0.08 + (0.84 * (x / (width - 1)))
+      const hue = (y / height) * Math.PI * 2
+      const chroma = 0.18 * Math.sin((Math.PI * x) / (width - 1))
+      const rgb = [
+        light + (chroma * Math.cos(hue)),
+        light + (chroma * Math.cos(hue - 2.094)),
+        light + (chroma * Math.cos(hue + 2.094)),
+      ]
+      const index = ((y * width) + x) * 4
+      for (let c = 0; c < 3; c += 1) data[index + c] = Math.round(Math.max(0, Math.min(1, (rgb[c] * cast[c]) + lift)) * 255)
+      data[index + 3] = 255
+    }
+  }
+  return { data, width, height }
+}
+
+const castOf = (stats) => Math.hypot(stats.aMean, stats.bMean)
+const withinRanges = (values) => Object.entries(values).every(([path, value]) => {
+  const [min, max] = getColorMatchControlRange(path)
+  return Number.isFinite(value) && value >= min && value <= max
+})
+
+test('sampling downsamples on a grid and skips transparent pixels', () => {
+  const image = makeImage({ width: 200, height: 100 })
+  const pixels = samplePixels(image, { maxSamples: 500 })
+  assert.ok(pixels.length / 3 <= 500 && pixels.length / 3 >= 300)
+  for (let i = 3; i < image.data.length; i += 8) image.data[i] = 0
+  assert.ok(samplePixels(image, { maxSamples: 500 }).length < pixels.length)
+  assert.equal(samplePixels({ data: new Uint8ClampedArray(4), width: 0, height: 0 }).length, 0)
+  assert.equal(computeColorStats(new Float32Array(0)), null)
+})
+
+test('the float forward model agrees with the renderer CPU grade', () => {
+  const image = makeImage()
+  const settings = { brightness: -10, contrast: 20, saturation: -30, hue: 25, shadows: { offset: 8 }, highlights: { gain: -12 } }
+  const graded = gradePixels(samplePixels(image, { maxSamples: 1e9 }), settings)
+  const reference = applyAdjustmentSettingsToImageData({ data: Uint8ClampedArray.from(image.data) }, settings).data
+  let worst = 0
+  for (let i = 0, p = 0; i < reference.length; i += 4, p += 3) {
+    for (let c = 0; c < 3; c += 1) worst = Math.max(worst, Math.abs(graded[p + c] - (reference[i + c] / 255)))
+  }
+  assert.ok(worst <= 1 / 255 + 1e-6, `max deviation ${worst}`)
+})
+
+test('recovers a known grade: matched stats converge on the reference', () => {
+  const pixels = samplePixels(makeImage())
+  const referenceStats = computeColorStats(gradePixels(pixels, { brightness: -15, contrast: 20, saturation: -35, shadows: { offset: 6 } }))
+  const solved = solveColorMatch({ referenceStats, targetPixels: pixels })
+  assert.ok(solved.after < solved.before * 0.05, `after ${solved.after} before ${solved.before}`)
+  const matched = computeColorStats(gradePixels(pixels, normalizeAdjustmentSettings({
+    brightness: solved.values.brightness, contrast: solved.values.contrast, saturation: solved.values.saturation, hue: solved.values.hue,
+    shadows: { offset: solved.values['shadows.offset'] }, highlights: { gain: solved.values['highlights.gain'] },
+  })))
+  assert.ok(Math.abs(matched.lMean - referenceStats.lMean) < 0.01)
+  assert.ok(Math.abs(matched.lStd - referenceStats.lStd) < 0.01)
+  assert.ok(Math.abs(matched.chroma - referenceStats.chroma) < 0.01)
+  assert.ok(solved.values.saturation < -15, 'desaturates toward the duller reference')
+})
+
+test('a warm shot matched to a neutral one loses most of its cast', () => {
+  const warm = samplePixels(makeImage({ cast: [1.12, 1.0, 0.78] }))
+  const neutral = samplePixels(makeImage())
+  const referenceStats = computeColorStats(neutral)
+  const solved = solveColorMatch({ referenceStats, targetPixels: warm })
+  const before = computeColorStats(warm)
+  const after = computeColorStats(gradePixels(warm, {
+    brightness: solved.values.brightness, contrast: solved.values.contrast, saturation: solved.values.saturation, hue: solved.values.hue,
+    shadows: { offset: solved.values['shadows.offset'] }, highlights: { gain: solved.values['highlights.gain'] },
+  }))
+  const castGapBefore = Math.hypot(before.aMean - referenceStats.aMean, before.bMean - referenceStats.bMean)
+  const castGapAfter = Math.hypot(after.aMean - referenceStats.aMean, after.bMean - referenceStats.bMean)
+  assert.ok(castGapAfter < castGapBefore * 0.6, `cast gap ${castGapBefore} -> ${castGapAfter}`)
+  assert.ok(castOf(after) < castOf(before))
+  assert.ok(solved.after < solved.before * 0.5)
+})
+
+test('strength 0 is identity, strength 1 is the full match, in between blends', () => {
+  const base = { brightness: 10, contrast: -5, lut: { lutId: 'look', amount: 50 } }
+  const solved = { brightness: 30, contrast: 15, saturation: -40, hue: 0, 'shadows.offset': 0, 'highlights.gain': 0 }
+  assert.deepEqual(blendColorMatch(base, solved, 0), {})
+  assert.deepEqual(blendColorMatch(base, solved, 1), { brightness: 30, contrast: 15, saturation: -40 })
+  assert.deepEqual(blendColorMatch(base, solved, 0.5), { brightness: 20, contrast: 5, saturation: -20 })
+  assert.deepEqual(blendColorMatch(base, solved, 7), blendColorMatch(base, solved, 1), 'strength clamps to 1')
+
+  const state = { tracks: [{ id: 'v', type: 'video' }], clips: [{ id: 'a', type: 'video', trackId: 'v', assetId: 'x', adjustments: base }] }
+  const result = planColorMatch(state, { matches: [{ clipId: 'a', updates: blendColorMatch(base, solved, 0) }] })
+  assert.equal(result.ok, true)
+  assert.equal(result.changedCount, 0)
+  assert.equal(result.clips, state.clips)
+})
+
+test('solved values stay inside the control ranges even for extreme references', () => {
+  const pixels = samplePixels(makeImage())
+  for (const extreme of [makeImage({ cast: [0, 0, 0] }), makeImage({ lift: 1 }), makeImage({ cast: [3, 0.1, 0.1] })]) {
+    const solved = solveColorMatch({ referenceStats: computeColorStats(samplePixels(extreme)), targetPixels: pixels, maxEvaluations: 200 })
+    assert.ok(withinRanges(solved.values), JSON.stringify(solved.values))
+    assert.deepEqual(Object.keys(solved.values).sort(), [...COLOR_MATCH_PATHS].sort())
+    assert.ok(Object.values(solved.values).every(Number.isInteger))
+  }
+  const blended = blendColorMatch({ hue: 170 }, { hue: 500, brightness: -900 }, 1)
+  assert.ok(withinRanges(blended))
+})
+
+test('multiple targets are matched independently to one reference', () => {
+  const reference = { pixels: samplePixels(makeImage()), settings: { contrast: 10 } }
+  const targets = [
+    { clipId: 'warm', pixels: samplePixels(makeImage({ cast: [1.1, 1, 0.8] })), settings: {} },
+    { clipId: 'dark', pixels: samplePixels(makeImage({ cast: [0.6, 0.6, 0.6] })), settings: { saturation: 12 } },
+    { clipId: 'empty', pixels: new Float32Array(0), settings: {} },
+  ]
+  const result = matchClipsToReference({ reference, targets, strength: 1, maxEvaluations: 240 })
+  assert.equal(result.ok, true)
+  assert.deepEqual(result.matches.map((match) => match.clipId), ['warm', 'dark', 'empty'])
+  for (const match of result.matches.slice(0, 2)) {
+    assert.equal(match.ok, true)
+    assert.ok(match.after < match.before * 0.5, `${match.clipId}: ${match.before} -> ${match.after}`)
+    assert.ok(withinRanges(match.updates))
+  }
+  assert.ok(result.matches[1].solved.brightness > 10, 'the dark shot is brightened')
+  assert.equal(result.matches[2].ok, false)
+  assert.equal(matchClipsToReference({ reference: { pixels: new Float32Array(0) }, targets }).ok, false)
+})
+
+test('candidates: selected video/image clips are targets; references come from the playhead or the selection', () => {
+  const tracks = [{ id: 'v1', type: 'video' }, { id: 'v2', type: 'video' }, { id: 'lock', type: 'video', locked: true }, { id: 'a', type: 'audio' }]
+  const clips = [
+    { id: 'shotA', type: 'video', trackId: 'v1', assetId: 'm1', startTime: 0, duration: 4 },
+    { id: 'shotB', type: 'image', trackId: 'v1', assetId: 'm2', startTime: 4, duration: 4 },
+    { id: 'over', type: 'video', trackId: 'v2', assetId: 'm3', startTime: 1, duration: 5 },
+    { id: 'title', type: 'text', trackId: 'v2', startTime: 0, duration: 9 },
+    { id: 'locked', type: 'video', trackId: 'lock', assetId: 'm4', startTime: 0, duration: 9 },
+    { id: 'music', type: 'audio', trackId: 'a', assetId: 'm5', startTime: 0, duration: 9 },
+  ]
+  const single = getColorMatchCandidates({ clips, tracks, selectedClipIds: ['shotA', 'title'], playhead: 2 })
+  assert.deepEqual(single.targets.map((clip) => clip.id), ['shotA'])
+  assert.deepEqual(single.references.map((ref) => ref.clip.id), ['over', 'locked'], 'a locked clip can still be a reference')
+
+  const multi = getColorMatchCandidates({ clips, tracks, selectedClipIds: ['shotA', 'shotB', 'locked'], playhead: 5 })
+  assert.deepEqual(multi.targets.map((clip) => clip.id), ['shotA', 'shotB'], 'locked clips are never targets')
+  assert.deepEqual(multi.references.map((ref) => [ref.clip.id, ref.source]), [['over', 'playhead'], ['shotA', 'selection'], ['shotB', 'selection']])
+  assert.deepEqual(getColorMatchTargets(multi, 'shotA').map((clip) => clip.id), ['shotB'])
+  assert.deepEqual(getColorMatchTargets(multi, 'over').map((clip) => clip.id), ['shotA', 'shotB'])
+
+  assert.equal(getColorMatchSampleTime(clips[0], 2), 2)
+  assert.equal(getColorMatchSampleTime(clips[1], 2), 6)
+})
+
+test('plan writes sparse per-clip values as one atomic change and rejects bad targets', () => {
+  const state = {
+    tracks: [{ id: 'v', type: 'video' }, { id: 'lock', type: 'video', locked: true }],
+    clips: [
+      { id: 'a', type: 'video', trackId: 'v', name: 'A', adjustments: { blur: 3, lut: { lutId: 'l', amount: 40 }, shadows: { hue: 20 } }, effects: [{ id: 'fx' }] },
+      { id: 'b', type: 'image', trackId: 'v', name: 'B' },
+      { id: 'c', type: 'video', trackId: 'lock', name: 'C' },
+      { id: 'd', type: 'video', trackId: 'v', name: 'D', keyframes: { saturation: [{ time: 0, value: 5 }] } },
+      { id: 't', type: 'text', trackId: 'v' },
+    ],
+  }
+  const before = structuredClone(state)
+  const ok = planColorMatch(state, { matches: [
+    { clipId: 'a', updates: { brightness: 12, 'shadows.offset': -6 } },
+    { clipId: 'b', updates: { saturation: -20, 'highlights.gain': 9 } },
+  ] })
+  assert.equal(ok.ok, true)
+  assert.equal(ok.changedCount, 2)
+  assert.deepEqual(ok.clips[0].adjustments, { blur: 3, lut: { lutId: 'l', amount: 40 }, shadows: { hue: 20, offset: -6 }, brightness: 12 })
+  assert.equal(ok.clips[0].effects, state.clips[0].effects)
+  assert.deepEqual(ok.clips[1].adjustments, { saturation: -20, highlights: { gain: 9 } })
+  assert.equal(ok.clips[2], state.clips[2])
+  assert.deepEqual(state, before, 'input is not mutated')
+  const fresh = planColorMatch(state, { matches: [{ clipId: 'a', updates: { brightness: 12 }, baseAdjustments: state.clips[0].adjustments }] })
+  assert.equal(fresh.ok, true, 'an unchanged grade passes the stale check')
+
+  for (const matches of [
+    [{ clipId: 'a', updates: { brightness: 12 } }, { clipId: 'c', updates: { brightness: 3 } }],
+    [{ clipId: 'd', updates: { saturation: 10 } }],
+    [{ clipId: 't', updates: { brightness: 10 } }],
+    [{ clipId: 'gone', updates: { brightness: 10 } }],
+    [{ clipId: 'a', updates: { blur: 10 } }],
+    [{ clipId: 'a', updates: { brightness: 101 } }],
+    [{ clipId: 'a', updates: { hue: Number.NaN } }],
+    [{ clipId: 'b', updates: { brightness: 10 }, baseAdjustments: { brightness: 0 } }],
+    [],
+  ]) {
+    const rejected = planColorMatch(state, { matches })
+    assert.equal(rejected.ok, false, JSON.stringify(matches))
+    assert.equal(rejected.clips, state.clips)
+  }
+  assert.ok(colorStatsDistance(null, {}) === Infinity)
+})

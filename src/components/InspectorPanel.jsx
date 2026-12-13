@@ -41,6 +41,7 @@ import {
 import { clearDiskCacheUrl } from './VideoLayerRenderer'
 import EffectsStack from './effects/EffectsStack'
 import ColorWheels from './ColorWheels'
+import ColorMatchPanel from './ColorMatchPanel'
 import { AudioVolumeEnvelopeInspector, getSingleAudioEnvelopeTarget } from './AudioVolumeEnvelope'
 import { createClipSourceRequest, isClipSourceRequestCurrent } from '../utils/clipCacheReadGuard.mjs'
 import AudioEqInspector from './AudioEqInspector'
@@ -710,6 +711,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
     clearClipCache,
     maskPickerRequest,
     clearMaskPickerRequest,
+    colorMatchRequest,
     textEditRequest,
     clearTextEditRequest,
   } = useTimelineStore()
@@ -2125,6 +2127,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
       <p className="text-[10px] text-sf-text-muted">
         {isMultiSelection ? 'Applies color controls to selected visual clips. Each adjustment layer also grades the clips below it.' : description}
       </p>
+      <ColorMatchPanel />
       <ColorWheels values={values} onApply={handleClipAdjustmentPathsApply} />
       {renderAdjustmentGroup({
         title: 'Global',
@@ -3437,6 +3440,14 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
       return next
     })
   }, [inspectorTabKind])
+  // Command palette "Match color to another shot…": surface the Color tab;
+  // ColorMatchPanel opens itself and clears the request once mounted.
+  useEffect(() => {
+    if (!colorMatchRequest || !selectedClip) return
+    if (!isExpanded) onToggleExpanded()
+    setActiveInspectorTab('color')
+    setExpandedSections(prev => (prev.includes('adjustments') ? prev : [...prev, 'adjustments']))
+  }, [colorMatchRequest]) // eslint-disable-line react-hooks/exhaustive-deps
   const resolveActiveInspectorTab = (tabs) => {
     const stored = activeInspectorTabByKind[inspectorTabKind]
     if (isMultiSelection && !['transform', 'mix', 'color', 'effects'].includes(stored)) return 'transform'

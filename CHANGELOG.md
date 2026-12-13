@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Color match between shots: Inspector › Color › "Match to…" (or the command palette) makes the selected clips look like a reference shot with editable grade values and a Strength slider, in one undo.
 - Google Flow now shows the Send to Drama Studio button when you point at a result, like Grok Imagine. Results the site only keeps inside the page show how to download them instead.
 - The Assistant can now list the AI sites, prepare a job for one (it shows exactly what it will send before you approve), and find results you sent back from your browser. You still press Generate on the site yourself.
 - Release CI can now build the Microsoft Store package on request; it is a download from the CI run, not part of the normal release.

@@ -1,6 +1,6 @@
 import {
   ArrowRightLeft, AudioLines, ClipboardPaste, Crosshair, Subtitles, Download, Languages, Layers,
-  MoveHorizontal, Music, Pencil, ScanLine, Sparkles, Waves,
+  MoveHorizontal, Music, Pencil, Pipette, ScanLine, Sparkles, Waves,
 } from 'lucide-react'
 import { canChainFromClip } from '../utils/frameChaining.mjs'
 import { canLipSyncClip } from '../utils/lipSyncPlan.mjs'
@@ -183,6 +183,17 @@ export function buildTimelineCommands(handlers, context = {}) {
         return handlers.hasAttributeClipboard?.() ? true : 'Copy a source clip first (Ctrl+C).'
       },
       run: () => handlers.openPasteAttributes(),
+    },
+    {
+      id: 'clip.match-color',
+      title: 'Match color to another shot…',
+      group: 'Edit',
+      icon: Pipette,
+      keywords: ['color match', 'shot match', 'match look', 'grade', 'white balance', 'consistent color'],
+      where: 'Inspector › Color › Match to…',
+      clipTypes: ['video', 'image'],
+      available: () => needClip(['video', 'image'], 'a video or image clip'),
+      run: () => handlers.openColorMatch(),
     },
     {
       id: 'clip.match-frame',

@@ -6254,6 +6254,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
     openPasteAttributes,
     hasAttributeClipboard: () => Boolean(useTimelineStore.getState().attributeClipboard?.clips?.length),
     matchFrame: (clip) => openMatchFrameForClip(clip),
+    openColorMatch: () => useTimelineStore.getState().requestColorMatch(),
     openMoveByOffset: () => openMoveOffsetDialog(),
     getSmartReplaceEligibility: (clipId) => getSmartReplaceEligibility({ clips: useTimelineStore.getState().clips, tracks: useTimelineStore.getState().tracks, selectedClipIds: useTimelineStore.getState().selectedClipIds }, clipId),
   }

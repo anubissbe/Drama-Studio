@@ -20,6 +20,7 @@
     "test:interaction-consistency": "node --test ./src/utils/transportKeyboardGuards.test.mjs ./src/utils/reviewTransportKeyboard.test.mjs",
     "test:export-workspace": "node --test ./src/utils/reviewTransportKeyboard.test.mjs ./src/utils/exportDeliveryPresets.test.mjs ./src/utils/exportPanelLayout.test.mjs ./src/utils/exportTimelineOverview.test.mjs ./src/utils/exportReviewPreview.test.mjs ./src/utils/previewImageReadiness.test.mjs ./src/services/pngSequenceExport.test.mjs ./src/utils/alphaMedia.test.mjs",
     "test:multi-clip-inspector": "node --test ./src/utils/multiClipInspector.test.mjs ./src/utils/multiClipColor.test.mjs",
+    "test:color-match": "node --test ./src/utils/colorMatch.test.mjs",
     "test:multi-clip-effects": "node --test ./src/utils/multiClipEffects.test.mjs",
     "test:paste-attributes": "node --test ./src/utils/pasteAttributes.test.mjs",
     "test:trim-preview": "node --test ./src/utils/trimPreview.test.mjs ./src/utils/trimPreviewSource.test.mjs",

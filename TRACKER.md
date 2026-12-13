@@ -74,7 +74,7 @@ Plan: `docs/PLAN_BROWSER_EXTENSIONS.md`. Code: `extensions/companion`.
 - [ ] Green screen (chroma key) — S *(audit #11)*
 - [ ] Multicam editing — L, needs "line up by sound" *(audit #12)*
 - [ ] Shot detection on imported footage — S *(audit #13)*
-- [ ] Color match between shots — M *(audit #15)*
+- [x] Color match between shots — M *(audit #15)* (done 2026-12-13, agent)
 - [ ] Pacing assistant / cut on beats in the editor — M *(roadmap phase 4)*
 - [ ] Rough cut from a script for footage you shot — L *(roadmap phase 5)*
 - [ ] EDL / OpenTimelineIO export — S *(audit #16)*

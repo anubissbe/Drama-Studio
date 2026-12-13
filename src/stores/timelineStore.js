@@ -4,6 +4,7 @@ import { nextShuttleRate } from '../utils/shuttlePlayback'
 import { createPlaybackJump, getCurrentPlaybackJump } from '../utils/playbackJump.mjs'
 import { createPlayAround, getCurrentPlayAround, stopPlayAroundPatch } from '../utils/playAround.mjs'
 import { planMultiClipInspectorEdit, planMultiClipInspectorUpdates } from '../utils/multiClipInspector'
+import { planColorMatch } from '../utils/colorMatch.mjs'
 import { planMultiClipEffectsEdit } from '../utils/multiClipEffects'
 import { getPasteAttributesAvailability, planPasteAttributes } from '../utils/pasteAttributes'
 import { getEffectTypeDefinition } from '../utils/effects'
@@ -1163,7 +1164,7 @@ const serializeRootDocument = state => {
 }
 const compoundNavigationReset = { isPlaying: false, playbackRate: 1, shuttleMode: false, loopMode: 'normal',
   playheadSeekIntent: null, playbackJump: null, playbackJumpError: null, playAround: null,
-  activeSnapTime: null, textEditRequest: null, maskPickerRequest: null, maskEditActive: false,
+  activeSnapTime: null, textEditRequest: null, maskPickerRequest: null, colorMatchRequest: null, maskEditActive: false,
   maskDrawActive: false, copiedClips: [], attributeClipboard: null, keyframeClipboard: null,
   previewProxyStatus: 'none', previewProxyProgress: 0, previewProxyPath: null, previewProxySignature: null, rangeRenderState: null }
 
@@ -1345,6 +1346,7 @@ export const useTimelineStore = create(
 
   // UI request: open Inspector (optionally mask picker) for a clip
   maskPickerRequest: null, // { clipId, openPicker }
+  colorMatchRequest: null, // { at } — open the Inspector's color match panel
   textEditRequest: null, // { clipId, selectAll, requestedAt }
   
   // Clip counter for unique IDs
@@ -4475,6 +4477,29 @@ export const useTimelineStore = create(
     set({ clips: plan.clips })
     return { ok: true, changedCount: plan.changedCount, targetCount: plan.targetCount }
   },
+
+  /**
+   * Apply a solved shot-to-shot color match (utils/colorMatch.mjs) to one or
+   * more clips as ordinary grade values — one undo step for every target.
+   */
+  applyColorMatch: (request = {}) => {
+    const state = get()
+    const plan = planColorMatch(state, request)
+    if (!plan.ok || plan.changedCount === 0) return plan
+    if (state.compoundEditContext) {
+      const valid = validateCompoundDocument({ ...getLiveChildDocument(state), clips: plan.clips })
+      if (!valid.ok) return { ok: false, error: valid.reason, changedCount: 0 }
+    }
+    get().saveToHistory()
+    set({ clips: plan.clips })
+    return { ok: true, changedCount: plan.changedCount }
+  },
+
+  /**
+   * Ask the Inspector to open its Color tab with the Match panel (command palette).
+   */
+  requestColorMatch: () => set({ colorMatchRequest: { at: Date.now() } }),
+  clearColorMatchRequest: () => set({ colorMatchRequest: null }),
 
   /**
    * Update clip transform properties (position, scale, rotation, flip, crop, opacity).
