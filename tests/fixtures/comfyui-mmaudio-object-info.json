@@ -1,0 +1,300 @@
+{
+ "_source": "MMAudio nodes transcribed by hand from kijai/ComfyUI-MMAudio nodes.py (main, last push 2026-02-01; INPUT_TYPES and RETURN_TYPES), GetVideoComponents from ComfyUI master comfy_extras/nodes_video.py, LoadVideo and SaveAudioAdvanced copied from the live ComfyUI 0.41.1 fixture. Not a live /object_info dump: run the foley live check before relying on it. Model combos list only the files the bundled workflow uses, as if installed.",
+ "LoadVideo": {
+  "input": {
+   "required": {
+    "file": [
+     "COMBO",
+     {
+      "multiselect": false,
+      "options": [
+       "drama_studio_foley_src.mp4"
+      ],
+      "video_upload": true
+     }
+    ]
+   }
+  },
+  "output": [
+   "VIDEO"
+  ],
+  "output_name": [
+   "VIDEO"
+  ],
+  "price_badge": null
+ },
+ "GetVideoComponents": {
+  "input": {
+   "required": {
+    "video": [
+     "VIDEO",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "IMAGE",
+   "AUDIO",
+   "FLOAT",
+   "COMBO",
+   "COMBO"
+  ],
+  "output_name": [
+   "images",
+   "audio",
+   "fps",
+   "bit_depth",
+   "color_space"
+  ]
+ },
+ "MMAudioModelLoader": {
+  "input": {
+   "required": {
+    "mmaudio_model": [
+     [
+      "mmaudio_large_44k_v2_fp16.safetensors"
+     ],
+     {}
+    ],
+    "base_precision": [
+     [
+      "fp16",
+      "fp32",
+      "bf16"
+     ],
+     {
+      "default": "fp16"
+     }
+    ]
+   }
+  },
+  "output": [
+   "MMAUDIO_MODEL"
+  ],
+  "output_name": [
+   "mmaudio_model"
+  ]
+ },
+ "MMAudioFeatureUtilsLoader": {
+  "input": {
+   "required": {
+    "vae_model": [
+     [
+      "mmaudio_vae_44k_fp16.safetensors"
+     ],
+     {}
+    ],
+    "synchformer_model": [
+     [
+      "mmaudio_synchformer_fp16.safetensors"
+     ],
+     {}
+    ],
+    "clip_model": [
+     [
+      "apple_DFN5B-CLIP-ViT-H-14-384_fp16.safetensors"
+     ],
+     {}
+    ]
+   },
+   "optional": {
+    "bigvgan_vocoder_model": [
+     "VOCODER_MODEL",
+     {}
+    ],
+    "mode": [
+     [
+      "16k",
+      "44k"
+     ],
+     {
+      "default": "44k"
+     }
+    ],
+    "precision": [
+     [
+      "fp16",
+      "fp32",
+      "bf16"
+     ],
+     {
+      "default": "fp16"
+     }
+    ]
+   }
+  },
+  "output": [
+   "MMAUDIO_FEATUREUTILS"
+  ],
+  "output_name": [
+   "mmaudio_featureutils"
+  ]
+ },
+ "MMAudioSampler": {
+  "input": {
+   "required": {
+    "mmaudio_model": [
+     "MMAUDIO_MODEL",
+     {}
+    ],
+    "feature_utils": [
+     "MMAUDIO_FEATUREUTILS",
+     {}
+    ],
+    "duration": [
+     "FLOAT",
+     {
+      "default": 8,
+      "step": 0.01
+     }
+    ],
+    "steps": [
+     "INT",
+     {
+      "default": 25,
+      "step": 1
+     }
+    ],
+    "cfg": [
+     "FLOAT",
+     {
+      "default": 4.5,
+      "step": 0.1
+     }
+    ],
+    "seed": [
+     "INT",
+     {
+      "default": 0,
+      "min": 0,
+      "max": 18446744073709551615
+     }
+    ],
+    "prompt": [
+     "STRING",
+     {
+      "default": "",
+      "multiline": true
+     }
+    ],
+    "negative_prompt": [
+     "STRING",
+     {
+      "default": "",
+      "multiline": true
+     }
+    ],
+    "mask_away_clip": [
+     "BOOLEAN",
+     {
+      "default": false
+     }
+    ],
+    "force_offload": [
+     "BOOLEAN",
+     {
+      "default": true
+     }
+    ]
+   },
+   "optional": {
+    "images": [
+     "IMAGE",
+     {}
+    ]
+   }
+  },
+  "output": [
+   "AUDIO"
+  ],
+  "output_name": [
+   "audio"
+  ]
+ },
+ "SaveAudioAdvanced": {
+  "input": {
+   "required": {
+    "audio": [
+     "AUDIO",
+     {}
+    ],
+    "filename_prefix": [
+     "STRING",
+     {
+      "default": "audio/ComfyUI",
+      "multiline": false
+     }
+    ],
+    "format": [
+     "COMFY_DYNAMICCOMBO_V3",
+     {
+      "options": [
+       {
+        "key": "flac",
+        "inputs": {
+         "required": {}
+        }
+       },
+       {
+        "key": "mp3",
+        "inputs": {
+         "required": {
+          "quality": [
+           "COMBO",
+           {
+            "default": "V0",
+            "multiselect": false,
+            "options": [
+             "V0",
+             "128k",
+             "320k"
+            ]
+           }
+          ]
+         }
+        }
+       },
+       {
+        "key": "opus",
+        "inputs": {
+         "required": {
+          "quality": [
+           "COMBO",
+           {
+            "default": "128k",
+            "multiselect": false,
+            "options": [
+             "64k",
+             "96k",
+             "128k",
+             "192k",
+             "320k"
+            ]
+           }
+          ]
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "hidden": {
+    "prompt": [
+     "PROMPT"
+    ],
+    "extra_pnginfo": [
+     "EXTRA_PNGINFO"
+    ]
+   }
+  },
+  "output": [
+   "AUDIO"
+  ],
+  "output_name": [
+   "audio"
+  ],
+  "output_node": true,
+  "price_badge": null
+ }
+}

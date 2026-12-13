@@ -377,6 +377,7 @@ const WORKFLOW_DISPLAY_LABELS = Object.freeze({
   'stable-audio-underscore': 'Stable Audio Open Underscore',
   'minimax-music3-cloud': 'MiniMax Music 3 (Cloud)',
   'sync-lipsync': 'sync.so Lip Sync',
+  'foley-mmaudio': 'AI Sound Effects (MMAudio)',
   'seedream-5-lite-image-edit': 'Seedream 5.0 Lite',
   'image-edit-model-product': 'Qwen Image Edit 2509 (Model + Product)',
   'mask-gen': 'Mask Generation',
@@ -634,6 +635,13 @@ const WORKFLOW_HARDWARE = Object.freeze({
     runtime: 'local',
     minimumVramGb: 6,
     recommendedVramGb: 8,
+  },
+  // MMAudio large 44k fp16 (about 5 GB of weights); not measured here.
+  'foley-mmaudio': {
+    tierId: 'lite',
+    runtime: 'local',
+    minimumVramGb: 8,
+    recommendedVramGb: 12,
   },
 })
 

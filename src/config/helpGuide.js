@@ -172,7 +172,7 @@ export const HELP_ARTICLES = [
         ['**Delete asks about the file**: keep it, or delete it too', 'The delete confirmation in the Assets panel'],
         ['**Video tutorials**', 'Help › Watch (the old Discover tab)'],
         ['**Advanced** (the ComfyUI node editor)', 'Last tab in the top bar'],
-        ['**AI tools button on the selected clip**: continue from the last frame, lip-sync, Smart Replace, translate captions, detect beats', 'Click AI tools on the selected clip, or the AI row of the Inspector quick actions'],
+        ['**AI tools button on the selected clip**: continue from the last frame, lip-sync, sound effects, Smart Replace, translate captions, detect beats', 'Click AI tools on the selected clip, or the AI row of the Inspector quick actions'],
         ['**Editing tools in the Inspector**: add mask, compound clip, paste attributes, match frame, move by offset, label colour', 'The Edit row of the Inspector quick actions'],
         ['**Prompts button** in the top bar', 'Top bar, next to Cast'],
         ['**Check my setup** and **Take the guided tour**', 'The welcome screen, or the top of the Help Center'],
@@ -272,7 +272,7 @@ export const HELP_ARTICLES = [
     questions: ['where is the button', 'i cannot find a feature', 'hidden features', 'command palette', 'keyboard search', 'shortcut for everything'],
     keywords: ['command palette', 'search actions', 'quick actions', 'shortcut', 'menu', 'find feature'],
     body: [
-      { type: 'p', text: 'Select a clip and click its **AI tools** button for the AI tools (Continue from last frame, Lip-sync, Smart Replace, Translate Captions, Detect Beats). The quick actions in the Inspector show the same tools plus editing tools (mask, compound clip, paste attributes, match frame, move by offset, label colour). You do not have to remember the right-click menus.' },
+      { type: 'p', text: 'Select a clip and click its **AI tools** button for the AI tools (Continue from last frame, Lip-sync, Make sound effects, Smart Replace, Translate Captions, Detect Beats). The quick actions in the Inspector show the same tools plus editing tools (mask, compound clip, paste attributes, match frame, move by offset, label colour). You do not have to remember the right-click menus.' },
       { type: 'steps', items: [
         'Press **Ctrl+Shift+P** (or click **Search** at the top right, or Drama Studio menu › Search actions…).',
         'Type a few letters: "translate", "srt", "lip", "beats", "mixer", "hotkeys"…',
@@ -897,9 +897,9 @@ export const HELP_ARTICLES = [
     id: 'sound-effects',
     category: 'sound',
     title: 'Sound effects',
-    summary: 'Browse a library, preview, and drag sounds onto the timeline.',
-    questions: ['add sound effects', 'sfx', 'whoosh', 'footsteps', 'door slam', 'foley'],
-    keywords: ['sfx', 'sound effects', 'library', 'foley', 'whoosh', 'catalog', 'audio'],
+    summary: 'Browse a library, or let AI make sounds that match your video.',
+    questions: ['add sound effects', 'sfx', 'whoosh', 'footsteps', 'door slam', 'foley', 'ai sound effects', 'generate sound for video'],
+    keywords: ['sfx', 'sound effects', 'library', 'foley', 'whoosh', 'catalog', 'audio', 'mmaudio', 'video to audio'],
     body: [
       { type: 'steps', items: [
         'In the Editor, open the **Sound effects** tab on the left.',
@@ -907,7 +907,13 @@ export const HELP_ARTICLES = [
         'Drag it onto the timeline. It is downloaded, copied into your project and filed under **Sound Effects** in Assets.',
       ] },
       { type: 'p', text: 'The library streams from a sound pack catalog. You can switch to your own pack in Settings › Sound effects library.' },
-      { type: 'note', text: 'Generating brand-new sound effects that match your video (AI foley) is not in the app yet.' },
+      { type: 'p', text: '**AI sound effects (foley):** Drama Studio can also make new sounds that match what happens in a video clip, such as footsteps, doors, wind or traffic.' },
+      { type: 'steps', items: [
+        'Right-click a video clip on the timeline and choose **Make sound effects (AI)…** (or click the clip’s **AI tools** button).',
+        'Optionally describe the sound ("footsteps on gravel, light wind") and what to avoid. Leave the hint empty to let the picture decide.',
+        'Click **Make sound effects**. The audio lands in Assets › Generated › Audio and on a new audio track that starts where the clip starts. One Undo removes it from the timeline.',
+      ] },
+      { type: 'note', text: 'AI sound effects run locally with MMAudio in ComfyUI. Install **AI Sound Effects (MMAudio)** from Settings › Workflow Setup first (about 5 GB); the first run also downloads a vocoder. One run covers up to 20 seconds of the clip and works best on shots up to 8 seconds. The MMAudio weights are for non-commercial use (CC BY-NC 4.0).' },
     ],
     related: ['music', 'audio-mixing'],
   },
@@ -1560,7 +1566,6 @@ export const HELP_ARTICLES = [
     body: [
       { type: 'table', head: ['Feature', 'Status', 'Meanwhile'], rows: [
         ['Sync separate audio or cameras by sound', 'Planned', 'Line up by the clap or a visual cue by hand'],
-        ['AI sound effects from video', 'Planned', 'Sound effects library'],
         ['Smart auto-reframe for vertical', 'Planned', 'Center crop, then adjust position by hand'],
         ['Edit by deleting words from the transcript', 'Planned', 'Ask the Assistant to tighten pauses'],
         ['Stabilization, green screen, object removal', 'Planned', 'Masks and Mask Generation'],

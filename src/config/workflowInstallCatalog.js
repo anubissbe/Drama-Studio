@@ -152,6 +152,16 @@ export const CURATED_NODE_PACKS = Object.freeze([
     classTypes: ['ShowText|pysssss'],
   }),
   createAutoNodePack({
+    id: 'comfyui-mmaudio',
+    displayName: 'ComfyUI-MMAudio',
+    repoUrl: 'https://github.com/kijai/ComfyUI-MMAudio',
+    installDirName: 'ComfyUI-MMAudio',
+    docsUrl: 'https://github.com/kijai/ComfyUI-MMAudio',
+    requirementsStrategy: 'requirements-txt',
+    notes: 'Provides the MMAudio loader and sampler nodes used by AI sound effects (video to audio). MIT licensed. In 44k mode it downloads the NVIDIA BigVGAN v2 vocoder into models/mmaudio/nvidia on the first run.',
+    classTypes: ['MMAudioModelLoader', 'MMAudioFeatureUtilsLoader', 'MMAudioSampler', 'MMAudioVoCoderLoader'],
+  }),
+  createAutoNodePack({
     id: 'matanyone-kytra',
     displayName: 'ComfyUI_MatAnyone_Kytra',
     repoUrl: 'https://github.com/KytraScript/ComfyUI_MatAnyone_Kytra',
@@ -672,6 +682,52 @@ export const MANUAL_NODE_HINTS = Object.freeze({
 })
 
 export const MODEL_INSTALL_RECIPES = Object.freeze({
+  // AI sound effects (MMAudio). Sizes and SHA-256 from the Hugging Face LFS
+  // metadata of Kijai/MMAudio_safetensors (fp16 set used by the bundled graph).
+  [modelKey('mmaudio', 'mmaudio_large_44k_v2_fp16.safetensors')]: createModelRecipe({
+    filename: 'mmaudio_large_44k_v2_fp16.safetensors',
+    targetSubdir: 'mmaudio',
+    displayName: 'MMAudio large 44k v2 (fp16)',
+    downloadUrl: hfResolve('Kijai/MMAudio_safetensors', 'mmaudio_large_44k_v2_fp16.safetensors'),
+    sourceUrl: hfBlob('Kijai/MMAudio_safetensors', 'mmaudio_large_44k_v2_fp16.safetensors'),
+    licenseUrl: 'https://github.com/hkchengrex/MMAudio',
+    sizeBytes: 2061198424,
+    sha256: 'a61378951ba4e8bfde2e977c0ad8211a7e02e1e92fd6a5b1c258a6464c1d102f',
+    notes: 'Video-to-audio model for AI sound effects. MMAudio weights are CC BY-NC 4.0 (non-commercial).',
+  }),
+  [modelKey('mmaudio', 'mmaudio_vae_44k_fp16.safetensors')]: createModelRecipe({
+    filename: 'mmaudio_vae_44k_fp16.safetensors',
+    targetSubdir: 'mmaudio',
+    displayName: 'MMAudio VAE 44k (fp16)',
+    downloadUrl: hfResolve('Kijai/MMAudio_safetensors', 'mmaudio_vae_44k_fp16.safetensors'),
+    sourceUrl: hfBlob('Kijai/MMAudio_safetensors', 'mmaudio_vae_44k_fp16.safetensors'),
+    licenseUrl: 'https://github.com/hkchengrex/MMAudio',
+    sizeBytes: 610966060,
+    sha256: '2598189f081bd10c86975106e5b6e2490168667429a75b52d77671283f245649',
+    notes: 'Audio VAE for MMAudio 44k mode.',
+  }),
+  [modelKey('mmaudio', 'mmaudio_synchformer_fp16.safetensors')]: createModelRecipe({
+    filename: 'mmaudio_synchformer_fp16.safetensors',
+    targetSubdir: 'mmaudio',
+    displayName: 'MMAudio Synchformer (fp16)',
+    downloadUrl: hfResolve('Kijai/MMAudio_safetensors', 'mmaudio_synchformer_fp16.safetensors'),
+    sourceUrl: hfBlob('Kijai/MMAudio_safetensors', 'mmaudio_synchformer_fp16.safetensors'),
+    licenseUrl: 'https://github.com/hkchengrex/MMAudio',
+    sizeBytes: 474981098,
+    sha256: 'b8d05128c76da6ee88720a89d25a5f86c603589883d02b53f563c3c66afe3581',
+    notes: 'Synchronisation features that line the sound up with the picture.',
+  }),
+  [modelKey('mmaudio', 'apple_DFN5B-CLIP-ViT-H-14-384_fp16.safetensors')]: createModelRecipe({
+    filename: 'apple_DFN5B-CLIP-ViT-H-14-384_fp16.safetensors',
+    targetSubdir: 'mmaudio',
+    displayName: 'DFN5B CLIP ViT-H/14 384 (fp16, MMAudio)',
+    downloadUrl: hfResolve('Kijai/MMAudio_safetensors', 'apple_DFN5B-CLIP-ViT-H-14-384_fp16.safetensors'),
+    sourceUrl: hfBlob('Kijai/MMAudio_safetensors', 'apple_DFN5B-CLIP-ViT-H-14-384_fp16.safetensors'),
+    licenseUrl: 'https://huggingface.co/apple/DFN5B-CLIP-ViT-H-14-384',
+    sizeBytes: 1973509450,
+    sha256: 'd8ad903a79adc2b29bacfeedabfa3d78b03d36d3b4dcb885c0649fe8c5d763cb',
+    notes: 'Picture and text encoder MMAudio uses to understand the clip and the hint.',
+  }),
   [modelKey('checkpoints', 'yue2_3b_int8_convrot.safetensors')]: createModelRecipe({
     filename: 'yue2_3b_int8_convrot.safetensors',
     targetSubdir: 'checkpoints',

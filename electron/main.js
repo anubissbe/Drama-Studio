@@ -2542,6 +2542,7 @@ function deriveWorkflowIdFromFile(filename = '') {
     video_ltx2_3_ia2v: 'ltx23-ia2v',
     video_ltx2_3_id_lora: 'ltx23-id-lora',
     video_ltx2_3_t2v: 'ltx23-t2v',
+    video_to_audio_mmaudio: 'foley-mmaudio',
     video_wan2_2_14b_i2v: 'wan22-i2v',
     video_wan2_2_14b_t2v: 'wan22-t2v',
     vocal_extract_melband: 'vocal-extract-melband',

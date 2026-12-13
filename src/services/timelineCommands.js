@@ -1,14 +1,15 @@
 import {
   ArrowRightLeft, AudioLines, ClipboardPaste, Crosshair, Subtitles, Download, Languages, Layers,
-  Mic2, MoveHorizontal, Music, Pencil, Pipette, ScanLine, Sparkles, Waves,
+  Mic2, MoveHorizontal, Music, Pencil, Pipette, ScanLine, Sparkles, Volume2, Waves,
 } from 'lucide-react'
 import { canChainFromClip } from '../utils/frameChaining.mjs'
 import { canLipSyncClip } from '../utils/lipSyncPlan.mjs'
+import { canMakeFoleyForClip } from '../utils/foleyWorkflow.mjs'
 
 // Commands shown in the clip's "AI" menu on the timeline and in the AI row of
 // the Inspector's quick actions.
 export const CLIP_AI_COMMAND_IDS = Object.freeze([
-  'clip.continue-last-frame', 'clip.lip-sync', 'clip.smart-replace', 'captions.translate', 'captions.dub', 'clip.detect-beats',
+  'clip.continue-last-frame', 'clip.lip-sync', 'clip.foley', 'clip.smart-replace', 'captions.translate', 'captions.dub', 'clip.detect-beats',
 ])
 
 const VISUAL_CLIP_TYPES = ['video', 'image', 'audio', 'text', 'shape', 'adjustment', 'captions']
@@ -122,6 +123,21 @@ export function buildTimelineCommands(handlers, context = {}) {
         return canLipSyncClip(clip, track) ? true : 'Lip-sync needs a video clip on a visible track.'
       },
       run: () => handlers.openLipSync(clip.id),
+    },
+    {
+      id: 'clip.foley',
+      title: 'Make sound effects (AI)…',
+      group: 'AI',
+      icon: Volume2,
+      keywords: ['foley', 'sfx', 'sound effects', 'footsteps', 'ambience', 'mmaudio', 'video to audio'],
+      where: 'Right-click a video clip',
+      clipTypes: ['video'],
+      available: () => {
+        const ready = needClip(['video'], 'a video clip')
+        if (ready !== true) return ready
+        return canMakeFoleyForClip(clip, track) ? true : 'AI sound effects need a video clip at normal speed.'
+      },
+      run: () => handlers.openFoley(clip.id),
     },
     {
       id: 'clip.smart-replace',

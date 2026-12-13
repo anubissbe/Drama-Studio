@@ -438,6 +438,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
    * Lip-sync inputs: a video-only H.264 cut of a source range, and a dialogue
    * WAV padded with silence to an exact length. Both return temp file paths.
    * @param {object} options - { inputPath, startSeconds, durationSeconds, outputName? }
+   *   trimVideoSegment also takes optional { fps, maxHeight } (AI sound effects conform the picture).
    *   padAudioSegment also takes { leadingSilenceSeconds, totalSeconds }.
    * @returns {Promise<{success: boolean, outputPath?: string, duration?: number, error?: string}>}
    */

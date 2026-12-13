@@ -32,6 +32,8 @@ import { captureTimelineFrameAt } from '../utils/captureTimelineFrame'
 import { canChainFromClip, getClipChainFrameTime } from '../utils/frameChaining.mjs'
 import { canLipSyncClip } from '../utils/lipSyncPlan.mjs'
 import LipSyncDialog from './LipSyncDialog'
+import FoleyDialog from './FoleyDialog'
+import { canMakeFoleyForClip } from '../utils/foleyWorkflow.mjs'
 import TranslateCaptionsDialog from './TranslateCaptionsDialog'
 import DubbingWizard from './dubbing/DubbingWizard'
 import { saveSubtitlesWithDialog } from '../services/subtitleService'
@@ -737,6 +739,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
   const [pasteAttributesSession, setPasteAttributesSession] = useState(null)
   const [smartReplaceSession, setSmartReplaceSession] = useState(null)
   const [lipSyncClipId, setLipSyncClipId] = useState(null)
+  const [foleyClipId, setFoleyClipId] = useState(null)
   const [translateCaptionsClipId, setTranslateCaptionsClipId] = useState(null)
   const [dubbingClipId, setDubbingClipId] = useState(null)
   const [compoundClipSession, setCompoundClipSession] = useState(null)
@@ -6249,6 +6252,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
     addCaptions: () => handleOpenTimelineCaptions(),
     continueFromLastFrame,
     openLipSync: (clipId) => { if (ensureComfyFor('Lip-sync')) setLipSyncClipId(clipId) },
+    openFoley: (clipId) => { if (ensureComfyFor('AI sound effects')) setFoleyClipId(clipId) },
     openSmartReplace: (clipId) => openSmartReplace(clipId),
     detectBeats: (clipId) => { void handleDetectBeatsForClip(clipId) },
     openMusicPopover: () => { if (!ensureComfyFor('Music generation')) return; setMusicPopoverAnchor(null); setIsMusicPopoverOpen(true) },
@@ -8486,6 +8490,18 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
             </button>
           })()}
           {(() => {
+            // AI sound effects (MMAudio, local): the dialog cuts the clip range,
+            // runs it and drops the audio on a new track under the clip.
+            const foleyClip = clips.find(c => c.id === clipContextMenu.clipId)
+            const foleyTrack = foleyClip ? tracks.find(t => t.id === foleyClip.trackId) : null
+            if (!canMakeFoleyForClip(foleyClip, foleyTrack)) return null
+            return <button type="button" data-testid="foley-open" onClick={() => { setClipContextMenu(null); if (ensureComfyFor('AI sound effects')) setFoleyClipId(foleyClip.id) }}
+              title="Generate sound effects that match this clip with MMAudio (local, ComfyUI)"
+              className="w-full px-3 py-1.5 text-left text-xs text-sf-text-primary hover:bg-sf-dark-700 flex items-center gap-2 transition-colors">
+              <Volume2 className="h-3 w-3" /><span>Make sound effects (AI)…</span>
+            </button>
+          })()}
+          {(() => {
             const contextClip = clips.find(c => c.id === clipContextMenu.clipId)
             const contextAsset = contextClip?.assetId ? getAssetById(contextClip.assetId) : null
             if (!contextAsset) return null
@@ -8893,6 +8909,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
       {pasteAttributesSession && <PasteAttributesDialog session={pasteAttributesSession} onClose={closePasteAttributes} />}
       {smartReplaceSession && <SmartReplaceDialog session={smartReplaceSession} onClose={closeSmartReplace} />}
       {lipSyncClipId && <LipSyncDialog clipId={lipSyncClipId} onClose={() => setLipSyncClipId(null)} />}
+      {foleyClipId && <FoleyDialog clipId={foleyClipId} onClose={() => setFoleyClipId(null)} />}
       {translateCaptionsClipId && <TranslateCaptionsDialog clipId={translateCaptionsClipId} onClose={() => setTranslateCaptionsClipId(null)} />}
       {dubbingClipId && <DubbingWizard clipId={dubbingClipId} onClose={() => setDubbingClipId(null)} />}
       {compoundClipSession && <CompoundClipDialog session={compoundClipSession} onClose={closeCompoundCreate} />}

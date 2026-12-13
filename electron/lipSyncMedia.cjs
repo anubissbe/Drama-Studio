@@ -31,8 +31,27 @@ function sanitizeBaseName(value, fallback) {
   return cleaned || fallback
 }
 
+/**
+ * Optional picture conform for model inputs (AI sound effects): a fixed frame
+ * rate and a height cap keep the frame tensor ComfyUI builds small. Lip-sync
+ * passes neither and keeps the source picture untouched.
+ */
+function normalizeVideoConform(options = {}) {
+  const fps = Number(options.fps)
+  const maxHeight = Math.round(Number(options.maxHeight))
+  return {
+    fps: Number.isFinite(fps) && fps >= 1 && fps <= 120 ? fps : null,
+    maxHeight: Number.isFinite(maxHeight) && maxHeight >= 64 && maxHeight <= 4320 ? maxHeight : null,
+  }
+}
+
 /** Video-only H.264 cut of [startSeconds, startSeconds + durationSeconds]. */
-function buildVideoSegmentArgs({ inputPath, outputPath, startSeconds, durationSeconds }) {
+function buildVideoSegmentArgs({ inputPath, outputPath, startSeconds, durationSeconds, fps = null, maxHeight = null }) {
+  const conform = normalizeVideoConform({ fps, maxHeight })
+  const filters = []
+  if (conform.fps) filters.push(`fps=${conform.fps}`)
+  // Even width/height for yuv420p (odd source heights round down); never upscale.
+  if (conform.maxHeight) filters.push(`scale=-2:'min(${conform.maxHeight},trunc(ih/2)*2)'`, 'setsar=1')
   return [
     '-y', '-v', 'error',
     '-ss', fmt(startSeconds),
@@ -40,6 +59,7 @@ function buildVideoSegmentArgs({ inputPath, outputPath, startSeconds, durationSe
     '-t', fmt(durationSeconds),
     '-map', '0:v:0',
     '-an',
+    ...(filters.length ? ['-vf', filters.join(',')] : []),
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '16',
     '-pix_fmt', 'yuv420p',
     '-movflags', '+faststart',
@@ -179,7 +199,8 @@ function registerLipSyncMediaIpc(ipcMain, { getFfmpegPath, spawn, fs, path, temp
     const ctx = await prepare(options, 'lipsync_video', 'mp4').catch((err) => ({ error: err.message }))
     if (ctx.error) return { success: false, error: ctx.error }
     const result = await runFfmpeg({ spawn, ffmpegPath: ctx.ffmpegPath, timeoutMs: timeoutOf(options),
-      args: buildVideoSegmentArgs({ inputPath: ctx.inputPath, outputPath: ctx.outputPath, startSeconds: check.start, durationSeconds: check.duration }) })
+      args: buildVideoSegmentArgs({ inputPath: ctx.inputPath, outputPath: ctx.outputPath, startSeconds: check.start, durationSeconds: check.duration,
+        ...normalizeVideoConform(options) }) })
     if (!result.ok) {
       try { await fs.unlink(ctx.outputPath) } catch (_) { /* ignore */ }
       return { success: false, error: result.error }
@@ -228,6 +249,7 @@ module.exports = {
   MAX_SEGMENT_SECONDS,
   buildVideoSegmentArgs,
   buildPaddedAudioArgs,
+  normalizeVideoConform,
   validateSegmentRequest,
   buildDubMixArgs,
   validateDubMixRequest,

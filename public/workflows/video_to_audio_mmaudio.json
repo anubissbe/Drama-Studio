@@ -1,0 +1,88 @@
+{
+  "1": {
+    "inputs": {
+      "file": "drama_studio_foley_src.mp4"
+    },
+    "class_type": "LoadVideo",
+    "_meta": {
+      "title": "Load Video (clip range)"
+    }
+  },
+  "2": {
+    "inputs": {
+      "video": [
+        "1",
+        0
+      ]
+    },
+    "class_type": "GetVideoComponents",
+    "_meta": {
+      "title": "Get Video Components"
+    }
+  },
+  "3": {
+    "inputs": {
+      "mmaudio_model": "mmaudio_large_44k_v2_fp16.safetensors",
+      "base_precision": "fp16"
+    },
+    "class_type": "MMAudioModelLoader",
+    "_meta": {
+      "title": "MMAudio Model Loader"
+    }
+  },
+  "4": {
+    "inputs": {
+      "vae_model": "mmaudio_vae_44k_fp16.safetensors",
+      "synchformer_model": "mmaudio_synchformer_fp16.safetensors",
+      "clip_model": "apple_DFN5B-CLIP-ViT-H-14-384_fp16.safetensors",
+      "mode": "44k",
+      "precision": "fp16"
+    },
+    "class_type": "MMAudioFeatureUtilsLoader",
+    "_meta": {
+      "title": "MMAudio Feature Utils Loader"
+    }
+  },
+  "5": {
+    "inputs": {
+      "mmaudio_model": [
+        "3",
+        0
+      ],
+      "feature_utils": [
+        "4",
+        0
+      ],
+      "duration": 8,
+      "steps": 25,
+      "cfg": 4.5,
+      "seed": 0,
+      "prompt": "",
+      "negative_prompt": "music, speech, talking, singing",
+      "mask_away_clip": false,
+      "force_offload": true,
+      "images": [
+        "2",
+        0
+      ]
+    },
+    "class_type": "MMAudioSampler",
+    "_meta": {
+      "title": "MMAudio Sampler"
+    }
+  },
+  "6": {
+    "inputs": {
+      "filename_prefix": "audio/drama_studio_foley",
+      "format": "flac",
+      "audio": [
+        "5",
+        0
+      ]
+    },
+    "class_type": "SaveAudioAdvanced",
+    "_meta": {
+      "title": "Save Audio (Advanced)"
+    }
+  }
+}

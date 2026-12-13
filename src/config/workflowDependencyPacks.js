@@ -1154,6 +1154,49 @@ export const WORKFLOW_DEPENDENCY_PACKS = Object.freeze({
     docsUrl: COMFY_REGISTRY_URL,
   }),
 
+  // AI sound effects (foley). Node inputs checked against kijai/ComfyUI-MMAudio
+  // nodes.py (main, 2026-02) and ComfyUI core LoadVideo / GetVideoComponents /
+  // SaveAudioAdvanced. 44k mode downloads the BigVGAN vocoder on first run.
+  'foley-mmaudio': Object.freeze({
+    id: 'foley-mmaudio',
+    displayName: 'AI Sound Effects (MMAudio)',
+    requiredNodes: Object.freeze([
+      { classType: 'MMAudioModelLoader' },
+      { classType: 'MMAudioFeatureUtilsLoader' },
+      { classType: 'MMAudioSampler' },
+      { classType: 'LoadVideo' },
+      { classType: 'GetVideoComponents' },
+      { classType: 'SaveAudioAdvanced' },
+    ]),
+    requiredModels: Object.freeze([
+      {
+        classType: 'MMAudioModelLoader',
+        inputKey: 'mmaudio_model',
+        filename: 'mmaudio_large_44k_v2_fp16.safetensors',
+        targetSubdir: 'mmaudio',
+      },
+      {
+        classType: 'MMAudioFeatureUtilsLoader',
+        inputKey: 'vae_model',
+        filename: 'mmaudio_vae_44k_fp16.safetensors',
+        targetSubdir: 'mmaudio',
+      },
+      {
+        classType: 'MMAudioFeatureUtilsLoader',
+        inputKey: 'synchformer_model',
+        filename: 'mmaudio_synchformer_fp16.safetensors',
+        targetSubdir: 'mmaudio',
+      },
+      {
+        classType: 'MMAudioFeatureUtilsLoader',
+        inputKey: 'clip_model',
+        filename: 'apple_DFN5B-CLIP-ViT-H-14-384_fp16.safetensors',
+        targetSubdir: 'mmaudio',
+      },
+    ]),
+    docsUrl: 'https://github.com/kijai/ComfyUI-MMAudio',
+  }),
+
   'sync-lipsync': Object.freeze({
     id: 'sync-lipsync',
     displayName: 'sync.so Lip Sync',
