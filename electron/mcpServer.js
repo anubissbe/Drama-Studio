@@ -1,6 +1,8 @@
 const AGENT_GUARDRAILS = require('./agentGuardrails.json')
 // eslint-disable-next-line no-undef -- Node module; the lint config treats this file as browser code.
 const storyboardPlanner = require('./storyboardPlanner.cjs')
+// eslint-disable-next-line no-undef -- Node module; the lint config treats this file as browser code.
+const { isDirectSpendConfirmed, resolveDirectGenerationBatchPlan } = require('./directGenerationMcp.cjs')
 const fsSync = require('fs')
 const fs = fsSync.promises
 const http = require('http')
@@ -7331,12 +7333,13 @@ function createToolDefinitions() {
           batchId: { type: 'string' },
           includeDone: { type: 'boolean', description: 'Include completed jobs. Defaults to true.' },
           limit: { type: 'integer', description: 'Maximum jobs returned. Defaults to 100.' },
+          route: { type: 'string', enum: ['local', 'direct'], description: 'direct: only jobs on the user\'s own cloud-provider account (they are also listed as directJobs otherwise).' },
         },
       },
     },
     {
       name: 'queue_prompt_generation_batch',
-      description: 'Preview or queue text-to-image/text-to-video jobs from written prompts. Supports bundled workflows, image-input workflows, and agent-ready my-workflow: ids returned by list_drama_studio_workflows. For saved workflows, provide any required input image through jobs[].assetFieldIds.image. Defaults to previewOnly; applying can start local/credit-backed generation, so require explicit user approval first.',
+      description: 'Preview or queue text-to-image/text-to-video jobs from written prompts. Supports bundled workflows, image-input workflows, and agent-ready my-workflow: ids returned by list_drama_studio_workflows. For saved workflows, provide any required input image through jobs[].assetFieldIds.image. With route "direct" the jobs go to the user\'s own cloud-provider account (fal.ai or Gemini API keys from Settings › Cloud providers; no ComfyUI needed): pass providerId + modelId (the preview lists the options), and the preview returns the estimated price; apply only after the user approves that price, with previewOnly false and confirmedCostUsd set to the previewed total. Defaults to previewOnly; applying can start local/credit-backed generation, so require explicit user approval first.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -7408,6 +7411,10 @@ function createToolDefinitions() {
                 },
                 folderId: { type: 'string' },
                 outputFolderId: { type: 'string' },
+                providerId: { type: 'string', description: 'route "direct" only: fal or gemini.' },
+                modelId: { type: 'string', description: 'route "direct" only: a model id from the direct preview.' },
+                aspectRatio: { type: 'string', description: 'route "direct" only: 16:9, 9:16 or 1:1.' },
+                imageAssetId: { type: 'string', description: 'route "direct" only: an image asset id used as the reference image.' },
               },
             },
           },
@@ -7501,6 +7508,19 @@ function createToolDefinitions() {
           outputFolderId: {
             type: 'string',
             description: 'Alias for folderId.',
+          },
+          route: {
+            type: 'string',
+            enum: ['local', 'direct'],
+            description: 'local (default): ComfyUI workflows. direct: the user\'s own fal.ai / Gemini API account, priced up front.',
+          },
+          providerId: { type: 'string', description: 'route "direct": fal or gemini.' },
+          modelId: { type: 'string', description: 'route "direct": a model id, e.g. fal-ai/flux/schnell, gemini-2.5-flash-image or veo-3.0-fast-generate-001.' },
+          aspectRatio: { type: 'string', description: 'route "direct": 16:9, 9:16 or 1:1 where the model offers it.' },
+          imageAssetId: { type: 'string', description: 'route "direct": image asset id for models that take a reference image.' },
+          confirmedCostUsd: {
+            type: 'number',
+            description: 'route "direct", apply only: the total price (USD) the user approved after seeing the preview. Must be at least the previewed totalEstimatedUsd.',
           },
           previewOnly: {
             type: 'boolean',
@@ -10949,6 +10969,7 @@ class ComfyStudioMcpServer {
     civitai = null,
     browserJobs = null,
     sleep = null,
+    providers = null,
   } = {}) {
     // Injectable so tests can run the storyboard waits without real time.
     this.sleep = typeof sleep === 'function' ? sleep : (ms) => new Promise((resolve) => globalThis.setTimeout(resolve, ms))
@@ -10967,6 +10988,7 @@ class ComfyStudioMcpServer {
     this.inspectComfyStudioWorkflow = typeof inspectComfyStudioWorkflow === 'function' ? inspectComfyStudioWorkflow : null
     this.civitai = civitai && typeof civitai === 'object' ? civitai : null
     this.browserJobs = browserJobs && typeof browserJobs === 'object' ? browserJobs : null
+    this.providers = providers && typeof providers === 'object' ? providers : null
     this.server = null
     this.running = false
     this.error = null
@@ -12965,7 +12987,61 @@ class ComfyStudioMcpServer {
     return { workflowInfos }
   }
 
+  /**
+   * route "direct": the user's own cloud-provider account. Same approval rule
+   * as the ComfyUI route, plus the price: applying needs confirmedCostUsd of
+   * at least the previewed total (electron/directGenerationMcp.cjs).
+   */
+  async queueDirectGenerationBatch(snapshot, args = {}) {
+    let plan
+    try {
+      plan = await resolveDirectGenerationBatchPlan(snapshot, args, this.providers)
+    } catch (error) {
+      return errorResult(error?.message || String(error))
+    }
+    if (plan.error) return errorResult(plan.error)
+    const priceText = `about $${plan.totalEstimatedUsd.toFixed(2)}`
+    const keyNote = plan.missingKeys.length
+      ? ` First the user must add a key for ${plan.missingKeys.join(' and ')} in Settings › Cloud providers.`
+      : ''
+
+    if (args.previewOnly !== false) {
+      return textResult({
+        previewOnly: true,
+        action: 'queue_prompt_generation_batch',
+        route: 'direct',
+        message: `Direct generation plan only. Nothing was sent. ${plan.jobs.length} job${plan.jobs.length === 1 ? '' : 's'} would spend ${priceText} on the user's own provider account${plan.jobs.length === 1 ? '' : 's'} (list-price estimate). Show the price and ask before applying.${keyNote}`,
+        plan,
+        suggestedApplyCall: {
+          tool: 'queue_prompt_generation_batch',
+          arguments: { ...args, route: 'direct', previewOnly: false, confirmedCostUsd: plan.totalEstimatedUsd },
+        },
+      })
+    }
+    if (plan.missingKeys.length) return errorResult(`No API key yet for ${plan.missingKeys.join(' and ')}. Ask the user to add one in Settings › Cloud providers.`)
+    if (!isDirectSpendConfirmed(args, plan.totalEstimatedUsd)) {
+      return errorResult(`This batch costs ${priceText}. Show the user that price, and after they approve, apply with confirmedCostUsd: ${plan.totalEstimatedUsd}.`)
+    }
+    if (!this.performAction) {
+      return errorResult('MCP direct generation bridge is not available. Restart Drama Studio and try again.')
+    }
+    const result = await this.performAction({
+      action: 'queue_direct_generation',
+      payload: { jobs: plan.jobs.map((job) => ({ ...job, confirmedCostUsd: job.estimatedUsd })) },
+    })
+    return textResult({
+      success: true,
+      previewOnly: false,
+      action: 'queue_prompt_generation_batch',
+      route: 'direct',
+      message: `Sent ${plan.jobs.length} direct job${plan.jobs.length === 1 ? '' : 's'} (${priceText}). Results import into Assets › Generated; follow them with get_generation_queue_status or the generation monitor.`,
+      plan,
+      result,
+    })
+  }
+
   async queuePromptGenerationBatch(snapshot, args = {}) {
+    if (String(args.route || '').trim().toLowerCase() === 'direct') return this.queueDirectGenerationBatch(snapshot, args)
     const resolvedMyWorkflows = await this.resolvePromptBatchMyWorkflows(args)
     if (resolvedMyWorkflows.error) return errorResult(resolvedMyWorkflows.error)
     const plan = resolvePromptGenerationBatchPlan(snapshot, args, resolvedMyWorkflows.workflowInfos)

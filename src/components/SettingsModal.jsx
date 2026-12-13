@@ -13,6 +13,7 @@ import CivitaiSettings from './settings/CivitaiSettings'
 import ContentSettings from './settings/ContentSettings'
 import ProjectSyncSettings from './settings/ProjectSyncSettings'
 import ComfyCloudSettings from './settings/ComfyCloudSettings'
+import CloudProvidersSettings from './settings/CloudProvidersSettings'
 import useProjectStore, { RESOLUTION_PRESETS, FPS_PRESETS, AUTO_SAVE_INTERVALS_MS } from '../stores/projectStore'
 import Hint from './ui/Hint'
 import { resolutionHintKey, fpsHintKey } from '../config/beginnerHints'
@@ -116,6 +117,12 @@ const SETTINGS_SECTIONS = [
     title: 'CivitAI',
     icon: Sparkles,
     description: 'Browse models, LoRAs and workflows, and control mature content.',
+  },
+  {
+    id: 'providers',
+    title: 'Cloud providers',
+    icon: KeyRound,
+    description: 'Your own API keys for fal.ai and the Gemini API (Generate › Direct).',
   },
   {
     id: 'sfx',
@@ -1102,6 +1109,9 @@ function GeneralTab({ initialSection = null }) {
       break
     case 'civitai':
       activeSectionContent = <CivitaiSettings onOpenSection={setActiveSection} />
+      break
+    case 'providers':
+      activeSectionContent = <CloudProvidersSettings />
       break
     case 'sfx':
       activeSectionContent = <SfxLibrarySettings />

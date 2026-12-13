@@ -50,7 +50,10 @@ import buildOtio from './otioExporter'
 import { enqueuePlaybackTranscode } from './playbackCache'
 import { enqueueProxyTranscode, isProxyPlaybackEnabled } from './proxyCache'
 import { getPexelsApiKey } from './pexelsSettings'
-import { ensureComfyFor } from '../stores/comfySetupStore'
+import useComfySetupStore, { ensureComfyFor } from '../stores/comfySetupStore'
+import { runDirectGeneration } from './directGeneration'
+import useGenerationMonitorStore from '../stores/generationMonitorStore'
+import { newDirectJobId } from '../utils/directGeneration.mjs'
 import { analyzeAutoDucking, toAutoDuckingUpdates } from './audioMastering.js'
 import { planCurrentConform, queueHeroRenders, swapHeroRenders } from './projectConformer.js'
 import { DEFAULT_AUTO_DUCKING_SETTINGS, normalizeMixRole } from '../utils/audioMastering.mjs'
@@ -2394,9 +2397,24 @@ async function handleGetGenerationQueueStatus(payload = {}) {
     throw new Error('Generation queue status is only available in the renderer.')
   }
 
+  // Direct-provider jobs run outside the ComfyUI queue (and in cloud-only
+  // mode, where the Generate workspace never mounts).
+  const directJobs = (useGenerationMonitorStore.getState().directJobs || []).map((job) => ({
+    id: job.id,
+    route: 'direct',
+    model: job.workflowLabel,
+    status: job.status,
+    progress: job.progress,
+    error: job.error || '',
+    prompt: job.prompt,
+    resultAssetIds: job.resultAssetIds,
+  }))
+  if (payload.route === 'direct' || useComfySetupStore.getState().cloudOnly) {
+    return { success: true, route: 'direct', directJobs }
+  }
   const timeoutMs = Math.min(30000, Math.max(1000, Number(payload.timeoutMs) || 10000))
   await waitForGenerateWorkspaceReady(timeoutMs)
-  return await new Promise((resolve, reject) => {
+  const queueStatus = await new Promise((resolve, reject) => {
     let settled = false
     const finish = (callback, value) => {
       if (settled) return
@@ -2421,6 +2439,7 @@ async function handleGetGenerationQueueStatus(payload = {}) {
       },
     }))
   })
+  return directJobs.length ? { ...queueStatus, directJobs } : queueStatus
 }
 
 async function handleImportComfyUiWorkflow(payload = {}) {
@@ -2795,6 +2814,44 @@ async function handleGetMusicGenerationStatus(payload = {}) {
         .filter(Boolean),
     })),
   }
+}
+
+/**
+ * MCP route "direct": start each approved job on the user's own provider
+ * account. The MCP server already checked the confirmed price; main checks it
+ * again per job. Jobs run in the background and show in the generation
+ * monitor; results import into Assets › Generated. No ComfyUI involved.
+ */
+async function handleQueueDirectGeneration(payload = {}) {
+  const jobs = Array.isArray(payload.jobs) ? payload.jobs : []
+  if (!jobs.length) throw new Error('No direct generation jobs to start.')
+  const assets = useAssetsStore.getState().assets || []
+  const started = []
+  for (const job of jobs) {
+    const jobId = newDirectJobId()
+    const imageSource = job.imageAssetId ? assets.find((asset) => asset?.id === job.imageAssetId) || null : null
+    if (job.imageAssetId && !imageSource) throw new Error(`Image asset "${job.imageAssetId}" is no longer in the project.`)
+    runDirectGeneration({
+      jobId,
+      providerId: job.providerId,
+      modelId: job.modelId,
+      modelLabel: job.modelLabel,
+      kind: job.kind,
+      prompt: job.prompt,
+      negativePrompt: job.negativePrompt || '',
+      imageSource,
+      durationSeconds: job.durationSeconds,
+      aspectRatio: job.aspectRatio,
+      count: job.count,
+      seed: job.seed,
+      folderId: job.folderId || null,
+      confirmedCostUsd: job.confirmedCostUsd,
+    }).catch(() => {
+      // A failure is shown on the job in the generation monitor.
+    })
+    started.push({ jobId, providerId: job.providerId, modelId: job.modelId, estimatedUsd: job.estimatedUsd })
+  }
+  return { success: true, started }
 }
 
 async function handleQueuePromptGenerationBatch(payload = {}) {
@@ -9240,6 +9297,8 @@ async function handleMcpAction(request = {}) {
       // ComfyUI guard for agent entry points (plan_storyboard). In cloud-only
       // mode this shows the "needs ComfyUI" dialog and reports unavailable.
       return { available: ensureComfyFor(String(request.payload?.feature || 'This feature')) }
+    case 'queue_direct_generation':
+      return handleQueueDirectGeneration(request.payload || {})
     case 'generate_music':
       return handleGenerateMusic(request.payload || {})
     case 'get_music_generation_status':

@@ -1,0 +1,17 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          { "inlineData": { "mimeType": "image/png", "data": "iVBORw0KGgo=" } }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": { "promptTokenCount": 12, "candidatesTokenCount": 1290, "totalTokenCount": 1302 },
+  "modelVersion": "gemini-2.5-flash-image",
+  "responseId": "kR4jaPrXLu2n1dkP0Mqs2Q8"
+}

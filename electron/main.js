@@ -91,6 +91,7 @@ const { createBrowserJobsMcpBridge } = require('./companionLink/mcpBrowserJobs.c
 const { loadComfyModelPaths, normalizeModelSearchKey, resolveModelDownloadFolder } = require('./comfyModelPaths.cjs')
 const { CIVITAI_SETTING_KEY, createCivitaiBrowser } = require('./civitaiBrowser.cjs')
 const { COMFY_CLOUD_SETTING_KEY, createComfyCloud } = require('./comfyCloud.cjs')
+const { PROVIDER_KEYS_SETTING_KEY, createElectronProviderFetch, createProviderGateway, registerProviderIpc } = require('./providerGateway.cjs')
 const { createCivitaiMcpBridge } = require('./civitaiMcp.cjs')
 const { createCivitaiInstalledChecker } = require('./civitaiInstalled.cjs')
 const {
@@ -5042,12 +5043,13 @@ ipcMain.handle('fonts:listSystem', async (_event, forceRefresh = false) => (
   listSystemFonts({ forceRefresh: forceRefresh === true })
 ))
 
-// Assistant API keys (and the sound-effects R2 keys, and the CivitAI token)
-// live in settings.json but belong to the main process: they are written
+// Assistant API keys (and the sound-effects R2 keys, the CivitAI token and the
+// direct cloud-provider keys) live in settings.json but belong to the main process: they are written
 // through llm:setApiKey / civitai:settings:save (with their checks) and read by
 // the main process. The generic settings IPC never returns or replaces them.
 const isMainOnlySettingKey = (key) => typeof key === 'string' && (
   key.startsWith('chatApiKey.') || key === 'sfxR2' || key === CIVITAI_SETTING_KEY || key === COMFY_CLOUD_SETTING_KEY
+  || key === PROVIDER_KEYS_SETTING_KEY
 )
 
 ipcMain.handle('settings:get', async (event, key) => {
@@ -6077,6 +6079,22 @@ const comfyCloud = createComfyCloud({
   emit: (channel, payload) => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload)
   },
+})
+
+// Direct cloud providers (your own fal.ai / Gemini API keys). Keys, requests,
+// polling and downloads stay in this process; the window gets saved paths and
+// progress only. Works without ComfyUI (cloud-only mode included).
+const providerGateway = createProviderGateway({
+  fetchImpl: createElectronProviderFetch(net),
+  readSettings: () => readSettingsRaw(),
+  writeSettings: (updater) => writeSettingsRaw(updater),
+  safeStorage,
+  emit: (channel, payload) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload)
+  },
+})
+registerProviderIpc(ipcMain, providerGateway, {
+  resolveOutputDir: async () => path.join(app.getPath('userData'), 'direct-provider-output'),
 })
 
 // Agents (the MCP server and the built-in assistant) search, preview and
@@ -8288,6 +8306,12 @@ app.whenReady().then(async () => {
     civitai: civitaiMcp,
     // AI Sites browser jobs: the same link.createJob the AI Sites dialog uses.
     browserJobs: createBrowserJobsMcpBridge({ getLink: () => companionLink }),
+    // Estimates and the model list only; runs go through the window so the
+    // results import into the open project.
+    providers: {
+      describe: () => providerGateway.describeProviders(),
+      estimate: (input) => providerGateway.estimate(input),
+    },
   })
   if (process.env.DRAMA_STUDIO_MCP_ENABLED === '1') mcpServer.start()
     .then((status) => {

@@ -24,17 +24,19 @@ import { useMatureContent } from '../../hooks/useMatureContent'
 import { isCivitaiBrowserAvailable, requestCivitaiBrowser } from '../../services/civitai'
 import { isComfyCloudAvailable, readComfyCloudSettings, runImportedWorkflowInCloud } from '../../services/comfyCloud'
 import { importAsset } from '../../services/fileSystem'
+import DirectGeneratePanel from './DirectGeneratePanel'
 import useProjectStore from '../../stores/projectStore'
 import useAssetsStore from '../../stores/assetsStore'
 
 // Browser tabs are a presentation layer over manifest routes: "featured"
 // shows the curated local+cloud manifests (Create mode and the Set up flow
 // key off those data-level routes, so the data keeps local/cloud).
-const BROWSER_TABS = ['featured', 'custom', 'templates']
+const BROWSER_TABS = ['featured', 'custom', 'templates', 'direct']
 const ROUTE_LABELS = {
   featured: 'Featured',
   custom: 'My Workflows',
   templates: 'Templates',
+  direct: 'Direct',
 }
 
 const CUSTOM_WORKFLOW_FILTERS = Object.freeze([
@@ -145,6 +147,8 @@ export default function WorkflowBrowser({
   const isTemplatesRoute = !isCreateLauncher && route === GENERATE_WORKFLOW_ROUTES.templates
   const isCustomRoute = !isCreateLauncher && route === GENERATE_WORKFLOW_ROUTES.custom
   const isFeaturedRoute = !isCreateLauncher && route === 'featured'
+  // Direct: your own provider keys, no workflow list (DirectGeneratePanel).
+  const isDirectRoute = !isCreateLauncher && route === GENERATE_WORKFLOW_ROUTES.direct
   const [featuredSource, setFeaturedSource] = useState('all')
   const [featuredView, setFeaturedViewState] = useState(lastFeaturedView)
   const setFeaturedView = useCallback((view) => {
@@ -438,40 +442,53 @@ export default function WorkflowBrowser({
     && (templateCatalog.status === 'loading' || templateCatalog.status === 'idle')
   const fetchedAtLabel = formatFetchedAt(templateCatalog.fetchedAt)
 
+  const tabHeader = isCreateLauncher ? null : (
+    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div className="flex items-center gap-1 rounded-lg border border-sf-dark-700 bg-sf-dark-800 p-1">
+        {BROWSER_TABS.map((routeId) => (
+          <button
+            key={routeId}
+            type="button"
+            onClick={() => onRouteChange?.(routeId)}
+            className={`rounded-md px-3.5 py-2 text-sm font-semibold transition-colors ${
+              route === routeId
+                ? 'bg-sf-accent text-white'
+                : 'text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary'
+            }`}
+          >
+            {t(`generate.browser.tabs.${routeId}`)}
+          </button>
+        ))}
+      </div>
+      {!isDirectRoute && <div className="relative min-w-0 flex-1 md:max-w-md">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sf-text-muted" />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={isTemplatesRoute
+            ? t('generate.browser.searchTemplates')
+            : t('generate.browser.searchWorkflows')}
+          className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-800 py-2 pl-9 pr-3 text-xs text-sf-text-primary outline-none transition-colors placeholder:text-sf-text-muted focus:border-sf-accent"
+        />
+      </div>}
+    </div>
+  )
+
+  if (isDirectRoute) {
+    return (
+      <div className="rounded-2xl border border-sf-dark-700 bg-sf-dark-900/80 p-3 shadow-lg shadow-black/10">
+        {tabHeader}
+        <div className="mt-4 max-w-2xl">
+          <DirectGeneratePanel />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="rounded-2xl border border-sf-dark-700 bg-sf-dark-900/80 p-3 shadow-lg shadow-black/10">
-      {!isCreateLauncher && (
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-1 rounded-lg border border-sf-dark-700 bg-sf-dark-800 p-1">
-            {BROWSER_TABS.map((routeId) => (
-              <button
-                key={routeId}
-                type="button"
-                onClick={() => onRouteChange?.(routeId)}
-                className={`rounded-md px-3.5 py-2 text-sm font-semibold transition-colors ${
-                  route === routeId
-                    ? 'bg-sf-accent text-white'
-                    : 'text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary'
-                }`}
-              >
-                {t(`generate.browser.tabs.${routeId}`)}
-              </button>
-            ))}
-          </div>
-          <div className="relative min-w-0 flex-1 md:max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-sf-text-muted" />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={isTemplatesRoute
-                ? t('generate.browser.searchTemplates')
-                : t('generate.browser.searchWorkflows')}
-              className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-800 py-2 pl-9 pr-3 text-xs text-sf-text-primary outline-none transition-colors placeholder:text-sf-text-muted focus:border-sf-accent"
-            />
-          </div>
-        </div>
-      )}
+      {tabHeader}
 
       {isFeaturedRoute && (
         <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="workflow-browser-view">

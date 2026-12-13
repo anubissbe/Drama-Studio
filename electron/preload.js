@@ -694,6 +694,44 @@ contextBridge.exposeInMainWorld('electronAPI', {
     },
   },
   /**
+   * Direct cloud providers (your own fal.ai / Gemini API keys). A key goes in
+   * through saveKey and never comes back out: list() only says whether one is
+   * stored. run() needs the confirmed price and resolves with saved paths.
+   */
+  providers: {
+    list: () => ipcRenderer.invoke('providers:list'),
+    saveKey: (providerId, key) => ipcRenderer.invoke('providers:key:save', { providerId: String(providerId || ''), key: String(key || '') }),
+    forgetKey: (providerId) => ipcRenderer.invoke('providers:key:forget', String(providerId || '')),
+    testKey: (providerId, key = '') => ipcRenderer.invoke('providers:key:test', { providerId: String(providerId || ''), key: String(key || '') }),
+    estimate: (payload = {}) => ipcRenderer.invoke('providers:estimate', {
+      providerId: String(payload?.providerId || ''),
+      modelId: String(payload?.modelId || ''),
+      durationSeconds: Number(payload?.durationSeconds) || null,
+      aspectRatio: String(payload?.aspectRatio || ''),
+      count: Number(payload?.count) || 1,
+    }),
+    run: (payload = {}) => ipcRenderer.invoke('providers:run', {
+      jobId: String(payload?.jobId || ''),
+      providerId: String(payload?.providerId || ''),
+      modelId: String(payload?.modelId || ''),
+      prompt: String(payload?.prompt || ''),
+      negativePrompt: String(payload?.negativePrompt || ''),
+      imageBase64: String(payload?.imageBase64 || ''),
+      imageMimeType: String(payload?.imageMimeType || ''),
+      durationSeconds: Number(payload?.durationSeconds) || null,
+      aspectRatio: String(payload?.aspectRatio || ''),
+      count: Number(payload?.count) || 1,
+      seed: Number.isInteger(payload?.seed) ? payload.seed : null,
+      confirmedCostUsd: Number(payload?.confirmedCostUsd),
+    }),
+    cancel: (jobId) => ipcRenderer.invoke('providers:cancel', String(jobId || '')),
+    onProgress: (callback) => {
+      const handler = (_event, payload) => callback?.(payload)
+      ipcRenderer.on('providers:progress', handler)
+      return () => ipcRenderer.removeListener('providers:progress', handler)
+    },
+  },
+  /**
    * CivitAI browser (models, LoRAs, workflows). The token goes in through
    * saveSettings and never comes back out; an install is named by
    * {versionId, fileId} and main rebuilds the download URL itself.

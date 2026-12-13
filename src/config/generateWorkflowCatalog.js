@@ -33,6 +33,8 @@ export const GENERATE_WORKFLOW_ROUTES = Object.freeze({
   custom: 'custom',
   // Live browse of ComfyUI's official template catalog (no local manifests).
   templates: 'templates',
+  // Your own cloud-provider keys (fal.ai, Gemini API); runs without ComfyUI.
+  direct: 'direct',
 })
 
 export const GENERATE_WORKFLOW_CATEGORY_LABELS = Object.freeze({

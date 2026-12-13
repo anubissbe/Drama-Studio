@@ -1,0 +1,11 @@
+{
+  "name": "models/veo-3.0-fast-generate-001/operations/zc6vyb5ugz4p",
+  "done": true,
+  "response": {
+    "@type": "type.googleapis.com/google.ai.generativelanguage.v1beta.PredictLongRunningResponse",
+    "generateVideoResponse": {
+      "raiMediaFilteredCount": 1,
+      "raiMediaFilteredReasons": ["The prompt could not be submitted. This prompt contains words that violate Gemini API's usage guidelines."]
+    }
+  }
+}

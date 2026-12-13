@@ -1,0 +1,1 @@
+{ "error": { "code": 400, "message": "Veo is only available for paid tier users. Please enable billing on your project.", "status": "FAILED_PRECONDITION" } }

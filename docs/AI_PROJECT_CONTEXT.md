@@ -84,6 +84,12 @@ Custom workflow support is important. Do not restrict imported workflows to the 
 
 Cloud workflows may spend credits. Keep costs visible and require explicit approval before an agent queues paid work.
 
+Direct cloud providers (your own fal.ai / Gemini API keys, Generate › Direct, Settings › Cloud providers) need no
+ComfyUI. `electron/providerGateway.cjs` owns the safeStorage keys (main-only setting `providerKeys`), the spending
+check (`confirmedCostUsd` must cover its own estimate), polling, cancel and downloads; one adapter per provider in
+`electron/providers/` implements `listModels`, `estimateCost`, `testKey`, `submit`, `poll`, `cancel`, `download`.
+Add a provider as a new adapter with recorded-fixture tests (`npm run test:providers`), not as a new IPC surface.
+
 ## Agents And MCP
 
 When explicitly enabled with DRAMA_STUDIO_MCP_ENABLED=1 and a private DRAMA_STUDIO_MCP_TOKEN, Drama Studio starts an authenticated loopback MCP server at `http://127.0.0.1:19790/mcp`. The main server is implemented in `electron/mcpServer.js`; renderer-side action handling lives in MCP services and application state.

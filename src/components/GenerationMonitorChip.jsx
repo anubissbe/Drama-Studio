@@ -95,7 +95,10 @@ function JobStatusIcon({ job }) {
 }
 
 function GenerationMonitorChip({ onOpenGenerate }) {
-  const jobs = useGenerationMonitorStore((state) => state.jobs)
+  const queueJobs = useGenerationMonitorStore((state) => state.jobs)
+  const directJobs = useGenerationMonitorStore((state) => state.directJobs)
+  const dismissDirectJob = useGenerationMonitorStore((state) => state.dismissDirectJob)
+  const jobs = useMemo(() => [...queueJobs, ...directJobs], [queueJobs, directJobs])
   const activeJobId = useGenerationMonitorStore((state) => state.activeJobId)
   const isConnected = useGenerationMonitorStore((state) => state.isConnected)
   const [open, setOpen] = useState(false)
@@ -260,7 +263,18 @@ function GenerationMonitorChip({ onOpenGenerate }) {
                         {jobEta != null ? ` - ${formatDuration(jobEta)} left` : ''}
                       </div>
                       {job.error ? (
-                        <div className="mt-1 truncate text-[10px] text-red-300">{job.error}</div>
+                        <div className="mt-1 flex items-center gap-2">
+                          <div className="min-w-0 flex-1 truncate text-[10px] text-red-300" title={job.error}>{job.error}</div>
+                          {job.route === 'direct' && (
+                            <button
+                              type="button"
+                              onClick={() => dismissDirectJob(job.id)}
+                              className="flex-shrink-0 rounded px-1.5 py-0.5 text-[10px] text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary"
+                            >
+                              Dismiss
+                            </button>
+                          )}
+                        </div>
                       ) : job.prompt ? (
                         <div className="mt-1 truncate text-[10px] text-sf-text-muted/80">{job.prompt}</div>
                       ) : null}

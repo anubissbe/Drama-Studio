@@ -58,6 +58,8 @@ import CivitaiBrowserHost from './components/CivitaiBrowserHost'
 import PromptLibraryHost from './components/promptLibrary/PromptLibraryHost'
 import { requestPackImport } from './services/packImport'
 import { ComfyRequiredDialog, ComfyRequiredPanel } from './components/ComfyRequired'
+import DirectGeneratePanel from './components/generate/DirectGeneratePanel'
+import { OPEN_SETTINGS_EVENT } from './utils/directGeneration.mjs'
 import useComfySetupStore from './stores/comfySetupStore'
 import useCommandStore, { registerCommandProvider, runCommandById } from './stores/commandStore'
 import { getCommandContext } from './services/commandContext'
@@ -140,6 +142,9 @@ function App() {
   const toggleAssistant = useChatPanelStore((state) => state.toggleOpen)
   // Cloud only (no ComfyUI): the Generate and ComfyUI tabs ask for ComfyUI instead.
   const comfyCloudOnly = useComfySetupStore((state) => state.cloudOnly)
+  // Cloud only: Generate › Direct (your own provider keys) needs no ComfyUI,
+  // so the Generate tab can open it in place of the "needs ComfyUI" panel.
+  const [cloudOnlyDirectOpen, setCloudOnlyDirectOpen] = useState(false)
   const setAssistantWidth = useChatPanelStore((state) => state.setWidth)
 
   // Min/max constraints
@@ -646,6 +651,13 @@ function App() {
     setSettingsModalOpen(true)
   }, [])
 
+  // Anything can ask for a Settings section (Generate › Direct › Add a key).
+  useEffect(() => {
+    const onOpenSettings = (event) => openSettingsModal(event?.detail?.section || null)
+    window.addEventListener(OPEN_SETTINGS_EVENT, onOpenSettings)
+    return () => window.removeEventListener(OPEN_SETTINGS_EVENT, onOpenSettings)
+  }, [openSettingsModal])
+
   const handleOpenSettingsFromBottomBar = useCallback(() => {
     setMainTab('editor')
     openSettingsModal()
@@ -921,13 +933,25 @@ function App() {
             queue/progress survives tab switches. MCP music-video tools open
             this tab via the comfystudio-open-generate-tab event before their
             readiness probe, so first mount happens before they need it. */}
-        {comfyCloudOnly && (mainTab === 'generate' || mainTab === 'comfyui') && (
+        {comfyCloudOnly && mainTab === 'generate' && cloudOnlyDirectOpen && (
+          <div className="flex-1 min-h-0 overflow-y-auto bg-sf-dark-950 p-6" data-testid="cloud-only-direct">
+            <div className="mx-auto max-w-2xl rounded-2xl border border-sf-dark-700 bg-sf-dark-900/80 p-4">
+              <button type="button" onClick={() => setCloudOnlyDirectOpen(false)} className="mb-3 text-xs text-sf-text-muted hover:text-sf-text-primary">
+                {t('generate.direct.back', undefined, '← Back')}
+              </button>
+              <DirectGeneratePanel onOpenSettings={openSettingsModal} />
+            </div>
+          </div>
+        )}
+        {comfyCloudOnly && (mainTab === 'comfyui' || (mainTab === 'generate' && !cloudOnlyDirectOpen)) && (
           <ComfyRequiredPanel
             feature={mainTab === 'generate' ? t('comfyRequired.generate', undefined, 'AI generation') : t('comfyRequired.comfyTab', undefined, 'The ComfyUI workspace')}
             title={mainTab === 'comfyui' ? t('comfyRequired.comfyTabTitle', undefined, 'ComfyUI is not set up yet') : null}
             onBack={() => setMainTab('editor')}
             altLabel={mainTab === 'generate' && window.electronAPI?.companionLink ? t('aiSites.useInstead', undefined, 'Use an AI site in your browser instead') : ''}
             onAlt={() => openAiSites()}
+            directLabel={mainTab === 'generate' && window.electronAPI?.providers ? t('generate.direct.useInstead', undefined, 'Use your own provider key (Direct)') : ''}
+            onDirect={() => setCloudOnlyDirectOpen(true)}
           />
         )}
         {hasMountedGenerate && !comfyCloudOnly && (

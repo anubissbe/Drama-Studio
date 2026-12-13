@@ -17,6 +17,7 @@ function loadHandlers(initial) {
   // module imports elsewhere, or a main-only key would silently never match.
   const civitaiKey = require('../electron/civitaiBrowser.cjs').CIVITAI_SETTING_KEY
   const comfyCloudKey = require('../electron/comfyCloud.cjs').COMFY_CLOUD_SETTING_KEY
+  const providerKeysKey = require('../electron/providerGateway.cjs').PROVIDER_KEYS_SETTING_KEY
   let settings = { ...initial }
   const handlers = {}
   vm.runInNewContext(main.slice(start, close), {
@@ -26,6 +27,7 @@ function loadHandlers(initial) {
     refreshSettingsDependentCaches: async () => {},
     CIVITAI_SETTING_KEY: civitaiKey,
     COMFY_CLOUD_SETTING_KEY: comfyCloudKey,
+    PROVIDER_KEYS_SETTING_KEY: providerKeysKey,
     Object,
   })
   return { handlers, current: () => settings }
@@ -69,4 +71,13 @@ test('generic settings IPC never exposes or replaces the CivitAI token', async (
   assert.equal((await handlers['settings:set']({}, 'civitai', { tokenEnc: 'evil' })).success, false)
   assert.equal((await handlers['settings:delete']({}, 'civitai')).success, false)
   assert.equal(current().civitai.tokenEnc, 'ZW5j')
+})
+
+test('generic settings IPC never exposes or replaces the direct cloud-provider keys', async () => {
+  const { handlers, current } = loadHandlers({ theme: 'dark', providerKeys: { fal: { keyEnc: 'ZW5j' } } })
+  assert.deepEqual(Object.keys(await handlers['settings:get']({}, undefined)).sort(), ['theme'])
+  assert.equal(await handlers['settings:get']({}, 'providerKeys'), null)
+  assert.equal((await handlers['settings:set']({}, 'providerKeys', { fal: { keyEnc: 'evil' } })).success, false)
+  assert.equal((await handlers['settings:delete']({}, 'providerKeys')).success, false)
+  assert.equal(current().providerKeys.fal.keyEnc, 'ZW5j')
 })

@@ -440,7 +440,7 @@ A workflow file installs as a plain `.json` in the ComfyUI workflows folder — 
 | `queue_timeline_generation_batch` | Preview/queue multiple image-to-video generations from timeline context. |
 | `queue_h3_reference_video` | Preview/queue one MiniMax H3 image+audio reference performance shot without opening the ComfyUI canvas. |
 | `get_generation_queue_status` | Poll live Generate jobs, prompt IDs, progress, failures, and imported result asset IDs. |
-| `queue_prompt_generation_batch` | Preview/queue text-to-image or text-to-video generations from prompts. |
+| `queue_prompt_generation_batch` | Preview/queue text-to-image or text-to-video generations from prompts. `route: "direct"` uses the user's own fal.ai / Gemini API key and needs `confirmedCostUsd` to apply. |
 | `plan_storyboard` | Preview a numbered shot list with image/video prompts from a brief (no spend); after approval, checkpoint, create a `Storyboards / <title>` folder and queue the jobs. Cloud route also needs `confirmSpend: true`. |
 | `assemble_storyboard_review_cut` | Collect a storyboard's finished assets by job id and build a `Storyboard review` timeline with a title card per shot, plus a contact sheet. |
 
@@ -537,6 +537,29 @@ Preview a small generation batch:
         "height": 720
       }
     ],
+    "previewOnly": true
+  }
+}
+```
+
+Generate with the user's own cloud-provider account (route `direct`, fal.ai or
+Gemini API keys from Settings › Cloud providers; no ComfyUI needed). The
+preview returns each job's list-price estimate and `totalEstimatedUsd`. Show
+that price to the user; after they approve, apply with `previewOnly: false` and
+`confirmedCostUsd` of at least the previewed total, or the call is refused.
+Results import into Assets › Generated › <type> › <model> with a
+`.provenance.json` sidecar; `get_generation_queue_status` lists them under
+`directJobs`.
+
+```json
+{
+  "tool": "queue_prompt_generation_batch",
+  "arguments": {
+    "route": "direct",
+    "providerId": "gemini",
+    "modelId": "veo-3.0-fast-generate-001",
+    "prompt": "Slow dolly toward a lighthouse at dusk, waves breaking",
+    "aspectRatio": "16:9",
     "previewOnly": true
   }
 }

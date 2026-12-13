@@ -18,11 +18,27 @@ function sanitizeMonitorJob(job = {}) {
     elapsedMs: Number(job.elapsedMs) || null,
     resultAssetIds: Array.isArray(job.resultAssetIds) ? job.resultAssetIds.filter(Boolean).slice(0, 12) : [],
     restoredFromLedger: Boolean(job.restoredFromLedger),
+    route: job.route || '',
   }
 }
 
+const MAX_DIRECT_JOBS = 30
+
 const useGenerationMonitorStore = create((set) => ({
   jobs: [],
+  // Direct-provider jobs (your own fal.ai / Gemini keys) run outside the
+  // ComfyUI queue, so they are tracked here instead of in publishQueue.
+  directJobs: [],
+  upsertDirectJob: (job = {}) => {
+    if (!job?.id) return
+    set((state) => {
+      const existing = state.directJobs.find((entry) => entry.id === job.id)
+      const merged = sanitizeMonitorJob({ ...(existing || {}), ...job })
+      const others = state.directJobs.filter((entry) => entry.id !== job.id)
+      return { directJobs: [...others, merged].slice(-MAX_DIRECT_JOBS), updatedAt: Date.now() }
+    })
+  },
+  dismissDirectJob: (id) => set((state) => ({ directJobs: state.directJobs.filter((entry) => entry.id !== id) })),
   activeJobId: null,
   isConnected: false,
   updatedAt: 0,
@@ -34,6 +50,7 @@ const useGenerationMonitorStore = create((set) => ({
       updatedAt: Date.now(),
     })
   },
+  // Leaves directJobs alone: they keep running when the Generate tab unmounts.
   reset: () => set({
     jobs: [],
     activeJobId: null,

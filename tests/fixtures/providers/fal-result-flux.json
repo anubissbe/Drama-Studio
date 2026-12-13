@@ -1,0 +1,9 @@
+{
+  "images": [
+    { "url": "https://v3.fal.media/files/penguin/abc123.jpeg", "width": 1024, "height": 576, "content_type": "image/jpeg" }
+  ],
+  "timings": { "inference": 0.41 },
+  "seed": 1234567,
+  "has_nsfw_concepts": [false],
+  "prompt": "a lighthouse at dusk, cinematic"
+}
