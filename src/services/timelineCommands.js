@@ -1,5 +1,5 @@
 import {
-  ArrowRightLeft, AudioLines, ClipboardPaste, Eraser, Crosshair, Subtitles, Download, Languages, Layers,
+  ArrowRightLeft, AudioLines, Clapperboard, ClipboardPaste, Eraser, Crosshair, Subtitles, Download, Languages, Layers,
   Mic2, MoveHorizontal, Music, Pencil, Pipette, ScanLine, Scissors, Shapes, SlidersHorizontal, Sparkles, Type, Volume2, Waves,
 } from 'lucide-react'
 import { canChainFromClip } from '../utils/frameChaining.mjs'
@@ -12,6 +12,7 @@ import { canRemoveObjectFromClip } from '../utils/objectRemovalWorkflow.mjs'
 export const CLIP_AI_COMMAND_IDS = Object.freeze([
   'clip.continue-last-frame', 'clip.lip-sync', 'clip.foley', 'clip.remove-object', 'clip.smart-replace', 'clip.remove-fillers', 'captions.translate', 'captions.dub', 'clip.detect-beats',
   'clip.cut-to-beats',
+  'clip.detect-shots',
 ])
 
 const VISUAL_CLIP_TYPES = ['video', 'image', 'audio', 'text', 'shape', 'adjustment', 'captions']
@@ -259,6 +260,21 @@ export function buildTimelineCommands(handlers, context = {}) {
       // Opens even without beat markers: the pacing hints still work and the
       // dialog explains how to add beats.
       run: () => handlers.openCutToBeats(),
+    },
+    {
+      id: 'clip.detect-shots',
+      title: 'Detect shots…',
+      group: 'Edit',
+      icon: Clapperboard,
+      keywords: ['scene detection', 'cut detection', 'split shots', 'find cuts', 'scene cuts'],
+      where: 'Right-click a video clip, or a video in the media bin',
+      clipTypes: ['video'],
+      available: () => {
+        const ready = needClip(['video'], 'a video clip')
+        if (ready !== true) return ready
+        return clip.assetId ? true : 'This clip has no media to analyze.'
+      },
+      run: () => handlers.detectShots(clip),
     },
     {
       id: 'clip.add-mask',

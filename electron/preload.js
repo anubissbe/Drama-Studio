@@ -426,6 +426,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   /** Analyze a bounded local audio range outside the renderer; returns a summary only. */
   analyzeAudio: (request) => ipcRenderer.invoke('media:analyzeAudio', request),
+  // Shot detection: one FFmpeg scdet pass per file (cached in main).
+  detectShots: (request) => ipcRenderer.invoke('media:detectShots', request),
+  cancelShotDetection: (jobId) => ipcRenderer.invoke('media:cancelShotDetection', jobId),
+  onShotDetectionProgress: (callback) => {
+    const handler = (_event, progress) => callback(progress)
+    ipcRenderer.on('media:detectShotsProgress', handler)
+    return () => ipcRenderer.removeListener('media:detectShotsProgress', handler)
+  },
 
   /** Sync by sound: offsets + confidence for clips against a reference (no audio crosses IPC). */
   syncAudioBySound: (request) => ipcRenderer.invoke('media:syncAudioBySound', request),

@@ -1,4 +1,4 @@
-import { Upload, FolderOpen, Image, Video, Music, Search, Grid, List, Trash2, Edit3, Play, FileVideo, FileAudio, FileImage, Loader2, FolderPlus, ChevronRight, ChevronDown, ChevronLeft, Home, Minus, Plus, MoreVertical, FolderInput, Wand2, Layers, Film, VolumeX, Volume2, ArrowUpDown, ArrowUp, ArrowDown, Copy, Type, RefreshCcw, Package } from 'lucide-react'
+import { Upload, FolderOpen, Image, Video, Music, Search, Grid, List, Trash2, Edit3, Play, FileVideo, FileAudio, FileImage, Loader2, FolderPlus, ChevronRight, ChevronDown, ChevronLeft, Home, Minus, Plus, MoreVertical, FolderInput, Wand2, Layers, Film, VolumeX, Volume2, ArrowUpDown, ArrowUp, ArrowDown, Copy, Type, RefreshCcw, Package, Clapperboard } from 'lucide-react'
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import useAssetsStore from '../../stores/assetsStore'
 import useProjectStore from '../../stores/projectStore'
@@ -15,6 +15,8 @@ import { deleteSpriteFromProject } from '../../services/thumbnailSprites'
 import { deleteVideoPosterFromProject } from '../../services/thumbnailPosters'
 import MaskGenerationDialog from '../MaskGenerationDialog'
 import { ensureComfyFor } from '../../stores/comfySetupStore'
+import useShotDetectionStore from '../../stores/shotDetectionStore'
+import { canDetectShotsInAsset, isShotDetectionAvailable } from '../../services/shotDetection'
 import OverlayGeneratorModal from '../OverlayGeneratorModal'
 import TopazVideoUpscaleDialog from '../TopazVideoUpscaleDialog'
 import ConfirmDialog from '../ConfirmDialog'
@@ -2964,6 +2966,24 @@ function AssetsPanel({ isActive = true }) {
                     >
                       <Play className="w-3 h-3 text-sf-accent" />
                       Open in Source Player
+                    </button>
+                  )
+                })()}
+
+                {(() => {
+                  const menuAsset = assets.find((candidate) => candidate.id === contextMenu.assetId)
+                  if (!isShotDetectionAvailable() || !canDetectShotsInAsset(menuAsset)) return null
+                  return (
+                    <button
+                      data-testid="assets-menu-detect-shots"
+                      onClick={() => {
+                        useShotDetectionStore.getState().openShotDetection({ assetId: menuAsset.id })
+                        setContextMenu(null)
+                      }}
+                      className="w-full px-3 py-1.5 text-left text-xs text-sf-text-primary hover:bg-sf-dark-700 flex items-center gap-2"
+                    >
+                      <Clapperboard className="w-3 h-3 text-sf-accent" />
+                      Detect shots…
                     </button>
                   )
                 })()}

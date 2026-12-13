@@ -60,6 +60,7 @@ import { requestPackImport } from './services/packImport'
 import { ComfyRequiredDialog, ComfyRequiredPanel } from './components/ComfyRequired'
 import DirectGeneratePanel from './components/generate/DirectGeneratePanel'
 import { OPEN_SETTINGS_EVENT } from './utils/directGeneration.mjs'
+import ShotDetectionDialog from './components/ShotDetectionDialog'
 import useComfySetupStore from './stores/comfySetupStore'
 import useCommandStore, { registerCommandProvider, runCommandById } from './stores/commandStore'
 import { getCommandContext } from './services/commandContext'
@@ -1309,6 +1310,7 @@ function App() {
       <CompanionInstallDialog onOpenSettings={openSettingsModal} />
       <PromptLibraryHost />
       <ComfyRequiredDialog />
+      <ShotDetectionDialog />
 
       {/* Settings Modal */}
       <SettingsModal

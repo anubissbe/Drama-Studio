@@ -7302,6 +7302,23 @@ function createToolDefinitions() {
       },
     },
     {
+      name: 'detect_shots',
+      description: 'Find the shot changes (cuts) inside an imported video with FFmpeg scene detection, then optionally add a timeline marker at each cut or razor the timeline clips that use the video at every cut. Reads the whole file once (cached per file); long footage may answer status "running" first, then call again. Defaults to previewOnly: the result lists source cut times, shot ranges and, per timeline clip, the timeline times that would be cut. Applying markers or a split is one Undo step; reversed or speed-ramped clips are skipped.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          assetId: { type: 'string', description: 'Video asset ID to analyze.' },
+          assetName: { type: 'string', description: 'Exact or partial video asset name.' },
+          clipId: { type: 'string', description: 'Timeline clip ID. Analyzes its media and limits markers/splits to this clip (and its linked sound).' },
+          clipIds: { type: 'array', items: { type: 'string' }, description: 'Timeline clip IDs that all use the same video.' },
+          sensitivity: { type: 'number', description: 'Sensitivity 0-100; higher finds softer changes. Defaults to 70.' },
+          minShotSeconds: { type: 'number', description: 'Shortest allowed shot in seconds; closer cuts are merged. Defaults to 0.5.' },
+          apply: { type: 'string', enum: ['none', 'markers', 'split'], description: 'What to do with the cuts when previewOnly is false. Defaults to "none" (report only).' },
+          previewOnly: { type: 'boolean', description: 'When true, only reports the cuts and the plan. Defaults to true.' },
+        },
+      },
+    },
+    {
       name: 'queue_h3_reference_video',
       description: 'Preview or queue one MiniMax H3 reference-to-video job from an exact Drama Studio image asset and audio asset. Designed for paid hero performance and lip-sync shots. Defaults to previewOnly; applying can spend Comfy credits, so require explicit approval first. No negative prompt is sent.',
       inputSchema: {
@@ -11401,6 +11418,8 @@ class ComfyStudioMcpServer {
         return this.runRendererActionTool('get_music_generation_status', args, { bridgeName: 'MCP music status bridge', suggestedTool: 'get_music_generation_status' })
       case 'get_audio_analysis':
         return this.runRendererActionTool('get_audio_analysis', args, { bridgeName: 'MCP audio analysis bridge', suggestedTool: 'get_audio_analysis' })
+      case 'detect_shots':
+        return this.runRendererActionTool('detect_shots', args, { bridgeName: 'MCP shot detection bridge', suggestedTool: 'detect_shots', defaultPreviewOnly: true })
       case 'inspect_timeline_range':
         return this.inspectTimelineRange(snapshot, args)
       case 'inspect_visible_shots':

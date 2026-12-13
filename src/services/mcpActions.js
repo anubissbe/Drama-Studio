@@ -30,6 +30,9 @@ import {
   refreshMusicJobs,
 } from './musicGeneration'
 import { analyzeAudioSource } from './audioAnalysis'
+import { detectShotsInAsset } from './shotDetection'
+import { DEFAULT_MIN_SHOT_SECONDS, DEFAULT_SHOT_SENSITIVITY, buildShotRanges, pickShotCuts, sensitivityToThreshold } from '../utils/shotDetection.mjs'
+import { applyShotSplitToClips, getShotClipBlocker, mapSourceCutsToClipTimes, planShotMarkers } from '../utils/shotSplit.mjs'
 import { comfyui } from './comfyui'
 import { analyzeWorkflowForImport, buildMcpImportTemplate, importComfyTemplate } from './templateImporter'
 import { IMPORTED_WORKFLOW_ID_PREFIX, getImportedWorkflowEntry } from '../config/importedWorkflowRegistry'
@@ -2733,6 +2736,111 @@ async function handleGetAudioAnalysis(payload = {}) {
     }
   }
   return result
+}
+
+// The MCP bridge gives a renderer action 60 s. Long footage keeps decoding in
+// the background; the agent calls again and gets the cached result.
+const SHOT_DETECTION_MCP_WAIT_MS = 45000
+
+async function handleDetectShots(payload = {}) {
+  const state = useTimelineStore.getState()
+  const requestedClipIds = normalizeMcpStringList(payload.clipIds ?? payload.clipId)
+  let asset
+  if (requestedClipIds.length) {
+    const first = (state.clips || []).find((clip) => clip.id === requestedClipIds[0])
+    if (!first) throw new Error(`Clip ${requestedClipIds[0]} was not found.`)
+    if (!first.assetId) throw new Error(`Clip ${first.id} has no source media.`)
+    asset = useAssetsStore.getState().getAssetById?.(first.assetId)
+    if (!asset) throw new Error(`The source media for clip ${first.id} was not found.`)
+    const foreign = requestedClipIds.find((id) => (state.clips || []).find((clip) => clip.id === id)?.assetId !== asset.id)
+    if (foreign) throw new Error(`Clip ${foreign} does not use the same media as ${first.id}. Detect shots one video at a time.`)
+  } else {
+    asset = resolveMcpTimelineAsset({ ...payload, type: payload.type || 'video' })
+  }
+  if (String(asset.type || '').toLowerCase() !== 'video') {
+    throw new Error(`Asset "${asset.name}" is a ${asset.type || 'non-media'} asset; shot detection needs a video.`)
+  }
+  const apply = String(payload.apply || 'none').trim().toLowerCase()
+  if (!['none', 'markers', 'split'].includes(apply)) throw new Error('apply must be "none", "markers" or "split".')
+
+  let timer
+  const detection = await Promise.race([
+    detectShotsInAsset(asset),
+    new Promise((resolve) => { timer = globalThis.setTimeout(() => resolve(null), SHOT_DETECTION_MCP_WAIT_MS) }),
+  ]).finally(() => globalThis.clearTimeout(timer))
+  if (!detection) {
+    return {
+      previewOnly: true,
+      action: 'detect_shots',
+      status: 'running',
+      // Nothing to approve yet: the chat panel must not offer Apply here.
+      changed: false,
+      asset: summarizeAsset(asset),
+      message: 'Still reading the video. Nothing was changed. Call detect_shots again in a little while; the finished result is cached.',
+    }
+  }
+
+  const sensitivity = Number.isFinite(Number(payload.sensitivity)) ? Math.max(0, Math.min(100, Number(payload.sensitivity))) : DEFAULT_SHOT_SENSITIVITY
+  const minShotSeconds = Number.isFinite(Number(payload.minShotSeconds)) ? Math.max(0, Math.min(10, Number(payload.minShotSeconds))) : DEFAULT_MIN_SHOT_SECONDS
+  const cuts = pickShotCuts(detection.scores, { threshold: sensitivityToThreshold(sensitivity), minShotSeconds, duration: detection.duration })
+  const cutTimes = cuts.map((cut) => cut.time)
+  const tracksById = new Map((state.tracks || []).map((track) => [track.id, track]))
+  const targetClips = requestedClipIds.length
+    ? requestedClipIds.map((id) => (state.clips || []).find((clip) => clip.id === id)).filter(Boolean)
+    : (state.clips || []).filter((clip) => clip.assetId === asset.id && clip.type === 'video')
+  const clips = targetClips.map((clip) => {
+    const blocker = getShotClipBlocker(clip, tracksById.get(clip.trackId))
+    return {
+      clipId: clip.id,
+      name: clip.name || clip.id,
+      cutTimesTimeline: blocker ? [] : mapSourceCutsToClipTimes(clip, cutTimes, state.timelineFps),
+      ...(blocker ? { skipped: blocker } : {}),
+    }
+  })
+  const usable = clips.filter((clip) => !clip.skipped).map((clip) => clip.clipId)
+  const report = {
+    action: 'detect_shots',
+    asset: summarizeAsset(asset),
+    sensitivity,
+    threshold: sensitivityToThreshold(sensitivity),
+    minShotSeconds,
+    durationSeconds: detection.duration,
+    cached: Boolean(detection.cached),
+    cutsSource: cuts.map((cut) => ({ time: cut.time, score: cut.score })),
+    shots: buildShotRanges(cutTimes, detection.duration).map((range) => ({ start: range.start, end: range.end })),
+    clips,
+    apply,
+  }
+
+  if (apply === 'none' || payload.previewOnly !== false) {
+    const planned = clips.reduce((total, clip) => total + clip.cutTimesTimeline.length, 0)
+    return {
+      ...report,
+      previewOnly: true,
+      // Only a markers/split plan with at least one cut is something to apply.
+      changed: apply !== 'none' && planned > 0,
+      message: `${cuts.length} cut${cuts.length === 1 ? '' : 's'} found in "${asset.name}" (${report.shots.length} shots).${apply === 'none' ? '' : ` Applying would ${apply === 'split' ? 'split' : 'mark'} ${planned} cut${planned === 1 ? '' : 's'} across ${usable.length} timeline clip${usable.length === 1 ? '' : 's'}.`}`,
+    }
+  }
+
+  if (apply === 'markers') {
+    // Markers do not touch the clips, so locked clips still get them.
+    const markers = planShotMarkers(useTimelineStore.getState(), targetClips.map((clip) => clip.id), cutTimes)
+    if (!markers.length) throw new Error('No shot changes fall inside the timeline clips that use this video.')
+    const created = useTimelineStore.getState().addMarkersBatch(markers)
+    return { ...report, success: true, message: `Added ${created.length} shot marker${created.length === 1 ? '' : 's'} (one Undo).`, markers: created }
+  }
+
+  const outcome = applyShotSplitToClips(useTimelineStore, usable, cutTimes, (id) => useAssetsStore.getState().getAssetById?.(id) || null)
+  if (!outcome.ok) throw new Error(outcome.reason)
+  return {
+    ...report,
+    success: true,
+    message: `Split ${outcome.splitClipIds.length} clip${outcome.splitClipIds.length === 1 ? '' : 's'} into ${outcome.pieceIds.length} pieces at shot changes (one Undo).`,
+    splitClipIds: outcome.splitClipIds,
+    pieceIds: outcome.pieceIds,
+    skipped: outcome.skipped,
+  }
 }
 
 async function handleGenerateMusic(payload = {}) {
@@ -9305,6 +9413,8 @@ async function handleMcpAction(request = {}) {
       return handleGetMusicGenerationStatus(request.payload || {})
     case 'get_audio_analysis':
       return handleGetAudioAnalysis(request.payload || {})
+    case 'detect_shots':
+      return handleDetectShots(request.payload || {})
     case 'inspect_timeline_frame':
       return handleInspectTimelineFrame(request.payload || {})
     case 'inspect_timeline_range':

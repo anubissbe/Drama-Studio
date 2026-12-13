@@ -56,7 +56,7 @@ export const EXTENDED_TOOL_NAMES = [
   'prepare_generation_from_timeline_context', 'queue_prepared_generation', 'queue_timeline_generation_batch',
   'run_mcp_action_plan', 'restore_project_checkpoint', 'transcribe_captions', 'generate_captions', 'export_timeline',
   'conform_draft_clips', 'get_caption_translation', 'set_caption_language',
-  'install_civitai_model', 'get_civitai_install_status',
+  'install_civitai_model', 'get_civitai_install_status', 'detect_shots',
   'list_ai_sites', 'open_ai_site_job', 'get_browser_captures',
 ]
 

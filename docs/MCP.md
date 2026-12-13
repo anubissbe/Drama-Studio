@@ -397,6 +397,7 @@ These need no ComfyUI. They use the same browser link as the AI Sites dialog; Dr
 | `trim_clips` | Preview/update clip timing and trim values. |
 | `delete_clips` | Preview/delete clips, optionally with ripple. |
 | `split_clip` | Razor clips at a time. |
+| `detect_shots` | Preview the shot changes inside a video (FFmpeg scene detection, cached per file), then add a marker at each cut or split the clips that use it; one undo step. |
 | `extract_range` | Remove a time range across unlocked tracks, optionally ripple-closing the gap. |
 | `set_clip_speed` | Retime clips from 0.1x to 8x and optionally reverse. |
 | `set_clip_audio` | Set audio gain and fades. |

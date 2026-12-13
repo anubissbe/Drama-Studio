@@ -78,7 +78,7 @@ Plan: `docs/PLAN_BROWSER_EXTENSIONS.md`. Code: `extensions/companion`.
 - [ ] Stabilization — M *(audit #10)*
 - [x] Green screen (chroma key) — S *(audit #11)* (done 2026-12-13, agent)
 - [ ] Multicam editing — L, needs "line up by sound" *(audit #12)*
-- [ ] Shot detection on imported footage — S *(audit #13)*
+- [x] Shot detection on imported footage — S *(audit #13)* (done 2026-12-13, agent)
 - [x] Color match between shots — M *(audit #15)* (done 2026-12-13, agent)
 - [x] Pacing assistant / cut on beats in the editor — M *(roadmap phase 4)* (done 2026-12-13, agent)
 - [ ] Rough cut from a script for footage you shot — L *(roadmap phase 5)*

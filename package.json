@@ -4,6 +4,7 @@
   "description": "AI-native video editing built around real creative timelines, generative workflows, and local agent control.",
   "main": "electron/main.js",
   "scripts": {
+    "test:shot-detection": "node --test ./tests/shotDetect.test.cjs ./src/utils/shotSplit.test.mjs",
     "test:audio-analysis": "node --test ./src/services/audioAnalysis.test.mjs ./src/utils/audioAnalysisDsp.test.mjs ./src/utils/beatMarkers.test.mjs ./tests/audioAnalysisMcp.test.mjs ./tests/audioAnalysisNative.test.cjs ./tests/audioWaveformPeaks.test.cjs ./src/utils/cutToBeats.test.mjs ./src/utils/cutToBeatsStore.test.mjs ./src/utils/timelineSnapPoints.test.mjs ./tests/cutToBeatsMcp.test.mjs",
     "test:cut-to-beats": "node --test ./src/utils/cutToBeats.test.mjs ./src/utils/cutToBeatsStore.test.mjs ./src/utils/timelineSnapPoints.test.mjs ./src/utils/beatMarkers.test.mjs ./tests/cutToBeatsMcp.test.mjs",
     "check:audio-analysis": "node ./scripts/check-audio-analysis.cjs",

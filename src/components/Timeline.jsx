@@ -6,10 +6,11 @@ import {
   Sparkles, GripVertical, Magnet, ArrowRightLeft, Square, X, Check, Pencil, AudioLines, Eraser,
   Diamond, Zap, AlertTriangle, Loader2, ChevronLeft, ChevronRight, Maximize2, Flag, Scissors, Clock,
   Copy, ClipboardPaste, Trash2, Music as MusicIcon, MoreHorizontal, Layers, ArrowLeft,
-  AlignHorizontalJustifyStart, MousePointer2, FoldHorizontal, ChevronsLeftRight, MoveHorizontal, Mic, Headphones, Target, Crosshair,
+  AlignHorizontalJustifyStart, MousePointer2, FoldHorizontal, ChevronsLeftRight, MoveHorizontal, Mic, Headphones, Target, Crosshair, Clapperboard,
 } from 'lucide-react'
 import useTimelineStore, { buildClipSyncLock, isMusicVideoSyncCapableClip, isSyncLockedClip, isCaptionsTrack, isCaptionClip } from '../stores/timelineStore'
 import useProjectStore from '../stores/projectStore'
+import useShotDetectionStore from '../stores/shotDetectionStore'
 import renderCacheService from '../services/renderCache'
 import { isClipRenderable, renderClipToCache } from '../services/clipRenderCache'
 import { isFullBakeFresh } from '../utils/clipBakeSignature'
@@ -6449,6 +6450,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
     openSmartReplace: (clipId) => openSmartReplace(clipId),
     detectBeats: (clipId) => { void handleDetectBeatsForClip(clipId) },
     openCutToBeats: () => { setClipContextMenu(null); setCutToBeatsClipIds([...(useTimelineStore.getState().selectedClipIds || [])]) },
+    detectShots: (clip) => { if (clip?.assetId) useShotDetectionStore.getState().openShotDetection({ assetId: clip.assetId, clipId: clip.id }) },
     openMusicPopover: () => { if (!ensureComfyFor('Music generation')) return; setMusicPopoverAnchor(null); setIsMusicPopoverOpen(true) },
     openMaskPicker: (clipId) => { selectClip(clipId); requestMaskPicker(clipId, { openPicker: true }) },
     openCompoundCreate,
@@ -8907,6 +8909,23 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                 </button>
                 <div className="h-px bg-sf-dark-600 my-1" />
               </>
+            )
+          })()}
+          {(() => {
+            const contextClip = clips.find(c => c.id === clipContextMenu.clipId)
+            if (!contextClip || contextClip.type !== 'video' || !contextClip.assetId) return null
+            return (
+              <button
+                data-testid="clip-menu-detect-shots"
+                onClick={() => {
+                  useShotDetectionStore.getState().openShotDetection({ assetId: contextClip.assetId, clipId: contextClip.id })
+                  setClipContextMenu(null)
+                }}
+                className="w-full px-3 py-1.5 text-left text-xs text-sf-text-primary hover:bg-sf-dark-700 flex items-center gap-2 transition-colors"
+              >
+                <Clapperboard className="w-3 h-3 text-sf-text-muted" />
+                <span>Detect shots…</span>
+              </button>
             )
           })()}
           {(() => {
