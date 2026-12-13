@@ -32,6 +32,11 @@ import {
   getWorkflowDisplayLabel,
 } from '../../config/generateWorkspaceConfig'
 import { BUILTIN_WORKFLOW_PATHS } from '../../config/workflowRegistry'
+import {
+  LYRIC_SNAP_TOLERANCE_SEC,
+  describeLyricSnapChange,
+  snapScriptStartsToLyricLines,
+} from '../../utils/musicLyricTiming.mjs'
 import CustomWorkflowSlotCard from './CustomWorkflowSlotCard'
 import PromptLibraryButtons from '../promptLibrary/PromptLibraryButtons'
 import { musicVideoShotBlankValues } from '../../utils/promptLibrary.mjs'
@@ -631,6 +636,10 @@ export default function MusicVideoEasyMode({
   const [briefStatus, setBriefStatus] = useState('')
   const [peopleStatus, setPeopleStatus] = useState('')
   const [parseStatus, setParseStatus] = useState('')
+  // Last "Snap shots to lyric lines" result: the report shown in the banner
+  // plus the script before/after, so the edit can be undone while the script
+  // is still exactly what the snap produced.
+  const [lyricSnapResult, setLyricSnapResult] = useState(null)
   const [keyframeStatus, setKeyframeStatus] = useState('')
   const [videoStatus, setVideoStatus] = useState('')
   const [timelineStatus, setTimelineStatus] = useState('')
@@ -1517,6 +1526,53 @@ export default function MusicVideoEasyMode({
     setBriefStatus('')
     await handleCopyMusicVideoLlmPrompt({ coveragePlan })
     setBriefStatus('LLM brief copied.')
+  }
+
+  const handleSnapShotsToLyrics = () => {
+    const timedLines = yoloMusicParsedLyrics?.isTimed && Array.isArray(yoloMusicParsedLyrics?.lines)
+      ? yoloMusicParsedLyrics.lines
+      : []
+    const previousScript = String(yoloMusicScript || '')
+    const result = snapScriptStartsToLyricLines(previousScript, timedLines, { toleranceSec: LYRIC_SNAP_TOLERANCE_SEC })
+    const conflictCount = Array.isArray(result.conflicts) ? result.conflicts.length : 0
+    const conflictNote = conflictCount > 0
+      ? ` ${plural(conflictCount, 'shot')} stayed put because a nearer shot already uses that lyric line.`
+      : ''
+    if (result.changes.length === 0) {
+      setLyricSnapResult({
+        changes: [],
+        previousScript: null,
+        snappedScript: null,
+        message: result.startCount === 0
+          ? 'No "Start at:" lines found in the script, so nothing was snapped.'
+          : `Nothing to snap: every Start at is already on a lyric line, or more than ${LYRIC_SNAP_TOLERANCE_SEC} s away from one.${conflictNote}`,
+      })
+      return
+    }
+    setYoloMusicScript(result.script)
+    setLyricSnapResult({
+      changes: result.changes,
+      previousScript,
+      snappedScript: result.script,
+      message: `Snapped ${plural(result.changes.length, 'shot')} to the nearest lyric line start (within ${LYRIC_SNAP_TOLERANCE_SEC} s).${conflictNote} Parse the script again to use the new times.`,
+    })
+  }
+
+  const lyricSnapCanUndo = Boolean(
+    lyricSnapResult?.snappedScript != null
+    && lyricSnapResult.previousScript != null
+    && yoloMusicScript === lyricSnapResult.snappedScript
+  )
+
+  const handleUndoLyricSnap = () => {
+    if (!lyricSnapCanUndo) return
+    setYoloMusicScript(lyricSnapResult.previousScript)
+    setLyricSnapResult({
+      changes: [],
+      previousScript: null,
+      snappedScript: null,
+      message: 'Snap undone. The script is back to its previous Start at times.',
+    })
   }
 
   const handleParseScript = () => {
@@ -2953,18 +3009,74 @@ export default function MusicVideoEasyMode({
             placeholder="Paste the LLM director script here."
             className="mt-4 min-h-[330px] w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 font-mono text-xs leading-5 text-sf-text-primary outline-none focus:border-sf-accent"
           />
+          {lyricSnapResult && (
+            <div
+              role="status"
+              className="mt-3 rounded-lg border border-sf-warning/40 bg-sf-warning/10 px-3 py-2"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="text-xs leading-5 text-sf-text-primary">{lyricSnapResult.message}</div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {lyricSnapCanUndo && (
+                    <button
+                      type="button"
+                      onClick={handleUndoLyricSnap}
+                      className="rounded-md border border-sf-dark-600 px-2 py-1 text-[11px] font-semibold text-sf-text-primary transition-colors hover:border-sf-dark-500"
+                    >
+                      Undo snap
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setLyricSnapResult(null)}
+                    aria-label="Dismiss snap report"
+                    className="rounded-md p-1 text-sf-text-muted transition-colors hover:text-sf-text-primary"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+              {lyricSnapResult.changes.length > 0 && (
+                <ul className="mt-1 space-y-0.5">
+                  {lyricSnapResult.changes.slice(0, 8).map((change, index) => (
+                    <li key={`lyric-snap-${index}`} className="text-[11px] leading-snug text-sf-text-secondary">
+                      {describeLyricSnapChange(change)}
+                    </li>
+                  ))}
+                  {lyricSnapResult.changes.length > 8 && (
+                    <li className="text-[10px] text-sf-text-muted">
+                      ...and {lyricSnapResult.changes.length - 8} more.
+                    </li>
+                  )}
+                </ul>
+              )}
+            </div>
+          )}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs text-sf-text-muted">
               {parseStatus || (yoloActivePlanIsStale ? 'Script changed since the last parse.' : 'Ready when the script has shots.')}
             </div>
-            <button
-              type="button"
-              onClick={handleParseScript}
-              disabled={!canBuildPlan}
-              className="rounded-lg bg-sf-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-sf-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Parse Script
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleSnapShotsToLyrics}
+                disabled={timedLineCount === 0 || !String(yoloMusicScript || '').trim()}
+                title={timedLineCount > 0
+                  ? `Move each shot's Start at to the nearest lyric line start within ${LYRIC_SNAP_TOLERANCE_SEC} s.`
+                  : 'Prepare lyric timing in Step 1 first.'}
+                className="rounded-lg border border-sf-dark-600 px-3 py-2 text-xs text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Snap shots to lyric lines
+              </button>
+              <button
+                type="button"
+                onClick={handleParseScript}
+                disabled={!canBuildPlan}
+                className="rounded-lg bg-sf-accent px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-sf-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Parse Script
+              </button>
+            </div>
           </div>
         </div>
       </div>

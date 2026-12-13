@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Music Video: Prepare Timing now listens to the isolated vocal stem when there is one, and a new "Snap shots to lyric lines" button moves shot start times onto the nearest lyric line (within 0.75 s), with a change list and Undo.
 - Motion Studio can now check the finished cut for silent gaps, loudness off the -14 LUFS target and accidental black frames, with clickable timestamps.
 - Music Video now separates the vocals of a finished song once and reuses them for every performance shot, so shots render faster; Audio Mode shows "Vocals separated" with a Redo button.
 - Packs (.dspack) can now include AI site recipes: after import, pick one in Generate › AI Sites › From packs to fill in the site, shape and prompt. Nothing is sent until you press the button.
