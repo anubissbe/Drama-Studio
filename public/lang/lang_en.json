@@ -1409,6 +1409,25 @@
       "localNote": "Runs in ComfyUI with the TTS-Audio-Suite node pack. The voice model downloads on the first run.",
       "integrationNote": "Free local voices, or a voice cloned from a short clip."
     },
+    "modelSlots": {
+      "title": "Advanced: models",
+      "intro": "Swap a model this workflow loads for another file in your ComfyUI folder, such as a checkpoint or LoRA installed from CivitAI. Slots left on Default keep the bundled file.",
+      "kinds": {
+        "checkpoint": "Checkpoint",
+        "unet": "Diffusion model",
+        "lora": "LoRA",
+        "clip": "Text encoder"
+      },
+      "defaultOption": "Default ({{name}})",
+      "notOnDisk": "{{name}} (not found on disk)",
+      "loading": "Looking for model files…",
+      "noRoot": "Choose your ComfyUI folder in Settings › Workflow setup to pick models from it.",
+      "loadError": "Could not read the model files: {{error}}",
+      "noSlots": "This workflow has no models to swap.",
+      "changedCount": "{{count}} changed",
+      "reset": "Reset to defaults",
+      "localOnly": "Applies to runs on your own ComfyUI on this computer, not to Comfy Cloud."
+    },
     "shortFilmPackTemplates": {
       "button": "From an imported pack…",
       "buttonTitle": "Use a shot list, script or prompt template from a pack you imported",

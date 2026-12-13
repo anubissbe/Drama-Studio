@@ -89,6 +89,7 @@ const { registerLipSyncMediaIpc } = require('./lipSyncMedia.cjs')
 const { createApprovalPrompt, createCompanionLink, registerCompanionLinkIpc } = require('./companionLink/index.cjs')
 const { createBrowserJobsMcpBridge } = require('./companionLink/mcpBrowserJobs.cjs')
 const { loadComfyModelPaths, normalizeModelSearchKey, resolveModelDownloadFolder } = require('./comfyModelPaths.cjs')
+const { listModelFolderFiles } = require('./modelFolderListing.cjs')
 const { CIVITAI_SETTING_KEY, createCivitaiBrowser } = require('./civitaiBrowser.cjs')
 const { COMFY_CLOUD_SETTING_KEY, createComfyCloud } = require('./comfyCloud.cjs')
 const { PROVIDER_KEYS_SETTING_KEY, createElectronProviderFetch, createProviderGateway, registerProviderIpc } = require('./providerGateway.cjs')
@@ -5840,9 +5841,21 @@ ipcMain.handle('workflowSetup:checkFiles', async (_event, payload = {}) => {
       })
     }
 
+    // Optional enumeration for the "Advanced: models" overrides: the model
+    // files ComfyUI would list for a fixed set of loader folders.
+    const listings = Array.isArray(payload?.listSubdirs) && payload.listSubdirs.length > 0
+      ? await listModelFolderFiles({
+        modelsPath,
+        subdirs: payload.listSubdirs.slice(0, 8),
+        extraPathsByKey: extraModelPaths.pathsByKey,
+        readdir: fs.readdir,
+      })
+      : undefined
+
     return {
       success: true,
       results,
+      ...(listings ? { listings } : {}),
       modelsPath,
       extraModelConfigPath: extraModelPaths.configPath,
       extraModelPathCount: extraModelPaths.pathCount,

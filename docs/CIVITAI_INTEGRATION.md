@@ -150,7 +150,7 @@ Three layers, all cheap: (1) server-side `nsfw=true` only when the toggle is on;
 
 1. **Slice 1 (this document → build)**: §4–§8 — browse/search/install for models, LoRAs and workflows; NSFW toggle; token settings with Test.
 2. **Phase 2**: generation data from posts — images flagged `hasMeta` offer prompt/workflow reuse into the existing imported-workflow/prompt-library paths (this is where image metadata finally matters; Slice 1 does not need it). Verify `/api/v1/images/{id}` behavior first (§10).
-3. **Phase 3**: **agent tools shipped in Slice 2** (§13: `search_civitai`, `get_civitai_model`, `install_civitai_model`, `get_civitai_install_status`) behind the preview-and-approve rules. Installed-model detection (§14), favorites and the license badge (§15) shipped. Still open: model slot overrides for bundled local workflows (§10.2) so scene makers run CivitAI-installed stacks directly.
+3. **Phase 3**: **agent tools shipped in Slice 2** (§13: `search_civitai`, `get_civitai_model`, `install_civitai_model`, `get_civitai_install_status`) behind the preview-and-approve rules. Installed-model detection (§14), favorites and the license badge (§15) shipped. Model slot overrides for bundled local workflows (§10.2) are built — see §16.
 
 ## 10. How this feeds the scene makers — the NSFW video path
 
@@ -167,7 +167,7 @@ Question from review: do Drama Studio's existing guided creators (scene makers) 
 Bundled graphs pin models by filename (`wan2.2_i2v_*_14B_fp8_scaled.safetensors`, `ltx-2.3-*`), and imported-workflow bindings cover prompts/media/seed/dimensions — model-name overrides are not a first-class binding (project context; confirm at build). Consequence: installing an NSFW checkpoint or LoRA from CivitAI lands it in ComfyUI's folders, but the easy modes keep loading their pinned files. Today's bridges:
 
 1. **Custom workflows**: `Workflows`/`ComfyWorkflows` installs go to `<comfyRoot>/user/default/workflows`; a CivitAI NSFW stack (e.g. WAN i2v + LoRA set) opens there and drives jobs through the existing imported/custom-workflow path with prompt bindings — works in Slice 1, no new code.
-2. **Model slot overrides** (Phase 3): expose per-workflow unet/lora/clip name overrides populated from files on disk (`workflowSetup:checkFiles` enumeration), so scene makers run CivitAI-installed stacks without hand-editing graphs.
+2. **Model slot overrides** (Phase 3): expose per-workflow unet/lora/clip name overrides populated from files on disk (`workflowSetup:checkFiles` enumeration), so scene makers run CivitAI-installed stacks without hand-editing graphs. Built for the Generate › Local workflows (§16).
 
 ### 10.3 Product note
 
@@ -231,7 +231,7 @@ Design notes:
   its `targetPath` goes straight into `import_comfyui_workflow`, then `install_workflow_setup` and
   `queue_timeline_template_generation`. LoRAs and checkpoints are referenced by filename from ComfyUI workflows, so
   per-workflow model-slot overrides (§10.2, Phase 3) remain the piece that would let the easy modes swap them in.
-- Still open from §9 Phase 3: model slot overrides (installed-model detection: §14; favorites and the license badge: §15).
+- §9 Phase 3 follow-ups: installed-model detection (§14), favorites and the license badge (§15), model slot overrides (§16).
 
 ## 14. Installed-model detection
 
@@ -261,6 +261,32 @@ The renderer never hashes. Files installed into a picked override folder are not
 
 - **The mature filter still applies.** While the NSFW toggle is off, mature favorites are left out of the Favorites view (not blurred) and the view says how many are hidden. A snapshot keeps the highest mature level seen, so this also works offline.
 - Favorites need no account. The account source is read-only: the heart always edits the local list.
+
+## 16. Model slot overrides as built (Phase 3)
+
+A bundled local workflow's detail in **Generate › Local** has a collapsed **Advanced: models** disclosure. Each
+model slot of the graph — checkpoint, diffusion model (unet), LoRA, text encoder (clip) — gets one dropdown of the
+matching files in the user's ComfyUI folder. **Default** keeps the bundled file; nothing changes until a creator picks
+something else.
+
+| File | What it does |
+| --- | --- |
+| `src/utils/workflowModelSlots.mjs` (+ `.test.mjs`) | Pure: finds slots in an API-format graph (`CheckpointLoaderSimple`, `UNETLoader`, `LoraLoader`/`LoraLoaderModelOnly`, `CLIPLoader`, `DualCLIPLoader`, LTX `LTXVAudioVAELoader`/`LTXAVTextEncoderLoader`), applies overrides to only those inputs, sanitizes filenames, keeps the per-workflow store. |
+| `electron/modelFolderListing.cjs` (+ `tests/modelFolderListing.test.cjs`) | `workflowSetup:checkFiles` takes an optional `listSubdirs` and answers `listings`: relative model filenames from a fixed set of folders (`checkpoints`, `diffusion_models`+`unet`, `loras`, `text_encoders`+`clip`) and their `extra_model_paths` entries, two levels deep, bounded. |
+| `src/services/workflowModelOverrides.js` | Storage under `drama-studio-workflow-model-overrides-v1` (machine-specific, so app storage, not the project file), the listing call, and `applyStoredModelOverrides` for the queue. |
+| `src/components/generate/WorkflowModelSlots.jsx` | The disclosure (`generate.modelSlots.*` strings, en/ja). Reads the disk only when opened. |
+| `src/components/GenerateWorkspace.jsx` | Applies the stored overrides after the workflow's own `modify*` step and before `queuePrompt`; logs what was swapped in the ComfyUI log. |
+
+Design notes:
+
+- **Slot = kind + bundled default filename.** The LTX checkpoint is read by three loader nodes and shows as one row; a
+  future bundled graph with a different default simply stops matching an old override instead of hitting the wrong node.
+- **Only filenames change.** Node ids, links, strengths and every other input stay as bundled; tests assert this against
+  the real WAN 2.2 and LTX 2.3 graphs.
+- **Local only.** Comfy Cloud runs and imported workflows are untouched (imported workflows can already be edited in
+  ComfyUI). Workflows that run from another surface (`runsFrom`) and the scene-maker graphs do not show the disclosure yet.
+- Compatibility is by folder: a dropdown lists the files of that model type, not a check that a LoRA matches the base
+  model. ComfyUI rejects a missing file on queue as before.
 
 ## Verification record
 

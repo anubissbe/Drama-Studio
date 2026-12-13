@@ -1409,6 +1409,25 @@
       "localNote": "TTS-Audio-SuiteノードパックでComfyUI上で動作します。音声モデルは初回実行時にダウンロードされます。",
       "integrationNote": "無料のローカル音声、または短いクリップからクローンした声。"
     },
+    "modelSlots": {
+      "title": "詳細設定: モデル",
+      "intro": "このワークフローが読み込むモデルを、ComfyUI フォルダー内の別のファイル（CivitAI からインストールしたチェックポイントや LoRA など）に置き換えます。「デフォルト」のままのスロットは同梱のファイルを使います。",
+      "kinds": {
+        "checkpoint": "チェックポイント",
+        "unet": "拡散モデル",
+        "lora": "LoRA",
+        "clip": "テキストエンコーダー"
+      },
+      "defaultOption": "デフォルト（{{name}}）",
+      "notOnDisk": "{{name}}（ディスク上に見つかりません）",
+      "loading": "モデルファイルを検索中…",
+      "noRoot": "モデルを選ぶには、設定 › ワークフローのセットアップで ComfyUI フォルダーを選択してください。",
+      "loadError": "モデルファイルを読み取れませんでした: {{error}}",
+      "noSlots": "このワークフローには置き換えられるモデルがありません。",
+      "changedCount": "{{count}} 件変更",
+      "reset": "デフォルトに戻す",
+      "localOnly": "このコンピューター上の ComfyUI での実行に適用されます。Comfy Cloud には適用されません。"
+    },
     "shortFilmPackTemplates": {
       "button": "インポートしたパックから…",
       "buttonTitle": "インポートしたパックのショットリスト、脚本、プロンプトテンプレートを使います",

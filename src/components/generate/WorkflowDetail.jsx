@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import WorkflowFieldRenderer from './WorkflowFieldRenderer'
+import WorkflowModelSlots from './WorkflowModelSlots'
 import { formatBytes } from '../../hooks/useWorkflowSetupFlow'
 
 function SetupItemList({ items, diskSpace, insufficientDiskSpace, totalDownloadBytes }) {
@@ -235,6 +236,8 @@ export default function WorkflowDetail({
             />
           ))}
         </div>
+
+        <WorkflowModelSlots workflow={workflow} />
 
         {!workflow.runnable && (
           <div className="mt-4 rounded-lg border border-yellow-400/25 bg-yellow-400/10 p-3 text-xs text-yellow-200">

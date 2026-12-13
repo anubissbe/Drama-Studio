@@ -94,6 +94,7 @@ import { isTrustedComfyBridgeOrigin } from '../utils/comfyBridgeOrigin.mjs'
 import { getLocalComfyHttpBaseSync } from '../services/localComfyConnection'
 import { checkWorkflowDependencies, buildMissingDependencyClipboardText } from '../services/workflowDependencies'
 import { openApiWorkflowInComfyUi, openBundledWorkflowInComfyUi } from '../services/workflowSetupManager'
+import { applyStoredModelOverrides } from '../services/workflowModelOverrides'
 import { useWorkflowSetupFlow } from '../hooks/useWorkflowSetupFlow'
 import { useI18n } from '../i18n/I18nContext'
 import Hint from './ui/Hint'
@@ -16834,6 +16835,16 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
           const castBound = bindCastToWorkflow(modifiedWorkflow, { faceImage, wardrobeImage })
           modifiedWorkflow = castBound.workflow
           castBound.warnings.forEach((warning) => console.warn('[Cast]', warning))
+        }
+      }
+
+      // Advanced: models — swap bundled model filenames for files the user
+      // picked from their ComfyUI folder (bundled local graphs only).
+      if (modifiedWorkflow && !importedJobEntry) {
+        const overridden = applyStoredModelOverrides(job.workflowId, modifiedWorkflow)
+        if (overridden.applied.length > 0) {
+          modifiedWorkflow = overridden.workflow
+          addComfyLog('status', `Model overrides → ${overridden.applied.map((entry) => `${entry.from} → ${entry.to}`).join(', ')}`)
         }
       }
 

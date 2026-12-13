@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Generate › Local workflows now have an "Advanced: models" section: swap the bundled checkpoint, diffusion model, LoRA or text encoder for any file in your ComfyUI folder, such as one installed from CivitAI.
 - Run in Comfy Cloud now works for workflows you imported in an earlier session, from Generate › Local (using your prompt, seed and reference image) and from My Workflows › In your ComfyUI folder.
 - Use your own fal.ai or Gemini API key: add it in Settings › Cloud providers, then make images and videos from Generate › Direct (FLUX, Kling, Hailuo, Nano Banana, Veo). You see the price and confirm before anything is spent, and it works without ComfyUI.
 - CivitAI browser: cards now show whether commercial use is allowed. You can heart models to keep them in Favorites without an account, or, with a CivitAI token saved, see your CivitAI account favorites. The NSFW toggle still applies to favorites.
