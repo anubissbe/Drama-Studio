@@ -13,11 +13,6 @@ import {
   notifyComfyPartnerCreditsLow,
 } from './comfyPartnerAuth'
 import { creditsFromComfyOrgBalancePayload, extractCreditCountFromText } from '../utils/comfyCredits'
-import {
-  MUSIC_VIDEO_SHOT_DEFAULTS,
-  getMusicVideoShotTypeOption,
-  normalizeMusicVideoShot,
-} from '../config/musicVideoShotConfig'
 
 const COMFY_ORG_API_KEY_SETTING_KEY = 'comfyApiKeyComfyOrg';
 const COMFY_ORG_API_KEY_LOCAL_KEY = 'comfystudio-comfy-api-key';
@@ -3312,147 +3307,9 @@ export function modifyVocalExtractWorkflow(workflow, options = {}) {
   return modified
 }
 
-/**
- * Workflow modifier for Music Video Shot (LTX 2.3 + Audio).
- *
- * Maps a normalized shot object (see musicVideoShotConfig.normalizeMusicVideoShot)
- * plus per-project audio onto the node inputs of
- * public/workflows/music_video_shot_ltx2_3_i2v_audio.json.
- *
- * Shape of `options`:
- *   {
- *     shot: { shotType, length, audioStart, shotPrompt, ... },
- *     inputAudio: 'song_or_vocal_stem.mp3' (uploaded to ComfyUI),
- *     inputImage: 'shot_reference.png' (uploaded to ComfyUI),
- *     useVocalsOnly: false (true = run Mel-Band at graph time; prefer false +
- *       pre-extracted stem),
- *     enablePromptEnhancer: false,
- *     width, height, fps,
- *     filenamePrefix: 'video/music_video/shot_01',
- *     seed: <optional override; shot.seed wins if set>,
- *     negativePrompt: <optional; keeps workflow default if omitted>,
- *   }
- */
-export function modifyMusicVideoShotWorkflow(workflow, options = {}) {
-  const {
-    shot: rawShot = {},
-    inputAudio = '',
-    inputImage = '',
-    useVocalsOnly = false,
-    enablePromptEnhancer = false,
-    width = MUSIC_VIDEO_SHOT_DEFAULTS.width,
-    height = MUSIC_VIDEO_SHOT_DEFAULTS.height,
-    fps = MUSIC_VIDEO_SHOT_DEFAULTS.fps,
-    filenamePrefix = 'video/music_video/shot',
-    seed: seedOverride = null,
-    negativePrompt = '',
-  } = options
-
-  const shot = normalizeMusicVideoShot(rawShot)
-  const shotTypeOption = getMusicVideoShotTypeOption(shot.shotType) || getMusicVideoShotTypeOption('performance')
-  const hasExplicitImageStrength = Number.isFinite(Number(rawShot?.imageStrength))
-  const resolvedImageStrength = hasExplicitImageStrength
-    ? shot.imageStrength
-    : (Number.isFinite(Number(shotTypeOption?.defaultImageStrength))
-        ? Number(shotTypeOption.defaultImageStrength)
-        : shot.imageStrength)
-
-  const resolvedPrompt = [shot.shotPrompt, shotTypeOption.promptSuffix]
-    .map((value) => String(value || '').trim())
-    .filter(Boolean)
-    .join('\n\n')
-
-  const resolvedSeed = Number.isFinite(Number(shot.seed))
-    ? Math.round(Number(shot.seed))
-    : Number.isFinite(Number(seedOverride))
-      ? Math.round(Number(seedOverride))
-      : Math.floor(Math.random() * 1000000000000)
-
-  const numericWidth = Math.max(256, Math.round(Number(width) || MUSIC_VIDEO_SHOT_DEFAULTS.width))
-  const numericHeight = Math.max(256, Math.round(Number(height) || MUSIC_VIDEO_SHOT_DEFAULTS.height))
-  const numericFps = Math.max(1, Math.round(Number(fps) || MUSIC_VIDEO_SHOT_DEFAULTS.fps))
-
-  const modified = JSON.parse(JSON.stringify(workflow))
-
-  // LoadImage (reference still) — node 444
-  if (modified['444']?.inputs && 'image' in modified['444'].inputs) {
-    modified['444'].inputs.image = inputImage || modified['444'].inputs.image
-  }
-  // LoadAudio (project song or pre-extracted vocal stem) — node 1594
-  if (modified['1594']?.inputs && 'audio' in modified['1594'].inputs) {
-    modified['1594'].inputs.audio = inputAudio || modified['1594'].inputs.audio
-  }
-  // USE VOCALS ONLY switch — node 1616
-  // Keep this false when we have a pre-extracted stem (the normal path) so we
-  // don't pay the Mel-Band RoFormer cost on every shot.
-  if (modified['1616']?.inputs && 'switch' in modified['1616'].inputs) {
-    modified['1616'].inputs.switch = Boolean(useVocalsOnly)
-  }
-  // Audio start / length — nodes 5100 and 2012
-  if (modified['5100']?.inputs && 'value' in modified['5100'].inputs) {
-    modified['5100'].inputs.value = shot.audioStart
-  }
-  if (modified['2012']?.inputs && 'value' in modified['2012'].inputs) {
-    modified['2012'].inputs.value = shot.length
-  }
-  // Video geometry — nodes 1586 (FPS), 1606 (WIDTH), 1591 (HEIGHT)
-  if (modified['1586']?.inputs && 'value' in modified['1586'].inputs) {
-    modified['1586'].inputs.value = numericFps
-  }
-  if (modified['1606']?.inputs && 'value' in modified['1606'].inputs) {
-    modified['1606'].inputs.value = numericWidth
-  }
-  if (modified['1591']?.inputs && 'value' in modified['1591'].inputs) {
-    modified['1591'].inputs.value = numericHeight
-  }
-  // Prompt — node 1624
-  if (modified['1624']?.inputs && 'value' in modified['1624'].inputs) {
-    modified['1624'].inputs.value = resolvedPrompt || modified['1624'].inputs.value
-  }
-  // Negative prompt — node 1626 (only override if caller supplied one)
-  if (negativePrompt && modified['1626']?.inputs && 'text' in modified['1626'].inputs) {
-    modified['1626'].inputs.text = negativePrompt
-  }
-  // Image strength — node 1722
-  if (modified['1722']?.inputs && 'value' in modified['1722'].inputs) {
-    modified['1722'].inputs.value = resolvedImageStrength
-  }
-  // Prompt enhancer toggle — node 2116
-  if (modified['2116']?.inputs && 'value' in modified['2116'].inputs) {
-    modified['2116'].inputs.value = Boolean(enablePromptEnhancer)
-  }
-  // LoRA toggles (Power Lora Loader rgthree) — node 2150
-  //   lora_1 = talking-head (performance)
-  //   lora_2 = Licon-VBVR (foundational, always on)
-  //   lora_3 = Image2Vid-Adapter (foundational, always on)
-  //   lora_4 = camera control / dolly-out (optional per shot)
-  if (modified['2150']?.inputs) {
-    const loraInputs = modified['2150'].inputs
-    if (loraInputs.lora_1 && typeof loraInputs.lora_1 === 'object') {
-      loraInputs.lora_1.on = Boolean(shotTypeOption.talkingHeadLoraOn)
-      loraInputs.lora_1.strength = Number(shotTypeOption.talkingHeadLoraStrength) || 0
-    }
-    if (loraInputs.lora_4 && typeof loraInputs.lora_4 === 'object') {
-      loraInputs.lora_4.on = Boolean(shotTypeOption.cameraLoraOn)
-      loraInputs.lora_4.strength = Number(shotTypeOption.cameraLoraStrength) || 0
-    }
-  }
-  // Seeds — Pass 1 (2179) and Pass 2 (2169)
-  if (modified['2179']?.inputs && 'noise_seed' in modified['2179'].inputs) {
-    modified['2179'].inputs.noise_seed = resolvedSeed
-  }
-  if (modified['2169']?.inputs && 'noise_seed' in modified['2169'].inputs) {
-    // Offset the pass-2 seed so the two passes don't collapse into the same
-    // noise, which visibly hurts detail on LTX 2.3.
-    modified['2169'].inputs.noise_seed = (resolvedSeed + 1000003) >>> 0
-  }
-  // Output — node 5001 (SaveVideo)
-  if (modified['5001']?.inputs && 'filename_prefix' in modified['5001'].inputs) {
-    modified['5001'].inputs.filename_prefix = filenamePrefix || modified['5001'].inputs.filename_prefix || 'video/music_video/shot'
-  }
-
-  return modified
-}
+// Music video shot modifier lives in a pure module so it can be unit-tested;
+// it resolves nodes by id, then by title, instead of trusting fixed ids.
+export { modifyMusicVideoShotWorkflow } from './musicVideoShotWorkflow.mjs'
 
 /**
  * Workflow modifier for Music Generation (AceStep 1.5)
