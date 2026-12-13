@@ -37,6 +37,8 @@ import FoleyDialog from './FoleyDialog'
 import { canMakeFoleyForClip } from '../utils/foleyWorkflow.mjs'
 import { canRemoveObjectFromClip } from '../utils/objectRemovalWorkflow.mjs'
 import ObjectRemovalDialog from './ObjectRemovalDialog'
+import AutoReframeDialog from './AutoReframeDialog'
+import { getAutoReframeEligibility } from '../services/autoReframe'
 import TranslateCaptionsDialog from './TranslateCaptionsDialog'
 import DubbingWizard from './dubbing/DubbingWizard'
 import FillerRemovalDialog from './FillerRemovalDialog'
@@ -753,6 +755,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
   const [lipSyncClipId, setLipSyncClipId] = useState(null)
   const [foleyClipId, setFoleyClipId] = useState(null)
   const [objectRemovalClipId, setObjectRemovalClipId] = useState(null)
+  const [autoReframeClipId, setAutoReframeClipId] = useState(null)
   const [translateCaptionsClipId, setTranslateCaptionsClipId] = useState(null)
   const [dubbingClipId, setDubbingClipId] = useState(null)
   const [fillerRemovalClipId, setFillerRemovalClipId] = useState(null)
@@ -6447,6 +6450,9 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
     openLipSync: (clipId) => { if (ensureComfyFor('Lip-sync')) setLipSyncClipId(clipId) },
     openFoley: (clipId) => { if (ensureComfyFor('AI sound effects')) setFoleyClipId(clipId) },
     openObjectRemoval: (clipId) => { if (ensureComfyFor('Object removal')) setObjectRemovalClipId(clipId) },
+    // The dialog offers AI tracking (ComfyUI, guarded there) and a ComfyUI-free quick track.
+    openAutoReframe: (clipId) => setAutoReframeClipId(clipId),
+    getAutoReframeEligibility: (clipId) => getAutoReframeEligibility(useTimelineStore.getState().clips.find((item) => item.id === clipId)),
     openSmartReplace: (clipId) => openSmartReplace(clipId),
     detectBeats: (clipId) => { void handleDetectBeatsForClip(clipId) },
     openCutToBeats: () => { setClipContextMenu(null); setCutToBeatsClipIds([...(useTimelineStore.getState().selectedClipIds || [])]) },
@@ -9176,6 +9182,8 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
       {foleyClipId && <FoleyDialog clipId={foleyClipId} onClose={() => setFoleyClipId(null)} />}
       <AudioSyncDialog session={audioSyncSession} onApply={applyAudioSyncSession} onNudge={nudgeAudioSyncRow} onClose={closeAudioSync} />
       {objectRemovalClipId && <ObjectRemovalDialog clipId={objectRemovalClipId} onClose={() => setObjectRemovalClipId(null)} />}
+      {autoReframeClipId && <AutoReframeDialog clipId={autoReframeClipId} onClose={() => setAutoReframeClipId(null)}
+        onDone={(text) => setTimelineNotice({ tone: 'info', text })} />}
       {translateCaptionsClipId && <TranslateCaptionsDialog clipId={translateCaptionsClipId} onClose={() => setTranslateCaptionsClipId(null)} />}
       {dubbingClipId && <DubbingWizard clipId={dubbingClipId} onClose={() => setDubbingClipId(null)} />}
       {fillerRemovalClipId && <FillerRemovalDialog clipId={fillerRemovalClipId} onClose={() => setFillerRemovalClipId(null)} />}

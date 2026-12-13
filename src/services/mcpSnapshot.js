@@ -153,6 +153,10 @@ function sanitizeClip(clip = {}) {
     shapeProperties: safeClone(clip.shapeProperties),
     titleAnimation: safeClone(clip.titleAnimation),
     keyframes: safeClone(clip.keyframes),
+    // Auto-reframe subject path, summarized (the full point list stays in the project).
+    reframe: clip.reframe && Array.isArray(clip.reframe.points)
+      ? { method: clip.reframe.method || 'motion', keyframed: Boolean(clip.reframe.keyframed), pointCount: clip.reframe.points.length, cutCount: Array.isArray(clip.reframe.cuts) ? clip.reframe.cuts.length : 0 }
+      : null,
     metadata: safeClone(clip.metadata),
     captionScope: clip.captionScope || clip.metadata?.captionScope || null,
     overlayKind: clip.overlayKind || null,

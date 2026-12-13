@@ -46,6 +46,7 @@ import { applyGlslEffectsToCanvas, hasGlslEffect } from '../utils/glslEffects'
 import { cullVisualLayerEntries, getTransitionClipIds } from '../utils/layerCompositing'
 import { parseTrackMatte, resolveTrackMatteAssignments, applyTrackMatteToCanvas } from '../utils/trackMatte'
 import { getRenderableVideoClipIds } from '../utils/exportVideoClipEligibility'
+import { getFollowSubjectRect, isFollowSubjectFraming, readReframeRecord } from '../utils/reframePath.mjs'
 import { hasActiveCornerPin, applyCornerPinToQuad } from '../utils/cornerPin'
 import { drawShape, getShapeCanvasRect } from '../utils/shapes'
 import { quoteCssFontFamily } from '../utils/fontFamily'
@@ -1219,9 +1220,21 @@ const runExportTimeline = async (options, onProgress, scheduler) => {
   if (losslessFrameDelivery && (!Number.isFinite(Number(width)) || Number(width) <= 0 || !Number.isFinite(Number(height)) || Number(height) <= 0)) {
     throw new Error(`The ${gifExport ? 'GIF' : 'PNG sequence'} export dimensions must be greater than zero.`)
   }
-  const normalizedDeliveryFraming = ['fill', 'cover', 'center_crop', 'center-crop'].includes(String(deliveryFraming || '').toLowerCase())
+  // "Follow subject" fills like center crop, but slides each auto-reframed
+  // video clip's picture along its saved subject path (clip.reframe).
+  const followSubjectFraming = isFollowSubjectFraming(deliveryFraming)
+  const normalizedDeliveryFraming = followSubjectFraming || ['fill', 'cover', 'center_crop', 'center-crop'].includes(String(deliveryFraming || '').toLowerCase())
     ? 'fill'
     : 'fit'
+  const followSubjectTracks = new Map()
+  if (followSubjectFraming) {
+    for (const clip of timelineState.clips || []) {
+      // Clips already keyframed by Auto-reframe in the edit keep that framing.
+      if (clip?.type !== 'video' || !clip.reframe || clip.reframe.keyframed) continue
+      const track = readReframeRecord(clip.reframe)
+      if (track) followSubjectTracks.set(clip.id, track)
+    }
+  }
   const sourceWidthForFraming = Math.max(1, Number(sourceTimelineWidth) || width)
   const sourceHeightForFraming = Math.max(1, Number(sourceTimelineHeight) || height)
   const fillTransformScale = Math.max(width / sourceWidthForFraming, height / sourceHeightForFraming)
@@ -2159,7 +2172,19 @@ const runExportTimeline = async (options, onProgress, scheduler) => {
         const sourceHeight = matteSource === video
           ? (video.videoHeight || height)
           : (matteSource.height || video.videoHeight || height)
-        const rect = getBaseDrawRect(sourceWidth, sourceHeight, width, height, normalizedDeliveryFraming)
+        const matteBaseRect = getBaseDrawRect(sourceWidth, sourceHeight, width, height, normalizedDeliveryFraming)
+        // A follow-subject clip used as a matte slides the same way as its picture.
+        const matteFollowTrack = !usingCachedRender ? followSubjectTracks.get(matteClip.id) : null
+        const rect = matteFollowTrack
+          ? getFollowSubjectRect(matteBaseRect, {
+              track: matteFollowTrack,
+              sourceTime: originalSourceTime,
+              canvasWidth: width,
+              canvasHeight: height,
+              flipH: !!matteTransform?.flipH,
+              flipV: !!matteTransform?.flipV,
+            })
+          : matteBaseRect
         applyClipTransform(matteCtx, rect, matteTransform, null)
         applyClipCrop(matteCtx, rect, matteTransform)
         matteCtx.drawImage(matteSource, 0, 0, rect.width, rect.height)
@@ -2759,7 +2784,18 @@ const runExportTimeline = async (options, onProgress, scheduler) => {
       
       if (!drawSource) continue
       
-      const rect = getBaseDrawRect(sourceWidth, sourceHeight, width, height, normalizedDeliveryFraming)
+      const baseRect = getBaseDrawRect(sourceWidth, sourceHeight, width, height, normalizedDeliveryFraming)
+      const followTrack = !usingCachedRender ? followSubjectTracks.get(clip.id) : null
+      const rect = followTrack
+        ? getFollowSubjectRect(baseRect, {
+            track: followTrack,
+            sourceTime: getClipPlaybackTimingAtTimeline(clip, time, 0.001, { useFrameSampling: false }).time,
+            canvasWidth: width,
+            canvasHeight: height,
+            flipH: !!clipTransform?.flipH,
+            flipV: !!clipTransform?.flipV,
+          })
+        : baseRect
       const baseOpacity = typeof clipTransform.opacity === 'number' ? clipTransform.opacity / 100 : 1
       const clipOpacity = (transitionStyle?.opacity ?? 1) * baseOpacity
       const blurPx = transitionStyle?.blur ?? (clipTransform?.blur > 0 ? clipTransform.blur : null)

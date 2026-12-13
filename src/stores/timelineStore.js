@@ -5239,6 +5239,47 @@ export const useTimelineStore = create(
   },
 
   /**
+   * Auto-reframe result in ONE undo step: fill scale + position on the
+   * transform, positionX/positionY keyframes replaced by the subject path
+   * when `keyframes` is given (both cleared when the framing is static),
+   * and the analyzed track saved
+   * as clip.reframe for "Follow subject" exports.
+   * @param {string} clipId
+   * @param {{ transform?: object, keyframes?: object, reframe?: object|null }} result
+   * @returns {boolean} whether the clip was updated
+   */
+  applyAutoReframe: (clipId, result = {}) => {
+    const target = get().clips.find((clip) => clip.id === clipId)
+    if (!target || target.type !== 'video') return false
+    get().saveToHistory()
+    set((state) => ({
+      clips: state.clips.map((clip) => {
+        if (clip.id !== clipId) return clip
+        const nextKeyframes = { ...(clip.keyframes || {}) }
+        // Without a keyframes result (same-aspect clip: track saved only)
+        // the user's own position animation stays untouched.
+        if (result.keyframes) {
+          delete nextKeyframes.positionX
+          delete nextKeyframes.positionY
+          for (const property of ['positionX', 'positionY']) {
+            const frames = result.keyframes[property]
+            if (Array.isArray(frames) && frames.length > 0) {
+              nextKeyframes[property] = frames.map((frame) => ({ time: frame.time, value: frame.value, easing: frame.easing || 'linear' }))
+            }
+          }
+        }
+        return {
+          ...clip,
+          transform: { ...(clip.transform || {}), ...(result.transform || {}) },
+          keyframes: nextKeyframes,
+          ...(result.reframe !== undefined ? { reframe: result.reframe } : {}),
+        }
+      }),
+    }))
+    return true
+  },
+
+  /**
    * Clear all keyframes for a property
    * @param {string} clipId - The clip ID
    * @param {string} property - Property name

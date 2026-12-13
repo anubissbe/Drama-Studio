@@ -1,5 +1,5 @@
 import {
-  ArrowRightLeft, AudioLines, Clapperboard, ClipboardPaste, Eraser, Crosshair, Subtitles, Download, Languages, Layers,
+  ArrowRightLeft, AudioLines, Clapperboard, ClipboardPaste, Eraser, Crosshair, Focus, Subtitles, Download, Languages, Layers,
   Mic2, MoveHorizontal, Music, Pencil, Pipette, ScanLine, Scissors, Shapes, SlidersHorizontal, Sparkles, Type, Volume2, Waves,
 } from 'lucide-react'
 import { canChainFromClip } from '../utils/frameChaining.mjs'
@@ -10,7 +10,7 @@ import { canRemoveObjectFromClip } from '../utils/objectRemovalWorkflow.mjs'
 // Commands shown in the clip's "AI" menu on the timeline and in the AI row of
 // the Inspector's quick actions.
 export const CLIP_AI_COMMAND_IDS = Object.freeze([
-  'clip.continue-last-frame', 'clip.lip-sync', 'clip.foley', 'clip.remove-object', 'clip.smart-replace', 'clip.remove-fillers', 'captions.translate', 'captions.dub', 'clip.detect-beats',
+  'clip.continue-last-frame', 'clip.lip-sync', 'clip.foley', 'clip.remove-object', 'clip.auto-reframe', 'clip.smart-replace', 'clip.remove-fillers', 'captions.translate', 'captions.dub', 'clip.detect-beats',
   'clip.cut-to-beats',
   'clip.detect-shots',
 ])
@@ -188,6 +188,22 @@ export function buildTimelineCommands(handlers, context = {}) {
         return canRemoveObjectFromClip(clip, track) ? true : 'Object removal needs an unlocked video clip that plays forward without a speed ramp.'
       },
       run: () => handlers.openObjectRemoval(clip.id),
+    },
+    {
+      id: 'clip.auto-reframe',
+      title: 'Auto-reframe (follow subject)…',
+      group: 'AI',
+      icon: Focus,
+      keywords: ['reframe', 'vertical', '9:16', 'tiktok', 'reels', 'shorts', 'crop', 'track subject', 'follow person', 'smart crop'],
+      where: 'AI tools on a video clip',
+      clipTypes: ['video'],
+      available: () => {
+        const ready = needClip(['video'], 'a video clip')
+        if (ready !== true) return ready
+        const eligibility = handlers.getAutoReframeEligibility?.(clip.id)
+        return eligibility?.ok === false ? (eligibility.reason || 'This clip cannot be reframed.') : true
+      },
+      run: () => handlers.openAutoReframe(clip.id),
     },
     {
       id: 'clip.smart-replace',

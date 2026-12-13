@@ -173,7 +173,7 @@ export const HELP_ARTICLES = [
         ['**Delete asks about the file**: keep it, or delete it too', 'The delete confirmation in the Assets panel'],
         ['**Video tutorials**', 'Help › Watch (the old Discover tab)'],
         ['**Advanced** (the ComfyUI node editor)', 'Last tab in the top bar'],
-        ['**AI tools button on the selected clip**: continue from the last frame, lip-sync, sound effects, Smart Replace, remove fillers and silences, translate captions, detect beats', 'Click AI tools on the selected clip, or the AI row of the Inspector quick actions'],
+        ['**AI tools button on the selected clip**: continue from the last frame, lip-sync, sound effects, auto-reframe, Smart Replace, remove fillers and silences, translate captions, detect beats', 'Click AI tools on the selected clip, or the AI row of the Inspector quick actions'],
         ['**Editing tools in the Inspector**: add mask, compound clip, paste attributes, match frame, move by offset, label colour', 'The Edit row of the Inspector quick actions'],
         ['**Prompts button** in the top bar', 'Top bar, next to Cast'],
         ['**Check my setup** and **Take the guided tour**', 'The welcome screen, or the top of the Help Center'],
@@ -273,7 +273,7 @@ export const HELP_ARTICLES = [
     questions: ['where is the button', 'i cannot find a feature', 'hidden features', 'command palette', 'keyboard search', 'shortcut for everything'],
     keywords: ['command palette', 'search actions', 'quick actions', 'shortcut', 'menu', 'find feature'],
     body: [
-      { type: 'p', text: 'Select a clip and click its **AI tools** button for the AI tools (Continue from last frame, Lip-sync, Make sound effects, Smart Replace, Remove fillers and silences, Translate Captions, Detect Beats). The quick actions in the Inspector show the same tools plus editing tools (mask, compound clip, paste attributes, match frame, move by offset, label colour). You do not have to remember the right-click menus.' },
+      { type: 'p', text: 'Select a clip and click its **AI tools** button for the AI tools (Continue from last frame, Lip-sync, Make sound effects, Auto-reframe, Smart Replace, Remove fillers and silences, Translate Captions, Detect Beats). The quick actions in the Inspector show the same tools plus editing tools (mask, compound clip, paste attributes, match frame, move by offset, label colour). You do not have to remember the right-click menus.' },
       { type: 'steps', items: [
         'Press **Ctrl+Shift+P** (or click **Search** at the top right, or Drama Studio menu › Search actions…).',
         'Type a few letters: "translate", "srt", "lip", "beats", "mixer", "hotkeys"…',
@@ -1326,15 +1326,16 @@ export const HELP_ARTICLES = [
     category: 'export',
     title: 'Vertical video for TikTok, Reels and Shorts',
     summary: 'Edit vertically, or export several sizes in one go.',
-    questions: ['tiktok', 'reels', 'shorts', 'vertical video', '9:16', 'square video', 'instagram'],
-    keywords: ['social', 'vertical', '9:16', '1:1', '16:9', 'tiktok', 'reels', 'shorts', 'instagram', 'batch'],
+    questions: ['tiktok', 'reels', 'shorts', 'vertical video', '9:16', 'square video', 'instagram', 'auto reframe', 'follow the subject', 'keep the person in frame'],
+    keywords: ['social', 'vertical', '9:16', '1:1', '16:9', 'tiktok', 'reels', 'shorts', 'instagram', 'batch', 'reframe', 'auto-reframe', 'crop', 'follow subject'],
     body: [
       { type: 'list', items: [
         'Make a project at 1080×1920 to edit vertically from the start.',
         'In the Editor, switch to the **vertical layout** (top right) to get a tall preview.',
-        'Ask the Assistant to "export a 9:16, a 1:1 and a 16:9 version": it runs them as one batch (the picture is center-cropped). Export presets also include YouTube 1080p and 4K.',
+        'Wide footage on a vertical timeline: select the clip and click **AI tools › Auto-reframe (follow subject)**. Pick **Follow a person or object** (AI, needs ComfyUI) or **Quick track** (no ComfyUI). The clip fills the frame and gets position keyframes you can edit; Ctrl+Z undoes it.',
+        'Ask the Assistant to "export a 9:16, a 1:1 and a 16:9 version": it runs them as one batch (center crop). Ask it to **follow the subject** and clips you ran Auto-reframe on pan along their subject instead of the middle. Export presets also include YouTube 1080p and 4K.',
       ] },
-      { type: 'note', text: 'Center cropping does not follow the subject. Smart auto-reframe is not in the app yet, so check that nothing important is cut off at the sides.' },
+      { type: 'note', text: 'Auto-reframe follows the largest, most central subject and restarts at scene cuts. Check busy shots with several people, and move a keyframe by hand where needed.' },
     ],
     related: ['export-video'],
   },
@@ -1633,7 +1634,6 @@ export const HELP_ARTICLES = [
     keywords: ['roadmap', 'missing', 'planned', 'not yet', 'future', 'request'],
     body: [
       { type: 'table', head: ['Feature', 'Status', 'Meanwhile'], rows: [
-        ['Smart auto-reframe for vertical', 'Planned', 'Center crop, then adjust position by hand'],
         ['Edit by deleting words from the transcript', 'Planned', 'Ask the Assistant to tighten pauses'],
         ['Stabilization', 'Planned', 'Masks and Mask Generation'],
       ] },

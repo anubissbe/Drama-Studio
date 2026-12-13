@@ -3413,7 +3413,10 @@ function resolveExportDeliveryPlan(snapshot, args = {}) {
     aspectRatio,
   ].some((value) => ['vertical', 'portrait', '9x16', '9:16', 'vertical_720', 'vertical_1080', 'h264_vertical_720', 'h264_vertical_1080', 'h264_9x16_720', 'h264_9x16_1080'].includes(value))
   const requestedDeliveryFraming = String(args.deliveryFraming || args.framing || '').trim().toLowerCase()
-  const deliveryFraming = ['fill', 'cover', 'center_crop', 'center-crop'].includes(requestedDeliveryFraming)
+  // follow_subject: fill, but auto-reframed clips follow their saved subject path.
+  const deliveryFraming = ['follow', 'follow_subject', 'follow-subject'].includes(requestedDeliveryFraming)
+    ? 'follow_subject'
+    : ['fill', 'cover', 'center_crop', 'center-crop'].includes(requestedDeliveryFraming)
     ? 'fill'
     : ['fit', 'contain', 'letterbox'].includes(requestedDeliveryFraming)
       ? 'fit'
@@ -3579,6 +3582,12 @@ function checkExportReadiness(snapshot, args = {}) {
   if (visualTracks.some((track) => track?.visible === false)) notes.push('One or more visual tracks are hidden and will not appear in the export.')
   if (plan.settings.useHardwareEncoder) notes.push('Export requests hardware encoding; Drama Studio probes the active export FFmpeg at runtime and falls back to software encoding if the requested encoder is unavailable.')
   if (plan.settings.deliveryFraming === 'fill') notes.push('Delivery framing is fill/center-crop, so the export will fill the target aspect ratio instead of letterboxing.')
+  if (plan.settings.deliveryFraming === 'follow_subject') {
+    const tracked = activeClips.filter((clip) => clip?.type === 'video' && clip?.reframe && !clip.reframe.keyframed).length
+    notes.push(tracked > 0
+      ? `Delivery framing is follow_subject: ${tracked} clip(s) with a saved subject path (Auto-reframe) follow it; other clips are center-cropped.`
+      : 'Delivery framing is follow_subject, but no clip has a saved subject path yet, so every clip is center-cropped. Run Auto-reframe on the clips first.')
+  }
 
   return {
     ready: blockers.length === 0,
@@ -6634,8 +6643,8 @@ function createToolDefinitions() {
           },
           deliveryFraming: {
             type: 'string',
-            enum: ['fit', 'fill', 'center_crop'],
-            description: 'How to adapt timeline framing to a different aspect ratio. fit preserves the full frame with letterbox/pillarbox. fill/center_crop fills the output by cropping from center. Square MCP targets default to fill.',
+            enum: ['fit', 'fill', 'center_crop', 'follow_subject'],
+            description: 'How to adapt timeline framing to a different aspect ratio. fit preserves the full frame with letterbox/pillarbox. fill/center_crop fills the output by cropping from center. follow_subject fills too, but video clips that have a saved Auto-reframe subject path pan to keep the subject in frame. Square MCP targets default to fill.',
           },
         },
       },
@@ -10844,8 +10853,8 @@ function createToolDefinitions() {
           },
           deliveryFraming: {
             type: 'string',
-            enum: ['fit', 'fill', 'center_crop'],
-            description: 'How to adapt timeline framing to a different aspect ratio. fit preserves the full frame with letterbox/pillarbox. fill/center_crop fills the output by cropping from center. Square MCP targets default to fill.',
+            enum: ['fit', 'fill', 'center_crop', 'follow_subject'],
+            description: 'How to adapt timeline framing to a different aspect ratio. fit preserves the full frame with letterbox/pillarbox. fill/center_crop fills the output by cropping from center. follow_subject fills too, but video clips that have a saved Auto-reframe subject path pan to keep the subject in frame. Square MCP targets default to fill.',
           },
           useHardwareEncoder: {
             type: 'boolean',
@@ -10920,7 +10929,7 @@ function createToolDefinitions() {
           videoCodec: { type: 'string', enum: ['h264', 'h265'], description: 'Shared video codec. Defaults to h264.' },
           crf: { type: 'number', description: 'Shared CRF quality. Defaults to export_timeline behavior.' },
           useHardwareEncoder: { type: 'boolean', description: 'Shared hardware encoder request. Drama Studio probes the active export FFmpeg and falls back to software if unavailable.' },
-          deliveryFraming: { type: 'string', enum: ['fit', 'fill', 'center_crop'], description: 'Shared framing override. Square/vertical targets default to fill.' },
+          deliveryFraming: { type: 'string', enum: ['fit', 'fill', 'center_crop', 'follow_subject'], description: 'Shared framing override. Square/vertical targets default to fill (center crop). follow_subject keeps auto-reframed clips on their saved subject path instead of the center.' },
           filenamePrefix: { type: 'string', description: 'Optional filename prefix for every export. Target suffixes are appended automatically.' },
           previewOnly: { type: 'boolean', description: 'When true, returns all export plans without rendering. Defaults to true.' },
           stopOnError: { type: 'boolean', description: 'When true, stop the batch if one export fails. Defaults to true.' },

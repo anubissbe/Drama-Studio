@@ -659,7 +659,7 @@ Ask the agent to run:
 3. `export_timeline` with `previewOnly: true`
 4. `inspect_export_file` after export
 
-For square or vertical exports, make sure the agent previews `deliveryFraming` so you know whether the output will fit or crop the timeline frame.
+For square or vertical exports, make sure the agent previews `deliveryFraming` so you know whether the output will fit or crop the timeline frame. `deliveryFraming: "follow_subject"` crops like `fill`, but video clips that have a saved Auto-reframe subject path (AI tools › Auto-reframe on the clip) pan to keep the subject in frame; the readiness notes say how many clips will follow.
 
 ## Notes For MCP Client Authors
 

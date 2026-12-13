@@ -441,6 +441,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
   detectSilence: (request) => ipcRenderer.invoke('media:detectSilence', request),
 
   /**
+   * Auto-reframe (no ComfyUI): tiny grayscale frames of a local video range.
+   * @param {object} request - { source: { path?, absolutePath?, url?, projectPath? }, options: { startSeconds, endSeconds, fps? } }
+   * @returns {Promise<{success: boolean, width?: number, height?: number, fps?: number, startSeconds?: number, frameCount?: number, displayWidth?: number, displayHeight?: number, data?: Uint8Array, error?: string}>}
+   */
+  analyzeReframe: (request) => ipcRenderer.invoke('media:analyzeReframe', request),
+
+  /**
    * Trim a short audio segment with FFmpeg and return a temporary WAV path.
    * @param {object} options - { inputPath, startSeconds, durationSeconds, outputName?, timeoutMs? }
    * @returns {Promise<{success: boolean, outputPath?: string, duration?: number, error?: string}>}

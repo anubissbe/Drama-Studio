@@ -73,6 +73,7 @@ const { collectNativeSetupChecks } = require('./setupDoctor')
 const { registerAudioAnalysisHandlers } = require('./audioAnalysisNative.cjs')
 const { registerSilenceDetectHandlers } = require('./silenceDetect.cjs')
 const { registerShotDetectionHandlers } = require('./shotDetect.cjs')
+const { registerReframeAnalysisHandlers } = require('./reframeAnalysis.cjs')
 const { createSfxLibrary, registerSfxLibraryIpc } = require('./sfxLibrary.cjs')
 const { createR2PackSource, createSfxSourceRouter } = require('./sfxR2Pack.cjs')
 const { resolveDefaultSfxLibraryDir } = require('./sfxLibraryDir.cjs')
@@ -4311,6 +4312,7 @@ const audioWaveformCache = createWaveformCache()
 registerAudioAnalysisHandlers({ ipcMain, app, ffmpegPath, ffprobePath })
 registerSilenceDetectHandlers({ ipcMain, app, ffmpegPath })
 registerShotDetectionHandlers({ ipcMain, app, ffmpegPath })
+registerReframeAnalysisHandlers({ ipcMain, app, ffmpegPath, ffprobePath })
 
 // SFX library: catalog URL comes from settings ('sfxLibrary'); downloads are
 // cached under userData and copied into a project only when dropped.

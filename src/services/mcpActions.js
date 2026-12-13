@@ -97,6 +97,7 @@ import {
   handleMotionListRecipes,
   handleMotionStart,
 } from './mcpMotion'
+import { isFollowSubjectFraming } from '../utils/reframePath.mjs'
 
 export const MCP_ACTION_BRIDGE_VERSION = 6
 
@@ -7274,9 +7275,11 @@ async function handleExportTimeline(payload = {}) {
     useProxyMedia: payload.useProxyMedia === true,
     fastSeek: false,
     useDirectFramePipe: payload.useDirectFramePipe !== false,
-    deliveryFraming: ['fill', 'cover', 'center_crop', 'center-crop'].includes(String(payload.deliveryFraming || payload.framing || '').toLowerCase())
-      ? 'fill'
-      : 'fit',
+    deliveryFraming: isFollowSubjectFraming(payload.deliveryFraming || payload.framing)
+      ? 'follow_subject'
+      : ['fill', 'cover', 'center_crop', 'center-crop'].includes(String(payload.deliveryFraming || payload.framing || '').toLowerCase())
+        ? 'fill'
+        : 'fit',
     outputPath,
   }
 
