@@ -13,6 +13,11 @@ const SENDING_LABEL = 'Sending…';
 const SEND_FAILED_MESSAGE =
   'Could not send this to Drama Studio. Try again in a moment.';
 
+/** For a result the site only keeps inside the page (a blob: address). */
+export function pageOnlyResultMessage(site: AiSite): string {
+  return `${site.label} keeps this one inside the page, so it cannot be sent from here. Download it with ${site.label}'s own download button (or right-click and save it), then drag the file into Drama Studio.`;
+}
+
 const STYLES = `
 :host { all: initial; }
 button {
@@ -55,18 +60,24 @@ export interface CaptureButton {
   dispose: () => void;
 }
 
-/** The https address of a result's file, or null for blob:/data: etc. */
-export function resultMediaUrl(element: Element): string | null {
-  let candidate = '';
+function resultMediaAddress(element: Element): string {
   if (element instanceof HTMLImageElement) {
-    candidate = element.currentSrc || element.src;
-  } else if (element instanceof HTMLVideoElement) {
-    candidate =
+    return element.currentSrc || element.src;
+  }
+  if (element instanceof HTMLVideoElement) {
+    return (
       element.currentSrc ||
       element.src ||
       (element.querySelector('source[src]') as HTMLSourceElement | null)?.src ||
-      '';
+      ''
+    );
   }
+  return '';
+}
+
+/** The https address of a result's file, or null for blob:/data: etc. */
+export function resultMediaUrl(element: Element): string | null {
+  const candidate = resultMediaAddress(element);
   try {
     const url = new URL(candidate);
     return url.protocol === 'https:' ? url.href : null;
@@ -96,6 +107,17 @@ export function isSiteResult(site: AiSite, element: Element): boolean {
   return site.mediaHosts.some((pattern) =>
     hostMatchesPattern(pattern, hostname),
   );
+}
+
+/**
+ * True when `element` is one of the site's results but its file only exists
+ * inside the page (blob:), so the button can only explain how to save it.
+ */
+export function isPageOnlyResult(site: AiSite, element: Element): boolean {
+  if (!site.resultMedia || !matchesAny(element, site.resultMedia)) {
+    return false;
+  }
+  return resultMediaAddress(element).startsWith('blob:');
 }
 
 function onSitePath(site: AiSite, pathname: string): boolean {
@@ -152,7 +174,10 @@ export function mountCaptureButton({
       );
     }
     for (const element of stack) {
-      if (element instanceof HTMLElement && isSiteResult(site, element)) {
+      if (
+        element instanceof HTMLElement &&
+        (isSiteResult(site, element) || isPageOnlyResult(site, element))
+      ) {
         return element;
       }
     }
@@ -176,8 +201,14 @@ export function mountCaptureButton({
     event.stopPropagation();
     if (!event.isTrusted && !allowUntrustedClicks) return;
     const media = current;
-    const src = media ? resultMediaUrl(media) : null;
-    if (sending || !media || !src || !isSiteResult(site, media)) return;
+    if (sending || !media) return;
+    if (isPageOnlyResult(site, media)) {
+      notify(pageOnlyResultMessage(site));
+      hide();
+      return;
+    }
+    const src = resultMediaUrl(media);
+    if (!src || !isSiteResult(site, media)) return;
     sending = true;
     button.disabled = true;
     button.textContent = SENDING_LABEL;

@@ -143,7 +143,22 @@ export const AI_SITES: readonly AiSite[] = [
       'https://*.googleusercontent.com/*',
       'https://storage.googleapis.com/*',
     ],
-    revision: '2026-10-18',
+    // Flow's results sit in a grid of tiles inside <main>. Images come
+    // through labs.google's media redirect or Google's storage hosts; the
+    // profile picture lives in the header and is never matched. Results
+    // Flow only keeps as blob: get the download hint instead of a send.
+    resultMedia: [
+      '[data-tile-id] video',
+      '[data-tile-id] img',
+      'main [role="gridcell"] video',
+      'main [role="gridcell"] img',
+      'main [role="listitem"] video',
+      'main [role="listitem"] img',
+      'main video',
+      'main img[src*="getMediaUrlRedirect"]',
+      'main img[src^="https://storage.googleapis.com/"]',
+    ],
+    revision: '2026-12-13',
   },
   {
     id: 'kling',

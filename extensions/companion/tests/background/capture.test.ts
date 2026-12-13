@@ -254,6 +254,56 @@ describe('tab jobs', () => {
 });
 
 describe('capture: the other AI sites', () => {
+  it('files a Google Flow result with the job and its prompt', async () => {
+    const deps = dependencies({ hasAccess: vi.fn(async () => true) });
+    const message = await sendCaptureToDesktop(
+      {
+        srcUrl: 'https://storage.googleapis.com/flow-fixture/clip.mp4',
+        pageUrl: 'https://labs.google/fx/tools/flow/project/1',
+        tabJob: {
+          jobId: 'job_76543210',
+          site: 'google-flow',
+          prompt: 'A lighthouse at dusk',
+        },
+      },
+      deps,
+    );
+    expect(message).toBe(CAPTURE_SENT_MESSAGE);
+    expect(deps.hasAccess).toHaveBeenCalledWith([
+      'https://storage.googleapis.com/*',
+    ]);
+    expect(deps.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        jobId: 'job_76543210',
+        site: 'google-flow',
+        prompt: 'A lighthouse at dusk',
+        mime: 'video/mp4',
+      }),
+    );
+  });
+
+  it('files a Google Flow image without a job under the Flow site', async () => {
+    const deps = dependencies({
+      fetchMedia: vi.fn(async () => media(undefined, 'image/png')),
+    });
+    await sendCaptureToDesktop(
+      {
+        srcUrl:
+          'https://labs.google/fx/api/trpc/media.getMediaUrlRedirect?name=x',
+        pageUrl: 'https://labs.google/fx/tools/flow/project/1',
+        tabJob: null,
+      },
+      deps,
+    );
+    expect(deps.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        site: 'flow',
+        prompt: null,
+        mime: 'image/png',
+      }),
+    );
+  });
+
   it('sends a Midjourney result from its own image host', async () => {
     const deps = dependencies({
       fetchMedia: vi.fn(async () => media(undefined, 'image/webp')),

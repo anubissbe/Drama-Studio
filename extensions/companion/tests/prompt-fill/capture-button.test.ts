@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   captureButtonSite,
+  isPageOnlyResult,
   isSiteResult,
   mountCaptureButton,
+  pageOnlyResultMessage,
   resultMediaUrl,
   type CaptureButton,
 } from '../../src/prompt-fill/capture-button';
@@ -15,7 +17,17 @@ import {
   findAiSite,
   type AiSite,
 } from '../../src/sites/ai-sites';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { loadGrokFixture } from './grok-fixture';
+
+// happy-dom replaces URL, so the path is joined instead of resolved.
+const FLOW_FIXTURE = readFileSync(
+  join(import.meta.dirname, '..', 'fixtures', 'google-flow.html'),
+  'utf8',
+);
+const flow = findAiSite('google-flow') as AiSite;
 
 const grok = findAiSite('grok-imagine') as AiSite;
 const byId = (id: string): HTMLElement =>
@@ -53,12 +65,15 @@ afterEach(() => {
 });
 
 describe('on-page Send to Drama Studio', () => {
-  it('is offered on Grok Imagine only', () => {
+  it('is offered on Grok Imagine and Google Flow only', () => {
     expect(captureButtonSite(aiSitesOnPromptSite('grok'))?.id).toBe(
       'grok-imagine',
     );
+    expect(captureButtonSite(aiSitesOnPromptSite('flow'))?.id).toBe(
+      'google-flow',
+    );
     for (const site of AI_SITES.filter(
-      (entry) => entry.id !== 'grok-imagine',
+      (entry) => !['grok-imagine', 'google-flow'].includes(entry.id),
     )) {
       expect(site.resultMedia, site.id).toBeUndefined();
     }
@@ -169,5 +184,81 @@ describe('on-page Send to Drama Studio', () => {
         expect.stringContaining('Could not send'),
       ),
     );
+  });
+
+  it('explains how to save a Grok result that only lives in the page', async () => {
+    const { send, notify, button } = mount();
+    hover(byId('result-blob'));
+    expect(button.hidden).toBe(false);
+    button.click();
+    expect(send).not.toHaveBeenCalled();
+    expect(notify).toHaveBeenCalledWith(
+      expect.stringContaining('download button'),
+    );
+    expect(button.hidden).toBe(true);
+  });
+});
+
+describe('on-page Send to Drama Studio on Google Flow', () => {
+  beforeEach(() => {
+    document.body.innerHTML = FLOW_FIXTURE;
+  });
+
+  const mountFlow = (
+    overrides: Partial<Parameters<typeof mountCaptureButton>[0]> = {},
+  ) =>
+    mount({
+      site: flow,
+      pathname: () => '/fx/tools/flow/project/1',
+      ...overrides,
+    });
+
+  it('recognises Flow tile results from its own hosts only', () => {
+    expect(isSiteResult(flow, byId('flow-video'))).toBe(true);
+    expect(isSiteResult(flow, byId('flow-image'))).toBe(true);
+    expect(isSiteResult(flow, byId('flow-blob'))).toBe(false);
+    expect(isPageOnlyResult(flow, byId('flow-blob'))).toBe(true);
+    expect(isSiteResult(flow, byId('flow-elsewhere'))).toBe(false);
+    expect(isSiteResult(flow, byId('flow-avatar'))).toBe(false);
+    expect(isPageOnlyResult(flow, byId('flow-avatar'))).toBe(false);
+  });
+
+  it('shows over a Flow result, not over the prompt or the profile picture', () => {
+    const { button, current } = mountFlow();
+    hover(byId('flow-image'));
+    expect(button.hidden).toBe(false);
+    expect(current()?.id).toBe('flow-image');
+    hover(byId('flow-prompt'));
+    expect(button.hidden).toBe(true);
+    hover(byId('flow-avatar'));
+    expect(button.hidden).toBe(true);
+    hover(byId('flow-elsewhere'));
+    expect(button.hidden).toBe(true);
+  });
+
+  it('sends the Flow video under the pointer', async () => {
+    const generate = vi.fn();
+    byId('flow-generate').addEventListener('click', generate);
+    const { send, notify, button } = mountFlow();
+    hover(byId('flow-video'));
+    button.click();
+    await vi.waitFor(() =>
+      expect(notify).toHaveBeenCalledWith('Sent to Drama Studio.'),
+    );
+    expect(send).toHaveBeenCalledWith(
+      'https://storage.googleapis.com/flow-fixture/clip.mp4',
+    );
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it('points to the download for a result Flow only keeps in the page', () => {
+    const { send, notify, button } = mountFlow();
+    hover(byId('flow-blob'));
+    expect(button.hidden).toBe(false);
+    button.click();
+    expect(send).not.toHaveBeenCalled();
+    expect(notify).toHaveBeenCalledWith(pageOnlyResultMessage(flow));
+    expect(pageOnlyResultMessage(flow)).toContain('Google Flow');
+    expect(pageOnlyResultMessage(flow)).toContain('drag the file');
   });
 });

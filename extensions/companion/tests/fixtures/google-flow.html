@@ -1,0 +1,47 @@
+<!--
+  A trimmed, hand-made copy of the Google Flow page structure the capture
+  button relies on (resultMedia in src/sites/ai-sites.ts). No live content:
+  the media addresses are made up and nothing here is fetched.
+-->
+<header>
+  <img
+    id="flow-avatar"
+    alt=""
+    src="https://lh3.googleusercontent.com/a/fixture-avatar"
+  />
+</header>
+<main>
+  <div role="grid">
+    <div role="gridcell" data-tile-id="tile-0">
+      <video
+        id="flow-video"
+        src="https://storage.googleapis.com/flow-fixture/clip.mp4"
+      ></video>
+      <div class="tile-overlay" id="flow-overlay"></div>
+    </div>
+    <div role="gridcell" data-tile-id="tile-1">
+      <img
+        id="flow-image"
+        alt=""
+        src="https://labs.google/fx/api/trpc/media.getMediaUrlRedirect?name=fixture"
+      />
+    </div>
+    <div role="gridcell" data-tile-id="tile-2">
+      <video id="flow-blob" src="blob:https://labs.google/0000"></video>
+    </div>
+    <div role="gridcell" data-tile-id="tile-3">
+      <img
+        id="flow-elsewhere"
+        alt=""
+        src="https://cdn.example.com/elsewhere.png"
+      />
+    </div>
+  </div>
+  <div class="composer">
+    <textarea
+      id="flow-prompt"
+      placeholder="Create a video with text"
+    ></textarea>
+    <button type="button" id="flow-generate">Generate</button>
+  </div>
+</main>

@@ -151,4 +151,27 @@ describe('AI site catalog', () => {
       ),
     ).toBe(false);
   });
+
+  it('keeps result selectors valid and Flow results inside its grid', () => {
+    for (const site of AI_SITES) {
+      for (const selector of site.resultMedia ?? []) {
+        expect(
+          () => document.createDocumentFragment().querySelector(selector),
+          `${site.id}: ${selector}`,
+        ).not.toThrow();
+      }
+    }
+    const flow = AI_SITES.find((site) => site.id === 'google-flow');
+    expect(flow?.resultMedia?.length).toBeGreaterThan(0);
+    expect(flow?.revision).toBe('2026-12-13');
+    document.body.innerHTML = `
+      <header><img id="avatar" src="https://lh3.googleusercontent.com/a/x" /></header>
+      <main><div role="gridcell" data-tile-id="t"><video id="clip"></video></div></main>`;
+    const matches = (id: string): boolean =>
+      (flow?.resultMedia ?? []).some((selector) =>
+        document.getElementById(id)?.matches(selector),
+      );
+    expect(matches('clip')).toBe(true);
+    expect(matches('avatar')).toBe(false);
+  });
 });

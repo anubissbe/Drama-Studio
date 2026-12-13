@@ -14,9 +14,12 @@ describe('Sites tab catalog', () => {
   it('says how each result comes back', () => {
     const grok = SITE_CATALOG.find((entry) => entry.id === 'grok-imagine');
     const flow = SITE_CATALOG.find((entry) => entry.id === 'google-flow');
+    const kling = SITE_CATALOG.find((entry) => entry.id === 'kling');
     expect(grok?.sendBack).toBe('button');
     expect(grok?.features).toContain('Sets the shape for you');
-    expect(flow?.sendBack).toBe('right-click');
+    expect(flow?.sendBack).toBe('button');
+    expect(flow?.features).toContain('Send to Drama Studio button on results');
+    expect(kling?.sendBack).toBe('right-click');
   });
 
   it('describes Suno as a song site', () => {
