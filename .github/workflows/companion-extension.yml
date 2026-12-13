@@ -1,0 +1,53 @@
+name: Companion Extension
+on:
+  pull_request:
+    paths:
+      - 'extensions/companion/**'
+      - '.github/workflows/companion-extension.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'extensions/companion/**'
+      - '.github/workflows/companion-extension.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  companion-extension:
+    # The browser side of Drama Studio Companion: formatting, typecheck, lint,
+    # unit and tooling tests, source and output scans, the production build,
+    # the Store ZIP and its verification (npm run ci). The desktop side runs
+    # in companion-link.yml. smoke:browser needs a real browser and is not run.
+    name: Companion extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: extensions/companion
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          # package.json engines: node >=24 <25, npm >=11.
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: extensions/companion/package-lock.json
+      - name: Check npm version
+        run: |
+          npm --version
+          node -e "const m = Number(process.argv[1].split('.')[0]); if (m < 11) { console.error('npm 11 or newer is required, found ' + process.argv[1]); process.exit(1); }" "$(npm --version)"
+      - name: Install dependencies
+        # xlsx comes from a cdn.sheetjs.com tarball, so this needs network access.
+        run: npm ci
+      - name: Check, build, zip and verify
+        run: npm run ci
+      - name: Upload Store ZIP
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: drama-studio-companion-zip
+          path: extensions/companion/.output/*.zip
+          if-no-files-found: error
+          retention-days: 14

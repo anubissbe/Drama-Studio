@@ -566,8 +566,8 @@ onUnmounted(() => {
       @close="showReport = false"
     >
       <p class="modal-copy">
-        Copy the latest activity log, then paste it into an issue on the
-        Drama Studio issue tracker. Prompts and images are not included.
+        Copy the latest activity log, then paste it into an issue on the Drama
+        Studio issue tracker. Prompts and images are not included.
       </p>
       <template #footer>
         <button class="button ghost" type="button" @click="showReport = false">

@@ -59,7 +59,7 @@ Plan: `docs/PLAN_BROWSER_EXTENSIONS.md`. Code: `extensions/companion`.
 - [x] **Capture** ("Send to Drama Studio") on Grok and Flow — M (Grok context menu built in step 1; capture button on results and Flow still to do) (done 2026-12-13, agent)
 - [ ] **Assisted batch** on Grok and Flow — M each
 - [x] Site adapters: Google Flow, ChatGPT images, Higgsfield, InVideo — S each (done 2026-12-13, agent)
-- [ ] CI job: `npm ci && npm run ci` in `extensions/companion` — S
+- [x] CI job: `npm ci && npm run ci` in `extensions/companion` — S (done 2026-12-13, agent)
 - [x] Chrome Web Store listing: approved 19 Oct 2026, ID `inkjhigflcgkaganbiepogcpcfgndfog` (https://chromewebstore.google.com/detail/inkjhigflcgkaganbiepogcpcfgndfog); Store ID built into Drama Studio, install prompt in AI Sites and Open in…; Help Center updated
 - [x] Companion version = app version (0.6.0), kept by `scripts/bump-version.cjs`, checked by `scripts/check-version-sync.cjs` in the release workflow
 - [ ] Edge Add-ons listing; publish `extensions/companion/PRIVACY.md` on a public URL (a GitHub page works)
