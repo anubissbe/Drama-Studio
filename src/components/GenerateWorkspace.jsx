@@ -51,7 +51,13 @@ import { findCastMember } from '../types/cast.js'
 import useTimelineStore from '../stores/timelineStore'
 import useGenerationMonitorStore from '../stores/generationMonitorStore'
 import { useFrameForAIStore } from '../stores/frameForAIStore'
-import { isComfyCloudAvailable, readComfyCloudSettings, runBundledWorkflowInCloud } from '../services/comfyCloud'
+import {
+  isComfyCloudAvailable,
+  isImportedWorkflowCloudReady,
+  readComfyCloudSettings,
+  runBundledWorkflowInCloud,
+  runImportedWorkflowInCloud,
+} from '../services/comfyCloud'
 import { BUILTIN_WORKFLOW_PATHS } from '../config/workflowRegistry'
 import { comfyui, validateCustomKeyframeWorkflow, validateCustomVideoWorkflow } from '../services/comfyui'
 import { convertCustomLibraryWorkflowToApi } from '../services/customWorkflowLibrary'
@@ -13581,7 +13587,16 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     }
     if (!cloudLaneAvailable) return fail('Comfy Cloud is only available in the desktop app.')
     if (!cloudHasKey) return fail('Add a Comfy Cloud API key in Settings › ComfyUI Connection to run this workflow in the cloud.')
-    if (!BUILTIN_WORKFLOW_PATHS[workflowId]) return fail('This workflow has no bundled graph, so there is nothing to send to Comfy Cloud.')
+    // Imported workflows run from the graph saved at import time, which the
+    // registry reloads from disk, so one imported in an earlier session works too.
+    const importedForCloud = isImportedWorkflowCloudReady(workflowId)
+    if (!BUILTIN_WORKFLOW_PATHS[workflowId] && !importedForCloud) {
+      return fail('This workflow has no saved graph, so there is nothing to send to Comfy Cloud.')
+    }
+    // Refuse a video input before the selected clip is read into memory.
+    if (importedForCloud && selectedWorkflowManifest?.inputAssetType === 'video') {
+      return fail('This workflow takes a video input, which Comfy Cloud cannot receive from here yet. Queue it in your ComfyUI instead.')
+    }
 
     const needsImage = Boolean(selectedWorkflowManifest?.needsImage ?? currentWorkflow?.needsImage)
     let imageFile = null
@@ -13609,14 +13624,22 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     const label = selectedWorkflowManifest?.title || currentWorkflow?.label || workflowId
     setCloudRun({ busy: true, phase: 'starting', message: '', error: '' })
     try {
-      const result = await runBundledWorkflowInCloud(workflowId, {
-        imageFile,
-        seed,
-        onProgress: (event) => {
-          const status = String(event?.status || event?.phase || '').trim()
-          if (status) setCloudRun((current) => ({ ...current, phase: status }))
-        },
-      })
+      const onProgress = (event) => {
+        const status = String(event?.status || event?.phase || '').trim()
+        if (status) setCloudRun((current) => ({ ...current, phase: status }))
+      }
+      const result = importedForCloud
+        ? await runImportedWorkflowInCloud(workflowId, {
+          imageFile,
+          values: {
+            prompt,
+            negativePrompt,
+            seed,
+            templateParameters: { ...(templateParameterValues || {}) },
+          },
+          onProgress,
+        })
+        : await runBundledWorkflowInCloud(workflowId, { imageFile, seed, onProgress })
 
       const added = []
       for (const output of result.outputs) {
@@ -13657,9 +13680,12 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     currentWorkflow?.needsImage,
     frameForAI,
     importAsset,
+    negativePrompt,
+    prompt,
     selectedAsset,
     selectedWorkflowManifest,
     seed,
+    templateParameterValues,
     workflowId,
   ])
 
@@ -17184,7 +17210,11 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
 
   const workflowDetailValues = {
     cloudRun,
-    cloudReady: Boolean(cloudLaneAvailable && cloudHasKey && BUILTIN_WORKFLOW_PATHS[workflowId]),
+    cloudReady: Boolean(
+      cloudLaneAvailable
+      && cloudHasKey
+      && (BUILTIN_WORKFLOW_PATHS[workflowId] || isImportedWorkflowCloudReady(workflowId))
+    ),
     cloudHint: !cloudLaneAvailable
       ? ''
       : (cloudHasKey

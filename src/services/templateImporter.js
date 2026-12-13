@@ -7,6 +7,7 @@ import {
   getImportedWorkflowStoragePaths,
   registerImportedWorkflow,
 } from '../config/importedWorkflowRegistry'
+import { importTemplateSlug } from '../utils/importedWorkflowCloud.mjs'
 
 const COMFY_REGISTRY_API_BASE = 'https://api.comfy.org'
 
@@ -775,9 +776,8 @@ function buildCapturedTemplate(workflowName) {
  * same call idempotently; collisions are the caller's overwrite decision.
  */
 export function buildMcpImportTemplate({ name = '', title = '', sourceUrl = '' } = {}) {
-  const slugify = (value) => String(value || '').trim().toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48)
-  const slug = slugify(name) || slugify(title) || 'workflow'
+  // Shared with comfyFolderItemWorkflowId so a folder file maps to its import.
+  const slug = importTemplateSlug(name) || importTemplateSlug(title) || 'workflow'
   return {
     name: `mcp-${slug}`,
     title: String(title || '').trim() || String(name || '').trim() || 'Community workflow',

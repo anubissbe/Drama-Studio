@@ -22,7 +22,14 @@ import { isPackImportAvailable, requestPackImport } from '../../services/packImp
 import { importComfyUiWorkflow, listComfyUiWorkflows } from '../../services/comfyUiWorkflows'
 import { useMatureContent } from '../../hooks/useMatureContent'
 import { isCivitaiBrowserAvailable, requestCivitaiBrowser } from '../../services/civitai'
-import { isComfyCloudAvailable, readComfyCloudSettings, runImportedWorkflowInCloud } from '../../services/comfyCloud'
+import {
+  isComfyCloudAvailable,
+  isImportedWorkflowCloudReady,
+  readComfyCloudSettings,
+  runImportedWorkflowInCloud,
+} from '../../services/comfyCloud'
+import { IMPORTED_WORKFLOWS_CHANGED_EVENT, loadImportedWorkflowsFromDisk } from '../../config/importedWorkflowRegistry'
+import { comfyFolderItemWorkflowId } from '../../utils/importedWorkflowCloud.mjs'
 import { importAsset } from '../../services/fileSystem'
 import DirectGeneratePanel from './DirectGeneratePanel'
 import useProjectStore from '../../stores/projectStore'
@@ -165,11 +172,13 @@ export default function WorkflowBrowser({
   // them there) are not in the library until one is imported.
   const [comfyFolder, setComfyFolder] = useState({ dir: '', available: false, items: [], error: '' })
   const matureContent = useMatureContent()
-  // Comfy Cloud is the other place an imported workflow can run; the button
-  // only shows when a key is stored and the import produced a graph.
+  // Comfy Cloud is the other place an imported workflow can run. Every folder
+  // file that was imported with a saved graph gets the button, also after a
+  // restart: the registry reloads imports from disk.
+  const cloudLaneAvailable = isComfyCloudAvailable()
   const [cloudState, setCloudState] = useState({ hasKey: false })
-  const [importedForCloud, setImportedForCloud] = useState(null)
-  const [cloudRun, setCloudRun] = useState({ busy: false, phase: '', message: '', error: '', outputs: [] })
+  const [cloudRun, setCloudRun] = useState({ busy: false, workflowId: '', phase: '', message: '', error: '', outputs: [] })
+  const [, setImportedWorkflowsVersion] = useState(0)
   const [importingComfyWorkflow, setImportingComfyWorkflow] = useState('')
   const [comfyImportMessage, setComfyImportMessage] = useState('')
 
@@ -185,11 +194,25 @@ export default function WorkflowBrowser({
   }, [isCustomRoute])
 
   useEffect(() => {
-    if (!isComfyCloudAvailable()) return undefined
+    if (!cloudLaneAvailable) return undefined
     let cancelled = false
     void readComfyCloudSettings().then((settings) => { if (!cancelled) setCloudState({ hasKey: settings.hasKey === true }) })
     return () => { cancelled = true }
-  }, [])
+  }, [cloudLaneAvailable])
+
+  useEffect(() => {
+    if (!isCustomRoute || typeof window === 'undefined') return undefined
+    const handleChanged = () => setImportedWorkflowsVersion((version) => version + 1)
+    window.addEventListener(IMPORTED_WORKFLOWS_CHANGED_EVENT, handleChanged)
+    void loadImportedWorkflowsFromDisk()
+    return () => window.removeEventListener(IMPORTED_WORKFLOWS_CHANGED_EVENT, handleChanged)
+  }, [isCustomRoute])
+
+  const cloudTargetForItem = (item) => {
+    if (!cloudLaneAvailable) return null
+    const workflowId = comfyFolderItemWorkflowId(item)
+    return isImportedWorkflowCloudReady(workflowId) ? { workflowId, title: item.title } : null
+  }
 
   const handleImportComfyWorkflow = async (item) => {
     if (importingComfyWorkflow) return
@@ -213,7 +236,6 @@ export default function WorkflowBrowser({
       } else {
         setLibraryHint({ message: `Imported "${result.title}". It is now a workflow in Generate › Local.`, error: '' })
       }
-      if (result.workflowId) setImportedForCloud({ workflowId: result.workflowId, title: result.title })
       customLibrary.refresh()
       await refreshComfyFolder()
     } catch (error) {
@@ -224,12 +246,12 @@ export default function WorkflowBrowser({
     }
   }
 
-  /** Run the just-imported graph on cloud.comfy.org and keep the outputs. */
-  const handleRunInCloud = async () => {
-    if (!importedForCloud || cloudRun.busy) return
-    setCloudRun({ busy: true, phase: 'submitting', message: '', error: '', outputs: [] })
+  /** Run an imported graph on cloud.comfy.org and keep the outputs. */
+  const handleRunInCloud = async (target) => {
+    if (!target?.workflowId || cloudRun.busy) return
+    setCloudRun({ busy: true, workflowId: target.workflowId, phase: 'submitting', message: '', error: '', outputs: [] })
     try {
-      const result = await runImportedWorkflowInCloud(importedForCloud.workflowId, {
+      const result = await runImportedWorkflowInCloud(target.workflowId, {
         onProgress: (event) => {
           const status = String(event?.status || event?.phase || '').trim()
           if (status) setCloudRun((current) => ({ ...current, phase: status }))
@@ -254,15 +276,16 @@ export default function WorkflowBrowser({
       }
       setCloudRun({
         busy: false,
+        workflowId: target.workflowId,
         phase: 'succeeded',
         message: result.outputs.length
-          ? `Comfy Cloud finished "${importedForCloud.title}". ${added.length} output${added.length === 1 ? '' : 's'}: ${added.join(', ')}`
-          : `Comfy Cloud finished "${importedForCloud.title}" without a media output.`,
+          ? `Comfy Cloud finished "${target.title}". ${added.length} output${added.length === 1 ? '' : 's'}: ${added.join(', ')}`
+          : `Comfy Cloud finished "${target.title}" without a media output.`,
         error: '',
         outputs: result.outputs,
       })
     } catch (error) {
-      setCloudRun({ busy: false, phase: 'failed', message: '', error: error?.message || String(error), outputs: [] })
+      setCloudRun({ busy: false, workflowId: target.workflowId, phase: 'failed', message: '', error: error?.message || String(error), outputs: [] })
     }
   }
 
@@ -712,44 +735,51 @@ export default function WorkflowBrowser({
                   {t('generate.browser.comfyFolderHint', undefined, 'CivitAI and ComfyUI save workflows here. Import one to run it from My Workflows.')}
                 </p>
                 <ul className="mt-1.5 space-y-1">
-                  {comfyFolder.items.slice(0, 8).map((item) => (
-                    <li key={item.path} className="flex items-center justify-between gap-2">
-                      <span className="min-w-0 truncate text-[11px] text-sf-text-secondary" title={item.name}>{item.title}</span>
-                      <button
-                        type="button"
-                        data-testid={`comfy-folder-import-${item.name}`}
-                        onClick={() => { void handleImportComfyWorkflow(item) }}
-                        disabled={Boolean(importingComfyWorkflow)}
-                        className="inline-flex shrink-0 items-center gap-1 rounded bg-sf-accent px-2 py-1 text-[11px] font-medium text-sf-accent-on disabled:opacity-50"
-                      >
-                        {importingComfyWorkflow === item.path ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
-                        {t('generate.browser.comfyFolderImport', undefined, 'Import')}
-                      </button>
-                    </li>
-                  ))}
+                  {comfyFolder.items.slice(0, 8).map((item) => {
+                    const cloudTarget = cloudTargetForItem(item)
+                    const runningThis = cloudRun.busy && cloudRun.workflowId === cloudTarget?.workflowId
+                    return (
+                      <li key={item.path} className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 truncate text-[11px] text-sf-text-secondary" title={item.name}>{item.title}</span>
+                        <span className="flex shrink-0 items-center gap-1.5">
+                          {cloudTarget && cloudState.hasKey && (
+                            <button
+                              type="button"
+                              data-testid={`comfy-cloud-run-${item.name}`}
+                              onClick={() => { void handleRunInCloud(cloudTarget) }}
+                              disabled={cloudRun.busy}
+                              title={t('generate.browser.cloudRunTitle', undefined, 'Run the imported workflow on comfy.org')}
+                              className="inline-flex items-center gap-1 rounded border border-sf-dark-500 px-2 py-1 text-[11px] text-sf-text-secondary transition-colors hover:border-sf-accent hover:text-sf-text-primary disabled:opacity-50"
+                            >
+                              {runningThis ? <Loader2 className="h-3 w-3 animate-spin" /> : <Cloud className="h-3 w-3" />}
+                              {t('generate.browser.cloudRun', undefined, 'Run in Comfy Cloud')}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            data-testid={`comfy-folder-import-${item.name}`}
+                            onClick={() => { void handleImportComfyWorkflow(item) }}
+                            disabled={Boolean(importingComfyWorkflow)}
+                            className="inline-flex shrink-0 items-center gap-1 rounded bg-sf-accent px-2 py-1 text-[11px] font-medium text-sf-accent-on disabled:opacity-50"
+                          >
+                            {importingComfyWorkflow === item.path ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+                            {cloudTarget
+                              ? t('generate.browser.comfyFolderReimport', undefined, 'Import again')
+                              : t('generate.browser.comfyFolderImport', undefined, 'Import')}
+                          </button>
+                        </span>
+                      </li>
+                    )
+                  })}
                 </ul>
                 {comfyImportMessage && <p className="mt-1 text-[10px] text-sf-text-muted">{comfyImportMessage}</p>}
-                {importedForCloud && !cloudState.hasKey && (
+                {!cloudState.hasKey && comfyFolder.items.slice(0, 8).some((item) => cloudTargetForItem(item)) && (
                   <p className="mt-1.5 text-[10px] text-sf-text-muted" data-testid="comfy-cloud-hint">
                     {t('generate.browser.cloudNoKey', undefined, 'To run this in Comfy Cloud instead, add a Comfy Cloud API key in Settings › ComfyUI Connection.')}
                   </p>
                 )}
-                {importedForCloud && cloudState.hasKey && (
-                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      data-testid="comfy-cloud-run"
-                      onClick={() => { void handleRunInCloud() }}
-                      disabled={cloudRun.busy}
-                      className="inline-flex items-center gap-1 rounded border border-sf-dark-500 px-2 py-1 text-[11px] text-sf-text-secondary transition-colors hover:border-sf-accent hover:text-sf-text-primary disabled:opacity-50"
-                    >
-                      {cloudRun.busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Cloud className="h-3 w-3" />}
-                      {t('generate.browser.cloudRun', undefined, 'Run in Comfy Cloud')}
-                    </button>
-                    {cloudRun.busy && cloudRun.phase && (
-                      <span className="text-[10px] text-sf-text-muted" role="status">{cloudRun.phase}</span>
-                    )}
-                  </div>
+                {cloudRun.busy && cloudRun.phase && (
+                  <p className="mt-1 text-[10px] text-sf-text-muted" role="status">{cloudRun.phase}</p>
                 )}
                 {cloudRun.error && <p className="mt-1 text-[10px] text-sf-error" role="alert">{cloudRun.error}</p>}
                 {cloudRun.message && <p className="mt-1 text-[10px] text-emerald-300/90" role="status">{cloudRun.message}</p>}

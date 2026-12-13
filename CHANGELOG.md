@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Run in Comfy Cloud now works for workflows you imported in an earlier session, from Generate › Local (using your prompt, seed and reference image) and from My Workflows › In your ComfyUI folder.
 - Use your own fal.ai or Gemini API key: add it in Settings › Cloud providers, then make images and videos from Generate › Direct (FLUX, Kling, Hailuo, Nano Banana, Veo). You see the price and confirm before anything is spent, and it works without ComfyUI.
 - CivitAI browser: cards now show whether commercial use is allowed. You can heart models to keep them in Favorites without an account, or, with a CivitAI token saved, see your CivitAI account favorites. The NSFW toggle still applies to favorites.
 - New Cut to Beats: line up selected shots (or a whole track) end-to-end with every cut on a beat marker, every N beats or downbeats only, in one undo step. Pacing hints flag shots that run long, and clips now snap to markers and beat markers while you drag and trim.

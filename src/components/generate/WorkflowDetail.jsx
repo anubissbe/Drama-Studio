@@ -467,7 +467,7 @@ export default function WorkflowDetail({
           </button>
         )}
 
-        {/* Comfy Cloud: the same bundled graph, executed on comfy.org. */}
+        {/* Comfy Cloud: the bundled or imported graph, executed on comfy.org. */}
         {values?.cloudReady && (
           <div className="mt-2">
             <button

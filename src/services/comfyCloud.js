@@ -9,6 +9,8 @@
 import { getImportedWorkflowEntry } from '../config/importedWorkflowRegistry'
 import { BUILTIN_WORKFLOW_PATHS } from '../config/workflowRegistry'
 import { applyCloudRunInputs } from '../utils/comfyCloudRun.mjs'
+import { importedCloudPrimaryInputs, importedWorkflowCloudReady, readImportedCloudGraph } from '../utils/importedWorkflowCloud.mjs'
+import { applyImportedWorkflowBindings } from './importedWorkflowBindings'
 
 export const COMFY_CLOUD_PROGRESS_EVENT = 'comfyCloud:progress'
 
@@ -62,30 +64,44 @@ export function subscribeComfyCloudProgress(callback) {
   return typeof unsubscribe === 'function' ? unsubscribe : () => {}
 }
 
-/** The API-format graph an imported workflow was converted to, or null. */
+/**
+ * The API-format graph an imported workflow was converted to, or null. Works
+ * from the registry entry as it was reloaded from disk, so a workflow imported
+ * in an earlier session runs just like one imported a minute ago.
+ */
 export async function readImportedWorkflowGraph(workflowId) {
   const entry = getImportedWorkflowEntry(workflowId)
-  const workflowFile = String(entry?.workflowFile || '').trim()
-  if (!workflowFile) return null
-  const read = await window.electronAPI?.readFile?.(workflowFile, { encoding: 'utf8' })
-  if (!read?.success || !read.data) {
-    throw new Error(read?.error || 'That workflow has no API-format graph saved yet.')
-  }
-  const parsed = JSON.parse(read.data)
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error('That workflow graph could not be read.')
-  }
-  return parsed
+  return readImportedCloudGraph(entry, window.electronAPI?.readFile)
+}
+
+/** True when an imported workflow has a saved graph Comfy Cloud can run. */
+export function isImportedWorkflowCloudReady(workflowId) {
+  return importedWorkflowCloudReady(getImportedWorkflowEntry(workflowId))
 }
 
 /**
- * Run an imported workflow in Comfy Cloud. Returns the saved output paths;
- * importing them into the project is the caller's job.
+ * Run an imported workflow in Comfy Cloud. Without `values` the saved graph
+ * runs as imported. With `values` (prompt, negativePrompt, seed,
+ * templateParameters) they go through the same field bindings the local queue
+ * uses, and `imageFile` is uploaded first for the primary image input.
+ * Returns the saved output paths; importing them into the project is the
+ * caller's job.
  */
-export async function runImportedWorkflowInCloud(workflowId, { onProgress } = {}) {
-  const graph = await readImportedWorkflowGraph(workflowId)
+export async function runImportedWorkflowInCloud(workflowId, { onProgress, values = null, imageFile = null } = {}) {
+  let graph = await readImportedWorkflowGraph(workflowId)
   if (!graph) {
     throw new Error('That workflow has no API-format graph yet. Install its node packs in ComfyUI and import it again.')
+  }
+  const bindings = getImportedWorkflowEntry(workflowId)?.bindings || null
+  if (bindings && (values || imageFile)) {
+    const needs = importedCloudPrimaryInputs(bindings)
+    if (needs.video) throw new Error('This workflow takes a video input, which Comfy Cloud cannot receive from here yet. Queue it in your ComfyUI instead.')
+    if (needs.image && !imageFile) throw new Error('This workflow needs a reference image before Comfy Cloud can run it.')
+    const upload = imageFile ? await uploadFileToComfyCloud(imageFile) : null
+    graph = applyImportedWorkflowBindings(graph, bindings, {
+      ...(values || {}),
+      inputImage: upload?.reference || '',
+    })
   }
   const unsubscribe = onProgress ? subscribeComfyCloudProgress(onProgress) : () => {}
   try {
