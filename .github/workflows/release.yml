@@ -10,6 +10,11 @@ on:
         description: Release tag to build or rebuild (for example v0.1.11)
         required: true
         type: string
+      store_package:
+        description: Also build the Microsoft Store package (.appx, kept as a workflow artifact, not a release asset)
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -203,6 +208,15 @@ jobs:
             --replace
           node scripts/runtime-package-gate.cjs staged --platform win32 --arch x64
 
+      - name: Keep the Windows RIFE runtime for the Store package
+        if: github.event_name == 'workflow_dispatch' && inputs.store_package
+        uses: actions/upload-artifact@v4
+        with:
+          name: rife-runtime-win-x64
+          path: build/rife-runtime/win-x64
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Read app version
         id: app_version
         shell: pwsh
@@ -279,6 +293,128 @@ jobs:
             "release/Drama-Studio-$version-windows-installer-x64.exe.blockmap" `
             "release/latest.yml" `
             --clobber
+
+  build-windows-store:
+    name: Build Microsoft Store package
+    # Opt-in: Actions > Release Desktop Builds > Run workflow, tick
+    # "store_package". Runs after the Windows job has built the RIFE runtime.
+    # The .appx is a workflow artifact to upload to Partner Center by hand,
+    # never a release asset: Partner Center signs it, and the update feed
+    # must not offer it. With the Azure signing secrets, the executables
+    # inside (RIFE included) are Azure-signed while packing, which the RIFE
+    # check needs inside a Store package (docs/MSIX_STORE_ASSESSMENT.md).
+    if: github.event_name == 'workflow_dispatch' && inputs.store_package
+    needs: [build-windows, signing]
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    env:
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+      AZURE_CODE_SIGNING_ACCOUNT: ${{ vars.AZURE_CODE_SIGNING_ACCOUNT }}
+      AZURE_CERTIFICATE_PROFILE: ${{ vars.AZURE_CERTIFICATE_PROFILE }}
+      AZURE_CODE_SIGNING_ENDPOINT: ${{ vars.AZURE_CODE_SIGNING_ENDPOINT }}
+      AZURE_PUBLISHER_NAME: ${{ vars.AZURE_PUBLISHER_NAME }}
+      npm_config_arch: x64
+      npm_config_platform: win32
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Warn that smooth motion is off in an unsigned Store package
+        if: needs.signing.outputs.windows != 'true'
+        shell: bash
+        run: echo "::warning::Windows signing secrets are not set. The Store package is still built, but its RIFE engine is unsigned, so smooth motion will be off in this Store build."
+
+      - name: Install Azure signing PowerShell module
+        if: needs.signing.outputs.windows == 'true'
+        shell: pwsh
+        run: |
+          Install-PSResource -Name TrustedSigning -Scope CurrentUser -TrustRepository
+          Import-Module TrustedSigning -ErrorAction Stop
+          Get-Command Invoke-TrustedSigning | Out-Null
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download the Windows RIFE runtime
+        uses: actions/download-artifact@v4
+        with:
+          name: rife-runtime-win-x64
+          path: build/rife-runtime/win-x64
+
+      - name: Verify the staged Windows RIFE runtime
+        shell: pwsh
+        run: node scripts/runtime-package-gate.cjs staged --platform win32 --arch x64
+
+      - name: Use the runner's Windows SDK packaging tools
+        shell: pwsh
+        run: |
+          # electron-builder's bundled makeappx.exe is not reliable; point it
+          # at the newest installed Windows SDK that has makeappx and makepri.
+          $kitsRoot = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $kit = Get-ChildItem $kitsRoot -Directory |
+            Where-Object { $_.Name -match '^10\.\d+\.\d+\.\d+$' } |
+            Sort-Object { [version]$_.Name } -Descending |
+            ForEach-Object { Join-Path $_.FullName 'x64' } |
+            Where-Object { (Test-Path (Join-Path $_ 'makeappx.exe')) -and (Test-Path (Join-Path $_ 'makepri.exe')) } |
+            Select-Object -First 1
+          if (-not $kit) { throw "No Windows SDK with makeappx.exe and makepri.exe was found under $kitsRoot" }
+          Write-Host "Using Windows SDK tools in $kit"
+          "ELECTRON_BUILDER_WINDOWS_KITS_PATH=$kit" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Read app version
+        id: app_version
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          "app_version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Build Store package
+        shell: pwsh
+        run: |
+          npm run build
+          $config = Join-Path $env:RUNNER_TEMP 'electron-builder.store.json'
+          if ("${{ needs.signing.outputs.windows }}" -eq 'true') {
+            node scripts/ci-store-builder-config.cjs $config --signed
+          } else {
+            node scripts/ci-store-builder-config.cjs $config
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npx electron-builder --win appx --x64 --publish never --config $config
+
+      - name: Verify Store package
+        shell: pwsh
+        run: |
+          $version = "${{ steps.app_version.outputs.app_version }}"
+          $package = "release/Drama-Studio-$version-windows-store-x64.appx"
+          if (-not (Test-Path $package)) { throw "Store package $package was not built" }
+          $rife = Join-Path $PWD 'release\win-unpacked\resources\bin\rife\rife-ncnn-vulkan.exe'
+          if (-not (Test-Path $rife)) { throw "The RIFE engine is missing from the Store package" }
+          if ("${{ needs.signing.outputs.windows }}" -eq 'true') {
+            $signature = Get-AuthenticodeSignature $rife
+            if ($signature.Status -ne 'Valid') {
+              throw "The RIFE engine in the Store package is not Azure-signed: $($signature.Status)"
+            }
+          }
+          "Store package: $package ($([math]::Round((Get-Item $package).Length / 1MB, 1)) MB). Download it from this run's artifacts and upload it to Partner Center." |
+            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+
+      - name: Upload Store package as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: drama-studio-windows-store-x64
+          path: release/Drama-Studio-${{ steps.app_version.outputs.app_version }}-windows-store-x64.appx
+          if-no-files-found: error
+          retention-days: 30
 
   build-linux:
     name: Build Linux

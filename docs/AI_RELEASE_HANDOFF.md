@@ -46,6 +46,10 @@ The GitHub Actions release workflow uploads:
 
 The workflow also uploads the auto-update files (`latest.yml` and the Windows installer `.blockmap`, `latest-linux.yml`). Keep them: installed apps read them to update themselves. Publishing a draft release ships the update to every installed copy, so a bad release reaches users within hours. Never publish a draft that was not checked.
 
+## Microsoft Store Package
+
+The Store `.appx` is not part of a normal release. It is built only when the owner runs **Actions > Release Desktop Builds > Run workflow** with the tag and **store_package** ticked. The job **Build Microsoft Store package** runs after the Windows job, reuses its RIFE runtime, builds with `electron-builder --win appx` against the runner's Windows SDK (`ELECTRON_BUILDER_WINDOWS_KITS_PATH`), and uploads the `.appx` as a workflow artifact (`drama-studio-windows-store-x64`), never as a release asset. With the Azure signing secrets, the executables inside (RIFE included) are Azure-signed; without them the job warns that smooth motion will be off in that Store build. The owner downloads the artifact and uploads it to Partner Center, which signs it. Details: `docs/MSIX_STORE_ASSESSMENT.md`, "CI-built Store package". Keep `appx` out of `build.win.target`.
+
 ## Release Tool
 
 The owner releases with **Release Drama Studio.bat** (see `docs/RELEASE_PROCESS.md`, "One-click release"). It asks before building and again before publishing. Agents should not run it unasked, and must never pass `-SelfTest` expecting a real release: self-test is always a dry run.

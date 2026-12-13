@@ -227,3 +227,38 @@ them only for signed releases).
   Authenticode signature is not valid" check disables smooth motion.
 - Clean up afterwards: `release/msix-test/run-as-admin.ps1 -Undo` (admin)
   removes the package and the trusted test certificate.
+
+## CI-built Store package (2026-12-13)
+
+The public Store release should be a CI-built package, so the RIFE engine
+inside it carries the Azure signature (see above). `.github/workflows/release.yml`
+has an opt-in job, **Build Microsoft Store package** (`build-windows-store`):
+
+1. Actions > Release Desktop Builds > Run workflow. Enter the tag and tick
+   **store_package**. Tag pushes never build it.
+2. The Windows job builds the RIFE runtime as usual and, for this run only,
+   keeps `build/rife-runtime/win-x64` as a one-day workflow artifact.
+3. The Store job (`windows-latest`) downloads that runtime, re-runs the staged
+   runtime gate, points `ELECTRON_BUILDER_WINDOWS_KITS_PATH` at the newest
+   installed Windows SDK with `makeappx.exe` and `makepri.exe`, and runs
+   `electron-builder --win appx --x64 --publish never` with the config from
+   `scripts/ci-store-builder-config.cjs`.
+4. With the Azure signing secrets and variables set, that config is the signed
+   one, so Drama Studio.exe, RIFE, ffmpeg and ffprobe are Azure-signed while
+   packing (the same Trusted Signing step as the normal Windows build), and the
+   job fails if the packed RIFE exe has no valid signature. `win.signExts`
+   gets `!.appx`, so the `.appx` itself stays unsigned: Partner Center signs
+   it, and our certificate subject does not match the Partner Center publisher.
+   The signed config also sets `win.azureSignOptions.publisherName` to
+   `build.appx.publisher`: with Azure signing, electron-builder writes the
+   manifest `Publisher` from that field, and it must be the Partner Center
+   `CN=...` identity, not our certificate subject.
+5. Without the secrets the job warns that smooth motion will be off in that
+   Store build, and still produces the package.
+6. The `.appx` (`Drama-Studio-<version>-windows-store-x64.appx`) is a workflow
+   artifact, `drama-studio-windows-store-x64`, kept 30 days. It is never a
+   release asset and never in `latest.yml`. Download it from the run and upload
+   it to Partner Center by hand.
+
+`appx` is still not in `build.win.target`, so normal releases do not change.
+`npm run test:store-package` checks the job and the config.

@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Release CI can now build the Microsoft Store package on request; it is a download from the CI run, not part of the normal release.
 - AI Sites and the Companion now support Higgsfield (video and images) and InVideo AI (video): Drama Studio opens the site with your prompt and references filled in, and Send to Drama Studio brings results back.
 - Motion Studio has four new recipes (Explainer, Cinematic teaser, Podcast to clips, Product ad), and packs can now add their own Motion Studio recipes, marked with the pack's name.
 - AI agents (Claude Desktop, Codex) can now run a Motion Studio production: pick a recipe, start it, approve the plan and build the edit on a new timeline, with a preview before every change.
