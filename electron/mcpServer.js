@@ -8,6 +8,7 @@ const { timingSafeEqual } = require('crypto')
 const path = require('path')
 const { fileURLToPath } = require('url')
 const { spawnSync } = require('child_process')
+const { rewriteLauncherPortArg } = require('./comfyLauncherPortArgs.cjs')
 
 const DEFAULT_MCP_PORT = 19790
 const MCP_PROTOCOL_VERSION = '2024-11-05'
@@ -6434,7 +6435,7 @@ function createToolDefinitions() {
     },
     {
       name: 'repair_comfyui_connection',
-      description: 'Diagnose the configured ComfyUI port, probe likely local ports, and propose or apply a settings fix when ComfyUI is reachable on a different localhost port. Use previewOnly first unless the user already approved the change.',
+      description: 'Diagnose the configured ComfyUI port, probe likely local ports, and propose or apply a settings fix when ComfyUI is reachable on a different localhost port. When the launcher extra args start ComfyUI on a different --port than Drama Studio connects to, the preview lists two fix options with before/after values: fixTarget "drama-studio" points Drama Studio at the launcher port, fixTarget "launcher" rewrites only the launcher --port to the Drama Studio port (saved in launcher settings; ComfyUI is not restarted, use control_comfyui_launcher restart after approval). Use previewOnly first unless the user already approved the change; the launcher fix needs fixTarget "launcher" and previewOnly false.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -6447,6 +6448,11 @@ function createToolDefinitions() {
             type: 'array',
             items: { type: 'integer' },
             description: 'Optional local ports to probe. Defaults to common ComfyUI ports plus the configured port.',
+          },
+          fixTarget: {
+            type: 'string',
+            enum: ['drama-studio', 'launcher'],
+            description: 'Which side to change when the launcher --port and the Drama Studio port differ. drama-studio sets the Drama Studio port to the launcher port; launcher rewrites the launcher extra args --port to the Drama Studio port. Omit to get both options in a preview.',
           },
           timeoutMs: { type: 'integer', description: 'Request timeout per probe in milliseconds. Defaults to 4500, max 30000.' },
           previewOnly: { type: 'boolean', description: 'When true, returns the proposed repair without changing Drama Studio. Defaults to true.' },
@@ -10948,6 +10954,8 @@ class ComfyStudioMcpServer {
     performAction = null,
     diagnoseComfyUIConnection = null,
     setComfyUIConnection = null,
+    getComfyLauncherConfig = null,
+    updateComfyLauncherConfig = null,
     controlComfyLauncher = null,
     getComfyLauncherLogs = null,
     validateComfyUINodes = null,
@@ -10965,6 +10973,8 @@ class ComfyStudioMcpServer {
     this.performAction = typeof performAction === 'function' ? performAction : null
     this.diagnoseComfyUIConnection = typeof diagnoseComfyUIConnection === 'function' ? diagnoseComfyUIConnection : null
     this.setComfyUIConnection = typeof setComfyUIConnection === 'function' ? setComfyUIConnection : null
+    this.getComfyLauncherConfig = typeof getComfyLauncherConfig === 'function' ? getComfyLauncherConfig : null
+    this.updateComfyLauncherConfig = typeof updateComfyLauncherConfig === 'function' ? updateComfyLauncherConfig : null
     this.controlComfyLauncher = typeof controlComfyLauncher === 'function' ? controlComfyLauncher : null
     this.getComfyLauncherLogs = typeof getComfyLauncherLogs === 'function' ? getComfyLauncherLogs : null
     this.validateComfyUINodes = typeof validateComfyUINodes === 'function' ? validateComfyUINodes : null
@@ -11638,8 +11648,16 @@ class ComfyStudioMcpServer {
       return errorResult('ComfyUI connection repair is not available. Restart Drama Studio and try again.')
     }
 
+    if (args.fixTarget !== undefined && args.fixTarget !== null && args.fixTarget !== 'drama-studio' && args.fixTarget !== 'launcher') {
+      return errorResult('fixTarget must be "drama-studio" or "launcher".')
+    }
     const timeoutMs = getNumberArg(args, 'timeoutMs', 4500, 1000, 30000)
     const configured = await this.diagnoseComfyUIConnection({ timeoutMs })
+    const launcherPortRepair = await this.repairComfyLauncherPortMismatch(args, configured, timeoutMs)
+    if (launcherPortRepair) return launcherPortRepair
+    if (args.fixTarget === 'launcher') {
+      return errorResult('The ComfyUI launcher extra args do not set a different --port than Drama Studio, so there is no launcher port to fix.')
+    }
     if (configured?.connection?.ok) {
       return textResult({
         action: 'repair_comfyui_connection',
@@ -11726,6 +11744,165 @@ class ComfyStudioMcpServer {
       recommendations: previewOnly
         ? [`Ask the user for approval, then call repair_comfyui_connection with previewOnly=false or set_comfyui_connection with port ${reachablePort}.`]
         : ['Re-run diagnose_comfyui_connection to confirm the configured connection is now healthy.'],
+    })
+  }
+
+  // The launcher starts ComfyUI with --port X while Drama Studio connects to
+  // port Y. Offer both fixes; apply one only when the caller names it with
+  // fixTarget and previewOnly:false. Returns null when the ports agree.
+  async repairComfyLauncherPortMismatch(args = {}, configured = null, timeoutMs = 4500) {
+    const dramaPort = normalizeLocalPort(configured?.connection?.port)
+    const launcherPort = normalizeLocalPort(configured?.launcher?.configuredPortHint)
+    if (!dramaPort || !launcherPort || launcherPort === dramaPort) return null
+    // ComfyUI.app (mac-app mode) is opened without the extra args, so a --port
+    // there does not decide where ComfyUI listens and rewriting it fixes nothing.
+    if (configured?.launcher?.config?.launcherMode === 'mac-app') return null
+
+    const previewOnly = args.previewOnly !== false
+    const fixTarget = args.fixTarget === 'launcher' || args.fixTarget === 'drama-studio' ? args.fixTarget : null
+    const restartHint = `Restart ComfyUI so it listens on port ${dramaPort}: preview control_comfyui_launcher with action "restart", then run it with previewOnly=false after the user approves. Restarting interrupts running generations.`
+
+    let launcherConfig = null
+    if (this.getComfyLauncherConfig) {
+      try {
+        launcherConfig = await this.getComfyLauncherConfig()
+      } catch {
+        launcherConfig = null
+      }
+    }
+    const extraArgsBefore = String(
+      launcherConfig?.extraArgs ?? configured?.launcher?.config?.extraArgs ?? '',
+    )
+    const extraArgsAfter = rewriteLauncherPortArg(extraArgsBefore, dramaPort)
+    const dramaBase = configured?.connection?.httpBase || `http://127.0.0.1:${dramaPort}`
+    const launcherBase = `http://127.0.0.1:${launcherPort}`
+
+    if (fixTarget === 'launcher') {
+      if (!this.updateComfyLauncherConfig) {
+        return errorResult('Saving ComfyUI launcher settings is not available. Restart Drama Studio and try again.')
+      }
+      const change = {
+        setting: 'ComfyUI launcher extra args',
+        before: { extraArgs: extraArgsBefore, port: launcherPort },
+        after: { extraArgs: extraArgsAfter, port: dramaPort },
+      }
+      if (previewOnly) {
+        return textResult({
+          action: 'repair_comfyui_connection',
+          previewOnly: true,
+          needed: true,
+          repaired: false,
+          fixTarget,
+          summary: `This repair would change the launcher --port from ${launcherPort} to ${dramaPort}, so ComfyUI starts where Drama Studio connects. ComfyUI is not restarted.`,
+          configured,
+          proposedChange: change,
+          recommendations: [
+            'Ask the user for approval, then call repair_comfyui_connection with fixTarget="launcher" and previewOnly=false.',
+            restartHint,
+          ],
+        })
+      }
+      let saved
+      try {
+        saved = await this.updateComfyLauncherConfig({ extraArgs: extraArgsAfter })
+      } catch (error) {
+        return errorResult(`Could not save the ComfyUI launcher settings: ${error?.message || String(error)}`)
+      }
+      if (saved?.success === false) {
+        return errorResult(saved.error || 'Could not save the ComfyUI launcher settings.')
+      }
+      return textResult({
+        action: 'repair_comfyui_connection',
+        previewOnly: false,
+        needed: true,
+        repaired: true,
+        fixTarget,
+        summary: `The launcher now starts ComfyUI with --port ${dramaPort}, matching Drama Studio. ComfyUI was not restarted.`,
+        configured,
+        change,
+        restartRequired: true,
+        recommendations: [
+          restartHint,
+          'Re-run diagnose_comfyui_connection after the restart to confirm the connection is healthy.',
+        ],
+      })
+    }
+
+    if (fixTarget === 'drama-studio') {
+      const update = await this.setComfyUIConnection({ port: launcherPort, previewOnly })
+      if (update?.success === false) {
+        return errorResult(update.error || 'Could not apply ComfyUI connection repair.')
+      }
+      return textResult({
+        action: 'repair_comfyui_connection',
+        previewOnly,
+        needed: true,
+        repaired: !previewOnly,
+        fixTarget,
+        summary: previewOnly
+          ? `This repair would switch Drama Studio from port ${dramaPort} to the launcher port ${launcherPort}.`
+          : `Drama Studio was switched to the launcher port ${launcherPort}.`,
+        configured,
+        proposedChange: { from: dramaBase, to: launcherBase },
+        update,
+        recommendations: previewOnly
+          ? ['Ask the user for approval, then call repair_comfyui_connection with fixTarget="drama-studio" and previewOnly=false.']
+          : ['Re-run diagnose_comfyui_connection to confirm the configured connection is now healthy.'],
+      })
+    }
+
+    // No fixTarget: always a preview, never a write.
+    const dramaPortHealthy = Boolean(configured?.connection?.ok)
+    let launcherPortHealthy = false
+    if (!dramaPortHealthy) {
+      try {
+        const probe = await this.diagnoseComfyUIConnection({ port: launcherPort, timeoutMs })
+        launcherPortHealthy = Boolean(probe?.connection?.ok)
+      } catch {
+        launcherPortHealthy = false
+      }
+    }
+    const recommended = launcherPortHealthy ? 'drama-studio' : 'launcher'
+    return textResult({
+      action: 'repair_comfyui_connection',
+      previewOnly: true,
+      needed: true,
+      repaired: false,
+      summary: `The ComfyUI launcher starts ComfyUI on port ${launcherPort}, but Drama Studio connects to port ${dramaPort}. Choose which side to change.`,
+      configured,
+      portMismatch: {
+        dramaStudioPort: dramaPort,
+        launcherPort,
+        dramaStudioPortReachable: dramaPortHealthy,
+        launcherPortReachable: launcherPortHealthy,
+      },
+      recommendedFixTarget: recommended,
+      fixOptions: [
+        {
+          fixTarget: 'drama-studio',
+          label: `Point Drama Studio at port ${launcherPort}`,
+          setting: 'Drama Studio ComfyUI connection',
+          before: { httpBase: dramaBase, port: dramaPort },
+          after: { httpBase: launcherBase, port: launcherPort },
+          restartRequired: false,
+          note: dramaPortHealthy
+            ? `ComfyUI answers on port ${dramaPort} right now, so this disconnects Drama Studio until ComfyUI runs on port ${launcherPort}.`
+            : '',
+        },
+        {
+          fixTarget: 'launcher',
+          label: `Make the launcher start ComfyUI on port ${dramaPort}`,
+          setting: 'ComfyUI launcher extra args',
+          before: { extraArgs: extraArgsBefore, port: launcherPort },
+          after: { extraArgs: extraArgsAfter, port: dramaPort },
+          restartRequired: true,
+          note: 'Only the --port value changes. ComfyUI is not restarted.',
+        },
+      ],
+      recommendations: [
+        `Ask the user which side to change, then call repair_comfyui_connection with fixTarget="${recommended}" (or the other option) and previewOnly=false.`,
+        `If the launcher fix is chosen: ${restartHint}`,
+      ],
     })
   }
 

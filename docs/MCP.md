@@ -322,7 +322,7 @@ These tools use the same persistent Director state as the visible Music Video UI
 | `guide_comfyui_setup` | Beginner-friendly setup wizard for connecting Drama Studio to ComfyUI. |
 | `diagnose_comfyui_connection` | Diagnose configured localhost port, API health, launcher state, and likely install mode. |
 | `set_comfyui_connection` | Preview or set Drama Studio's local ComfyUI port. |
-| `repair_comfyui_connection` | Probe likely ports and preview/apply a safe port-setting repair. |
+| `repair_comfyui_connection` | Probe likely ports and preview/apply a safe port-setting repair. When the launcher extra args use a different `--port` than Drama Studio, the preview lists both fixes with before/after values (`fixTarget: "drama-studio"` or `"launcher"`). |
 | `control_comfyui_launcher` | Preview/apply start, stop, or restart through Drama Studio's launcher. |
 | `get_comfyui_launcher_logs` | Return recent launcher logs with common issue summaries. |
 | `validate_comfyui_nodes` | Check if ComfyUI node class names are available from `/object_info`. |
@@ -616,6 +616,13 @@ Ask the agent to use:
 4. `inspect_drama_studio_workflow`
 
 These tools can distinguish port issues, missing custom nodes, missing models, launcher problems, and workflow compatibility issues.
+
+If the launcher starts ComfyUI with `--port 8190` while Drama Studio connects to `8188`, `repair_comfyui_connection` (preview by default) returns two `fixOptions`:
+
+- `fixTarget: "drama-studio"` points Drama Studio at the launcher port, through the same path as `set_comfyui_connection`.
+- `fixTarget: "launcher"` rewrites only the `--port` value in the launcher extra args (both `--port=8190` and `--port 8190`) to the Drama Studio port and saves it in the launcher settings. ComfyUI is not restarted; run `control_comfyui_launcher` with `action: "restart"` after the user approves.
+
+Nothing is written until the agent calls the tool again with a `fixTarget` and `previewOnly: false`. This only applies to script launchers: ComfyUI.app (mac-app mode) is opened without the extra args, so a `--port` there is not treated as a mismatch.
 
 ### Exports fail or look wrong
 

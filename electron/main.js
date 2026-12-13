@@ -102,6 +102,7 @@ const {
   LAUNCHER_SETTING_KEY,
   safeCloneConfig: safeCloneLauncherConfig,
 } = require('./comfyLauncher')
+const { getLauncherScriptPortHint } = require('./comfyLauncherPortArgs.cjs')
 const {
   DEFAULT_MCP_PORT,
   createComfyStudioMcpServer,
@@ -2210,13 +2211,6 @@ function requestLocalComfyJson(portOverride, pathname, timeoutMs = COMFYUI_CHECK
       finish({ ok: false, timedOut: true, error: 'Connection timed out.' })
     })
   })
-}
-
-function getLauncherScriptPortHint(extraArgs = '') {
-  const text = String(extraArgs || '')
-  const match = text.match(/(?:^|\s)--port(?:=|\s+)(\d{1,5})(?:\s|$)/)
-  const port = match ? sanitizeLocalComfyPort(match[1]) : null
-  return port || null
 }
 
 async function guessComfyInstallMode({ launcherConfig, comfyRootPath, portOwner }) {
@@ -8242,6 +8236,10 @@ app.whenReady().then(async () => {
     performAction: performMcpRendererAction,
     diagnoseComfyUIConnection: diagnoseComfyUIConnectionInternal,
     setComfyUIConnection: setComfyUIConnectionInternal,
+    getComfyLauncherConfig: async () => (await refreshLauncherConfigCache()).config,
+    // Same save path as Settings > ComfyUI Launcher: writes LAUNCHER_SETTING_KEY
+    // and refreshes the main-process launcher cache. Never restarts ComfyUI.
+    updateComfyLauncherConfig: (partial) => comfyLauncher._setConfig(partial || {}),
     controlComfyLauncher: controlComfyLauncherInternal,
     getComfyLauncherLogs: getComfyLauncherLogsInternal,
     validateComfyUINodes: validateComfyUINodesInternal,

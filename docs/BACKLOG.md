@@ -546,10 +546,12 @@ Generate-from-timeline preparation tools after the launcher/log support pass.
 
 ### Next MCP additions worth considering
 
-1. **Launcher port alignment.** Extend repair to notice launcher `extraArgs`
-   such as `--port 8190` when Drama Studio is set to `8188`, then propose
-   either changing Drama Studio or changing launcher args. This should be
-   opt-in because it edits startup behavior.
+1. **Launcher port alignment.** Done: `repair_comfyui_connection` notices
+   launcher `extraArgs` such as `--port 8190` when Drama Studio is set to
+   `8188` and previews both fixes. Changing the launcher args needs
+   `fixTarget: "launcher"` plus `previewOnly: false`, rewrites only the
+   `--port` value (`electron/comfyLauncherPortArgs.cjs`), and never restarts
+   ComfyUI. Covered by `npm run test:mcp-comfy-repair`.
 
 2. **Safe settings mutation pattern.** For any future MCP setting write,
    follow the same shape: preview result, before/after values, narrow scope,
