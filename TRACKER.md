@@ -37,7 +37,7 @@ Plan: `docs/PLAN_MOTION_STUDIO.md`. Built natively: the Assistant plans; plain c
 - [x] Edit plan → timeline applier (cuts, title track, voice, music + ducking, SFX, captions, transitions) on a new timeline after a checkpoint; golden tests — M *(built; switch overlays to the new text layers when the timeline layering redesign lands)*
 - [x] Motion Studio workspace: Elements → Brief → Plan → Edit → Review with approval gates; recipes Talking head, Documentary montage, Music video, Social short; Quick assemble without AI — M–L *(built)*
 - [x] Review checks (no shots, slideshow risk, long stills, length, music too short, no hook, captions) + Make it tighter / calmer — M *(built)*
-- [ ] Review checks that need the rendered cut: dead air, loudness, black frames — M
+- [x] Review checks that need the rendered cut: dead air, loudness, black frames — M (done 2026-12-13, agent)
 - [x] Storyboard view with thumbnails per scene; edit a scene's shots by hand — M (done 2026-12-13, agent)
 - [ ] More recipes (explainer, cinematic teaser, podcast to clips, product ad); recipes in packs — M
 - [ ] MCP tools for agents (motion_start, motion_get_state, motion_approve, motion_apply_edit) — S

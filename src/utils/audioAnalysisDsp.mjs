@@ -128,6 +128,18 @@ function computeIntegratedLoudness(channels, sampleRate) {
   return -0.691 + 10 * Math.log10(relativeMean)
 }
 
+/**
+ * K-weighted, gated integrated loudness (LUFS, approximate) of already
+ * decoded channel data, without the beat/onset work analyzeAudioBuffer does.
+ * Returns null when the audio is shorter than one 400 ms block or silent.
+ */
+export function measureIntegratedLoudness(channels, sampleRate) {
+  const list = (Array.isArray(channels) ? channels : [channels]).filter((channel) => channel?.length)
+  if (!list.length || !(sampleRate > 0)) return null
+  const value = computeIntegratedLoudness(list, sampleRate)
+  return value === null ? null : round1(value)
+}
+
 // ─────────────────────────────────────────────────────────────────────
 // RMS curve + silence
 // ─────────────────────────────────────────────────────────────────────

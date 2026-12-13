@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, Check, CheckCircle2, ChevronRight, Clapperboard, Film, Image as ImageIcon, Info, Loader2, Mic, Music2, Plus, Sparkles, Trash2, Volume2, Wand2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AlertTriangle, Check, CheckCircle2, ChevronRight, Clapperboard, Film, Image as ImageIcon, Info, Loader2, Mic, ScanSearch, X, Music2, Plus, Sparkles, Trash2, Volume2, Wand2 } from 'lucide-react'
 import useProjectStore from '../stores/projectStore'
 import useAssetsStore from '../stores/assetsStore'
+import useTimelineStore from '../stores/timelineStore'
 import { useI18n } from '../i18n/I18nContext'
 import { getChatBackendConfig, resolveChatTarget } from '../services/chatBackend'
 import { writeEditPlan, writePlan } from '../services/motion/motionOrchestrator'
@@ -10,6 +11,7 @@ import { applyMotionSteps } from '../services/motion/motionApply'
 import useComfySetupStore, { ensureComfyFor } from '../stores/comfySetupStore'
 import { openAiSites } from '../stores/browserJobsStore'
 import MotionStoryboard from './MotionStoryboard'
+import { runRenderedReview } from '../services/motion/renderedReviewRunner'
 import {
   RECIPE_BY_ID,
   ROLES,
@@ -27,6 +29,7 @@ import {
 } from '../utils/motion/contracts.mjs'
 import { describeSteps, editPlanToSteps } from '../utils/motion/editPlanToSteps.mjs'
 import { reviewEditPlan } from '../utils/motion/review.mjs'
+import { formatTimestamp } from '../utils/motion/renderedReview.mjs'
 
 const button = 'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40'
 const primary = `${button} bg-sf-accent text-sf-dark-900 hover:brightness-110`
@@ -63,6 +66,9 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
   const [error, setError] = useState('')
   const [progress, setProgress] = useState(null)
   const [model, setModel] = useState({ label: '', model: '' })
+  // "Check the finished cut": results live for this session only.
+  const [cutCheck, setCutCheck] = useState({ status: 'idle', productionId: null, findings: [], progress: null, error: '' })
+  const cutCheckAbort = useRef(null)
 
   useEffect(() => {
     let alive = true
@@ -73,6 +79,9 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
   useEffect(() => {
     if (!activeId && productions.length) setActiveId(productions[0].id)
   }, [activeId, productions])
+
+  // Leaving the production (or Motion Studio) stops a running check.
+  useEffect(() => () => { cutCheckAbort.current?.abort() }, [activeId])
 
   const production = productions.find((item) => item.id === activeId) || null
   const recipe = production ? RECIPE_BY_ID[production.recipeId] : null
@@ -167,6 +176,42 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
     const nextBrief = normalizeBrief({ ...recipe.defaults, ...answers }, recipe)
     save({ answers, edit: keep(quickAssemble(inventory, nextBrief, recipe)), stage: 'edit' })
   })
+
+  const doCheckCut = async () => {
+    if (!production?.applied) return
+    cutCheckAbort.current?.abort()
+    const controller = new AbortController()
+    cutCheckAbort.current = controller
+    const productionId = production.id
+    setCutCheck({ status: 'running', productionId, findings: [], progress: null, error: '' })
+    try {
+      const musicAssetIds = inventory.filter((item) => item.role === 'music').map((item) => item.assetId)
+      const result = await runRenderedReview({
+        timelineId: production.applied.timelineId,
+        musicAssetIds,
+        signal: controller.signal,
+        onProgress: (progress) => { if (!controller.signal.aborted) setCutCheck((state) => ({ ...state, progress })) },
+      })
+      if (!controller.signal.aborted) setCutCheck({ status: 'done', productionId, findings: result.findings, progress: null, error: '' })
+    } catch (err) {
+      if (err?.name === 'AbortError' || controller.signal.aborted) setCutCheck({ status: 'idle', productionId, findings: [], progress: null, error: '' })
+      else setCutCheck({ status: 'error', productionId, findings: [], progress: null, error: err?.message || String(err) })
+    } finally {
+      if (cutCheckAbort.current === controller) cutCheckAbort.current = null
+    }
+  }
+  const cancelCheckCut = () => cutCheckAbort.current?.abort()
+  // Timestamps belong to the Motion timeline: open it first if another one is current.
+  const goTo = async (seconds) => {
+    const timelineId = production?.applied?.timelineId
+    const project = useProjectStore.getState()
+    if (timelineId && project.currentTimelineId !== timelineId) {
+      if (!project.currentProject?.timelines?.some((timeline) => timeline.id === timelineId)) return
+      if (!(await project.switchTimeline(timelineId))) return
+    }
+    useTimelineStore.getState().setPlayheadPosition?.(seconds, { snap: false })
+  }
+  const cutCheckHere = cutCheck.productionId === production?.id ? cutCheck : { status: 'idle', findings: [], progress: null, error: '' }
 
   if (!hasProject) {
     return <div className="flex flex-1 items-center justify-center text-sm text-sf-text-muted">{tr('noProject', undefined, 'Open a project to use Motion Studio.')}</div>
@@ -373,6 +418,53 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
                   ))}
                   {!findings.length && <li className="text-xs text-sf-text-muted">{tr('noFindings', undefined, 'No problems found.')}</li>}
                 </ul>
+                {production.applied && (
+                  <div className="space-y-2 rounded-lg border border-sf-dark-700 bg-sf-dark-900 p-3" data-testid="motion-cut-check">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="text-xs font-semibold">{tr('cutCheck.title', undefined, 'Check the finished cut')}</h3>
+                        <p className="text-[11px] text-sf-text-muted">{tr('cutCheck.help', undefined, 'Listens for silent gaps and loudness, and looks for black frames on the new timeline. Runs on this computer.')}</p>
+                      </div>
+                      {cutCheckHere.status === 'running' ? (
+                        <span className="flex items-center gap-2">
+                          <span className="flex items-center gap-1.5 text-[11px] text-sf-text-secondary" aria-live="polite"><Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            {cutCheckHere.progress?.phase === 'frames' && cutCheckHere.progress.total
+                              ? tr('cutCheck.frames', { done: cutCheckHere.progress.done, total: cutCheckHere.progress.total }, 'Looking at frames… {{done}}/{{total}}')
+                              : tr('cutCheck.audio', undefined, 'Listening to the sound…')}
+                          </span>
+                          <button type="button" className={quiet} onClick={cancelCheckCut} data-testid="motion-cut-check-cancel"><X className="h-3.5 w-3.5" />{tr('cutCheck.cancel', undefined, 'Cancel')}</button>
+                        </span>
+                      ) : (
+                        <button type="button" className={quiet} onClick={doCheckCut} disabled={Boolean(busy)} data-testid="motion-cut-check-run"><ScanSearch className="h-3.5 w-3.5" />{cutCheckHere.status === 'done' ? tr('cutCheck.again', undefined, 'Check again') : tr('cutCheck.run', undefined, 'Check the finished cut')}</button>
+                      )}
+                    </div>
+                    {cutCheckHere.status === 'error' && <p className="flex items-start gap-2 text-xs text-amber-200" role="alert"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />{cutCheckHere.error}</p>}
+                    {cutCheckHere.status === 'done' && (
+                      <ul className="space-y-1.5" data-testid="motion-cut-findings">
+                        {cutCheckHere.findings.map((finding, index) => (
+                          <li key={index} className="flex items-start gap-2 rounded-md border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-secondary">
+                            {finding.level === 'info' ? <Info className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-sf-text-muted" /> : <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-amber-300" />}
+                            <span className="min-w-0">
+                              {finding.text}
+                              {finding.spans?.length > 0 && (
+                                <span className="mt-1 flex flex-wrap gap-1">
+                                  {finding.spans.map((span) => (
+                                    <button key={`${finding.id}-${span.start}`} type="button" onClick={() => goTo(span.start)} data-testid="motion-cut-timestamp"
+                                      title={tr('cutCheck.goTo', undefined, 'Move the playhead here')}
+                                      className="rounded border border-sf-dark-600 px-1.5 py-0.5 font-mono text-[10px] text-sf-text-primary hover:border-sf-accent hover:text-sf-accent">
+                                      {formatTimestamp(span.start)}–{formatTimestamp(span.end)}
+                                    </button>
+                                  ))}
+                                </span>
+                              )}
+                            </span>
+                          </li>
+                        ))}
+                        {!cutCheckHere.findings.some((finding) => finding.level !== 'info') && <li className="flex items-center gap-2 text-xs text-sf-text-muted"><CheckCircle2 className="h-3.5 w-3.5 text-sf-accent" />{tr('cutCheck.clean', undefined, 'No dead air, loudness or black-frame problems found.')}</li>}
+                      </ul>
+                    )}
+                  </div>
+                )}
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className={quiet} onClick={() => doRevise('energetic')} disabled={Boolean(busy)}>{tr('tighter', undefined, 'Make it tighter')}</button>
                   <button type="button" className={quiet} onClick={() => doRevise('calm')} disabled={Boolean(busy)}>{tr('calmer', undefined, 'Make it calmer')}</button>
