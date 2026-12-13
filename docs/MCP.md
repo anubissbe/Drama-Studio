@@ -246,7 +246,7 @@ For interchange, preview `export_fcpxml` before writing a file. Use `format: "fc
 
 ## Tool Catalog
 
-Drama Studio currently exposes 125 MCP tools.
+Drama Studio currently exposes 149 MCP tools.
 
 ### Project, Recipes, And Discovery
 
@@ -329,6 +329,16 @@ These tools use the same persistent Director state as the visible Music Video UI
 | `get_civitai_model` | Describe one CivitAI model: versions, files with sizes and SHA-256, the recommended file, and the ComfyUI folder an install would use. |
 | `install_civitai_model` | Preview or download one CivitAI file into the connected ComfyUI folder. Applying starts a background job; existing files are never overwritten. |
 | `get_civitai_install_status` | Poll a CivitAI download job for status, percent, saved path and errors. |
+
+### AI Sites (Your Browser Route)
+
+These need no ComfyUI. They use the same browser link as the AI Sites dialog; Drama Studio fills the site in through Drama Studio Companion and never presses Generate.
+
+| Tool | Purpose |
+| --- | --- |
+| `list_ai_sites` | List the AI sites a browser job can open, what each makes (image, video, audio) and its group, and whether a browser with the Companion is connected (with the install link when not). Read-only. |
+| `open_ai_site_job` | Preview (the default) exactly what would be sent to a site: prompt, aspect, length, up to 8 reference assets, or Suno song fields. `previewOnly: false` opens the site in the user's browser. Without a connected Companion it returns an install result and opens nothing. |
+| `get_browser_captures` | List results sent back with "Send to Drama Studio": captures waiting in the inbox and ones already in the project's AI Sites folder. Read-only. |
 
 ### Selection, Navigation, Checkpoints, And Ranges
 

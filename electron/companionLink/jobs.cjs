@@ -142,7 +142,23 @@ function createJobStore({
     if (stat.size < 1 || stat.size > MAX_REFERENCE_BYTES) throw new CompanionLinkError('Each reference file must be 50 MB or smaller.')
     const fallbackName = path.basename(filePath)
     const name = String(entry?.name || fallbackName).replace(/[\u0000-\u001f]/g, '').slice(0, 200) || `reference-${index + 1}`
-    return { refId: newId(9), name, mime, bytes: stat.size, path: filePath }
+    return { name, mime, bytes: stat.size, path: filePath }
+  }
+
+  // Every check create() makes, with no job, token or URL yet: the Assistant's
+  // preview shows exactly this, and create() sends exactly this.
+  function prepare({ siteId, kind, prompt, params, references = [] }) {
+    const site = findJobSite(siteId)
+    if (!site) throw new CompanionLinkError('Pick one of the listed sites.')
+    if (!JOB_KINDS.includes(kind) || !site.kinds.includes(kind)) throw new CompanionLinkError(`${site.label} cannot make that kind of result.`)
+    const text = typeof prompt === 'string' ? prompt : ''
+    if (!text.trim()) throw new CompanionLinkError('There is no prompt to send.')
+    if (text.length > MAX_PROMPT_CHARS) throw new CompanionLinkError('This prompt is too long to send (200,000 characters at most).')
+    // The job.reply must fit in one native message.
+    if (Buffer.byteLength(JSON.stringify(text), 'utf8') > 900 * 1024) throw new CompanionLinkError('This prompt is too large to send in one piece.')
+    const list = Array.isArray(references) ? references : []
+    if (list.length > MAX_REFERENCES) throw new CompanionLinkError(`Send ${MAX_REFERENCES} reference files at most.`)
+    return { site, kind, prompt: text, params: cleanParams(params), references: list.map(checkReference) }
   }
 
   function findJob(jobId, origin) {
@@ -156,18 +172,8 @@ function createJobStore({
 
   return {
     /** Called by the app: validates everything before a URL is made. */
-    create({ siteId, kind, prompt, params, references = [] }) {
-      const site = findJobSite(siteId)
-      if (!site) throw new CompanionLinkError('Pick one of the listed sites.')
-      if (!JOB_KINDS.includes(kind) || !site.kinds.includes(kind)) throw new CompanionLinkError(`${site.label} cannot make that kind of result.`)
-      const text = typeof prompt === 'string' ? prompt : ''
-      if (!text.trim()) throw new CompanionLinkError('There is no prompt to send.')
-      if (text.length > MAX_PROMPT_CHARS) throw new CompanionLinkError('This prompt is too long to send (200,000 characters at most).')
-      // The job.reply must fit in one native message.
-      if (Buffer.byteLength(JSON.stringify(text), 'utf8') > 900 * 1024) throw new CompanionLinkError('This prompt is too large to send in one piece.')
-      const list = Array.isArray(references) ? references : []
-      if (list.length > MAX_REFERENCES) throw new CompanionLinkError(`Send ${MAX_REFERENCES} reference files at most.`)
-      const checked = list.map(checkReference)
+    create(request) {
+      const { site, kind, prompt: text, params, references } = prepare(request)
       prune()
       const current = now()
       const job = {
@@ -175,8 +181,8 @@ function createJobStore({
         siteId: site.id,
         kind,
         prompt: text,
-        params: cleanParams(params),
-        references: checked,
+        params,
+        references: references.map((reference) => ({ refId: newId(9), ...reference })),
         state: 'queued',
         reason: '',
         origin: null,
@@ -190,6 +196,12 @@ function createJobStore({
       prune()
       onUpdate(summary(job))
       return { jobId: job.jobId, token, siteId: site.id, url: `${site.url}#dsjob=${token}`, expiresAt: current + tokenTtlMs }
+    },
+
+    /** The checked job create() would make, without making it (no token, no URL). */
+    preview(request) {
+      const { site, kind, prompt, params, references } = prepare(request)
+      return { siteId: site.id, label: site.label, url: site.url, kind, prompt, params, references: references.map(({ name, mime, bytes }) => ({ name, mime, bytes })) }
     },
 
     /** The Companion's job.fetch: once per token; binds the job to that browser. */

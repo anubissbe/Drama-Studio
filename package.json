@@ -106,6 +106,7 @@
     "test:mcp-h3": "node --test ./tests/mcpH3ReferenceVideo.test.js",
     "test:mcp-motion": "node --test ./tests/mcpMotionTools.test.js",
     "test:mcp-my-workflows": "node --test ./tests/myWorkflowCatalog.test.js",
+    "test:mcp-browser-jobs": "node --test ./tests/mcpBrowserJobs.test.cjs",
     "test:setup-doctor": "node --test ./src/utils/setupDoctorReport.test.mjs ./tests/setupDoctorNative.test.cjs",
     "test:cast-locker": "node --test ./src/services/comfyCastBinder.test.mjs",
     "test:rename-migration": "node --test ./tests/userDataMigration.test.cjs ./src/services/legacyStorageMigration.test.mjs",

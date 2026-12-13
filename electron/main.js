@@ -84,6 +84,7 @@ const { registerBugReportIpc } = require('./bugReport.cjs')
 const { createPackImporter, registerPackImportIpc } = require('./packImport.cjs')
 const { registerLipSyncMediaIpc } = require('./lipSyncMedia.cjs')
 const { createApprovalPrompt, createCompanionLink, registerCompanionLinkIpc } = require('./companionLink/index.cjs')
+const { createBrowserJobsMcpBridge } = require('./companionLink/mcpBrowserJobs.cjs')
 const { loadComfyModelPaths, normalizeModelSearchKey, resolveModelDownloadFolder } = require('./comfyModelPaths.cjs')
 const { CIVITAI_SETTING_KEY, createCivitaiBrowser } = require('./civitaiBrowser.cjs')
 const { COMFY_CLOUD_SETTING_KEY, createComfyCloud } = require('./comfyCloud.cjs')
@@ -8296,6 +8297,8 @@ app.whenReady().then(async () => {
     listComfyStudioWorkflows: listComfyStudioWorkflowsInternal,
     inspectComfyStudioWorkflow: inspectComfyStudioWorkflowInternal,
     civitai: civitaiMcp,
+    // AI Sites browser jobs: the same link.createJob the AI Sites dialog uses.
+    browserJobs: createBrowserJobsMcpBridge({ getLink: () => companionLink }),
   })
   if (process.env.DRAMA_STUDIO_MCP_ENABLED === '1') mcpServer.start()
     .then((status) => {

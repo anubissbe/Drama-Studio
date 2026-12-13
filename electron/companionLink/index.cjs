@@ -289,6 +289,8 @@ function createCompanionLink({
       await openExternal(created.url)
       return { jobId: created.jobId, siteId: created.siteId, label: findJobSite(created.siteId).label, expiresAt: created.expiresAt }
     },
+    /** What createJob would send, checked the same way; makes no job and opens nothing. */
+    previewJob: ({ siteId, kind, prompt, params, references }) => jobs.preview({ siteId, kind, prompt, params, references }),
     listJobs: () => ({ jobs: jobs.list() }),
     listInbox: () => ({ captures: captures.listInbox() }),
     removeFromInbox: (captureId) => ({ removed: captures.remove(captureId) }),

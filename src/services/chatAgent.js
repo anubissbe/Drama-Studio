@@ -55,6 +55,7 @@ export const EXTENDED_TOOL_NAMES = [
   'run_mcp_action_plan', 'restore_project_checkpoint', 'transcribe_captions', 'generate_captions', 'export_timeline',
   'conform_draft_clips', 'get_caption_translation', 'set_caption_language',
   'install_civitai_model', 'get_civitai_install_status',
+  'list_ai_sites', 'open_ai_site_job', 'get_browser_captures',
 ]
 
 const PREVIEW_NOTE = '[Drama Studio] This is a preview only; nothing has changed yet. The user now sees Apply / Cancel buttons for it. Do not call this tool again to apply it.'

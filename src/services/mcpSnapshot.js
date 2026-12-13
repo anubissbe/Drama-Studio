@@ -80,6 +80,12 @@ function sanitizeAsset(asset = {}) {
     generatedBy: settings.generatedBy || asset.generatedBy || '',
     solidColor: settings.solidColor || settings.color || asset.solidColor || asset.color || '',
     generationStatus: asset.generationStatus || asset.status || 'none',
+    // Sent back from an AI site (services/browserCaptures.js); get_browser_captures lists these.
+    browserCapture: settings.browserCapture ? {
+      site: String(settings.browserCapture.site || ''),
+      jobId: settings.browserCapture.jobId || null,
+      capturedAt: settings.browserCapture.capturedAt || null,
+    } : null,
     error: truncateText(asset.error || asset.generationError || settings.error || ''),
     yolo: safeClone(yolo),
     poster: asset.poster ? {
