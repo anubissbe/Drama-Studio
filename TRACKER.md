@@ -113,6 +113,7 @@ Plan: `docs/PLAN_BROWSER_EXTENSIONS.md`. Code: `extensions/companion`.
 - [ ] `test:sfx-library` failed once during a full test run and passed on three reruns: find the flaky test
 - [x] Help Center roadmap still listed Automatic app updates as Planned (done 2026-12-13, agent)
 - [x] Rename useAsInput in comfyCastBinder (false rules-of-hooks hits) (done 2026-12-13, agent)
+- [x] VideoLayerRenderer: getTransitionClipIds is used but never imported (runtime ReferenceError) (done 2026-12-13, agent)
 
 ## Done
 

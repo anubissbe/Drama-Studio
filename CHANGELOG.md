@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Fixed a preview error that happened when the playhead was inside a transition between two clips.
 - The Assistant (and connected agents) can now storyboard a brief: it previews a numbered shot list with prompts, generates the shots after you Apply, and builds a "Storyboard review" timeline with a title card on each shot.
 - New: right-click a video clip and choose "Make sound effects (AI)…" to have MMAudio (runs on your PC through ComfyUI) make footsteps, doors and ambience that match the picture. The sound lands on a new audio track under the clip; one Undo removes it.
 - New: Dub This Video. Right-click a captions clip to speak every line in another language on its own track, timed to the captions. Voices can be Qwen3 TTS (local, preset or cloned from the original speaker) or ElevenLabs. The original dialogue is ducked or muted, with optional background separation and sync.so lip-sync. It is all one undo step.

@@ -41,7 +41,7 @@ import {
   hasVignetteEffect,
 } from '../utils/effects'
 import { canUseGlslEffects, hasGlslEffect, snapshotAdjustmentGlslEffectsForOverlay } from '../utils/glslEffects'
-import { cullVisualLayerEntries } from '../utils/layerCompositing'
+import { cullVisualLayerEntries, getTransitionClipIds } from '../utils/layerCompositing'
 import { getShapePolygonPoints, getShapeSvgProps, normalizeShapeProperties } from '../utils/shapes'
 import { quoteCssFontFamily } from '../utils/fontFamily'
 import ClipEffectSvgFilter from './effects/ClipEffectSvgFilter'

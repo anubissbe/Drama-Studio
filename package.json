@@ -99,7 +99,7 @@
     "test:gif-import": "node --test ./tests/animatedGifTranscode.test.js",
     "test:gif-export": "node --test ./tests/gifExportFfmpeg.test.js",
     "test:frame-sampling": "node --test ./src/utils/frameSampling.test.js ./src/utils/exportVideoClipEligibility.test.js ./src/utils/clipPlaybackTiming.test.js",
-    "test:preview-video-seeking": "node --test ./src/utils/previewVideoSeeking.test.js",
+    "test:preview-video-seeking": "node --test ./src/utils/previewVideoSeeking.test.js ./src/utils/videoLayerRendererImports.test.mjs",
     "test:optical-flow-cache": "node --test ./tests/opticalFlowCache.test.js",
     "test:rife-interpolation": "node --test ./tests/rifeRuntime.test.js ./tests/rifeInterpolation.test.js ./tests/runtimePackageGate.test.js",
     "test:rife-hardening": "node --test ./tests/rifeRuntime.test.js ./tests/rifeInterpolation.test.js ./tests/runtimePackageGate.test.js ./tests/rifeRuntimeSourceBuild.test.js",
