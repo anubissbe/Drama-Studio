@@ -52,7 +52,11 @@ Queue once a Cloud key is stored. The app reads the bundled API graph
 (`public/workflows/…`), uploads the reference image to Cloud first (Cloud
 validates `LoadImage` values against the files it stored), sets the seeds the
 user picked, and submits. Prompts and model names stay exactly as the workflow
-defines them. `src/utils/comfyCloudRun.mjs` holds that graph patching, and
+defines them, except in **Long Shot** (Generate › Video), which passes a
+`prepareGraph` step to `runBundledWorkflowInCloud` so each chained segment gets
+its own prompt and length through the same `modify*Workflow` patcher a local
+run uses. The planner and runner are `src/utils/longShotPlan.mjs` and
+`src/utils/longShotRunner.mjs` (`npm run test:long-shot`). `src/utils/comfyCloudRun.mjs` holds that graph patching, and
 `src/services/comfyCloud.js` (`runBundledWorkflowInCloud`) drives it. The
 button works without a local ComfyUI: it needs a key and a Cloud plan, not a
 GPU on this machine.

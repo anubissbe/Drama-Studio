@@ -145,10 +145,14 @@ export async function readBundledWorkflowGraph(workflowId) {
 /**
  * Run a bundled workflow on Comfy Cloud: its own API graph, the user's seed,
  * and the reference image uploaded first when the graph loads one.
+ * prepareGraph(graph) may return a patched copy (prompt, length) first.
  */
-export async function runBundledWorkflowInCloud(workflowId, { imageFile = null, seed = null, onProgress } = {}) {
-  const graph = await readBundledWorkflowGraph(workflowId)
-  if (!graph) throw new Error('That workflow only runs in a local ComfyUI; it has no bundled graph.')
+export async function runBundledWorkflowInCloud(workflowId, { imageFile = null, seed = null, onProgress, prepareGraph = null } = {}) {
+  const bundled = await readBundledWorkflowGraph(workflowId)
+  if (!bundled) throw new Error('That workflow only runs in a local ComfyUI; it has no bundled graph.')
+  // Optional: the same prompt/length patching a local run applies (Long Shot
+  // sends one prompt per segment). The image pointer and seed are set after.
+  const graph = typeof prepareGraph === 'function' ? await prepareGraph(bundled) : bundled
 
   const upload = imageFile ? await uploadFileToComfyCloud(imageFile) : null
   const patched = applyCloudRunInputs(graph, { imageReference: upload?.reference || '', seed })

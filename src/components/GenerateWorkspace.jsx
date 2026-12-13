@@ -18,6 +18,7 @@ import ShortFilmEasyMode from './generate/ShortFilmEasyMode'
 import WorkflowBrowser from './generate/WorkflowBrowser'
 import WorkflowDetail from './generate/WorkflowDetail'
 import TemplateDetail from './generate/TemplateDetail'
+import LongShotBuilder from './generate/LongShotBuilder'
 import {
   IMPORTED_WORKFLOWS_CHANGED_EVENT,
   IMPORTED_WORKFLOW_ID_PREFIX,
@@ -37,6 +38,8 @@ import useAssetsStore from '../stores/assetsStore'
 import { ensureComfyFor } from '../stores/comfySetupStore'
 import useProjectStore from '../stores/projectStore'
 import useCastLockerStore from '../stores/castLockerStore'
+import { isLongShotWorkflowId } from '../utils/longShotPlan.mjs'
+import { getWorkflowDependencyPack } from '../config/workflowDependencyPacks'
 import {
   applyCastToJob,
   bindCastToWorkflow,
@@ -16945,6 +16948,237 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     ? workflowPreviewAssets[workflowPreviewAssetIndex]
     : null
 
+  // ── Long Shot (Generate › Video): chained segments, cost confirmed first ──
+  const longShotEligible = generationMode === 'single' && category === 'video' && isLongShotWorkflowId(workflowId)
+  const longShotStartImageLabel = frameForAI?.file
+    ? 'Timeline frame'
+    : (selectedAsset && ['image', 'video'].includes(selectedAsset.type) ? (selectedAsset.name || 'Selected asset') : '')
+  const longShotCastLockLabel = (() => {
+    const projectKey = typeof currentProjectHandle === 'string' ? currentProjectHandle : (currentProject?.name || null)
+    if (!activeCastLock?.castId || castLockProjectKey !== projectKey) return ''
+    return findCastMember(currentProject?.cast, activeCastLock.castId)?.name || 'Cast member'
+  })()
+  const longShotRoutes = {
+    local: hasBlockingDependencies
+      ? { available: false, reason: 'Install the missing workflow items above first.' }
+      : { available: true, reason: '' },
+    cloud: !cloudLaneAvailable
+      ? { available: false, reason: 'Comfy Cloud is only available in the desktop app.' }
+      : (!cloudHasKey
+        ? { available: false, reason: 'Add a Comfy Cloud API key in Settings › ComfyUI Connection first.' }
+        : (BUILTIN_WORKFLOW_PATHS[workflowId] ? { available: true, reason: '' } : { available: false, reason: 'This workflow has no bundled graph for Comfy Cloud.' })),
+    direct: { available: false, reason: 'Direct provider runs are coming later.' },
+  }
+  const longShotPricing = {
+    creditsPerRun: dependencyCheck?.workflowId === workflowId ? (dependencyCheck.estimatedCredits || null) : null,
+    // A partner workflow with no readable price (no local ComfyUI to ask, or
+    // the check has not run) is "not known", never "no credits".
+    hasPriceMetadata: (dependencyCheck?.workflowId === workflowId && Boolean(dependencyCheck.hasPriceMetadata))
+      || Boolean(getWorkflowDependencyPack(workflowId)?.requiresComfyOrgApiKey),
+    referenceSeconds: Number(duration) || 0,
+  }
+
+  const handleLongShotBeforeStart = (route) => {
+    if (route === 'local') {
+      if (!ensureComfyFor('Long Shot')) return 'Long Shot on the Local route needs ComfyUI.'
+      if (!isConnected && !allowQueueWhileWaiting) return 'ComfyUI is not connected yet. Start ComfyUI, then try again.'
+      if (!isConnected && launcherCanAutoStart) void startComfyLauncher()
+    }
+    if (!currentProjectHandle) return 'Open or create a project first: the segments are saved into it.'
+    return ''
+  }
+
+  // Resolves once the queued job is done; rejects on error or removal.
+  const waitForQueuedJob = (jobId) => new Promise((resolve, reject) => {
+    let seen = false
+    const startedAt = Date.now()
+    const tick = () => {
+      const job = queueRef.current.find((candidate) => candidate.id === jobId)
+      if (!job) {
+        if (seen || Date.now() - startedAt > 15000) {
+          reject(new Error('The segment was removed from the queue.'))
+          return
+        }
+      } else {
+        seen = true
+        if (job.status === 'done') { resolve(job); return }
+        if (job.status === 'error' || job.status === 'cancelled') {
+          reject(new Error(job.error || 'The segment did not finish.'))
+          return
+        }
+      }
+      setTimeout(tick, 1000)
+    }
+    tick()
+  })
+
+  const findLiveAsset = (assetId) => useAssetsStore.getState().assets.find((asset) => asset?.id === assetId) || null
+  const assetDurationSeconds = (asset) => Number(asset?.duration ?? asset?.settings?.duration) || undefined
+
+  // Local route: the normal generation queue. Settings (resolution, fps, seed,
+  // cast lock) are this render's, frozen when the run starts.
+  const runLongShotLocalSegment = async (request, plan) => {
+    const { startFrom } = request
+    const overrides = {
+      workflowId: plan.workflowId,
+      category: 'video',
+      prompt: request.prompt,
+      duration: request.durationSeconds,
+      needsImage: true,
+      inputAssetType: 'image',
+      longShot: { index: request.index, count: request.count },
+    }
+    if (startFrom?.kind === 'asset') {
+      const source = findLiveAsset(startFrom.assetId)
+      Object.assign(overrides, {
+        inputAssetId: startFrom.assetId,
+        inputAssetName: source?.name || `Long Shot segment ${request.index}`,
+        frameTime: startFrom.frameTime,
+        inputFromTimelineFrame: false,
+      })
+    } else if (useFrameForAIStore.getState().frame?.file) {
+      Object.assign(overrides, { inputAssetId: null, inputAssetName: 'Timeline frame', inputFromTimelineFrame: true })
+    }
+    const job = createQueuedJob(overrides)
+    if (startFrom?.kind === 'asset') {
+      // The previous segment was imported after this render: snapshot it live.
+      job.sourceAssets = { ...(job.sourceAssets || {}), input: snapshotGenerationAsset(findLiveAsset(startFrom.assetId)) }
+    }
+    enqueueJob(job)
+    const finished = await waitForQueuedJob(job.id)
+    const videoAsset = (finished.resultAssetIds || []).map(findLiveAsset).find((asset) => asset?.type === 'video')
+    if (!videoAsset) throw new Error(`Segment ${request.index + 1} finished without a video.`)
+    return { assetId: videoAsset.id, durationSeconds: assetDurationSeconds(videoAsset) }
+  }
+
+  const readLongShotStartFile = async (startFrom) => {
+    const fromAsset = async (asset, time) => {
+      const url = asset?.url || (asset?.path && currentProjectHandle ? await getProjectFileUrl(currentProjectHandle, asset.path) : null)
+      if (!url) throw new Error('Could not read the start picture for this segment.')
+      if (asset.type === 'video') return extractFrameAsFile(url, Number(time) || 0, `long_shot_frame_${Date.now()}.png`)
+      const response = await fetch(url)
+      if (!response.ok) throw new Error(`Could not read the start picture (${response.status}).`)
+      const blob = await response.blob()
+      return new File([blob], `long_shot_start_${Date.now()}.png`, { type: blob.type || 'image/png' })
+    }
+    if (startFrom?.kind === 'asset') return fromAsset(findLiveAsset(startFrom.assetId), startFrom.frameTime)
+    const frame = useFrameForAIStore.getState().frame
+    if (frame?.file) return frame.file
+    if (!selectedAsset) throw new Error('Choose the start picture first.')
+    return fromAsset(selectedAsset, frameTime)
+  }
+
+  // The cast lock on a Cloud run: these image-to-video workflows take the
+  // cast as prompt text only (no image slots), the same block a local job
+  // gets from createQueuedJob.
+  const applyLongShotCastToPrompt = (workflowIdForRun, promptText) => {
+    const projectKey = typeof currentProjectHandle === 'string' ? currentProjectHandle : (currentProject?.name || null)
+    if (!activeCastLock || castLockProjectKey !== projectKey) return promptText
+    const liveAssets = useAssetsStore.getState().assets
+    const resolved = resolveCastBinding({ ...activeCastLock, angle: inferShotAngle(promptText) }, currentProject?.cast, {
+      assetExists: (assetId) => liveAssets.some((asset) => asset?.id === assetId && asset.type === 'image'),
+    })
+    if (!resolved.ok) return promptText
+    return applyCastToJob({ workflowId: workflowIdForRun, prompt: promptText, assetFieldIds: {} }, resolved.binding).prompt || promptText
+  }
+
+  // Comfy Cloud route: the bundled graph with this segment's prompt and
+  // length, the start picture uploaded first. The key stays in main.
+  const runLongShotCloudSegment = async (request, plan) => {
+    const imageFile = await readLongShotStartFile(request.startFrom)
+    const segmentFrames = Math.round(request.durationSeconds * fps) + 1
+    const shared = {
+      prompt: applyLongShotCastToPrompt(plan.workflowId, request.prompt),
+      negativePrompt,
+      inputImage: '',
+      width: resolution?.width,
+      height: resolution?.height,
+      frames: segmentFrames,
+      fps,
+      duration: request.durationSeconds,
+      seed,
+      filenamePrefix: 'video/drama_studio_long_shot',
+    }
+    const prepareGraph = async (graph) => {
+      const patchers = await import('../services/comfyui')
+      switch (plan.workflowId) {
+        case 'wan22-i2v': return patchers.modifyWAN22Workflow(graph, { ...shared, qualityPreset: wanQualityPreset || 'balanced' })
+        case 'ltx23-i2v': return patchers.modifyLTX23I2VWorkflow(graph, shared)
+        case 'kling-o3-i2v': return patchers.modifyKlingO3I2VWorkflow(graph, { ...shared, generateAudio: false })
+        case 'grok-video-i2v': return patchers.modifyGrokVideoI2VWorkflow(graph, shared)
+        case 'vidu-q2-i2v': return patchers.modifyViduQ2I2VWorkflow(graph, shared)
+        default: return graph
+      }
+    }
+    const result = await runBundledWorkflowInCloud(plan.workflowId, { imageFile, seed, prepareGraph })
+    const output = result.outputs.find((candidate) => candidate.type === 'video')
+    if (!output) throw new Error(`Comfy Cloud finished segment ${request.index + 1} without a video.`)
+    const info = await importAsset(currentProjectHandle, output.path, 'video')
+    const asset = addAsset({ ...info, type: 'video', url: info.url })
+    addComfyLog('ok', `Long Shot segment ${request.index + 1} of ${request.count} finished on Comfy Cloud`)
+    return { assetId: asset?.id || info.id, durationSeconds: assetDurationSeconds(asset || info) }
+  }
+
+  const handleLongShotRunSegment = (route, request, plan) => (
+    route === 'cloud' ? runLongShotCloudSegment(request, plan) : runLongShotLocalSegment(request, plan)
+  )
+
+  // Finished segments go back to back on a new timeline. Without crossfades
+  // they are grouped into one compound clip; with crossfades they stay loose
+  // (a compound cannot hold transitions on its clips yet).
+  const handleLongShotPlace = async (plan, layout) => {
+    if (!layout.clips.length) return { ok: false, message: 'Nothing to place on a timeline.' }
+    const firstAsset = findLiveAsset(layout.clips[0].assetId)
+    const timelineResult = await ensureGeneratedEditTimeline({
+      name: buildGeneratedEditTimelineName('Long Shot', `${String(plan.segments[0]?.prompt || '').slice(0, 40)} ${new Date().toLocaleTimeString()}`),
+      width: Number(firstAsset?.width || firstAsset?.settings?.width || resolution?.width) || null,
+      height: Number(firstAsset?.height || firstAsset?.settings?.height || resolution?.height) || null,
+      fps: plan.fps,
+    })
+    if (!timelineResult.ok) return { ok: false, message: timelineResult.message }
+    const timelineState = useTimelineStore.getState()
+    const track = timelineState.tracks.find((candidate) => candidate.type === 'video' && candidate.role !== 'captions' && !candidate.locked)
+      || timelineAddTrack('video', { name: 'Long Shot' })
+    if (!track?.id) return { ok: false, message: 'Could not find a video track on the new timeline.' }
+    timelineState.saveToHistory?.()
+    const placedClips = []
+    for (const entry of layout.clips) {
+      const asset = findLiveAsset(entry.assetId)
+      if (!asset) continue
+      const clip = timelineAddClip(track.id, asset, entry.startTime, plan.fps, {
+        duration: entry.duration,
+        trimStart: entry.trimStart,
+        trimEnd: entry.trimEnd,
+        saveHistory: false,
+        selectAfterAdd: false,
+        resolveOverlaps: false,
+        metadata: { longShot: { segment: entry.index, count: plan.segments.length, prompt: plan.segments[entry.index]?.prompt || '' } },
+      })
+      if (clip) placedClips.push({ index: entry.index, clip })
+    }
+    if (!placedClips.length) return { ok: false, message: 'Could not place the segments on the new timeline.' }
+    let crossfades = 0
+    for (const transition of layout.transitions) {
+      const a = placedClips.find((item) => item.index === transition.fromIndex)?.clip
+      const b = placedClips.find((item) => item.index === transition.toIndex)?.clip
+      if (a && b && useTimelineStore.getState().addTransition(a.id, b.id, 'dissolve', transition.duration)) crossfades += 1
+    }
+    let grouped = false
+    if (layout.groupAsCompound && placedClips.length > 1 && !crossfades) {
+      const request = {
+        clipIds: placedClips.map((item) => item.clip.id),
+        name: 'Long Shot',
+        width: Number(firstAsset?.width || resolution?.width) || 1280,
+        height: Number(firstAsset?.height || resolution?.height) || 720,
+      }
+      const preview = useTimelineStore.getState().previewCreateCompound?.(request)
+      if (preview?.ok) grouped = Boolean(useTimelineStore.getState().applyCreateCompound?.(request, preview.token)?.ok)
+    }
+    const detail = grouped ? 'grouped as one compound clip' : (crossfades ? `with ${crossfades} crossfade${crossfades === 1 ? '' : 's'}` : 'back to back')
+    addComfyLog('ok', `Long Shot: ${placedClips.length} segment${placedClips.length === 1 ? '' : 's'} placed on ${timelineResult.timelineName}`)
+    return { ok: true, message: `Placed on “${timelineResult.timelineName}”, ${detail}.` }
+  }
+
   const workflowDetailValues = {
     cloudRun,
     cloudReady: Boolean(cloudLaneAvailable && cloudHasKey && BUILTIN_WORKFLOW_PATHS[workflowId]),
@@ -17270,6 +17504,23 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     disabled={isGenerateDisabled}
                     disabledReason={formError || (customGenerateNeedsSetup ? customGenerateDisabledReason : '')}
                     onBack={() => setWorkflowDetailOpen(false)}
+                  />
+                )}
+                {workflowDetailOpen && longShotEligible && (
+                  <LongShotBuilder
+                    workflowId={workflowId}
+                    workflowLabel={selectedWorkflowManifest?.title || currentWorkflow?.label || workflowId}
+                    durationPresets={videoDurationPresets}
+                    defaultSegmentSeconds={videoDurationPresets.includes(Number(duration)) ? Number(duration) : videoDurationPresets[videoDurationPresets.length - 1]}
+                    fps={Number(fps) || 24}
+                    defaultPrompt={prompt}
+                    startImageLabel={longShotStartImageLabel}
+                    castLockLabel={longShotCastLockLabel}
+                    routes={longShotRoutes}
+                    pricing={longShotPricing}
+                    onBeforeStart={handleLongShotBeforeStart}
+                    onRunSegment={handleLongShotRunSegment}
+                    onPlace={handleLongShotPlace}
                   />
                 )}
               </>
