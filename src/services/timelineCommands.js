@@ -1,6 +1,6 @@
 import {
   ArrowRightLeft, AudioLines, ClipboardPaste, Crosshair, Subtitles, Download, Languages, Layers,
-  MoveHorizontal, Music, Pencil, Pipette, ScanLine, Sparkles, Waves,
+  Mic2, MoveHorizontal, Music, Pencil, Pipette, ScanLine, Sparkles, Waves,
 } from 'lucide-react'
 import { canChainFromClip } from '../utils/frameChaining.mjs'
 import { canLipSyncClip } from '../utils/lipSyncPlan.mjs'
@@ -8,7 +8,7 @@ import { canLipSyncClip } from '../utils/lipSyncPlan.mjs'
 // Commands shown in the clip's "AI" menu on the timeline and in the AI row of
 // the Inspector's quick actions.
 export const CLIP_AI_COMMAND_IDS = Object.freeze([
-  'clip.continue-last-frame', 'clip.lip-sync', 'clip.smart-replace', 'captions.translate', 'clip.detect-beats',
+  'clip.continue-last-frame', 'clip.lip-sync', 'clip.smart-replace', 'captions.translate', 'captions.dub', 'clip.detect-beats',
 ])
 
 const VISUAL_CLIP_TYPES = ['video', 'image', 'audio', 'text', 'shape', 'adjustment', 'captions']
@@ -49,6 +49,17 @@ export function buildTimelineCommands(handlers, context = {}) {
       clipTypes: ['captions'],
       available: () => (liveCaptions ? true : 'Add captions to the timeline first.'),
       run: () => handlers.openTranslateCaptions(liveCaptions.id),
+    },
+    {
+      id: 'captions.dub',
+      title: 'Dub this video…',
+      group: 'AI',
+      icon: Mic2,
+      keywords: ['dubbing', 'dub', 'voice over', 'another language', 'translate voice', 'localize', 'tts'],
+      where: 'Right-click the captions clip',
+      clipTypes: ['captions'],
+      available: () => (liveCaptions ? true : 'Add captions to the timeline first.'),
+      run: () => handlers.openDubbing(liveCaptions.id),
     },
     {
       id: 'captions.save-srt',

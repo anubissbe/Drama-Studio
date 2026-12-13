@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- New: Dub This Video. Right-click a captions clip to speak every line in another language on its own track, timed to the captions. Voices can be Qwen3 TTS (local, preset or cloned from the original speaker) or ElevenLabs. The original dialogue is ducked or muted, with optional background separation and sync.so lip-sync. It is all one undo step.
 - Color match between shots: Inspector › Color › "Match to…" (or the command palette) makes the selected clips look like a reference shot with editable grade values and a Strength slider, in one undo.
 - Google Flow now shows the Send to Drama Studio button when you point at a result, like Grok Imagine. Results the site only keeps inside the page show how to download them instead.
 - The Assistant can now list the AI sites, prepare a job for one (it shows exactly what it will send before you approve), and find results you sent back from your browser. You still press Generate on the site yourself.

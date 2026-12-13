@@ -443,6 +443,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
    */
   trimVideoSegment: (options = {}) => ipcRenderer.invoke('media:trimVideoSegment', options),
   padAudioSegment: (options = {}) => ipcRenderer.invoke('media:padAudioSegment', options),
+  /**
+   * Dubbing: mix spoken lines into one WAV of exactly totalSeconds (temp file).
+   * @param {object} options - { parts: [{ inputPath, sourceStart, sourceSeconds, tempo, offsetSeconds }], totalSeconds, outputName? }
+   * @returns {Promise<{success: boolean, outputPath?: string, duration?: number, error?: string}>}
+   */
+  mixDubWindow: (options = {}) => ipcRenderer.invoke('media:mixDubWindow', options),
 
   /**
    * Extract a poster image from the first frames of a video via ffmpeg.

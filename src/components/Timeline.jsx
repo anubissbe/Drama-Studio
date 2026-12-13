@@ -33,6 +33,7 @@ import { canChainFromClip, getClipChainFrameTime } from '../utils/frameChaining.
 import { canLipSyncClip } from '../utils/lipSyncPlan.mjs'
 import LipSyncDialog from './LipSyncDialog'
 import TranslateCaptionsDialog from './TranslateCaptionsDialog'
+import DubbingWizard from './dubbing/DubbingWizard'
 import { saveSubtitlesWithDialog } from '../services/subtitleService'
 import { registerCommandProvider } from '../stores/commandStore'
 import { buildTimelineCommands } from '../services/timelineCommands'
@@ -737,6 +738,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
   const [smartReplaceSession, setSmartReplaceSession] = useState(null)
   const [lipSyncClipId, setLipSyncClipId] = useState(null)
   const [translateCaptionsClipId, setTranslateCaptionsClipId] = useState(null)
+  const [dubbingClipId, setDubbingClipId] = useState(null)
   const [compoundClipSession, setCompoundClipSession] = useState(null)
   const [uncompoundSession, setUncompoundSession] = useState(null)
   const [compoundNavigationError, setCompoundNavigationError] = useState('')
@@ -6240,6 +6242,8 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
   const commandHandlersRef = useRef(null)
   commandHandlersRef.current = {
     openTranslateCaptions: (clipId) => setTranslateCaptionsClipId(clipId),
+    // Translation and timing work without ComfyUI; the wizard asks for it before voicing.
+    openDubbing: (clipId) => setDubbingClipId(clipId),
     saveSubtitleFile,
     editCaptions: (clip) => handleEditCaptionsFromClip(clip),
     addCaptions: () => handleOpenTimelineCaptions(),
@@ -8555,6 +8559,15 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                     <span>Translate Captions…</span>
                   </button>
                 )}
+                {contextClip?.type === 'captions' && (
+                  <button
+                    data-testid="dubbing-open"
+                    onClick={() => { setClipContextMenu(null); setDubbingClipId(contextClip.id) }}
+                    className="w-full px-3 py-1.5 text-left text-xs text-sf-text-primary hover:bg-sf-dark-700 flex items-center gap-2 transition-colors"
+                  >
+                    <span>Dub This Video…</span>
+                  </button>
+                )}
                 <button
                   data-testid="save-subtitles-open"
                   onClick={() => {
@@ -8881,6 +8894,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
       {smartReplaceSession && <SmartReplaceDialog session={smartReplaceSession} onClose={closeSmartReplace} />}
       {lipSyncClipId && <LipSyncDialog clipId={lipSyncClipId} onClose={() => setLipSyncClipId(null)} />}
       {translateCaptionsClipId && <TranslateCaptionsDialog clipId={translateCaptionsClipId} onClose={() => setTranslateCaptionsClipId(null)} />}
+      {dubbingClipId && <DubbingWizard clipId={dubbingClipId} onClose={() => setDubbingClipId(null)} />}
       {compoundClipSession && <CompoundClipDialog session={compoundClipSession} onClose={closeCompoundCreate} />}
       {uncompoundSession && <UncompoundDialog session={uncompoundSession} onClose={closeUncompound} />}
       {trimState && trimPreview?.feedback && <TrimEdgePreview feedback={trimPreview.feedback} anchor={trimPreview.anchor} fps={timecodeFps} />}

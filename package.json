@@ -115,6 +115,7 @@
     "test:ai-site-recipes": "node --test ./tests/aiSiteRecipes.test.cjs ./src/utils/aiSiteRecipePicker.test.mjs",
     "test:help-center": "node --test ./src/utils/helpSearch.test.mjs ./src/utils/commandSearch.test.mjs ./src/config/helpGuideJa.test.mjs",
     "test:subtitles": "node --test ./src/utils/subtitles.test.mjs",
+    "test:dubbing": "node --test ./src/utils/dubbingPlan.test.mjs ./src/services/dubbing.test.mjs ./src/services/dubbingApply.test.mjs",
     "test:prompt-library": "node --test ./src/utils/promptLibrary.test.mjs",
     "test:motion-studio": "node --test ./src/utils/motion/motion.test.mjs ./src/utils/motion/storyboard.test.mjs ./src/utils/motion/renderedReview.test.mjs ./src/services/motion/motionOrchestrator.test.mjs",
     "test:companion-link": "node --test ./tests/companionLink.test.cjs ./tests/companionLinkJobs.test.cjs ./tests/companionConnector.test.cjs ./src/utils/browserCaptureFolders.test.mjs ./src/utils/browserLinkStatus.test.mjs",

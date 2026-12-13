@@ -7,6 +7,9 @@
  * the cloud job is billed only for the seconds the edit needs and the result
  * lines up frame for frame with the original source range.
  *
+ * Dubbing reuses the same folder: media:mixDubWindow mixes the dub lines that
+ * play during one shot into a single dialogue file for that shot's lip-sync.
+ *
  * Outputs go to a temp folder; nothing in the project is modified here.
  */
 
@@ -64,6 +67,66 @@ function buildPaddedAudioArgs({ inputPath, outputPath, startSeconds, durationSec
     '-ar', '44100', '-ac', '2', '-c:a', 'pcm_s16le',
     outputPath,
   ]
+}
+
+const MAX_DUB_MIX_PARTS = 64
+
+function buildAtempoChain(rate) {
+  let remaining = Math.max(0.25, Math.min(4, Number(rate) || 1))
+  const filters = []
+  while (remaining > 2) { filters.push('atempo=2.0'); remaining /= 2 }
+  while (remaining < 0.5) { filters.push('atempo=0.5'); remaining /= 0.5 }
+  filters.push(`atempo=${remaining.toFixed(6)}`)
+  return filters
+}
+
+/**
+ * Dubbing: one dialogue WAV of exactly totalSeconds from several spoken
+ * lines, each cut to its source range, sped up or slowed down (pitch kept)
+ * and placed at its offset. A silent bed is amix input 0, as in the export
+ * mixer, so FFmpeg's amix cannot truncate the mix at the first line's delay.
+ * parts: [{ inputPath, sourceStart, sourceSeconds, tempo, offsetSeconds }]
+ */
+function buildDubMixArgs({ parts = [], totalSeconds, outputPath }) {
+  const args = ['-y', '-v', 'error']
+  const filters = []
+  const labels = ['[bed]']
+  parts.forEach((part, index) => {
+    args.push('-vn', '-i', part.inputPath)
+    const chain = [
+      `atrim=start=${fmt(part.sourceStart)}:duration=${fmt(part.sourceSeconds)}`,
+      'asetpts=PTS-STARTPTS',
+      ...(Math.abs((Number(part.tempo) || 1) - 1) > 1e-6 ? buildAtempoChain(part.tempo) : []),
+      'aformat=sample_rates=44100:channel_layouts=stereo',
+    ]
+    const delayMs = Math.round(Math.max(0, Number(part.offsetSeconds) || 0) * 1000)
+    if (delayMs > 0) chain.push(`adelay=delays=${delayMs}:all=1`)
+    filters.push(`[${index}:a]${chain.join(',')}[d${index}]`)
+    labels.push(`[d${index}]`)
+  })
+  filters.push(`anullsrc=r=44100:cl=stereo:d=${fmt(totalSeconds)}[bed]`)
+  const total = fmt(totalSeconds)
+  filters.push(`${labels.join('')}amix=inputs=${labels.length}:duration=longest:dropout_transition=0:normalize=0,apad=whole_dur=${total},atrim=duration=${total},asetpts=PTS-STARTPTS[out]`)
+  args.push('-filter_complex', filters.join(';'), '-map', '[out]', '-t', total, '-ar', '44100', '-ac', '2', '-c:a', 'pcm_s16le', outputPath)
+  return args
+}
+
+function validateDubMixRequest(options = {}) {
+  const total = seconds(options.totalSeconds)
+  if (total <= 0.001 || total > MAX_SEGMENT_SECONDS) return { ok: false, error: 'Invalid dub length.' }
+  const parts = Array.isArray(options.parts) ? options.parts : []
+  if (!parts.length) return { ok: false, error: 'No dub lines to mix.' }
+  if (parts.length > MAX_DUB_MIX_PARTS) return { ok: false, error: `At most ${MAX_DUB_MIX_PARTS} lines per lip-sync shot.` }
+  const clean = []
+  for (const part of parts) {
+    const sourceSeconds = seconds(part?.sourceSeconds)
+    const tempo = Number(part?.tempo) || 1
+    const offset = Math.max(0, Number(part?.offsetSeconds) || 0)
+    if (!part?.inputPath || typeof part.inputPath !== 'string') return { ok: false, error: 'A dub line has no file.' }
+    if (sourceSeconds <= 0.001 || tempo < 0.25 || tempo > 4 || offset > total) return { ok: false, error: 'A dub line has invalid timing.' }
+    clean.push({ inputPath: part.inputPath, sourceStart: Math.max(0, Number(part.sourceStart) || 0), sourceSeconds, tempo, offsetSeconds: offset })
+  }
+  return { ok: true, total, parts: clean }
 }
 
 function validateSegmentRequest(options = {}, { requireTotal = false } = {}) {
@@ -124,6 +187,27 @@ function registerLipSyncMediaIpc(ipcMain, { getFfmpegPath, spawn, fs, path, temp
     return { success: true, outputPath: ctx.outputPath, duration: check.duration }
   })
 
+  ipcMain.handle('media:mixDubWindow', async (event, options = {}) => {
+    const check = validateDubMixRequest(options)
+    if (!check.ok) return { success: false, error: check.error }
+    const parts = []
+    for (const part of check.parts) {
+      const inputPath = resolveMediaInputPath(part.inputPath)
+      if (!inputPath) return { success: false, error: 'Missing dub line path.' }
+      try { await fs.stat(inputPath) } catch (err) { return { success: false, error: `Dub line not found: ${err.message}` } }
+      parts.push({ ...part, inputPath })
+    }
+    const ctx = await prepare({ inputPath: parts[0].inputPath, outputName: options?.outputName }, 'dub_mix', 'wav').catch((err) => ({ error: err.message }))
+    if (ctx.error) return { success: false, error: ctx.error }
+    const result = await runFfmpeg({ spawn, ffmpegPath: ctx.ffmpegPath, timeoutMs: timeoutOf(options),
+      args: buildDubMixArgs({ parts, totalSeconds: check.total, outputPath: ctx.outputPath }) })
+    if (!result.ok) {
+      try { await fs.unlink(ctx.outputPath) } catch (_) { /* ignore */ }
+      return { success: false, error: result.error }
+    }
+    return { success: true, outputPath: ctx.outputPath, duration: check.total }
+  })
+
   ipcMain.handle('media:padAudioSegment', async (event, options = {}) => {
     const check = validateSegmentRequest(options, { requireTotal: true })
     if (!check.ok) return { success: false, error: check.error }
@@ -145,5 +229,7 @@ module.exports = {
   buildVideoSegmentArgs,
   buildPaddedAudioArgs,
   validateSegmentRequest,
+  buildDubMixArgs,
+  validateDubMixRequest,
   registerLipSyncMediaIpc,
 }
