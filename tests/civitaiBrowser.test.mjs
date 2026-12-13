@@ -377,6 +377,7 @@ test('the shared helpers ship inside the packaged app', () => {
   // and install in installed builds while every source check still passes.
   const config = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
   assert.ok(config.build.files.includes('src/utils/civitaiModels.mjs'))
+  assert.ok(config.build.files.includes('src/utils/civitaiImageMeta.mjs'))
 })
 
 test('a valid descriptor with a bad token still downloads: downloads carry the Bearer header when present', async () => {
@@ -396,4 +397,65 @@ test('a valid descriptor with a bad token still downloads: downloads carry the B
   })
   assert.equal(calls[0].init.headers.Authorization, 'Bearer dl-token')
   assert.equal(calls[0].init.redirect, 'follow')
+})
+
+// Phase 2: example images and their workflows (recorded live responses).
+const imageFixtures = JSON.parse(fs.readFileSync(new URL('./fixtures/civitai-images.json', import.meta.url), 'utf8'))
+
+test('example images: one request with withMeta and the creator, graphs left out of the page, cached', async () => {
+  const requests = []
+  const { browser } = makeBrowser({
+    fetchImpl: async (url, init) => {
+      requests.push({ url, init })
+      return jsonResponse(imageFixtures.list)
+    },
+    settings: memorySettings({ [CIVITAI_SETTING_KEY]: { tokenEnc: Buffer.from('enc:secret-token').toString('base64') } }),
+  })
+  const page = await browser.getImageExamples({ versionId: 2883731, username: 'WAI0731', nsfw: false })
+  assert.equal(requests.length, 1)
+  const url = new URL(requests[0].url)
+  assert.equal(url.pathname, '/api/v1/images')
+  assert.equal(url.searchParams.get('modelVersionId'), '2883731')
+  assert.equal(url.searchParams.get('username'), 'WAI0731')
+  assert.equal(url.searchParams.get('withMeta'), 'true')
+  assert.equal(url.searchParams.get('nsfw'), 'None')
+  assert.equal(requests[0].init.headers.Authorization, 'Bearer secret-token')
+  assert.deepEqual(page.images.map((image) => image.id), [151414820, 151371439, 151370187, 151557418])
+  assert.ok(page.images.every((image) => !('workflow' in image)))
+
+  await browser.getImageExamples({ versionId: 2883731, username: 'WAI0731', nsfw: false })
+  assert.equal(requests.length, 1, 'the same page is served from the cache')
+  await browser.getImageExamples({ versionId: 2883731, username: 'WAI0731', nsfw: true })
+  assert.equal(new URL(requests[1].url).searchParams.get('nsfw'), 'X')
+
+  await assert.rejects(() => browser.getImageExamples({ versionId: 0 }), /version id is required/)
+})
+
+test('image workflow: fetched by ?imageId= (the /images/{id} route is a 404) and returned as a UI graph', async () => {
+  const requests = []
+  const { browser } = makeBrowser({
+    fetchImpl: async (url) => {
+      requests.push(url)
+      return jsonResponse(imageFixtures.single)
+    },
+  })
+  const { image } = await browser.getImageWorkflow({ imageId: 151371439 })
+  assert.equal(new URL(requests[0]).searchParams.get('imageId'), '151371439')
+  assert.equal(new URL(requests[0]).searchParams.get('withMeta'), 'true')
+  assert.ok(Array.isArray(image.workflow.nodes) && image.workflow.nodes.length > 0)
+
+  await assert.rejects(() => browser.getImageWorkflow({ imageId: 'x' }), /image id is required/)
+})
+
+test('image workflow: a prompt-only image, a missing image and an API error are refused clearly', async () => {
+  const promptOnly = { items: [imageFixtures.list.items.find((item) => item.id === 151414820)], metadata: {} }
+  const responses = [
+    jsonResponse(promptOnly),
+    jsonResponse({ items: [], metadata: {} }),
+    jsonResponse({ error: { name: 'ZodError', issues: [{ message: 'Invalid input' }] } }, { status: 400 }),
+  ]
+  const { browser } = makeBrowser({ fetchImpl: async () => responses.shift() })
+  await assert.rejects(() => browser.getImageWorkflow({ imageId: 151414820 }), (error) => error.code === 'CIVITAI_NO_WORKFLOW')
+  await assert.rejects(() => browser.getImageWorkflow({ imageId: 5 }), (error) => error.code === 'CIVITAI_IMAGE')
+  await assert.rejects(() => browser.getImageWorkflow({ imageId: 6 }), (error) => error.code === 'ZodError' && error.status === 400)
 })

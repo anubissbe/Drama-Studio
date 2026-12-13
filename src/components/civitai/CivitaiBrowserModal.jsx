@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Download, ExternalLink, FolderOpen, Heart, Loader2, Search, X } from 'lucide-react'
+import { AlertTriangle, BookOpen, CheckCircle2, Download, ExternalLink, FolderOpen, Heart, Image as ImageIcon, Loader2, Search, Workflow, X } from 'lucide-react'
 import ConfirmDialog from '../ConfirmDialog'
 import { useI18n } from '../../i18n/I18nContext'
 import { trapDialogFocus } from '../../utils/dialogFocus.mjs'
@@ -20,13 +20,17 @@ import {
 } from '../../utils/civitaiModels.mjs'
 import { filterCivitaiFavorites } from '../../utils/civitaiFavorites.mjs'
 import { useCivitaiFavoritesStore } from '../../stores/civitaiFavoritesStore'
+import { civitaiPromptDraft, civitaiVersionHasMeta } from '../../utils/civitaiImageMeta.mjs'
 import { importComfyUiWorkflow, workflowTitleFromFileName } from '../../services/comfyUiWorkflows'
+import { openPromptLibrary } from '../../stores/promptLibraryStore'
 import { useMatureContent } from '../../hooks/useMatureContent'
 import {
   checkCivitaiInstalledFiles,
   chooseCivitaiTargetFolder,
   getCivitaiEnums,
+  getCivitaiImageExamples,
   getCivitaiModel,
+  importCivitaiImageWorkflow,
   installCivitaiFile,
   readCivitaiTokenState,
   searchCivitaiModels,
@@ -228,6 +232,83 @@ function FileRow({ file, busy, installed, onInstall, onChooseFolder, t }) {
 }
 
 /**
+ * Phase 2: one example image with its generation data. "Use prompt" opens the
+ * prompt library with the prompt as a draft the user reviews and saves; a
+ * ComfyUI workflow attached to the image can be imported as a local workflow.
+ */
+function ExampleRow({ image, nsfwEnabled, importState, onUsePrompt, onImportWorkflow, t }) {
+  const [thumbFailed, setThumbFailed] = useState(false)
+  const flagged = !nsfwEnabled && image.nsfwLevel !== 'None'
+  const busy = importState.imageId === image.id && importState.busy
+  const settings = [
+    image.model,
+    image.sampler,
+    image.steps !== null && image.steps !== undefined ? `${image.steps} ${t('civitai.examples.steps', undefined, 'steps')}` : '',
+    image.cfgScale !== null && image.cfgScale !== undefined ? `CFG ${image.cfgScale}` : '',
+    image.seed !== null && image.seed !== undefined ? `${t('civitai.examples.seed', undefined, 'seed')} ${image.seed}` : '',
+  ].filter(Boolean).join(' · ')
+  return (
+    <li className="rounded-lg border border-sf-dark-700 bg-sf-dark-900/70 p-2" data-testid="civitai-example">
+      <div className="flex gap-2">
+        <span className="relative block h-16 w-12 shrink-0 overflow-hidden rounded bg-sf-dark-800">
+          {image.type === 'image' && image.url && !thumbFailed ? (
+            <img
+              src={image.url}
+              alt=""
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              onError={() => setThumbFailed(true)}
+              className={`h-full w-full object-cover ${flagged ? 'blur-md' : ''}`}
+            />
+          ) : (
+            <span className="flex h-full w-full items-center justify-center text-sf-text-muted"><ImageIcon className="h-4 w-4" /></span>
+          )}
+        </span>
+        <div className="min-w-0 flex-1">
+          {image.hasPrompt ? (
+            <p className="line-clamp-3 break-words text-[10px] leading-snug text-sf-text-secondary" title={image.prompt}>{image.prompt}</p>
+          ) : (
+            <p className="text-[10px] italic text-sf-text-muted">{t('civitai.examples.noPrompt', undefined, 'No prompt was saved with this image.')}</p>
+          )}
+          {settings && <p className="mt-0.5 truncate text-[9px] text-sf-text-muted" title={settings}>{settings}</p>}
+        </div>
+      </div>
+      <div className="mt-1.5 flex flex-wrap items-center gap-1">
+        {image.hasPrompt && (
+          <button
+            type="button"
+            data-testid="civitai-example-use-prompt"
+            onClick={() => onUsePrompt(image)}
+            className="inline-flex items-center gap-1 rounded border border-sf-dark-600 px-2 py-0.5 text-[10px] text-sf-text-secondary transition-colors hover:border-sf-accent/60 hover:text-sf-text-primary"
+          >
+            <BookOpen className="h-3 w-3" />
+            {t('civitai.examples.usePrompt', undefined, 'Use prompt')}
+          </button>
+        )}
+        {image.hasWorkflow && (
+          <button
+            type="button"
+            data-testid="civitai-example-import-workflow"
+            disabled={importState.busy}
+            onClick={() => onImportWorkflow(image)}
+            className="inline-flex items-center gap-1 rounded border border-sf-dark-600 px-2 py-0.5 text-[10px] text-sf-text-secondary transition-colors hover:border-sf-accent/60 hover:text-sf-text-primary disabled:opacity-50"
+          >
+            {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Workflow className="h-3 w-3" />}
+            {t('civitai.examples.importWorkflow', undefined, 'Import workflow')}
+          </button>
+        )}
+      </div>
+      {importState.imageId === image.id && importState.message ? (
+        <p className="mt-1 text-[10px] text-sf-text-secondary" role="status">{importState.message}</p>
+      ) : null}
+      {importState.imageId === image.id && importState.error ? (
+        <p className="mt-1 text-[10px] text-red-300" role="alert">{importState.error}</p>
+      ) : null}
+    </li>
+  )
+}
+
+/**
  * CivitAI browser: models, LoRAs and workflows with search, the verified
  * filters, an opt-in NSFW toggle and installs into the user's ComfyUI folders.
  * Opened from Generate and Settings through OPEN_CIVITAI_BROWSER_EVENT.
@@ -269,6 +350,16 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
   const [hasToken, setHasToken] = useState(false)
   const accountFavorites = favoritesOnly && favoritesSource === 'account' && hasToken
   const favoriteIds = useMemo(() => new Set(favorites.map((entry) => entry.id)), [favorites])
+  // Phase 2: example images of the open version, loaded on request.
+  const [examples, setExamples] = useState({ versionId: 0, loading: false, error: '', images: [], loaded: false })
+  const [exampleImport, setExampleImport] = useState({ imageId: 0, busy: false, message: '', error: '' })
+  const examplesRequestRef = useRef(0)
+
+  // The examples were fetched under one mature-content setting; a change asks again.
+  useEffect(() => {
+    examplesRequestRef.current += 1
+    setExamples({ versionId: 0, loading: false, error: '', images: [], loaded: false })
+  }, [nsfwEnabled])
 
   const activeTypes = useMemo(() => {
     if (extraType) return [extraType]
@@ -385,6 +476,60 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
     }
   }, [t])
 
+  const loadExamples = useCallback(async (model, version) => {
+    if (!model || !version?.id) return
+    const requestId = examplesRequestRef.current + 1
+    examplesRequestRef.current = requestId
+    setExamples({ versionId: version.id, loading: true, error: '', images: [], loaded: false })
+    setExampleImport({ imageId: 0, busy: false, message: '', error: '' })
+    try {
+      const page = await getCivitaiImageExamples({ version, username: model.creator?.username || '', nsfw: nsfwEnabled })
+      if (examplesRequestRef.current !== requestId) return
+      setExamples({ versionId: version.id, loading: false, error: '', images: page.images, loaded: true })
+    } catch (error) {
+      if (examplesRequestRef.current !== requestId) return
+      setExamples({
+        versionId: version.id,
+        loading: false,
+        error: error?.message || t('civitai.examples.failed', undefined, 'Could not load the example images.'),
+        images: [],
+        loaded: true,
+      })
+    }
+  }, [nsfwEnabled, t])
+
+  const reusePromptFromExample = useCallback((image) => {
+    const draft = civitaiPromptDraft(image)
+    if (draft) openPromptLibrary(draft)
+  }, [])
+
+  const importExampleWorkflow = useCallback(async (image) => {
+    if (!image?.id || exampleImport.busy) return
+    setExampleImport({ imageId: image.id, busy: true, message: '', error: '' })
+    const result = await importCivitaiImageWorkflow({
+      image,
+      modelName: detail.model?.name || '',
+      nsfw: nsfwEnabled,
+      onProgress: (_step, message) => setExampleImport((current) => ({ ...current, message: String(message || '') })),
+    })
+    if (!result.ok) {
+      setExampleImport({ imageId: image.id, busy: false, message: '', error: result.code === 'COMFY_REQUIRED' ? '' : result.error || '' })
+      return
+    }
+    const missingNodes = result.analysis?.unknownNodeTypes?.length || 0
+    const missingModels = result.analysis?.modelsMissingUrl?.length || 0
+    const gaps = [
+      missingNodes ? `${missingNodes} node ${missingNodes === 1 ? 'type is' : 'types are'} not installed in this ComfyUI` : '',
+      missingModels ? `${missingModels} model ${missingModels === 1 ? 'file is' : 'files are'} missing` : '',
+    ].filter(Boolean)
+    setExampleImport({
+      imageId: image.id,
+      busy: false,
+      message: gaps.length ? '' : `Imported "${result.title}". It is now a workflow in Generate › Local.`,
+      error: gaps.length ? `Imported into Generate, but it cannot run yet: ${gaps.join(' and ')}.` : '',
+    })
+  }, [detail.model, exampleImport.busy, nsfwEnabled])
+
   const applyNsfw = useCallback((enabled) => {
     void setNsfwEnabled(enabled, { confirmed: true })
   }, [setNsfwEnabled])
@@ -500,6 +645,8 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
   const activeModel = detail.model
   const activeVersion = (activeModel?.versions || []).find((version) => version.id === detail.versionId) || activeModel?.versions?.[0] || null
   const description = civitaiHtmlToText(activeModel?.description || '')
+  const examplesForVersion = examples.versionId === activeVersion?.id ? examples : null
+  const showExamples = Boolean(activeVersion && civitaiVersionHasMeta(activeVersion))
   const progressPercent = Number(progress?.overallPercent)
 
   return (
@@ -858,6 +1005,60 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
                       ) : null}
                     </div>
                   ) : null}
+
+                  {showExamples && (
+                    <div data-testid="civitai-examples">
+                      <p className="mb-1 text-[10px] uppercase tracking-wide text-sf-text-muted">{t('civitai.examples.title', undefined, 'Example prompts')}</p>
+                      {!examplesForVersion || (!examplesForVersion.loaded && !examplesForVersion.loading) ? (
+                        <div className="rounded-lg border border-sf-dark-700 px-2.5 py-2">
+                          <p className="text-[10px] text-sf-text-muted">
+                            {t('civitai.examples.hint', undefined, 'The example images of this version come with the prompt they were made with, and sometimes the ComfyUI workflow.')}
+                          </p>
+                          <button
+                            type="button"
+                            data-testid="civitai-examples-load"
+                            onClick={() => { void loadExamples(activeModel, activeVersion) }}
+                            className="mt-1.5 inline-flex items-center gap-1 rounded border border-sf-dark-600 px-2 py-1 text-[11px] text-sf-text-secondary transition-colors hover:border-sf-accent/60 hover:text-sf-text-primary"
+                          >
+                            <ImageIcon className="h-3 w-3" />
+                            {t('civitai.examples.load', undefined, 'Show example prompts')}
+                          </button>
+                        </div>
+                      ) : examplesForVersion.loading ? (
+                        <p className="flex items-center gap-1.5 text-[11px] text-sf-text-muted">
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                          {t('civitai.examples.loading', undefined, 'Loading example prompts…')}
+                        </p>
+                      ) : examplesForVersion.error ? (
+                        <p className="text-[11px] text-amber-200" role="alert">
+                          {examplesForVersion.error}{' '}
+                          <button type="button" onClick={() => { void loadExamples(activeModel, activeVersion) }} className="underline">
+                            {t('civitai.retry', undefined, 'Try again')}
+                          </button>
+                        </p>
+                      ) : examplesForVersion.images.length === 0 ? (
+                        <p className="text-[11px] text-sf-text-muted">
+                          {nsfwEnabled
+                            ? t('civitai.examples.none', undefined, 'None of the example images shares its prompt.')
+                            : t('civitai.examples.noneSfw', undefined, 'None of the safe-for-work example images shares its prompt.')}
+                        </p>
+                      ) : (
+                        <ul className="space-y-1.5">
+                          {examplesForVersion.images.map((image) => (
+                            <ExampleRow
+                              key={image.id}
+                              image={image}
+                              nsfwEnabled={nsfwEnabled}
+                              importState={exampleImport}
+                              onUsePrompt={reusePromptFromExample}
+                              onImportWorkflow={(target) => { void importExampleWorkflow(target) }}
+                              t={t}
+                            />
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
 
                   {activeVersion && (activeVersion.trainedWords || []).length > 0 && (
                     <div>

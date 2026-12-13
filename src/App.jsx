@@ -735,6 +735,9 @@ function App() {
       <>
         <WelcomeScreen />
         <CivitaiBrowserHost />
+        {/* The CivitAI browser opens here too: "Use prompt" and its ComfyUI guard need their dialogs. */}
+        <PromptLibraryHost />
+        <ComfyRequiredDialog />
         <BrowserCaptureNotices />
         <UpdateNotice />
         <BugReportDialog />

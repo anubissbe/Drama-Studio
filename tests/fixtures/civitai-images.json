@@ -1,0 +1,468 @@
+{
+ "_recorded": "2026-12-13, live civitai.com, anonymous; trimmed (long prompts cut, comfy graphs reduced to a few nodes)",
+ "list": {
+  "items": [
+   {
+    "id": 151414820,
+    "url": "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/1d5e704b-beeb-44db-bb92-8532d66d050d/original=true/1d5e704b-beeb-44db-bb92-8532d66d050d.jpeg",
+    "hash": null,
+    "width": 1344,
+    "height": 2016,
+    "nsfwLevel": "None",
+    "type": "image",
+    "nsfw": false,
+    "browsingLevel": 1,
+    "createdAt": "2026-12-07T05:01:16.346Z",
+    "postId": 32943080,
+    "thumbnail": null,
+    "stats": {
+     "cryCount": 50,
+     "laughCount": 88,
+     "likeCount": 1109,
+     "dislikeCount": 0,
+     "heartCount": 348,
+     "commentCount": 2
+    },
+    "meta": {
+     "Size": "1344x2016",
+     "seed": 1884924758,
+     "steps": 25,
+     "prompt": "Retro screen-print pop-art gig poster from a halftone photo reproduction, the single look and only physical medium across the entire tall 2:3 portrait (1344x2016), edge to edge, no outer frame, no border, no readable text, no letters, no numbers, no watermark. ONE subject with a small story: a colossal whale seen in side profile fills the frame, its huge mouth open like a stage lit for a gig, and ",
+     "sampler": "euler",
+     "cfgScale": 1
+    },
+    "username": "kurtholes",
+    "baseModel": "Qwen 2.1",
+    "modelVersionIds": []
+   },
+   {
+    "id": 151371439,
+    "url": "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/e409aec4-3933-47d7-8b9c-ea04ed281818/original=true/e409aec4-3933-47d7-8b9c-ea04ed281818.jpeg",
+    "hash": "U38z77Nd0#M|~9t7EMV@9^xF9ukB58RjoekC",
+    "width": 2048,
+    "height": 3072,
+    "nsfwLevel": "None",
+    "type": "image",
+    "nsfw": false,
+    "browsingLevel": 1,
+    "createdAt": "2026-12-06T19:53:27.488Z",
+    "postId": 32933818,
+    "thumbnail": null,
+    "stats": {
+     "cryCount": 47,
+     "laughCount": 68,
+     "likeCount": 1167,
+     "dislikeCount": 0,
+     "heartCount": 378,
+     "commentCount": 8
+    },
+    "meta": {
+     "seed": 890199630135196,
+     "comfy": "{\"prompt\":{\"11\":{\"inputs\":{\"samples\":[\"125\",0],\"vae\":[\"117\",4]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE Decode\"}},\"94\":{\"inputs\":{\"images\":[\"117\",5]},\"class_type\":\"PreviewImage\",\"_meta\":{\"title\":\"Preview Image\"}},\"124\":{\"inputs\":{\"pixels\":[\"122\",0],\"vae\":[\"117\",4]},\"class_type\":\"VAEEncode\",\"_meta\":{\"title\":\"VAE Encode\"}},\"163\":{\"inputs\":{\"text\":\"blotchy color patches, mottled textures, muddy shadows, smeared paint, smudged edges, grainy noise, speckled artifacts, soft blurry face, indistinct facial features, airbrushed skin, smooth plastic doll face, 3D CGI render, glossy digital sheen, fused feathers, tangled wings, deformed hands, extra fingers, frame borders, watermark, text\",\"clip\":[\"202:35\",0]},\"class_type\":\"CLIPTextEncode\",\"_meta\":{\"title\":\"CLIP Text Encode (Prompt)\"}},\"166\":{\"inputs\":{\"text\":[\"176\",0],\"clip\":[\"202:35\",0]},\"class_type\":\"CLIPTextEncode\",\"_meta\":{\"title\":\"CLIP Text Encode (Prompt)\"}}},\"workflow\":{\"id\":\"4c45fd7c-0ed1-483d-adbd-e3beb1fc8304\",\"revision\":0,\"last_node_id\":249,\"last_link_id\":896,\"nodes\":[{\"id\":11,\"type\":\"VAEDecode\",\"pos\":[1390,2720],\"size\":[140,46],\"flags\":{},\"order\":23,\"mode\":0,\"inputs\":[{\"name\":\"samples\",\"type\":\"LATENT\",\"link\":331},{\"name\":\"vae\",\"type\":\"VAE\",\"link\":307}],\"outputs\":[{\"name\":\"IMAGE\",\"type\":\"IMAGE\",\"links\":[756]}],\"properties\":{\"cnr_id\":\"comfy-core\",\"ver\":\"0.26.1\",\"Node name for S&R\":\"VAEDecode\",\"ue_properties\":{\"widget_ue_connectable\":{},\"input_ue_unconnectable\":{},\"version\":\"7.8\"}},\"widgets_values\":[]},{\"id\":94,\"type\":\"PreviewImage\",\"pos\":[1475.5499327707896,3111.182503540749],\"size\":[219.51785578302906,258],\"flags\":{},\"order\":20,\"mode\":0,\"inputs\":[{\"name\":\"images\",\"type\":\"IMAGE\",\"link\":822}],\"outputs\":[{\"name\":\"images\",\"type\":\"IMAGE\",\"links\":[]}],\"properties\":{\"cnr_id\":\"comfy-core\",\"ver\":\"0.26.0\",\"Node name for S&R\":\"PreviewImage\",\"ue_properties\":{\"widget_ue_connectable\":{},\"input_ue_unconnectable\":{},\"version\":\"7.5.2\"}},\"widgets_values\":[]},{\"id\":104,\"type\":\"EmptySD3LatentImage\",\"pos\":[-846.3153336244941,2959.7111767907554],\"size\":[270,106],\"flags\":{},\"order\":0,\"mode\":0,\"inputs\":[],\"outputs\":[{\"name\":\"LATENT\",\"type\":\"LATENT\",\"links\":[791]}],\"properties\":{\"cnr_id\":\"comfy-core\",\"ver\":\"0.26.0\",\"Node name for S&R\":\"EmptySD3LatentImage\",\"ue_properties\":{\"widget_ue_connectable\":{},\"input_ue_unconnectable\":{},\"version\":\"7.5.2\"}},\"widgets_values\":[1696,2528,1]}],\"links\":[],\"groups\":[],\"config\":{},\"extra\":{\"ue_links\":[],\"links_added_by_ue\":[],\"frontendVersion\":\"1.45.19\",\"VHS_latentpreview\":false,\"VHS_latentpreviewrate\":0,\"VHS_MetadataImage\":true,\"VHS_KeepIntermediate\":true,\"favoritedWidgets\":{\"favorites\":[{\"nodeLocatorId\":\"89\",\"widgetName\":\"$$canvas-image-preview\"},{\"nodeLocatorId\":\"118\",\"widgetName\":\"$$canvas-image-preview\"},{\"nodeLocatorId\":\"94\",\"widgetName\":\"$$canvas-image-preview\"},{\"nodeLocatorId\":\"155\",\"widgetName\":\"$$canvas-image-preview\"}]},\"groupNodes\":{},\"ds\":{\"scale\":0.8390545288824016,\"offset\":[832.2135260792032,-2209.2575272019826]}},\"version\":0.4,\"seed_widgets\":{\"117\":0,\"125\":1}}}",
+     "steps": 12,
+     "engine": "ComfyUI",
+     "denoise": 0.3599999999999999,
+     "sampler": "Euler",
+     "cfgScale": 1.5,
+     "scheduler": "simple",
+     "upscalers": [
+      "remacri_original.safetensors"
+     ],
+     "negativePrompt": "blotchy color patches, mottled textures, muddy shadows, smeared paint, smudged edges, grainy noise, speckled artifacts, soft blurry face, indistinct facial features, airbrushed skin, smooth plastic doll face, 3D CGI render, glossy digital sheen, fused feathers, tangled wings, deformed hands, extra fingers, frame borders, watermark, text",
+     "additionalResources": [
+      {
+       "name": "KREA2_RefusalRed-1.0-1.4(max 1.6)_ProjScale-0.10-0.26_r64.safetensors",
+       "type": "lora",
+       "strength": 1.4
+      },
+      {
+       "name": "KREA2_Cinematic_Concept_Art_V2.safetensors",
+       "type": "lora",
+       "strength": 0.7999999999999999
+      },
+      {
+       "name": "refusal_reduction_v2.safetensors",
+       "type": "lora",
+       "strength": 1.4
+      }
+     ]
+    },
+    "username": "GegenDenTag",
+    "baseModel": "Krea 2 Turbo",
+    "modelVersionIds": []
+   },
+   {
+    "id": 151370187,
+    "url": "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/b51df5c8-9379-4f2f-82e4-a0a806737d14/original=true/b51df5c8-9379-4f2f-82e4-a0a806737d14.jpeg",
+    "hash": "UCI;;dxV00E101NH~U-p00soZ#E2*wof?vk8",
+    "width": 1248,
+    "height": 1824,
+    "nsfwLevel": "None",
+    "type": "image",
+    "nsfw": false,
+    "browsingLevel": 1,
+    "createdAt": "2026-12-06T19:38:12.174Z",
+    "postId": 32933636,
+    "thumbnail": null,
+    "stats": {
+     "cryCount": 41,
+     "laughCount": 85,
+     "likeCount": 1071,
+     "dislikeCount": 0,
+     "heartCount": 388,
+     "commentCount": 4
+    },
+    "meta": {
+     "seed": 885185152,
+     "steps": 40,
+     "width": 1248,
+     "height": 1824,
+     "prompt": "layered paper cut-out shadowbox illustration, stacked sheets of cut paper with soft drop shadows between layers, clean simple shapes, anime character silhouette with small face details, warm backlight glowing through the layers, high resolution., A view into a deep paper theatre of a snowy mountain village at night. Layer after layer of cut paper recedes into the frame: dark pine branches at the f",
+     "sampler": "euler",
+     "cfgScale": 4,
+     "priority": "low",
+     "quantity": 1,
+     "workflow": "txt2img",
+     "ecosystem": "Anima",
+     "resources": [],
+     "scheduler": "simple",
+     "Model type": "Anima",
+     "aspectRatio": {
+      "value": "custom",
+      "width": 1248,
+      "height": 1824
+     },
+     "Created Date": "2026-12-06T1932:35.6774847Z",
+     "outputFormat": "png",
+     "civitaiResources": [
+      {
+       "type": "checkpoint",
+       "weight": 1,
+       "modelVersionId": 3126581
+      }
+     ]
+    },
+    "username": "Mrpopo714",
+    "baseModel": "Anima",
+    "modelVersionIds": [
+     3126581,
+     3504338
+    ]
+   },
+   {
+    "id": 151514908,
+    "url": "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/47aef581-144f-478b-ad46-b523af03549f/original=true/47aef581-144f-478b-ad46-b523af03549f.jpeg",
+    "hash": "U5D90N0L0yB:+*^k0dFy?w}[9txol9xv-A0f",
+    "width": 832,
+    "height": 1248,
+    "nsfwLevel": "None",
+    "type": "image",
+    "nsfw": false,
+    "browsingLevel": 1,
+    "createdAt": "2026-12-08T04:48:29.598Z",
+    "postId": 32965917,
+    "thumbnail": null,
+    "stats": {
+     "cryCount": 60,
+     "laughCount": 66,
+     "likeCount": 993,
+     "dislikeCount": 0,
+     "heartCount": 328,
+     "commentCount": 13
+    },
+    "meta": null,
+    "username": "CosmicSymphony",
+    "baseModel": "Krea 2 Turbo",
+    "modelVersionIds": [
+     3072332,
+     3204749
+    ]
+   },
+   {
+    "id": 151557418,
+    "url": "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/09daf3ca-dc3d-47a8-9555-4c98065a94d5/original=true/09daf3ca-dc3d-47a8-9555-4c98065a94d5.jpeg",
+    "hash": null,
+    "width": 1888,
+    "height": 1056,
+    "nsfwLevel": "None",
+    "type": "image",
+    "nsfw": false,
+    "browsingLevel": 1,
+    "createdAt": "2026-12-08T15:56:56.109Z",
+    "postId": 32975864,
+    "thumbnail": null,
+    "stats": {
+     "cryCount": 41,
+     "laughCount": 57,
+     "likeCount": 813,
+     "dislikeCount": 0,
+     "heartCount": 288,
+     "commentCount": 5
+    },
+    "meta": {
+     "seed": 385830688909042,
+     "Model": "CyberRealistic_Krea2_V4.0_fp8_e4m3",
+     "comfy": "{\"workflow\":{\"id\":\"e61b04e3-8e4f-476f-9b32-e4324f71bf80\",\"revision\":1,\"last_node_id\":333,\"last_link_id\":14922,\"nodes\":[{\"id\":4,\"type\":\"Lora Loader (LoraManager)\",\"pos\":[1670,230],\"size\":[720,400],\"flags\":{\"collapsed\":false},\"order\":27,\"mode\":0,\"inputs\":[{\"name\":\"model\",\"type\":\"MODEL\",\"link\":369},{\"label\":\"Add LoRA (type < to search)\",\"name\":\"text\",\"type\":\"AUTOCOMPLETE_TEXT_LORAS\",\"widget\":{\"name\":\"text\"},\"link\":null},{\"label\":\"LoRAs (set strength)\",\"name\":\"loras\",\"type\":\"LORAS\",\"widget\":{\"name\":\"loras\"},\"link\":null},{\"name\":\"clip\",\"shape\":7,\"type\":\"CLIP\",\"link\":5},{\"name\":\"lora_stack\",\"shape\":7,\"type\":\"LORA_STACK\",\"link\":null}],\"outputs\":[{\"name\":\"MODEL\",\"type\":\"MODEL\",\"links\":[417,14776,14790,14889]},{\"name\":\"CLIP\",\"type\":\"CLIP\",\"links\":[345,347,418,14777,14791]},{\"name\":\"trigger_words\",\"type\":\"STRING\",\"links\":[1]},{\"name\":\"loaded_loras\",\"type\":\"STRING\",\"links\":[14854]}],\"title\":\"LoRAs\",\"properties\":{\"Node name for S&R\":\"Lora Loader (LoraManager)\",\"__lm_widget_ids\":[\"__lm_autocomplete_meta_text\",\"text\",\"loras\"],\"app_lora_filter\":{\"base_model\":[\"Krea 2\"]},\"ue_properties\":{\"widget_ue_connectable\":{\"text\":true,\"loras\":true},\"version\":\"7.8\",\"input_ue_unconnectable\":{}},\"sbg_remix\":{\"slot\":\"loras\",\"name\":\"loras\",\"label\":\"LoRAs\"}},\"widgets_values\":[{\"version\":1,\"textWidgetName\":\"text\"},\"<lora:krea2/tool/Detailer-KREA2.safetensors:1> <lora:krea2/concept/krea2-masterpieces-v51.safetensors:1> <lora:krea2/style/DarkGhibliKrea2Raw.safetensors:1> <lora:krea2/tool/refusal_reduction_v2.safetensors:1>\",[{\"expanded\":false,\"selected\":false,\"locked\":false,\"name\":\"krea2/tool/Detailer-KREA2.safetensors\",\"strength\":1,\"clipStrength\":1,\"active\":true},{\"expanded\":false,\"selected\":false,\"locked\":false,\"name\":\"krea2/concept/krea2-masterpieces-v51.safetensors\",\"strength\":1,\"clipStrength\":1,\"active\":true},{\"name\":\"krea2/style/DarkGhibliKrea2Raw.safetensors\",\"strength\":1,\"active\":true,\"expanded\":false,\"clipStrength\":1,\"selected\":false,\"locked\":false},{\"name\":\"krea2/tool/refusal_reduction_v2.safetensors\",\"strength\":1,\"active\":true,\"expanded\":false,\"clipStrength\":1,\"selected\":false,\"locked\":false}]],\"widgets_values_named\":{\"__lm_autocomplete_meta_text\":{\"version\":1,\"textWidgetName\":\"text\"},\"text\":\"<lora:krea2/tool/Detailer-KREA2.safetensors:1> <lora:krea2/concept/krea2-masterpieces-v51.safetensors:1> <lora:krea2/style/DarkGhibliKrea2Raw.safetensors:1> <lora:krea2/tool/refusal_reduction_v2.safetensors:1>\",\"loras\":[{\"expanded\":false,\"selected\":false,\"locked\":false,\"name\":\"krea2/tool/Detailer-KREA2.safetensors\",\"strength\":1,\"clipStrength\":1,\"active\":true},{\"expanded\":false,\"selected\":false,\"locked\":false,\"name\":\"krea2/concept/krea2-masterpieces-v51.safetensors\",\"strength\":1,\"clipStrength\":1,\"active\":true},{\"name\":\"krea2/style/DarkGhibliKrea2Raw.safetensors\",\"strength\":1,\"active\":true,\"expanded\":false,\"clipStrength\":1,\"selected\":false,\"locked\":false},{\"name\":\"krea2/tool/refusal_reduction_v2.safetensors\",\"strength\":1,\"active\":true,\"expanded\":false,\"clipStrength\":1,\"selected\":false,\"locked\":false}]},\"color\":\"#1e3030\",\"bgcolor\":\"#2a4545\"},{\"id\":5,\"type\":\"TriggerWord Toggle (LoraManager)\",\"pos\":[2560,8510],\"size\":[720,290],\"flags\":{\"collapsed\":false},\"order\":33,\"mode\":0,\"inputs\":[{\"name\":\"trigger_words\",\"shape\":7,\"type\":\"string\",\"link\":1}],\"outputs\":[{\"name\":\"filtered_trigger_words\",\"type\":\"STRING\",\"links\":[14752]}],\"title\":\"Trigger words (auto-added)\",\"properties\":{\"Node name for S&R\":\"TriggerWord Toggle (LoraManager)\",\"ue_properties\":{\"widget_ue_connectable\":{\"group_mode\":true,\"default_active\":true,\"allow_strength_adjustment\":true},\"version\":\"7.8\",\"input_ue_unconnectable\":{}},\"sbg_remix\":{\"slot\":\"engine\",\"name\":\"trigger_words_auto_added\",\"label\":\"Trigger words (auto-added)\"}},\"widgets_values\":[true,true,false,[{\"text\":\"V4SS4G0X\",\"active\":true,\"highlighted\":false,\"strength\":null,\"items\":[{\"text\":\"V4SS4G0X\",\"active\":true,\"highlighted\":false,\"strength\":null}]},{\"text\":\"flat art\",\"active\":true,\"highlighted\":false,\"strength\":null,\"items\":[{\"text\":\"flat art\",\"active\":true,\"highlighted\":false,\"strength\":null}]},{\"text\":\"Kpop Demon Hunters still\",\"active\":true,\"highlighted\":false,\"strength\":null,\"items\":[{\"text\":\"Kpop Demon Hunters still\",\"active\":true,\"highlighted\":false,\"strength\":null}]}],\"V4SS4G0X,, flat art,, Kpop Demon Hunters still\"],\"widgets_values_named\":{\"group_mode\":true,\"default_active\":true,\"allow_strength_adjustment\":false,\"toggle_trigger_words\":[{\"text\":\"V4SS4G0X\",\"active\":true,\"strength\":null,\"items\":[{\"text\":\"V4SS4G0X\",\"active\":true,\"strength\":null}]},{\"text\":\"flat art\",\"active\":true,\"strength\":null,\"items\":[{\"text\":\"flat art\",\"active\":true,\"strength\":null}]},{\"text\":\"Kpop Demon Hunters still\",\"active\":true,\"strength\":null,\"items\":[{\"text\":\"Kpop Demon Hunters still\",\"active\":true,\"strength\":null}]}],\"orinalMessage\":\"V4SS4G0X,, flat art,, Kpop Demon Hunters still\"}},{\"id\":12,\"type\":\"UNETLoader\",\"pos\":[1670,80],\"size\":[720,90],\"flags\":{\"collapsed\":false},\"order\":0,\"mode\":0,\"inputs\":[],\"outputs\":[{\"name\":\"MODEL\",\"type\":\"MODEL\",\"links\":[197,369,14853]}],\"title\":\"Krea 2 model (pick one)\",\"properties\":{\"Node name for S&R\":\"UNETLoader\",\"app_choice_filters\":{\"unet_name\":[\"krea2\"]},\"ue_properties\":{\"widget_ue_connectable\":{\"unet_name\":true,\"weight_dtype\":true},\"version\":\"7.8\",\"input_ue_unconnectable\":{}},\"app_choice_labels\":{\"unet_name\":\"diffusion_models\"},\"sbg_remix\":{\"slot\":\"model\",\"name\":\"krea_2_model_pick_one\",\"label\":\"Krea 2 model (pick one)\"}},\"widgets_values\":[\"krea2/CyberRealistic_Krea2_V4.0_fp8_e4m3.safetensors\",\"default\"],\"widgets_values_named\":{\"unet_name\":\"krea2/CyberRealistic_Krea2_V4.0_fp8_e4m3.safetensors\",\"weight_dtype\":\"default\"},\"color\":\"#1e3030\",\"bgcolor\":\"#2a4545\"}],\"links\":[],\"groups\":[],\"config\":{},\"extra\":{\"ds\":{\"scale\":0.658845000000007,\"offset\":[549.0259905774064,-75.91813636686085]},\"linearMode\":false,\"ue_links\":[],\"pixaromaGroups\":[{\"id\":\"pg_engine\",\"title\":\"Engine (plumbing - nothing to edit)\",\"x\":0,\"y\":3210,\"w\":3344,\"h\":5652,\"folded\":false,\"titleColor\":\"#5a5a5e\",\"bodyColor\":\"#3a3a3e\",\"titleAlpha\":0.92,\"bodyAlpha\":0.3,\"fontSize\":22},{\"id\":\"pg_guide\",\"title\":\"START HERE\",\"x\":-780,\"y\":-90,\"w\":776,\"h\":1446,\"titleColor\":\"#5a5a5e\",\"bodyColor\":\"#3a3a3e\",\"titleAlpha\":0.92,\"bodyAlpha\":0.3,\"fontSize\":22},{\"id\":\"pg_seed\",\"title\":\"1. SEED (edit here)\",\"x\":360,\"y\":0,\"w\":420,\"h\":360,\"titleColor\":\"#a87c2a\",\"bodyColor\":\"#a87c2a\",\"titleAlpha\":0.92,\"bodyAlpha\":0.16,\"fontSize\":22},{\"id\":\"pg_model\",\"title\":\"3. MODEL & STYLE (edit here)\",\"x\":1640,\"y\":0,\"w\":776,\"h\":662,\"titleColor\":\"#2a7d80\",\"bodyColor\":\"#2a7d80\",\"titleAlpha\":0.92,\"bodyAlpha\":0.16,\"fontSize\":22},{\"id\":\"pg_size_sampling\",\"title\":\"4. SIZE & SAMPLING (edit here)\",\"x\":40,\"y\":390,\"w\":760,\"h\":500,\"titleColor\":\"#b3622a\",\"bodyColor\":\"#b3622a\",\"titleAlpha\":0.92,\"bodyAlpha\":0.16,\"fontSize\":22},{\"id\":\"pg_prompt\",\"title\":\"2. PROMPT (edit here)\",\"x\":832,\"y\":0,\"w\":778,\"h\":530,\"titleColor\":\"#2f7d4f\",\"bodyColor\":\"#2f7d4f\",\"titleAlpha\":0.92,\"bodyAlpha\":0.16,\"fontSize\":22},{\"id\":\"pg_prompt_writer\",\"title\":\"2. PROMPT — Writer (edit here)\",\"x\":830,\"y\":560,\"w\":780,\"h\":800,\"titleColor\":\"#2f7d4f\",\"bodyColor\":\"#2f7d4f\",\"titleAlpha\":0.92,\"bodyAlpha\":0.16,\"fontSize\":22},{\"id\":\"pg_prompt_refs\",\"title\":\"2. PROMPT — Reference image 1\",\"x\":1640,\"y\":718,\"w\":780,\"h\":440,\"titleColor\":\"#2f7d4f\",\"bodyColor\":\"#2f7d4f\",\"titleAlpha\":0.92,\"bodyAlpha\":0.16,\"fontSize\":22},{\"id\":\"pg_facefix\",\"title\":\"5. REFINEMENTS — Face fix (edit here)\",\"x\":2480,\"y\":0,\"w\":776,\"h\":560,\"titleColor\":\"#7d5fb0\",\"bodyColor\":\"#7d5fb0\",\"titleAlpha\":0.92,\"bodyAlpha\":0.16,\"fontSize\":22},{\"id\":\"pg_fin_lut\",\"title\":\"5. REFINEMENTS — Film look (edit here)\",\"x\":2476,\"y\":1330,\"w\":776,\"h\":632,\"titleColor\":\"#7d5fb0\",\"bodyColor\":\"#7d5fb0\",\"titleAlpha\":0.92,\"bodyAlpha\":0.16,\"fontSize\":22},{\"id\":\"pg_eyes_hands\",\"title\":\"5. REFINEMENTS \",\"x\":2476,\"y\":600,\"w\":780,\"h\":700,\"titleColor\":\"#7d5fb0\",\"bodyColor\":\"#7d5fb0\",\"titleAlpha\":0.92,\"bodyAlpha\":0.16,\"fontSize\":22},{\"id\":\"pg_result_pic\",\"title\":\"6. RESULTS\",\"x\":3310,\"y\":550,\"w\":776,\"h\":672,\"titleColor\":\"#4a63b8\",\"bodyColor\":\"#4a63b8\",\"titleAlpha\":0.92,\"bodyAlpha\":0.16,\"fontSize\":22},{\"id\":\"pg_result_rep\",\"title\":\"6. RESULTS — Reports\",\"x\":3310,\"y\":10,\"w\":776,\"h\":492,\"titleColor\":\"#4a63b8\",\"bodyColor\":\"#4a63b8\",\"titleAlpha\":0.92,\"bodyAlpha\":0.16,\"fontSize\":22},{\"id\":\"pg_eng_loaders\",\"title\":\"Engine: loaders\",\"x\":36,\"y\":3282,\"w\":776,\"h\":222,\"titleColor\":\"#4a4a4e\",\"bodyColor\":\"#2a2a2a\",\"titleAlpha\":0.92,\"bodyAlpha\":0.3,\"fontSize\":18},{\"id\":\"pg_eng_prompt_routing_gate\",\"title\":\"Engine: prompt routing\",\"x\":36,\"y\":3846,\"w\":776,\"h\":700,\"titleColor\":\"#4a4a4e\",\"bodyColor\":\"#2a2a2a\",\"titleAlpha\":0.92,\"bodyAlpha\":0.3,\"fontSize\":18},{\"id\":\"pg_eng_text_encoding\",\"title\":\"Engine: text encoding\",\"x\":868,\"y\":3282,\"w\":776,\"h\":272,\"titleColor\":\"#4a4a4e\",\"bodyColor\":\"#2a2a2a\",\"titleAlpha\":0.92,\"bodyAlpha\":0.3,\"fontSize\":18},{\"id\":\"pg_eng_base_picture\",\"title\":\"Engine: base picture\",\"x\":868,\"y\":3610,\"w\":776,\"h\":1942,\"titleColor\":\"#4a4a4e\",\"bodyColor\":\"#2a2a2a\",\"titleAlpha\":0.92,\"bodyAlpha\":0.3,\"fontSize\":18},{\"id\":\"pg_eng_face_fix_sam_mask\",\"title\":\"Engine: face fix (SAM mask)\",\"x\":1700,\"y\":3282,\"w\":776,\"h\":1682,\"titleColor\":\"#4a4a4e\",\"bodyColor\":\"#2a2a2a\",\"titleAlpha\":0.92,\"bodyAlpha\":0.3,\"fontSize\":18},{\"id\":\"pg_eng_eyes_fix\",\"title\":\"Engine: eyes fix\",\"x\":1700,\"y\":5020,\"w\":776,\"h\":1662,\"titleColor\":\"#4a4a4e\",\"bodyColor\":\"#2a2a2a\",\"titleAlpha\":0.92,\"bodyAlpha\":0.3,\"fontSize\":18},{\"id\":\"pg_eng_hands_fix\",\"title\":\"Engine: hands fix\",\"x\":2532,\"y\":3282,\"w\":776,\"h\":1662,\"titleColor\":\"#4a4a4e\",\"bodyColor\":\"#2a2a2a\",\"titleAlpha\":0.92,\"bodyAlpha\":0.3,\"fontSize\":18},{\"id\":\"pg_eng_upscale_seedvr2\",\"title\":\"Engine: upscale (SeedVR2)\",\"x\":2532,\"y\":5000,\"w\":776,\"h\":1442,\"titleColor\":\"#4a4a4e\",\"bodyColor\":\"#2a2a2a\",\"titleAlpha\":0.92,\"bodyAlpha\":0.3,\"fontSize\":18},{\"id\":\"pg_eng_save\",\"title\":\"Engine: save & title\",\"x\":2532,\"y\":6498,\"w\":776,\"h\":1532,\"titleColor\":\"#4a4a4e\",\"bodyColor\":\"#2a2a2a\",\"titleAlpha\":0.92,\"bodyAlpha\":0.3,\"fontSize\":18},{\"id\":\"pg_eng_variation\",\"title\":\"Engine: prompt variation\",\"x\":2532,\"y\":8086,\"w\":776,\"h\":282,\"titleColor\":\"#4a4a4e\",\"bodyColor\":\"#2a2a2a\",\"titleAlpha\":0.92,\"bodyAlpha\":0.3,\"fontSize\":18},{\"id\":\"pg_eng_trigger_words\",\"title\":\"Engine: trigger words\",\"x\":2532,\"y\":8424,\"w\":776,\"h\":402,\"titleColor\":\"#4a4a4e\",\"bodyColor\":\"#2a2a2a\",\"titleAlpha\":0.92,\"bodyAlpha\":0.3,\"fontSize\":18},{\"id\":\"pg_mwf3h1d2_4_vsl1\",\"title\":\"2. PROMPT — Reference image 2\",\"x\":1640,\"y\":1214,\"w\":780,\"h\":440,\"titleColor\":\"#2f7d4f\",\"bodyColor\":\"#2f7d4f\",\"titleAlpha\":0.92,\"bodyAlpha\":0.16,\"fontSize\":22,\"folded\":false},{\"id\":\"pg_eng_template_resolve\",\"title\":\"Engine: template resolve\",\"x\":36,\"y\":3560,\"w\":776,\"h\":230,\"folded\":false,\"titleColor\":\"#4a4a4e\",\"bodyColor\":\"#2a2a2a\",\"titleAlpha\":0.92,\"bodyAlpha\":0.3,\"fontSize\":18},{\"id\":\"pg_eng_facefix_text\",\"title\":\"Engine: face-fix text\",\"x\":36,\"y\":4602,\"w\":776,\"h\":280,\"folded\":false,\"titleColor\":\"#4a4a4e\",\"bodyColor\":\"#2a2a2a\",\"titleAlpha\":0.92,\"bodyAlpha\":0.3,\"fontSize\":18},{\"id\":\"pg_eng_latent_hires\",\"title\":\"Engine: latent hires (SesquiLSR)\",\"x\":868,\"y\":5600,\"w\":776,\"h\":800,\"folded\":false,\"titleColor\":\"#4a4a4e\",\"bodyColor\":\"#2a2a2a\",\"titleAlpha\":0.92,\"bodyAlpha\":0.3,\"fontSize\":18}],\"workspace_info\":{\"id\":\"5e982655-9e44-42c3-afd3-ad4203d8a4f6\"},\"comfyui_mcp\":{\"workflow_uuid\":\"a65d2ea2-1180-4f14-9124-86bc216501cf\"},\"links_added_by_ue\":[],\"frontendVersion\":\"1.57.1\",\"VHS_latentpreview\":false,\"VHS_latentpreviewrate\":0,\"VHS_MetadataImage\":true,\"VHS_KeepIntermediate\":true,\"sbg_remix\":{\"request_id\":\"5cf91076-607d-4f26-9746-e0ad86dbb444\",\"revision\":\"1\",\"source\":{\"kind\":\"file\",\"root_id\":\"output\",\"relpath\":\"krea2/txt_to_img/Kitten Adventurer Running Through Forest.png\"},\"seed_policy\":\"keep\",\"source_hash\":\"710797a745048c5a92c18c1e189a90e9b89e215774cd9fde8c402e2c63ff4160\",\"changes\":{\"265\\u001fimage\":\"inspiration/20261121-071139-a62234.jpg\"}}},\"extensions\":{\"seed_widgets\":{\"39\":3,\"96\":3,\"127\":3,\"188\":3,\"201\":3,\"215\":3,\"270\":0,\"294\":1}},\"version\":0.4,\"seed_widgets\":{\"23\":0,\"42\":3,\"111\":0,\"294\":3,\"296\":3,\"302\":0,\"320\":1,\"332\":0},\"workflow_name\":\"0 - Krea 2 - txt to img\"}}",
+     "steps": 8,
+     "width": 1888,
+     "engine": "ComfyUI",
+     "hashes": {
+      "model": "ABB1AF0BDB",
+      "LORA:krea2/tool/Detailer-KREA2.safetensors": "5EC8728156",
+      "LORA:krea2/style/DarkGhibliKrea2Raw.safetensors": "5B73E00CB3",
+      "LORA:krea2/tool/refusal_reduction_v2.safetensors": "2B5CE7CE81",
+      "LORA:krea2/concept/krea2-masterpieces-v51.safetensors": "43C97C9EBF"
+     },
+     "height": 1056,
+     "prompt": "Art Style:\nBright traditional storybook illustration in fine hand-drawn dark-brown and charcoal ink linework with light cross-hatching and translucent watercolor washes on visible warm cream cold-press watercolor paper. The palette is warm, earthy and gently muted: cream paper, moss and sage green, butter yellow, warm chestnut brown and soft blue, with one rich terracotta-rust accent. Shading stay",
+     "Version": "ComfyUI",
+     "sampler": "Euler simple",
+     "cfgScale": 1,
+     "clipSkip": 1,
+     "resources": [
+      {
+       "hash": "ABB1AF0BDB",
+       "name": "CyberRealistic_Krea2_V4.0_fp8_e4m3",
+       "type": "model"
+      }
+     ],
+     "Model hash": "ABB1AF0BDB",
+     "civitaiResources": [
+      {
+       "type": "checkpoint",
+       "modelVersionId": 3357068
+      }
+     ]
+    },
+    "username": "Yarrum",
+    "baseModel": "Krea 2",
+    "modelVersionIds": [
+     3068874,
+     3077110,
+     3128819,
+     3357068,
+     3416236
+    ]
+   }
+  ],
+  "metadata": {
+   "nextCursor": "feed:1219:151509414",
+   "nextPage": "https://civitai.com/api/v1/images?limit=20&nsfw=None&sort=Most%20Reactions&period=Week&withMeta=true&cursor=feed%3A1219%3A151509414"
+  }
+ },
+ "single": {
+  "items": [
+   {
+    "id": 151371439,
+    "url": "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/e409aec4-3933-47d7-8b9c-ea04ed281818/original=true/e409aec4-3933-47d7-8b9c-ea04ed281818.jpeg",
+    "hash": "U38z77Nd0#M|~9t7EMV@9^xF9ukB58RjoekC",
+    "width": 2048,
+    "height": 3072,
+    "nsfwLevel": "None",
+    "type": "image",
+    "nsfw": false,
+    "browsingLevel": 1,
+    "createdAt": "2026-12-06T19:49:35.893Z",
+    "postId": 32933818,
+    "thumbnail": null,
+    "stats": {
+     "cryCount": 47,
+     "laughCount": 68,
+     "likeCount": 1168,
+     "dislikeCount": 0,
+     "heartCount": 378,
+     "commentCount": 8
+    },
+    "meta": {
+     "id": 151371439,
+     "meta": {
+      "seed": 890199630135196,
+      "comfy": "{\"prompt\":{\"11\":{\"inputs\":{\"samples\":[\"125\",0],\"vae\":[\"117\",4]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE Decode\"}},\"94\":{\"inputs\":{\"images\":[\"117\",5]},\"class_type\":\"PreviewImage\",\"_meta\":{\"title\":\"Preview Image\"}},\"124\":{\"inputs\":{\"pixels\":[\"122\",0],\"vae\":[\"117\",4]},\"class_type\":\"VAEEncode\",\"_meta\":{\"title\":\"VAE Encode\"}},\"163\":{\"inputs\":{\"text\":\"blotchy color patches, mottled textures, muddy shadows, smeared paint, smudged edges, grainy noise, speckled artifacts, soft blurry face, indistinct facial features, airbrushed skin, smooth plastic doll face, 3D CGI render, glossy digital sheen, fused feathers, tangled wings, deformed hands, extra fingers, frame borders, watermark, text\",\"clip\":[\"202:35\",0]},\"class_type\":\"CLIPTextEncode\",\"_meta\":{\"title\":\"CLIP Text Encode (Prompt)\"}},\"166\":{\"inputs\":{\"text\":[\"176\",0],\"clip\":[\"202:35\",0]},\"class_type\":\"CLIPTextEncode\",\"_meta\":{\"title\":\"CLIP Text Encode (Prompt)\"}}},\"workflow\":{\"id\":\"4c45fd7c-0ed1-483d-adbd-e3beb1fc8304\",\"revision\":0,\"last_node_id\":249,\"last_link_id\":896,\"nodes\":[{\"id\":11,\"type\":\"VAEDecode\",\"pos\":[1390,2720],\"size\":[140,46],\"flags\":{},\"order\":23,\"mode\":0,\"inputs\":[{\"name\":\"samples\",\"type\":\"LATENT\",\"link\":331},{\"name\":\"vae\",\"type\":\"VAE\",\"link\":307}],\"outputs\":[{\"name\":\"IMAGE\",\"type\":\"IMAGE\",\"links\":[756]}],\"properties\":{\"cnr_id\":\"comfy-core\",\"ver\":\"0.26.1\",\"Node name for S&R\":\"VAEDecode\",\"ue_properties\":{\"widget_ue_connectable\":{},\"input_ue_unconnectable\":{},\"version\":\"7.8\"}},\"widgets_values\":[]},{\"id\":94,\"type\":\"PreviewImage\",\"pos\":[1475.5499327707896,3111.182503540749],\"size\":[219.51785578302906,258],\"flags\":{},\"order\":20,\"mode\":0,\"inputs\":[{\"name\":\"images\",\"type\":\"IMAGE\",\"link\":822}],\"outputs\":[{\"name\":\"images\",\"type\":\"IMAGE\",\"links\":[]}],\"properties\":{\"cnr_id\":\"comfy-core\",\"ver\":\"0.26.0\",\"Node name for S&R\":\"PreviewImage\",\"ue_properties\":{\"widget_ue_connectable\":{},\"input_ue_unconnectable\":{},\"version\":\"7.5.2\"}},\"widgets_values\":[]},{\"id\":104,\"type\":\"EmptySD3LatentImage\",\"pos\":[-846.3153336244941,2959.7111767907554],\"size\":[270,106],\"flags\":{},\"order\":0,\"mode\":0,\"inputs\":[],\"outputs\":[{\"name\":\"LATENT\",\"type\":\"LATENT\",\"links\":[791]}],\"properties\":{\"cnr_id\":\"comfy-core\",\"ver\":\"0.26.0\",\"Node name for S&R\":\"EmptySD3LatentImage\",\"ue_properties\":{\"widget_ue_connectable\":{},\"input_ue_unconnectable\":{},\"version\":\"7.5.2\"}},\"widgets_values\":[1696,2528,1]}],\"links\":[],\"groups\":[],\"config\":{},\"extra\":{\"ue_links\":[],\"links_added_by_ue\":[],\"frontendVersion\":\"1.45.19\",\"VHS_latentpreview\":false,\"VHS_latentpreviewrate\":0,\"VHS_MetadataImage\":true,\"VHS_KeepIntermediate\":true,\"favoritedWidgets\":{\"favorites\":[{\"nodeLocatorId\":\"89\",\"widgetName\":\"$$canvas-image-preview\"},{\"nodeLocatorId\":\"118\",\"widgetName\":\"$$canvas-image-preview\"},{\"nodeLocatorId\":\"94\",\"widgetName\":\"$$canvas-image-preview\"},{\"nodeLocatorId\":\"155\",\"widgetName\":\"$$canvas-image-preview\"}]},\"groupNodes\":{},\"ds\":{\"scale\":0.8390545288824016,\"offset\":[832.2135260792032,-2209.2575272019826]}},\"version\":0.4,\"seed_widgets\":{\"117\":0,\"125\":1}}}",
+      "steps": 12,
+      "engine": "ComfyUI",
+      "denoise": 0.3599999999999999,
+      "sampler": "Euler",
+      "cfgScale": 1.5,
+      "scheduler": "simple",
+      "upscalers": [
+       "remacri_original.safetensors"
+      ],
+      "negativePrompt": "blotchy color patches, mottled textures, muddy shadows, smeared paint, smudged edges, grainy noise, speckled artifacts, soft blurry face, indistinct facial features, airbrushed skin, smooth plastic doll face, 3D CGI render, glossy digital sheen, fused feathers, tangled wings, deformed hands, extra fingers, frame borders, watermark, text",
+      "additionalResources": [
+       {
+        "name": "KREA2_RefusalRed-1.0-1.4(max 1.6)_ProjScale-0.10-0.26_r64.safetensors",
+        "type": "lora",
+        "strength": 1.4
+       },
+       {
+        "name": "KREA2_Cinematic_Concept_Art_V2.safetensors",
+        "type": "lora",
+        "strength": 0.7999999999999999
+       },
+       {
+        "name": "refusal_reduction_v2.safetensors",
+        "type": "lora",
+        "strength": 1.4
+       }
+      ]
+     }
+    },
+    "username": "GegenDenTag",
+    "baseModel": "Krea 2 Turbo",
+    "modelVersionIds": []
+   }
+  ],
+  "metadata": {}
+ },
+ "showcase": {
+  "items": [
+   {
+    "id": 128374653,
+    "url": "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/bf704a4b-9e7c-4651-9387-91f121b24ef3/original=true/bf704a4b-9e7c-4651-9387-91f121b24ef3.jpeg",
+    "hash": "UaH3,VWXRPt7O[t7V[j@56jYWVoe.Tj[xCof",
+    "width": 2048,
+    "height": 2688,
+    "nsfwLevel": "None",
+    "type": "image",
+    "nsfw": false,
+    "browsingLevel": 1,
+    "createdAt": "2026-04-23T13:02:02.382Z",
+    "postId": 28128026,
+    "thumbnail": null,
+    "stats": {
+     "cryCount": 85,
+     "laughCount": 164,
+     "likeCount": 1897,
+     "dislikeCount": 0,
+     "heartCount": 805,
+     "commentCount": 2
+    },
+    "meta": {
+     "seed": 424011486,
+     "Model": "WAI-Nsfw-Illustrious-17",
+     "steps": 30,
+     "prompt": "1girl, hatsune miku, dress, long hair, jewelry, white dress, blue eyes, necklace, bubble, solo, underwater, hair between eyes, looking at viewer, bangs, blue hair, bow, reaching towards viewer, blue theme, air bubble, hair bow, collarbone, floating hair, frills, twintails, blurry foreground, frilled",
+     "sampler": "Euler a",
+     "cfgScale": 7,
+     "negativePrompt": "bad quality,worst quality,worst detail,sketch,censor,"
+    },
+    "username": "WAI0731",
+    "baseModel": "Illustrious",
+    "modelVersionIds": [
+     2883731
+    ]
+   },
+   {
+    "id": 128374802,
+    "url": "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/76cd0a59-f047-4fd6-a33d-9a5b4e025788/original=true/76cd0a59-f047-4fd6-a33d-9a5b4e025788.jpeg",
+    "hash": "UDLNPsawTKx^-pt,00bb00MxDNs,_NVrtlIV",
+    "width": 1536,
+    "height": 2016,
+    "nsfwLevel": "None",
+    "type": "image",
+    "nsfw": false,
+    "browsingLevel": 1,
+    "createdAt": "2026-04-23T13:02:02.382Z",
+    "postId": 28128026,
+    "thumbnail": null,
+    "stats": {
+     "cryCount": 52,
+     "laughCount": 80,
+     "likeCount": 1341,
+     "dislikeCount": 0,
+     "heartCount": 577,
+     "commentCount": 0
+    },
+    "meta": {
+     "seed": 3410485776,
+     "Model": "WAI-Nsfw-Illustrious-17",
+     "steps": 30,
+     "prompt": "(aged up:2.0), \n1girl,shishiro botan, animal ears,lion ears, hand to own mouth, spread fingers, white hair,kimono,camellia, floral print, black clothing, black kimono,face focus, close-up, serious,looking at viewer, light frown, gradient background, \n,masterpiece,best quality,amazing quality,",
+     "sampler": "Euler a",
+     "cfgScale": 7,
+     "negativePrompt": "bad quality,worst quality,worst detail,sketch,censor,"
+    },
+    "username": "WAI0731",
+    "baseModel": "Illustrious",
+    "modelVersionIds": [
+     2883731
+    ]
+   },
+   {
+    "id": 128374698,
+    "url": "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/98b577e4-e244-446b-91b4-8bbd8ef04ac1/original=true/98b577e4-e244-446b-91b4-8bbd8ef04ac1.jpeg",
+    "hash": "UBG[K2~qDN58]}5RsWtl0MF|kY=|%h-URiRk",
+    "width": 2048,
+    "height": 2688,
+    "nsfwLevel": "None",
+    "type": "image",
+    "nsfw": false,
+    "browsingLevel": 1,
+    "createdAt": "2026-04-23T13:02:02.382Z",
+    "postId": 28128026,
+    "thumbnail": null,
+    "stats": {
+     "cryCount": 39,
+     "laughCount": 51,
+     "likeCount": 1012,
+     "dislikeCount": 0,
+     "heartCount": 358,
+     "commentCount": 1
+    },
+    "meta": {
+     "seed": 3524464997,
+     "Model": "WAI-Nsfw-Illustrious-17",
+     "steps": 30,
+     "prompt": "hanozuku,ningen mame,[yoneyama mai],[midori foo],[mika pikazo],ciloranko,\n1girl, solo, shorts, shoes, jacket, sitting, white shorts, short hair, lantern, thigh strap, sneakers, from below, green eyes,multicolored hair,Floating hair,\n,masterpiece,best quality,amazing quality,",
+     "sampler": "Euler a",
+     "cfgScale": 7,
+     "negativePrompt": "bad quality,worst quality,worst detail,sketch,censor,"
+    },
+    "username": "WAI0731",
+    "baseModel": "Illustrious",
+    "modelVersionIds": [
+     2883731
+    ]
+   }
+  ],
+  "metadata": {}
+ },
+ "showcaseVersion": {
+  "id": 2883731,
+  "creator": "WAI0731",
+  "images": [
+   {
+    "url": "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/bf704a4b-9e7c-4651-9387-91f121b24ef3/original=true/128374653.jpeg",
+    "nsfwLevel": 1,
+    "width": 2048,
+    "height": 2688,
+    "hasMeta": true,
+    "type": "image"
+   },
+   {
+    "url": "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/76cd0a59-f047-4fd6-a33d-9a5b4e025788/original=true/128374802.jpeg",
+    "nsfwLevel": 1,
+    "width": 1536,
+    "height": 2016,
+    "hasMeta": true,
+    "type": "image"
+   },
+   {
+    "url": "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/98b577e4-e244-446b-91b4-8bbd8ef04ac1/original=true/128374698.jpeg",
+    "nsfwLevel": 1,
+    "width": 2048,
+    "height": 2688,
+    "hasMeta": true,
+    "type": "image"
+   },
+   {
+    "url": "https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/c317e53b-6257-414d-a79e-06fd96207be8/original=true/128374647.jpeg",
+    "nsfwLevel": 1,
+    "width": 2048,
+    "height": 2688,
+    "hasMeta": true,
+    "type": "image"
+   }
+  ]
+ }
+}

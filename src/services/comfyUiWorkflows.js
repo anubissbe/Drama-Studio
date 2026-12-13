@@ -36,15 +36,40 @@ export {
 export async function importComfyUiWorkflow(item, { onProgress } = {}) {
   const filePath = String(item?.path || '').trim()
   if (!filePath) throw new Error('Pick a workflow file first.')
-  const progress = (step, message) => { try { onProgress?.(step, message) } catch { /* UI only */ } }
-
-  progress('read', 'Reading the workflow file...')
+  try { onProgress?.('read', 'Reading the workflow file...') } catch { /* UI only */ }
   const { uiWorkflow } = await readComfyUiWorkflow(filePath)
-  const title = String(item?.title || '').trim() || workflowTitleFromFileName(item?.name)
-  const template = {
-    ...buildMcpImportTemplate({ name: item?.name, title }),
+  return importComfyUiWorkflowGraph(uiWorkflow, {
+    name: item?.name,
+    title: String(item?.title || '').trim() || workflowTitleFromFileName(item?.name),
     description: 'Imported from your ComfyUI workflows folder.',
     tags: ['comfyui-folder'],
+    onProgress,
+  })
+}
+
+/**
+ * Import a UI-format graph that is already in memory (a CivitAI example
+ * image's workflow, for one) through the same analyze + importComfyTemplate path.
+ */
+export async function importComfyUiWorkflowGraph(uiWorkflow, {
+  name = '',
+  title = '',
+  sourceUrl = '',
+  description = '',
+  tags = [],
+  onProgress,
+} = {}) {
+  if (!looksLikeUiWorkflow(uiWorkflow)) {
+    throw new Error(looksLikeApiWorkflow(uiWorkflow)
+      ? 'That is an API-format workflow. Open it in ComfyUI and use "Save to Drama Studio", which converts it.'
+      : 'That workflow has no ComfyUI nodes, so Drama Studio cannot import it.')
+  }
+  const progress = (step, message) => { try { onProgress?.(step, message) } catch { /* UI only */ } }
+  const base = buildMcpImportTemplate({ name, title, sourceUrl })
+  const template = {
+    ...base,
+    description: String(description || '').trim() || base.description,
+    tags: Array.isArray(tags) && tags.length ? tags.map((tag) => String(tag)) : base.tags,
   }
 
   progress('analyze', 'Checking node requirements against your ComfyUI...')

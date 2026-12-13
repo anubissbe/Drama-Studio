@@ -35,7 +35,7 @@ Phase 2 = reuse an image's generation data (`hasMeta` images, §9). Phase 3 = MC
 | `GET /api/v1/models/{id}` | Full detail: all versions, files, images. Verified on model 827184. | Public |
 | `GET /api/v1/enums` | `ModelType`, `BaseModel`, `ActiveBaseModel`, … for filter dropdowns. Verified. | Public |
 | `GET /api/download/models/{MODEL_VERSION_ID}?fileId={FILE_ID}` | Download with the Bearer header → 307 to a signed R2 URL. Verified end-to-end (range request, §2.3). | Bearer required for gated/early-access; send always when present. |
-| `GET /api/v1/images?modelVersionId=…` | Phase 2 only. | Public |
+| `GET /api/v1/images?modelVersionId=…&username=…&withMeta=true` | Phase 2: a version's showcase with generation data (§14). One image is `?imageId=…`; `/api/v1/images/{id}` is a 404. | Public |
 
 ### 2.2 Gotchas verified live — the client must encode these
 
@@ -149,7 +149,7 @@ Three layers, all cheap: (1) server-side `nsfw=true` only when the toggle is on;
 ## 9. Phases
 
 1. **Slice 1 (this document → build)**: §4–§8 — browse/search/install for models, LoRAs and workflows; NSFW toggle; token settings with Test.
-2. **Phase 2**: generation data from posts — images flagged `hasMeta` offer prompt/workflow reuse into the existing imported-workflow/prompt-library paths (this is where image metadata finally matters; Slice 1 does not need it). Verify `/api/v1/images/{id}` behavior first (§10).
+2. **Phase 2**: generation data from posts — images flagged `hasMeta` offer prompt/workflow reuse into the existing imported-workflow/prompt-library paths (this is where image metadata finally matters; Slice 1 does not need it). **Built: see §17.**
 3. **Phase 3**: **agent tools shipped in Slice 2** (§13: `search_civitai`, `get_civitai_model`, `install_civitai_model`, `get_civitai_install_status`) behind the preview-and-approve rules. Installed-model detection (§14), favorites and the license badge (§15) shipped. Model slot overrides for bundled local workflows (§10.2) are built — see §16.
 
 ## 10. How this feeds the scene makers — the NSFW video path
@@ -179,7 +179,7 @@ CivitAI has no creators of its own — Drama Studio's creators are the scene-mak
 - Whether list responses inline version images for grid cards; fallback = detail call per opened card (§2.2.9).
 - Exact ComfyUI workflows folder on real installs (`user/default/workflows` is current standard; verify against the detected comfyRoot, keep user override).
 - Rate-limit behavior under pagination bursts (tune throttle after first live use).
-- `/api/v1/images/{id}` returned 404 for an id taken from a list response — Phase 2 investigation.
+- ~~`/api/v1/images/{id}` returned 404~~ — settled in §14: there is no single-image route; use `?imageId=`.
 
 ## 12. Slice 1 as built
 
@@ -288,6 +288,32 @@ Design notes:
 - Compatibility is by folder: a dropdown lists the files of that model type, not a check that a LoRA matches the base
   model. ComfyUI rejects a missing file on queue as before.
 
+## 17. Phase 2 as built — reuse an example image's prompt or workflow
+
+The `/images` endpoint was probed live (anonymous, 2026-12-13) before building:
+
+- `GET /api/v1/images/{id}` is a **404** for every id: there is no single-image route. One image is
+  `GET /api/v1/images?imageId={id}`.
+- `meta` is `null` on every item unless **`withMeta=true`** is sent.
+- Meta comes **flat** on list queries (`meta.prompt`) and **nested** on the `imageId` query (`meta.id` +
+  `meta.meta.prompt`).
+- ComfyUI images carry **`meta.comfy`, a JSON string** `{ prompt: <API graph>, workflow: <UI graph> }`
+  (sometimes only `workflow`). `meta.workflow` is something else: CivitAI's own generator writes `"txt2img"`.
+- Version images in `/api/v1/models/{id}` have `hasMeta` but **no id**. The creator's showcase comes back with
+  ids and meta from `?modelVersionId={v}&username={creator}&withMeta=true`, and matches the version images on the
+  GUID in the image URL (16 of 16 on model 827184).
+- `nsfw` takes a level (`None` … `X`) and filters the examples like the model list does.
+
+| File | What it does |
+| --- | --- |
+| `src/utils/civitaiImageMeta.mjs` (+ `.test.mjs`, fixtures in `tests/fixtures/civitai-images.json`) | URL builder (`withMeta`, `imageId` vs `modelVersionId`+`username`, `nsfw` level), flat/nested meta reader, `meta.comfy` parser (UI vs API graph), the positive prompt of an API graph when `meta.prompt` is missing (follows the sampler's `positive` link only; a prompt loaded from a file or shared with the negative side gives none rather than a guess), page normalizer that drops images with nothing to reuse and leaves workflow graphs out, showcase GUID matching, prompt-library draft and import names. Shared with main; listed in `build.files`. |
+| `electron/civitaiBrowser.cjs` | `getImageExamples` (cached 60 s like model pages) and `getImageWorkflow` (one image by `imageId`, returns the UI graph or a `CIVITAI_NO_WORKFLOW` error). Same host allowlist, Bearer token and error-body handling as browse. |
+| `electron/main.js`, `electron/preload.js` | `civitai:imageExamples` and `civitai:imageWorkflow`, with narrowed arguments (ids, creator name, cursor, `nsfw` boolean). |
+| `src/services/civitai.js` | `getCivitaiImageExamples` (matches the showcase) and `importCivitaiImageWorkflow`, which runs `ensureComfyFor` and then the new `importComfyUiWorkflowGraph`. |
+| `src/services/comfyUiWorkflows.js` | `importComfyUiWorkflowGraph`: the analyze + `importComfyTemplate` path My Workflows uses, for a graph already in memory. The folder import now goes through it. |
+| `src/components/civitai/CivitaiBrowserModal.jsx` | **Example prompts** in the detail panel, shown when the version has `hasMeta` images and loaded on request (one call, not one per card). Each example shows its prompt and settings; **Use prompt** opens the prompt library with the prompt as a draft to review and save, and **Import workflow** registers the ComfyUI workflow as a local workflow and reports missing nodes or models the same way the workflow-file import does. Mature thumbnails are blurred while the toggle is off. |
+| `src/App.jsx` | The welcome screen also mounts the prompt library and the ComfyUI-required dialog, since the CivitAI browser opens there too. |
+
 ## Verification record
 
 - `npm run test:civitai`: 31 tests, all passing (`src/utils/civitaiModels.test.mjs`, `tests/civitaiBrowser.test.mjs`).
@@ -343,3 +369,12 @@ ComfyUI folder (`models/`, `custom_nodes/`, `user/default/workflows/`), calling 
 - **8 of 8** (a real download): `easynegative.safetensors` (24.1 KB, `TextualInversion`) previewed, applied,
   downloaded and hash-verified to `<root>/models/embeddings`, job status `done` at 100 %, no `.part` left, and the
   in-app progress pill was present in the DOM while it ran.
+
+### Phase 2 (2026-12-13)
+
+- `npm run test:civitai`: 59 tests passing, including `src/utils/civitaiImageMeta.test.mjs` against recorded live
+  `/images` responses and main-side tests for `getImageExamples` / `getImageWorkflow` with a mocked fetch.
+- Live, anonymous, through `createCivitaiBrowser` with Node's `fetch`: model 827184 → 16 `hasMeta` version
+  images, the creator's examples (12 with `nsfw=None`) all matched on GUID; a community page for version 3460268
+  had a ComfyUI workflow on image 149538485, and `getImageWorkflow` returned its 14-node UI graph.
+- Not yet run: the buttons in the running app (prompt-library draft, import into a live ComfyUI).

@@ -41,6 +41,12 @@ const loadHelpers = () => {
   return sharedHelpers
 }
 
+let imageHelpers = null
+const loadImageHelpers = () => {
+  if (!imageHelpers) imageHelpers = import('../src/utils/civitaiImageMeta.mjs')
+  return imageHelpers
+}
+
 const httpError = (name, message, status) => {
   const error = new Error(message)
   error.code = name || 'CIVITAI_ERROR'
@@ -247,6 +253,40 @@ function createCivitaiBrowser({
       const options = { ...helpers.civitaiEnumOptions(null), error: error?.message || String(error) }
       return options
     }
+  }
+
+  /**
+   * Phase 2: the examples behind a version's showcase, with their generation
+   * data (prompt, settings, whether a ComfyUI workflow is attached). Workflow
+   * graphs stay out of the page; `getImageWorkflow` fetches one on demand.
+   */
+  const getImageExamples = async (input = {}) => {
+    const helpers = await loadImageHelpers()
+    const url = helpers.civitaiImagesUrl({
+      modelVersionId: input?.versionId,
+      username: input?.username,
+      nsfw: input?.nsfw === true,
+      cursor: input?.cursor,
+    })
+    if (!url) throw new Error('A CivitAI model version id is required.')
+    const cached = cacheGet(url, PAGE_TTL_MS)
+    if (cached) return cached
+    const page = helpers.normalizeCivitaiImagePage(await requestJson(url))
+    cacheSet(url, page)
+    return page
+  }
+
+  /** The ComfyUI workflow saved with one example image (UI format, ready to import). */
+  const getImageWorkflow = async (input = {}) => {
+    const helpers = await loadImageHelpers()
+    const imageId = Number(input?.imageId)
+    if (!Number.isInteger(imageId) || imageId <= 0) throw new Error('A CivitAI image id is required.')
+    const url = helpers.civitaiImagesUrl({ imageId, nsfw: input?.nsfw === true })
+    const page = helpers.normalizeCivitaiImagePage(await requestJson(url), { includeWorkflow: true })
+    const image = page.images.find((entry) => entry.id === imageId) || null
+    if (!image) throw httpError('CIVITAI_IMAGE', 'CivitAI did not return that image.')
+    if (!image.workflow) throw httpError('CIVITAI_NO_WORKFLOW', 'That image has no ComfyUI workflow attached.')
+    return { image }
   }
 
   /** Test button: CivitAI has no whoami endpoint, so probe the auth-gated list. */
@@ -552,6 +592,8 @@ function createCivitaiBrowser({
     describeSettings,
     forgetToken,
     getEnums,
+    getImageExamples,
+    getImageWorkflow,
     getModel,
     installModel,
     isInstalling: () => installing,

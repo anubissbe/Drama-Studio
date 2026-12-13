@@ -33,6 +33,7 @@ Effort: **S** = days, **M** = 1–2 weeks, **L** = a month or more. Last updated
 - [x] CivitAI: detect already-installed models by hash — S (done 2026-12-13, agent)
 - [x] CivitAI: license column and favorites — S (done 2026-12-13, agent)
 - [x] CivitAI: model slot overrides for bundled local workflows — S–M (done 2026-12-13, agent)
+- [x] CivitAI Phase 2: reuse an example image's prompt/workflow — S–M (done 2026-12-13, agent)
 - [x] Run in Comfy Cloud for workflows imported in an earlier session — S (done 2026-12-13, agent)
 
 ## Motion Studio (AI does the edit)

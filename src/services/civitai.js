@@ -14,6 +14,7 @@ import {
   primaryCivitaiFile,
   civitaiVersionOf,
 } from '../utils/civitaiModels.mjs'
+import { civitaiWorkflowImportNames, matchCivitaiShowcase } from '../utils/civitaiImageMeta.mjs'
 
 export const OPEN_CIVITAI_BROWSER_EVENT = 'drama-studio-open-civitai-browser'
 // Mature content is one app-wide preference (services/matureContent.js); these
@@ -85,6 +86,60 @@ export async function getCivitaiModel(id) {
   const model = payload.model || payload
   if (!model?.id) throw new Error('Could not load that CivitAI model.')
   return model
+}
+
+/**
+ * Example images of one version that carry generation data, limited to the
+ * creator's own showcase when it can be matched (docs/CIVITAI_INTEGRATION.md §9).
+ */
+export async function getCivitaiImageExamples({ version = null, username = '', nsfw = false } = {}) {
+  const api = civitaiApi()
+  if (!api?.imageExamples) throw new Error('The CivitAI browser needs the desktop app.')
+  const versionId = Number(version?.id) || 0
+  if (!versionId) return { images: [], nextCursor: '' }
+  const payload = unwrap(
+    await api.imageExamples({ versionId, username: String(username || ''), nsfw: nsfw === true }),
+    'Could not load the example images.',
+  )
+  const images = Array.isArray(payload.images) ? payload.images : []
+  return { images: matchCivitaiShowcase(version?.images, images), nextCursor: String(payload.nextCursor || '') }
+}
+
+/**
+ * Import the ComfyUI workflow saved with an example image as a `tpl-` workflow
+ * (same analyze + importComfyTemplate path as Generate › My Workflows). Needs
+ * ComfyUI, so cloud-only mode gets the shared prompt instead.
+ */
+export async function importCivitaiImageWorkflow({ image = {}, modelName = '', nsfw = false, onProgress } = {}) {
+  if (!ensureComfyFor('Importing a CivitAI workflow')) {
+    return { ok: false, code: 'COMFY_REQUIRED', error: 'Importing a workflow needs ComfyUI.' }
+  }
+  const api = civitaiApi()
+  if (!api?.imageWorkflow) return { ok: false, code: 'BRIDGE', error: 'Importing needs the desktop app.' }
+  const progress = (step, message) => { try { onProgress?.(step, message) } catch { /* UI only */ } }
+  try {
+    progress('fetch', 'Fetching the workflow from CivitAI...')
+    const payload = unwrap(
+      await api.imageWorkflow({ imageId: Number(image?.id) || 0, nsfw: nsfw === true }),
+      'Could not load that workflow from CivitAI.',
+    )
+    const workflow = payload.image?.workflow
+    if (!workflow) return { ok: false, code: 'NO_WORKFLOW', error: 'That image has no ComfyUI workflow attached.' }
+    const names = civitaiWorkflowImportNames({ image, modelName })
+    // Loaded on use: the importer pulls in the ComfyUI client the host does not need.
+    const { importComfyUiWorkflowGraph } = await import('./comfyUiWorkflows')
+    const result = await importComfyUiWorkflowGraph(workflow, {
+      name: names.name,
+      title: names.title,
+      sourceUrl: names.sourceUrl,
+      description: 'Imported from a CivitAI example image.',
+      tags: ['civitai'],
+      onProgress,
+    })
+    return { ok: true, ...result }
+  } catch (error) {
+    return { ok: false, code: error?.code || 'IMPORT', error: error?.message || 'The workflow could not be imported.' }
+  }
 }
 
 export async function readCivitaiTokenState() {

@@ -6148,6 +6148,8 @@ const civitaiHandle = (channel, handler) => ipcMain.handle(channel, async (_even
 civitaiHandle('civitai:search', (params) => civitaiBrowser.searchModels(params && typeof params === 'object' ? params : {}))
 civitaiHandle('civitai:model', (id) => civitaiBrowser.getModel(id))
 civitaiHandle('civitai:enums', () => civitaiBrowser.getEnums())
+civitaiHandle('civitai:imageExamples', (input) => civitaiBrowser.getImageExamples(input && typeof input === 'object' ? input : {}))
+civitaiHandle('civitai:imageWorkflow', (input) => civitaiBrowser.getImageWorkflow(input && typeof input === 'object' ? input : {}))
 civitaiHandle('civitai:settings:get', () => civitaiBrowser.describeSettings())
 civitaiHandle('civitai:settings:save', (input) => civitaiBrowser.saveSettings(input && typeof input === 'object' ? input : {}))
 civitaiHandle('civitai:token:forget', () => civitaiBrowser.forgetToken())

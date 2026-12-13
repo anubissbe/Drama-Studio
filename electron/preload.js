@@ -759,6 +759,17 @@ contextBridge.exposeInMainWorld('electronAPI', {
     }),
     getModel: (id) => ipcRenderer.invoke('civitai:model', Number(id) || 0),
     enums: () => ipcRenderer.invoke('civitai:enums'),
+    // Phase 2: example images with their generation data; a workflow graph by image id.
+    imageExamples: (input = {}) => ipcRenderer.invoke('civitai:imageExamples', {
+      versionId: Number(input?.versionId) || 0,
+      username: String(input?.username || '').slice(0, 100),
+      cursor: String(input?.cursor || '').slice(0, 500),
+      nsfw: input?.nsfw === true,
+    }),
+    imageWorkflow: (input = {}) => ipcRenderer.invoke('civitai:imageWorkflow', {
+      imageId: Number(input?.imageId) || 0,
+      nsfw: input?.nsfw === true,
+    }),
     getSettings: () => ipcRenderer.invoke('civitai:settings:get'),
     saveSettings: (input = {}) => ipcRenderer.invoke('civitai:settings:save', { token: String(input?.token || '') }),
     forgetToken: () => ipcRenderer.invoke('civitai:token:forget'),
