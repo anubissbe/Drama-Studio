@@ -17,6 +17,10 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // electron/main.js loads http://127.0.0.1:5173. Vite's default 'localhost'
+    // binds only ::1 on some Windows setups, which makes every dev port refuse
+    // the connection and leaves the window on the splash screen.
+    host: '127.0.0.1',
     // Native runtime builds can contain extracted Linux root filesystems with
     // system symlink cycles (for example /var/run -> /run). They are generated
     // artifacts, never renderer source, so keep Vite's recursive watcher out of
