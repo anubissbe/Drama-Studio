@@ -7270,7 +7270,7 @@ function createToolDefinitions() {
     },
     {
       name: 'get_civitai_model',
-      description: 'Describe one CivitAI model by id: versions with their base model and trained words, every downloadable file (id, name, size, precision, SHA-256, scan result), the recommended version and file, and where an install would put it — a ComfyUI models subfolder, or user/default/workflows for workflow files. Read-only.',
+      description: 'Describe one CivitAI model by id: versions with their base model and trained words, every downloadable file (id, name, size, precision, SHA-256, scan result, and installed: true with installedPath when the same file — same SHA-256, or same name and size — is already in the ComfyUI folder an install would use), the recommended version and file, and where an install would put it — a ComfyUI models subfolder, or user/default/workflows for workflow files. Read-only.',
       inputSchema: {
         type: 'object',
         properties: {

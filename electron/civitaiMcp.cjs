@@ -64,6 +64,8 @@ const truncate = (value, limit) => {
  * @param {() => Promise<string>} deps.readComfyRootPath configured ComfyUI root
  * @param {() => Promise<boolean>} deps.readNsfwEnabled the user's NSFW opt-in
  * @param {(targetPath: string) => boolean} deps.fileExists
+ * @param {(input: { folder: string, files: object[] }) => Promise<object[]>} [deps.checkInstalled]
+ *   per-file "already in that folder" answers (same SHA-256, or same name + size)
  * @param {() => number} [deps.now]
  * @param {() => string} [deps.makeId]
  */
@@ -73,6 +75,7 @@ function createCivitaiMcpBridge({
   readComfyRootPath = async () => '',
   readNsfwEnabled = async () => false,
   fileExists = () => false,
+  checkInstalled = null,
   now = () => Date.now(),
   makeId = () => crypto.randomUUID(),
 } = {}) {
@@ -91,6 +94,40 @@ function createCivitaiMcpBridge({
       if (jobs.size <= JOB_HISTORY_LIMIT) break
       jobs.delete(job.jobId)
     }
+  }
+
+  /**
+   * Which files of `model` are already in the folder an install would use.
+   * Map of fileId → answer; empty when no ComfyUI folder is set or the check
+   * fails — "installed" is a convenience, never a reason to fail a lookup.
+   */
+  const installedFilesOf = async (model, files, helpers) => {
+    const answers = new Map()
+    if (typeof checkInstalled !== 'function' || !files.length) return answers
+    try {
+      const comfyRootPath = String((await readComfyRootPath()) || '').trim()
+      if (!comfyRootPath) return answers
+      const folder = await resolveTargetFolder({
+        comfyRootPath,
+        task: { modelType: model.type, targetSubdir: helpers.civitaiTargetSubdir(model.type), absoluteTargetDir: '' },
+      })
+      if (!folder) return answers
+      const results = await checkInstalled({
+        folder,
+        files: files.map((file) => ({
+          fileId: file.id,
+          filename: file.name,
+          sizeBytes: helpers.civitaiSizeBytes(file.sizeKB),
+          sha256: file.sha256,
+        })),
+      })
+      for (const result of Array.isArray(results) ? results : []) {
+        if (result?.fileId) answers.set(result.fileId, result)
+      }
+    } catch {
+      // Leave every file unmarked.
+    }
+    return answers
   }
 
   const summariseModel = (model, { nsfwEnabled, helpers }) => {
@@ -168,6 +205,11 @@ function createCivitaiMcpBridge({
     const targetSubdir = helpers.civitaiTargetSubdir(model.type)
     const isWorkflow = helpers.isCivitaiWorkflowType(model.type)
     const settings = await civitaiBrowser.describeSettings().catch(() => ({}))
+    const installed = await installedFilesOf(
+      model,
+      (model.versions || []).flatMap((entry) => entry.files || []),
+      helpers,
+    )
 
     return {
       ...summariseModel(model, { nsfwEnabled, helpers }),
@@ -192,6 +234,10 @@ function createCivitaiMcpBridge({
           primary: file.primary === true,
           sha256: file.sha256,
           virusScan: file.virusScan,
+          installed: installed.get(file.id)?.installed === true,
+          ...(installed.get(file.id)?.installed
+            ? { installedPath: installed.get(file.id).path, installedMatch: installed.get(file.id).matchedBy }
+            : {}),
         })),
       })),
       recommended: version
@@ -252,6 +298,10 @@ function createCivitaiMcpBridge({
     const targetPath = path.join(folder, task.filename)
     const isWorkflow = helpers.isCivitaiWorkflowType(model.type)
     const settings = await civitaiBrowser.describeSettings().catch(() => ({}))
+    const installedCheck = absoluteTargetDir
+      ? null
+      : (await installedFilesOf(model, [file], helpers)).get(file.id) || null
+    const installedByMatch = installedCheck?.installed === true
 
     const plan = {
       modelId: model.id,
@@ -269,7 +319,8 @@ function createCivitaiMcpBridge({
       targetSubdir,
       targetPath,
       isWorkflow,
-      alreadyInstalled: fileExists(targetPath) === true,
+      alreadyInstalled: fileExists(targetPath) === true || installedByMatch,
+      installedPath: installedByMatch ? installedCheck.path : (fileExists(targetPath) === true ? targetPath : ''),
       tokenStored: settings?.hasToken === true,
       pageUrl: `${helpers.CIVITAI_WEB_ORIGIN}/models/${model.id}`,
     }

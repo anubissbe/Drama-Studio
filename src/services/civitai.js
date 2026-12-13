@@ -10,6 +10,7 @@ import { ensureComfyFor } from '../stores/comfySetupStore'
 import {
   buildCivitaiInstallTask,
   civitaiEnumOptions,
+  civitaiSizeBytes,
   primaryCivitaiFile,
   civitaiVersionOf,
 } from '../utils/civitaiModels.mjs'
@@ -135,6 +136,38 @@ export async function chooseCivitaiTargetFolder() {
     return String(response?.folder || '')
   } catch {
     return ''
+  }
+}
+
+/**
+ * Which of these files are already in the folder an install would use (same
+ * SHA-256, or same name + size). Main lists and hashes; this only asks.
+ * Returns `{ folder, byFileId }`, where each answer is `{ installed, path,
+ * matchedBy, nameTaken }`; empty when there is no ComfyUI folder or no bridge.
+ */
+export async function checkCivitaiInstalledFiles({ modelType = '', files = [] } = {}) {
+  const empty = { folder: '', byFileId: {} }
+  const api = civitaiApi()
+  const list = Array.isArray(files) ? files.filter((file) => file?.id) : []
+  if (!api?.installed || !list.length) return empty
+  try {
+    const response = await api.installed({
+      modelType: String(modelType || ''),
+      files: list.map((file) => ({
+        fileId: file.id,
+        filename: file.name,
+        sizeBytes: civitaiSizeBytes(file.sizeKB),
+        sha256: file.sha256,
+      })),
+    })
+    if (!response || response.success === false) return empty
+    const byFileId = {}
+    for (const result of Array.isArray(response.results) ? response.results : []) {
+      if (result?.fileId) byFileId[result.fileId] = result
+    }
+    return { folder: String(response.folder || ''), byFileId }
+  } catch {
+    return empty
   }
 }
 

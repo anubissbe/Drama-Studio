@@ -5,6 +5,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   CIVITAI_FALLBACK_BASE_MODELS,
+  CIVITAI_MAX_HASH_CANDIDATES,
+  civitaiSizesMatch,
+  matchCivitaiInstalledFile,
+  normalizeCivitaiSha256,
   buildCivitaiInstallTask,
   buildCivitaiModelsQuery,
   civitaiCoverImage,
@@ -275,4 +279,67 @@ test('enums accept an already-mapped payload so newer base models reach the UI',
   )
   assert.deepEqual(civitaiEnumOptions({ baseModels: [] }).baseModels, [...CIVITAI_FALLBACK_BASE_MODELS])
   assert.deepEqual(civitaiEnumOptions({ BaseModel: [{ name: 'Wan Video 2.2' }] }).baseModels, ['Wan Video 2.2'])
+})
+
+test('installed detection: same SHA-256 wins, whatever the file is called', () => {
+  const sha = 'B'.repeat(64)
+  const match = matchCivitaiInstalledFile(
+    { filename: 'motion.safetensors', sizeBytes: 5000, sha256: sha },
+    [{ name: 'renamed.safetensors', path: '/m/renamed.safetensors', size: 5000, sha256: sha.toLowerCase() }],
+  )
+  assert.equal(match.state, 'installed')
+  assert.equal(match.matchedBy, 'sha256')
+  assert.equal(match.entry.path, '/m/renamed.safetensors')
+  assert.equal(normalizeCivitaiSha256('not-a-hash'), '')
+})
+
+test('installed detection: same name and size is the cheap pre-check', () => {
+  const file = { filename: 'Motion.safetensors', sizeBytes: 204800 * 1024, sha256: 'a'.repeat(64) }
+  const match = matchCivitaiInstalledFile(file, [{ name: 'motion.safetensors', path: '/m/motion.safetensors', size: 204800 * 1024 + 300 }])
+  assert.equal(match.state, 'installed')
+  assert.equal(match.matchedBy, 'name-size')
+  assert.ok(civitaiSizesMatch(1000, 1500))
+  assert.ok(!civitaiSizesMatch(1000, 5000))
+  assert.ok(!civitaiSizesMatch(0, 0), 'an unknown size never matches')
+
+  // No size from CivitAI: the name alone decides, as the installer's skip does.
+  const nameOnly = matchCivitaiInstalledFile({ filename: 'wf.json' }, [{ name: 'wf.json', path: '/w/wf.json', size: 10 }])
+  assert.equal(nameOnly.matchedBy, 'name')
+})
+
+test('installed detection: a same-name file of another size is not the file', () => {
+  const match = matchCivitaiInstalledFile(
+    { filename: 'motion.safetensors', sizeBytes: 500000, sha256: 'a'.repeat(64) },
+    [{ name: 'motion.safetensors', path: '/m/motion.safetensors', size: 10 }],
+  )
+  assert.equal(match.installed, false)
+  assert.equal(match.state, 'missing')
+  assert.equal(match.nameTaken, true)
+
+  const hashed = matchCivitaiInstalledFile(
+    { filename: 'motion.safetensors', sizeBytes: 500000, sha256: 'a'.repeat(64) },
+    [{ name: 'motion.safetensors', path: '/m/motion.safetensors', size: 500000, sha256: 'c'.repeat(64) }],
+  )
+  assert.equal(hashed.installed, false, 'a known different hash beats name + size')
+  assert.equal(hashed.nameTaken, true)
+})
+
+test('installed detection: only same-size files with an unknown hash are hashed', () => {
+  const file = { filename: 'motion.safetensors', sizeBytes: 500000, sha256: 'a'.repeat(64) }
+  const entries = [
+    { name: 'other.safetensors', path: '/m/other.safetensors', size: 500100 },
+    { name: 'small.safetensors', path: '/m/small.safetensors', size: 12 },
+    { name: 'known.safetensors', path: '/m/known.safetensors', size: 500000, sha256: 'd'.repeat(64) },
+  ]
+  const match = matchCivitaiInstalledFile(file, entries)
+  assert.equal(match.state, 'hash-needed')
+  assert.deepEqual(match.hashCandidates.map((entry) => entry.name), ['other.safetensors'])
+
+  const many = Array.from({ length: 20 }, (_, index) => ({ name: `f${index}`, path: `/m/f${index}`, size: 500000 }))
+  assert.equal(matchCivitaiInstalledFile(file, many).hashCandidates.length, CIVITAI_MAX_HASH_CANDIDATES)
+
+  // Without a published hash there is nothing to hash against.
+  const noSha = matchCivitaiInstalledFile({ filename: 'x', sizeBytes: 500000 }, entries)
+  assert.equal(noSha.state, 'missing')
+  assert.equal(matchCivitaiInstalledFile(file, []).state, 'missing')
 })

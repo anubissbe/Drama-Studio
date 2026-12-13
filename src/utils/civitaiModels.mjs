@@ -440,3 +440,84 @@ export function civitaiEnumOptions(payload) {
     types: [...CIVITAI_MODEL_TYPES],
   }
 }
+
+// ---------------------------------------------------------------------------
+// Installed-file detection (§9 Phase 3). Main lists the target folder and
+// hashes lazily; these rules decide what counts as "already installed".
+// ---------------------------------------------------------------------------
+
+/**
+ * `sizeKB` is a float in real kilobytes; rounding it to bytes can be off by a
+ * little, so sizes within this many bytes count as equal.
+ */
+export const CIVITAI_SIZE_TOLERANCE_BYTES = 1024
+
+/** At most this many same-size files are hashed for one CivitAI file. */
+export const CIVITAI_MAX_HASH_CANDIDATES = 8
+
+const SHA256_PATTERN = /^[0-9a-f]{64}$/
+
+export function normalizeCivitaiSha256(value) {
+  const text = cleanString(value, 80).toLowerCase()
+  return SHA256_PATTERN.test(text) ? text : ''
+}
+
+/** True when an on-disk size matches the size CivitAI reports for a file. */
+export function civitaiSizesMatch(expectedBytes, actualBytes) {
+  const expected = Number(expectedBytes)
+  const actual = Number(actualBytes)
+  if (!Number.isFinite(expected) || expected <= 0 || !Number.isFinite(actual) || actual < 0) return false
+  return Math.abs(expected - actual) <= CIVITAI_SIZE_TOLERANCE_BYTES
+}
+
+/**
+ * Decide whether one CivitAI file is already in a folder listing.
+ *
+ * `file` is `{ filename, sizeBytes, sha256 }` (what buildCivitaiInstallTask
+ * produces); `entries` are `{ name, path, size, sha256? }` for the files on
+ * disk, `sha256` filled in once main has hashed them. The answer is one of:
+ *  - `installed`: same SHA-256, or the same name with the same size (the cheap
+ *    pre-check — no hashing), or the same name when CivitAI gives no size;
+ *  - `hash-needed`: not decided yet, `hashCandidates` are same-size files whose
+ *    hash is still unknown (only a same-size file can have the same hash);
+ *  - `missing`: nothing matches. `nameTaken` flags a different file that
+ *    already uses this name, which the installer would refuse to overwrite.
+ */
+export function matchCivitaiInstalledFile(file = {}, entries = []) {
+  const list = toArray(entries).filter((entry) => entry && typeof entry === 'object' && entry.name)
+  const wantedName = safeCivitaiFilename(file.filename || file.name, '').toLowerCase()
+  const wantedSha = normalizeCivitaiSha256(file.sha256)
+  const wantedSize = Number(file.sizeBytes) > 0 ? Number(file.sizeBytes) : 0
+
+  if (wantedSha) {
+    const bySha = list.find((entry) => normalizeCivitaiSha256(entry.sha256) === wantedSha)
+    if (bySha) return { state: 'installed', installed: true, matchedBy: 'sha256', entry: bySha, nameTaken: false, hashCandidates: [] }
+  }
+
+  const byName = wantedName ? list.find((entry) => String(entry.name).toLowerCase() === wantedName) : null
+  if (byName) {
+    const entrySha = normalizeCivitaiSha256(byName.sha256)
+    const shaDiffers = Boolean(wantedSha && entrySha && entrySha !== wantedSha)
+    if (!shaDiffers && (!wantedSize || civitaiSizesMatch(wantedSize, byName.size))) {
+      return {
+        state: 'installed',
+        installed: true,
+        matchedBy: wantedSize ? 'name-size' : 'name',
+        entry: byName,
+        nameTaken: false,
+        hashCandidates: [],
+      }
+    }
+  }
+  const nameTaken = Boolean(byName)
+
+  const hashCandidates = wantedSha && wantedSize
+    ? list
+      .filter((entry) => !normalizeCivitaiSha256(entry.sha256) && civitaiSizesMatch(wantedSize, entry.size))
+      .slice(0, CIVITAI_MAX_HASH_CANDIDATES)
+    : []
+  if (hashCandidates.length) {
+    return { state: 'hash-needed', installed: false, matchedBy: '', entry: null, nameTaken, hashCandidates }
+  }
+  return { state: 'missing', installed: false, matchedBy: '', entry: null, nameTaken, hashCandidates: [] }
+}

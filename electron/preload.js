@@ -670,6 +670,17 @@ contextBridge.exposeInMainWorld('electronAPI', {
     forgetToken: () => ipcRenderer.invoke('civitai:token:forget'),
     testToken: () => ipcRenderer.invoke('civitai:token:test'),
     chooseFolder: () => ipcRenderer.invoke('civitai:chooseFolder'),
+    installed: (payload = {}) => ipcRenderer.invoke('civitai:installed', {
+      modelType: String(payload?.modelType || ''),
+      files: Array.isArray(payload?.files)
+        ? payload.files.slice(0, 200).map((file) => ({
+          fileId: Number(file?.fileId) || 0,
+          filename: String(file?.filename || ''),
+          sizeBytes: Number(file?.sizeBytes) > 0 ? Number(file.sizeBytes) : 0,
+          sha256: String(file?.sha256 || ''),
+        }))
+        : [],
+    }),
     install: (payload = {}) => ipcRenderer.invoke('civitai:install', {
       comfyRootPath: String(payload?.comfyRootPath || ''),
       tasks: Array.isArray(payload?.tasks)

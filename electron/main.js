@@ -90,6 +90,7 @@ const { loadComfyModelPaths, normalizeModelSearchKey, resolveModelDownloadFolder
 const { CIVITAI_SETTING_KEY, createCivitaiBrowser } = require('./civitaiBrowser.cjs')
 const { COMFY_CLOUD_SETTING_KEY, createComfyCloud } = require('./comfyCloud.cjs')
 const { createCivitaiMcpBridge } = require('./civitaiMcp.cjs')
+const { createCivitaiInstalledChecker } = require('./civitaiInstalled.cjs')
 const {
   cancelRtxVideoUpscale,
   checkRtxRuntime,
@@ -6046,6 +6047,11 @@ const civitaiBrowser = createCivitaiBrowser({
   resolveTargetFolder: resolveCivitaiTargetFolder,
 })
 
+// "Already installed" answers for the browser and the agent tools: same
+// SHA-256 or same name + size in the folder an install would use. Hashing runs
+// here, lazily and cached by path + mtime + size; the renderer never hashes.
+const civitaiInstalled = createCivitaiInstalledChecker()
+
 // Comfy Cloud is the one lane that does not talk to a ComfyUI on this machine:
 // it submits an API-format graph to cloud.comfy.org, polls the job and saves the
 // outputs under userData. The API key stays in this process.
@@ -6067,6 +6073,7 @@ const civitaiMcp = createCivitaiMcpBridge({
   resolveTargetFolder: resolveCivitaiTargetFolder,
   readComfyRootPath: async () => String((await readSettingsRaw())?.[COMFY_ROOT_SETTING_KEY] || ''),
   readNsfwEnabled: async () => (await readSettingsRaw())?.civitaiNsfw === true,
+  checkInstalled: (input) => civitaiInstalled.checkFiles(input),
   fileExists: (targetPath) => {
     try {
       return fsSync.existsSync(targetPath)
@@ -6098,6 +6105,23 @@ civitaiHandle('civitai:settings:get', () => civitaiBrowser.describeSettings())
 civitaiHandle('civitai:settings:save', (input) => civitaiBrowser.saveSettings(input && typeof input === 'object' ? input : {}))
 civitaiHandle('civitai:token:forget', () => civitaiBrowser.forgetToken())
 civitaiHandle('civitai:token:test', () => civitaiBrowser.testToken())
+// Which files of one model are already in its install folder. The window sends
+// only the model type and the CivitAI file facts; the ComfyUI root and the
+// folder come from main, so this cannot be pointed at an arbitrary path.
+civitaiHandle('civitai:installed', async (payload) => {
+  const input = payload && typeof payload === 'object' ? payload : {}
+  const files = (Array.isArray(input.files) ? input.files : []).slice(0, 200)
+  const comfyRootPath = String((await readSettingsRaw())?.[COMFY_ROOT_SETTING_KEY] || '').trim()
+  if (!comfyRootPath || !files.length) return { available: Boolean(comfyRootPath), folder: '', results: [] }
+  const civitaiModels = await import('../src/utils/civitaiModels.mjs')
+  const modelType = String(input.modelType || '')
+  const folder = await resolveCivitaiTargetFolder({
+    comfyRootPath,
+    task: { modelType, targetSubdir: civitaiModels.civitaiTargetSubdir(modelType), absoluteTargetDir: '' },
+  })
+  const results = await civitaiInstalled.checkFiles({ folder, files })
+  return { available: true, folder, results }
+})
 civitaiHandle('civitai:install', (payload) => civitaiBrowser.installModel(payload && typeof payload === 'object' ? payload : {}))
 comfyCloudHandle('comfy-cloud:settings:get', () => comfyCloud.describeSettings())
 comfyCloudHandle('comfy-cloud:settings:save', (input) => comfyCloud.saveKey(typeof input === 'string' ? input : input?.key))

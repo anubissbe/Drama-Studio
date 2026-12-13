@@ -20,6 +20,7 @@ import {
 import { importComfyUiWorkflow, workflowTitleFromFileName } from '../../services/comfyUiWorkflows'
 import { useMatureContent } from '../../hooks/useMatureContent'
 import {
+  checkCivitaiInstalledFiles,
   chooseCivitaiTargetFolder,
   getCivitaiEnums,
   getCivitaiModel,
@@ -93,8 +94,9 @@ function ModelCard({ model, nsfwEnabled, onOpen, t }) {
   )
 }
 
-function FileRow({ file, busy, onInstall, onChooseFolder, t }) {
+function FileRow({ file, busy, installed, onInstall, onChooseFolder, t }) {
   const size = formatCivitaiSize(civitaiSizeBytes(file.sizeKB))
+  const isInstalled = installed?.installed === true
   return (
     <li className="rounded-lg border border-sf-dark-700 bg-sf-dark-900/70 px-2.5 py-2" data-testid="civitai-file-row">
       <div className="flex items-start justify-between gap-2">
@@ -116,6 +118,16 @@ function FileRow({ file, busy, onInstall, onChooseFolder, t }) {
             )}
           </p>
           {file.sha256 && <p className="mt-0.5 truncate font-mono text-[9px] text-sf-text-muted">SHA-256 {file.sha256.slice(0, 16)}…</p>}
+          {isInstalled && installed.path ? (
+            <p className="mt-0.5 truncate text-[10px] text-sf-text-secondary" title={installed.path} data-testid="civitai-installed-path">
+              {t('civitai.installedAt', { path: installed.path }, 'In {{path}}')}
+            </p>
+          ) : null}
+          {!isInstalled && installed?.nameTaken ? (
+            <p className="mt-0.5 text-[10px] text-sf-text-muted">
+              {t('civitai.nameTaken', undefined, 'A different file with this name is already in that folder.')}
+            </p>
+          ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <button
@@ -126,15 +138,28 @@ function FileRow({ file, busy, onInstall, onChooseFolder, t }) {
           >
             <FolderOpen className="h-3.5 w-3.5" />
           </button>
-          <button
-            type="button"
-            onClick={() => onInstall(file)}
-            disabled={busy}
-            className="inline-flex items-center gap-1 rounded bg-sf-accent px-2 py-1 text-[11px] font-medium text-sf-dark-950 transition-colors hover:bg-sf-accent-hover disabled:opacity-60"
-          >
-            {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" />}
-            {busy ? t('civitai.installing', undefined, 'Installing…') : t('civitai.install', undefined, 'Install')}
-          </button>
+          {isInstalled ? (
+            <button
+              type="button"
+              disabled
+              data-testid="civitai-installed"
+              title={installed.path || undefined}
+              className="inline-flex items-center gap-1 rounded border border-sf-dark-600 px-2 py-1 text-[11px] font-medium text-sf-text-secondary"
+            >
+              <CheckCircle2 className="h-3 w-3" />
+              {t('civitai.installed', undefined, 'Installed')}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onInstall(file)}
+              disabled={busy}
+              className="inline-flex items-center gap-1 rounded bg-sf-accent px-2 py-1 text-[11px] font-medium text-sf-dark-950 transition-colors hover:bg-sf-accent-hover disabled:opacity-60"
+            >
+              {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" />}
+              {busy ? t('civitai.installing', undefined, 'Installing…') : t('civitai.install', undefined, 'Install')}
+            </button>
+          )}
         </div>
       </div>
     </li>
@@ -172,6 +197,9 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
   // until it is imported; offer that right here.
   const [workflowImport, setWorkflowImport] = useState({ busy: false, message: '', error: '' })
   const [progress, setProgress] = useState(null)
+  // fileId → { installed, path, matchedBy, nameTaken } for the open version.
+  const [installedFiles, setInstalledFiles] = useState({})
+  const [installedCheckRun, setInstalledCheckRun] = useState(0)
 
   const activeTypes = useMemo(() => {
     if (extraType) return [extraType]
@@ -311,6 +339,7 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
       targetPath: result.targetPath || '',
     })
     setWorkflowImport({ busy: false, message: '', error: '' })
+    if (result.ok) setInstalledCheckRun((run) => run + 1)
   }, [detail])
 
   const chooseFolderAndInstall = useCallback(async (file) => {
@@ -345,6 +374,26 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
       setWorkflowImport({ busy: false, message: '', error: error?.message || String(error) })
     }
   }, [install.targetPath, workflowImport.busy])
+
+  // Mark files that are already in their install folder. Main lists the folder
+  // and hashes same-size files (cached); a stale answer for another model or
+  // version is dropped.
+  useEffect(() => {
+    const model = detail.model
+    if (!isOpen || !model || detail.loading) {
+      setInstalledFiles({})
+      return undefined
+    }
+    const version = (model.versions || []).find((entry) => entry.id === detail.versionId) || model.versions?.[0] || null
+    const files = version?.files || []
+    setInstalledFiles({})
+    if (!files.length) return undefined
+    let cancelled = false
+    void checkCivitaiInstalledFiles({ modelType: model.type, files }).then((answer) => {
+      if (!cancelled) setInstalledFiles(answer.byFileId || {})
+    })
+    return () => { cancelled = true }
+  }, [detail.loading, detail.model, detail.versionId, installedCheckRun, isOpen])
 
   if (!isOpen) return null
 
@@ -602,6 +651,7 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
                             key={file.id}
                             file={file}
                             busy={install.fileId === file.id}
+                            installed={installedFiles[file.id]}
                             onInstall={(target) => { void runInstall(target) }}
                             onChooseFolder={(target) => { void chooseFolderAndInstall(target) }}
                             t={t}

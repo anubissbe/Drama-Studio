@@ -59,7 +59,7 @@ const workflowModel = {
   ],
 }
 
-function createFakes({ nsfw = false, installed = false, installResult, installGate = null } = {}) {
+function createFakes({ nsfw = false, installed = false, installResult, installGate = null, checkInstalled = undefined } = {}) {
   const calls = { search: [], getModel: [], install: [] }
   const civitaiBrowser = {
     searchModels: async (params) => {
@@ -91,6 +91,7 @@ function createFakes({ nsfw = false, installed = false, installResult, installGa
     readComfyRootPath: async () => 'C:/comfy',
     readNsfwEnabled: async () => nsfw,
     fileExists: () => installed,
+    checkInstalled,
   })
   return { bridge, calls, resolved }
 }
@@ -279,4 +280,63 @@ test('MCP: a refused mature search comes back as a tool error', async () => {
   const result = await server.callTool('search_civitai', { query: 'x', nsfw: true })
   assert.equal(result.isError, true)
   assert.match(result.content[0].text, /opt-in/i)
+})
+
+test('model detail marks files already in the install folder (by hash or name + size)', async () => {
+  const checks = []
+  const { bridge } = createFakes({
+    checkInstalled: async ({ folder, files }) => {
+      checks.push({ folder, files })
+      return files.map((file) => ({
+        fileId: file.fileId,
+        installed: file.sha256 === 'a'.repeat(64),
+        matchedBy: 'sha256',
+        path: path.posix.join(folder, 'renamed-motion.safetensors'),
+        nameTaken: false,
+      }))
+    },
+  })
+  const detail = await bridge.describeModel({ modelId: 42 })
+  const file = detail.versions[0].files[0]
+  assert.equal(file.installed, true)
+  assert.equal(file.installedPath, 'C:/comfy/models/loras/renamed-motion.safetensors')
+  assert.equal(file.installedMatch, 'sha256')
+  assert.equal(checks[0].folder, 'C:/comfy/models/loras')
+  assert.deepEqual(checks[0].files[0], {
+    fileId: 5501,
+    filename: 'dasiwa-h3-motion.safetensors',
+    sizeBytes: 204800 * 1024,
+    sha256: 'a'.repeat(64),
+  })
+
+  // The preview reports the same answer, under the matching file's path.
+  const { plan } = await bridge.buildInstallPlan({ modelId: 42 })
+  assert.equal(plan.alreadyInstalled, true)
+  assert.equal(plan.installedPath, 'C:/comfy/models/loras/renamed-motion.safetensors')
+})
+
+test('model detail says installed: false when nothing matches or the check fails', async () => {
+  const none = createFakes({ checkInstalled: async ({ files }) => files.map((file) => ({ fileId: file.fileId, installed: false })) })
+  const detail = await none.bridge.describeModel({ modelId: 42 })
+  assert.equal(detail.versions[0].files[0].installed, false)
+  assert.equal('installedPath' in detail.versions[0].files[0], false)
+
+  const broken = createFakes({ checkInstalled: async () => { throw new Error('EPERM') } })
+  const still = await broken.bridge.describeModel({ modelId: 42 })
+  assert.equal(still.versions[0].files[0].installed, false, 'a failed check never fails the lookup')
+  const { plan } = await broken.bridge.buildInstallPlan({ modelId: 42 })
+  assert.equal(plan.alreadyInstalled, false)
+})
+
+test('MCP: get_civitai_model exposes installed: true', async () => {
+  const { bridge } = createFakes({
+    checkInstalled: async ({ folder, files }) => files.map((file) => ({
+      fileId: file.fileId, installed: true, matchedBy: 'name-size', path: path.posix.join(folder, file.filename),
+    })),
+  })
+  const server = createComfyStudioMcpServer({ civitai: bridge })
+  const result = await server.callTool('get_civitai_model', { modelId: 42 })
+  const body = JSON.parse(result.content[0].text)
+  assert.equal(body.versions[0].files[0].installed, true)
+  assert.equal(body.versions[0].files[0].installedPath, 'C:/comfy/models/loras/dasiwa-h3-motion.safetensors')
 })

@@ -150,7 +150,7 @@ Three layers, all cheap: (1) server-side `nsfw=true` only when the toggle is on;
 
 1. **Slice 1 (this document → build)**: §4–§8 — browse/search/install for models, LoRAs and workflows; NSFW toggle; token settings with Test.
 2. **Phase 2**: generation data from posts — images flagged `hasMeta` offer prompt/workflow reuse into the existing imported-workflow/prompt-library paths (this is where image metadata finally matters; Slice 1 does not need it). Verify `/api/v1/images/{id}` behavior first (§10).
-3. **Phase 3**: **agent tools shipped in Slice 2** (§13: `search_civitai`, `get_civitai_model`, `install_civitai_model`, `get_civitai_install_status`) behind the preview-and-approve rules. Still open: installed-model detection via `workflowSetup:checkFiles` hash matching; favorites/bookmarks (auth param); license column; model slot overrides for bundled local workflows (§10.2) so scene makers run CivitAI-installed stacks directly.
+3. **Phase 3**: **agent tools shipped in Slice 2** (§13: `search_civitai`, `get_civitai_model`, `install_civitai_model`, `get_civitai_install_status`) behind the preview-and-approve rules. Installed-model detection shipped (§14). Still open: favorites/bookmarks (auth param); license column; model slot overrides for bundled local workflows (§10.2) so scene makers run CivitAI-installed stacks directly.
 
 ## 10. How this feeds the scene makers — the NSFW video path
 
@@ -231,7 +231,23 @@ Design notes:
   its `targetPath` goes straight into `import_comfyui_workflow`, then `install_workflow_setup` and
   `queue_timeline_template_generation`. LoRAs and checkpoints are referenced by filename from ComfyUI workflows, so
   per-workflow model-slot overrides (§10.2, Phase 3) remain the piece that would let the easy modes swap them in.
-- Still open from §9 Phase 3: installed-model hash detection, favorites, license column, model slot overrides.
+- Still open from §9 Phase 3: favorites, license column, model slot overrides (installed-model detection: §14).
+
+## 14. Installed-model detection
+
+A file counts as installed when the folder an install would use (same `resolveCivitaiTargetFolder`, plus two
+levels of subfolders) holds a file with the same SHA-256, or the same name and size (the cheap pre-check, no
+hashing). Only files whose size matches CivitAI's `sizeKB` are ever hashed, at most eight per file.
+
+| File | What it does |
+| --- | --- |
+| `src/utils/civitaiModels.mjs` | `matchCivitaiInstalledFile` (the rules above), `civitaiSizesMatch` (±1 KB for `sizeKB` rounding), `normalizeCivitaiSha256`. |
+| `electron/civitaiInstalled.cjs` (+ `tests/civitaiInstalled.test.cjs`) | Folder listing (skips `.part` files) and a SHA-256 cache keyed by path + mtime + size, bounded, shared between concurrent asks; a failed hash is not cached. |
+| `electron/main.js`, `electron/preload.js` | `civitai:installed` takes only the model type and CivitAI file facts; the ComfyUI root and folder come from main. |
+| `src/components/civitai/CivitaiBrowserModal.jsx` | The file row's Install button becomes a disabled **Installed** with the matching path; a different file using the same name is noted. Re-checked after an install. |
+| `electron/civitaiMcp.cjs` | `get_civitai_model` files carry `installed` (and `installedPath`, `installedMatch` when true); the install preview's `alreadyInstalled` uses the same answer. |
+
+The renderer never hashes. Files installed into a picked override folder are not looked for.
 
 ## Verification record
 
