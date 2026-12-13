@@ -72,6 +72,7 @@ folder; paths in `contents` are relative to the manifest.
 | `description` | no | Up to 1000 characters, shown in the review. |
 | `homepage` | no | `https://` only; anything else is dropped. |
 | `contents` | no | List of entries (below). Files not listed are still found and classified. |
+| `motionRecipes` | no | Motion Studio recipes (below), up to 24. |
 
 ### `contents` entries
 
@@ -124,6 +125,47 @@ AI Sites › **From packs**, grouped by pack. They are checked again every time
 they are listed. Picking one only fills the site, kind, shape and prompt;
 nothing is sent to a site until the user presses the send button.
 
+### `motionRecipes` entries
+
+A Motion Studio recipe is data, the same shape as the built-in recipes in
+`src/utils/motion/contracts.mjs`. The review lists each one; ticked recipes
+are kept in the pack's `pack.json` and offered in **Motion Studio › New
+production**, marked "From pack: *name*". Every recipe is checked by
+`validateRecipe()` when the pack is reviewed and again each time Motion Studio
+loads it: a field Drama Studio does not know, a bad value, or anything that is
+not plain JSON data refuses that recipe (the others still import). A recipe
+cannot replace a built-in recipe; when two packs use the same id, the newest
+import wins.
+
+```json
+{
+  "id": "noir-recap",
+  "title": "Noir recap",
+  "blurb": "A moody 30-second recap of your noir shots.",
+  "roles": ["footage", "image", "music"],
+  "defaults": { "aspect": "16:9", "targetSeconds": 30, "pace": "calm", "transition": "dip-to-black", "music": true },
+  "questions": [
+    { "id": "topic", "label": "What happens in it?", "kind": "text" },
+    { "id": "targetSeconds", "label": "Length in seconds", "kind": "number", "min": 10, "max": 120 }
+  ],
+  "director": "Build a noir recap. Slow, low-key shots, dips to black between scenes, one title card at the start."
+}
+```
+
+| Field | Required | Notes |
+| --- | --- | --- |
+| `id` | yes | 2 to 48 of `a-z 0-9 -`, starting with a letter or digit. |
+| `title`, `blurb` | yes | Up to 60 and 200 characters. |
+| `director` | yes | The instruction the AI editor gets, up to 1500 characters. |
+| `roles` | yes | Some of `footage`, `image`, `voice`, `music`, `sfx`. |
+| `questions` | yes | 1 to 8. `id` is one of `topic`, `audience`, `tone`, `mood`, `mustInclude`, `aspect`, `targetSeconds`; `kind` is `text`, `choice` (with 1 to 12 `options`) or `number` (optional `min`/`max`, 0 to 900); optional `label` (up to 120), `placeholder`, `optional`. |
+| `defaults` | no | `aspect` (`16:9`, `9:16`, `1:1`), `targetSeconds` (0 = follow the voice or music), `pace` (`calm`, `steady`, `energetic`), `transition` (`cut`, `dissolve`, `fade`, `dip-to-black`), `music`, `captions` (true/false), `minSeconds`/`maxSeconds` (5 to 900). |
+| `mature` | no | `true` offers the recipe only while mature content is on (Settings › Content). |
+| `lengthFrom` | no | `"music"`: the cut runs as long as the song. |
+| `highlights` | no | 1 to 3: pick that many short highlights from the longest voice or footage. |
+| `titleAt` | no | `"start"` (default) or `"end"`: where the quick-assembly title goes. |
+| `endCard` | no | `true`: close on a card with the brief's call to action (`mustInclude`). |
+
 Reserved for later versions (ignored today): workflow **bindings** (which nodes
 take the prompt, the input image and the output), and declared model downloads.
 Until then, title the prompt, input and output nodes with the `DRAMA_STUDIO`
@@ -140,12 +182,13 @@ slot.
 | Shot list | `.csv`, `.tsv` | Kept with the pack |
 | Read-me | `README`, `README.md`, `readme.txt`… (the shallowest one) | Shown in the review; kept with the pack |
 | AI site recipe | `aiSiteRecipes` in `manifest.json` | Kept in the pack's `pack.json`; Generate › AI Sites › From packs |
+| Motion Studio recipe | `motionRecipes` in `manifest.json` | Kept in the pack's `pack.json`; Motion Studio › New production |
 | Image, audio, video | `.png .jpg .jpeg .webp .gif`, `.mp3 .wav .ogg .m4a .aac .flac`, `.mp4 .webm .mov .m4v` | Assets › *pack name* (needs an open project) |
 | LUT | `.cube` | LUT library (Inspector › Color) |
 
 Kept files go to `<userData>/imported-packs/<pack-slug>/` with a `pack.json`
-that records the pack name, source file, manifest credits, import date, what
-was imported and what was not.
+that records the pack name, source file, manifest credits, import date, the
+ticked Motion Studio recipes, what was imported and what was not.
 
 ## What is never imported
 

@@ -39,7 +39,7 @@ Plan: `docs/PLAN_MOTION_STUDIO.md`. Built natively: the Assistant plans; plain c
 - [x] Review checks (no shots, slideshow risk, long stills, length, music too short, no hook, captions) + Make it tighter / calmer — M *(built)*
 - [x] Review checks that need the rendered cut: dead air, loudness, black frames — M (done 2026-12-13, agent)
 - [x] Storyboard view with thumbnails per scene; edit a scene's shots by hand — M (done 2026-12-13, agent)
-- [ ] More recipes (explainer, cinematic teaser, podcast to clips, product ad); recipes in packs — M
+- [x] More recipes (explainer, cinematic teaser, podcast to clips, product ad); recipes in packs — M (done 2026-12-13, agent)
 - [x] MCP tools for agents (motion_list_recipes, motion_start, motion_get_state, motion_approve, motion_apply_edit) — S (done 2026-12-13, agent)
 - [ ] **Owner decisions:** optional Motion engine add-on (separate AGPL program); first recipes; free or Pro *(plan, open decisions)*
 

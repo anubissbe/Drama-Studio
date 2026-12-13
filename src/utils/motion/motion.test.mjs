@@ -12,8 +12,12 @@ import {
   parseModelJson,
   quickAssemble,
   assetIdsToRefs,
+  findRecipe,
+  mergePackRecipes,
+  normalizeMotionData,
   recipesForContent,
   refsToAssetIds,
+  validateRecipe,
 } from './contracts.mjs'
 import { describeSteps, editPlanToSteps } from './editPlanToSteps.mjs'
 import { reviewEditPlan } from './review.mjs'
@@ -199,4 +203,200 @@ test('saved plans survive ticking and unticking elements', () => {
   const gone = assetIdsToRefs(saved, fewer.slice(0, 1))
   assert.equal(gone.cuts[0].ref, null)
   assert.equal(normalizeEditPlan(gone, fewer.slice(0, 1)).cuts.length, 0)
+})
+
+// ---- More recipes (explainer, cinematic teaser, podcast to clips, product ad)
+
+const NEW_RECIPES = ['explainer', 'cinematic-teaser', 'podcast-to-clips', 'product-ad']
+
+test('the four new recipes are offered to everyone and are valid recipe data', () => {
+  const offered = recipesForContent().map((recipe) => recipe.id)
+  for (const id of NEW_RECIPES) {
+    assert.ok(offered.includes(id), id)
+    const recipe = RECIPE_BY_ID[id]
+    assert.notEqual(recipe.mature, true)
+    // Built-ins obey the same rules as pack recipes (bar the id being taken).
+    const rest = { ...recipe }
+    delete rest.id
+    const check = validateRecipe({ id: `x-${id}`, ...rest })
+    assert.equal(check.ok, true, `${id}: ${check.errors.join(' ')}`)
+  }
+  assert.equal(RECIPE_BY_ID['cinematic-teaser'].defaults.aspect, '16:9')
+  assert.equal(RECIPE_BY_ID['cinematic-teaser'].defaults.transition, 'dip-to-black')
+  assert.equal(RECIPE_BY_ID['podcast-to-clips'].defaults.aspect, '9:16')
+  assert.equal(RECIPE_BY_ID['explainer'].defaults.captions, true)
+  assert.equal(RECIPE_BY_ID['podcast-to-clips'].defaults.captions, true)
+})
+
+test('each new recipe normalizes a brief and quick-assembles into a valid, buildable plan', () => {
+  for (const id of NEW_RECIPES) {
+    const recipe = RECIPE_BY_ID[id]
+    const brief = normalizeBrief({ ...recipe.defaults, topic: 'A topic', mustInclude: 'Order today' }, recipe)
+    assert.equal(brief.aspect, recipe.defaults.aspect, id)
+    const plan = normalizeEditPlan(quickAssemble(inventory, brief, recipe), inventory, brief)
+    assert.ok(plan.cuts.length > 0, id)
+    assert.deepEqual(plan.issues, [], id)
+    const { steps } = editPlanToSteps(plan)
+    assert.equal(steps[1].op, 'createTimeline', id)
+    assert.ok(reviewEditPlan(plan, { brief, recipe }).every((finding) => finding.level !== 'error'), id)
+  }
+})
+
+test('explainer: the voice is the spine, captions on', () => {
+  const recipe = RECIPE_BY_ID['explainer']
+  const brief = normalizeBrief({ topic: 'How it works' }, recipe)
+  assert.equal(brief.targetSeconds, 0, 'length follows the voice')
+  const plan = normalizeEditPlan(quickAssemble(inventory, brief, recipe), inventory, brief)
+  assert.ok(Math.abs(plan.totalSeconds - 20) < 0.3, 'runs as long as the 20 s voice-over')
+  assert.equal(plan.voice.length, 1)
+  assert.equal(plan.captions, true)
+  assert.equal(plan.overlays[0].startSeconds, 0)
+})
+
+test('cinematic teaser: dips to black and the title at the end', () => {
+  const recipe = RECIPE_BY_ID['cinematic-teaser']
+  const brief = normalizeBrief({ topic: 'The Long Night', targetSeconds: 20 }, recipe)
+  const plan = normalizeEditPlan(quickAssemble(inventory, brief, recipe), inventory, brief)
+  assert.equal(plan.aspect, '16:9')
+  assert.ok(plan.cuts.slice(1).every((cut) => cut.transition === 'dip-to-black'))
+  const title = plan.overlays.find((overlay) => overlay.text === 'The Long Night')
+  assert.ok(Math.abs(title.startSeconds + title.seconds - plan.totalSeconds) < 0.01, 'the title closes the teaser')
+  assert.ok(title.startSeconds > 0)
+})
+
+test('product ad: 15 to 30 seconds and a call-to-action card at the end', () => {
+  const recipe = RECIPE_BY_ID['product-ad']
+  assert.equal(normalizeBrief({ targetSeconds: 120 }, recipe).targetSeconds, 30)
+  assert.equal(normalizeBrief({ targetSeconds: 5 }, recipe).targetSeconds, 15)
+  const brief = normalizeBrief({ topic: 'Hot for 24 hours', mustInclude: 'Order today', targetSeconds: 20 }, recipe)
+  const plan = normalizeEditPlan(quickAssemble(inventory, brief, recipe), inventory, brief)
+  assert.ok(Math.abs(plan.totalSeconds - 20) < 0.3)
+  const card = plan.overlays.find((overlay) => overlay.style === 'caption-card')
+  assert.equal(card.text, 'Order today')
+  assert.ok(Math.abs(card.startSeconds + card.seconds - plan.totalSeconds) < 0.01)
+  assert.equal(plan.overlays[0].text, 'Hot for 24 hours', 'the hook opens the ad')
+  assert.equal(plan.overlays[0].startSeconds, 0)
+  const noCta = normalizeBrief({ topic: 'Hot' }, recipe)
+  const ids = reviewEditPlan(normalizeEditPlan(quickAssemble(inventory, noCta, recipe), inventory, noCta), { brief: noCta, recipe }).map((f) => f.id)
+  assert.ok(ids.includes('no-cta'))
+})
+
+test('podcast to clips: 1 to 3 highlights from the long voice, kept in one piece, in sync', () => {
+  const recipe = RECIPE_BY_ID['podcast-to-clips']
+  const podcast = buildInventory([
+    { id: 'cam', name: 'Studio cam.mp4', type: 'video', duration: 1800 },
+    { id: 'pod', name: 'Episode 12 voice.wav', type: 'audio', duration: 1800 },
+    { id: 'bed', name: 'theme.mp3', type: 'audio', duration: 60 },
+  ])
+  const brief = normalizeBrief({ topic: 'Why small studios win', targetSeconds: 45 }, recipe)
+  const plan = normalizeEditPlan(quickAssemble(podcast, brief, recipe), podcast, brief)
+  assert.equal(plan.aspect, '9:16')
+  assert.equal(plan.voice.length, 3)
+  assert.equal(plan.cuts.length, 3)
+  assert.ok(Math.abs(plan.totalSeconds - 45) < 0.3)
+  plan.voice.forEach((cue, index) => {
+    assert.equal(cue.assetId, 'pod')
+    assert.equal(cue.seconds, 15)
+    assert.equal(plan.cuts[index].assetId, 'cam')
+    assert.equal(plan.cuts[index].inSeconds, cue.inSeconds, 'camera and voice stay in sync')
+  })
+  assert.ok(plan.voice[0].inSeconds < plan.voice[1].inSeconds && plan.voice[1].inSeconds < plan.voice[2].inSeconds, 'spread over the episode')
+  assert.equal(plan.music, null, 'no music unless asked')
+  assert.equal(plan.captions, true)
+  assert.ok(!reviewEditPlan(plan, { brief, recipe }).some((f) => f.id === 'no-music'), 'no nag about music the recipe leaves out')
+  const { steps } = editPlanToSteps(plan)
+  assert.deepEqual(steps.filter((step) => step.track === 'voice').map((step) => step.startSeconds), [0, 15, 30])
+
+  // A short recording gives fewer highlights; footage only works too.
+  const short = buildInventory([{ id: 'cam', name: 'cam.mp4', type: 'video', duration: 12 }])
+  const shortPlan = normalizeEditPlan(quickAssemble(short, brief, recipe), short, brief)
+  assert.equal(shortPlan.cuts.length, 1)
+  assert.equal(shortPlan.totalSeconds, 12)
+  assert.equal(shortPlan.voice.length, 0)
+})
+
+test('the music-video length rule is a recipe flag, not an id check', () => {
+  assert.equal(RECIPE_BY_ID['music-video'].lengthFrom, 'music')
+  const song = { ...RECIPE_BY_ID['documentary-montage'], id: 'pack-song', lengthFrom: 'music' }
+  const plan = normalizeEditPlan(quickAssemble(inventory, { targetSeconds: 10 }, song), inventory)
+  assert.ok(Math.abs(plan.totalSeconds - 30) < 0.3, 'follows the song, not the asked 10 s')
+  const ids = reviewEditPlan(plan, { brief: { targetSeconds: 10 }, recipe: song }).map((f) => f.id)
+  assert.ok(!ids.includes('too-long'))
+})
+
+// ---- Pack recipes
+
+const PACK_RECIPE = {
+  id: 'noir-recap',
+  title: 'Noir recap',
+  blurb: 'A moody recap.',
+  roles: ['footage', 'music'],
+  defaults: { aspect: '1:1', targetSeconds: 30, pace: 'calm', transition: 'dissolve' },
+  questions: [
+    { id: 'topic', label: 'What happens?', kind: 'text', placeholder: 'e.g. a chase' },
+    { id: 'aspect', label: 'Shape', kind: 'choice', options: ['16:9', '1:1'] },
+    { id: 'targetSeconds', label: 'Length', kind: 'number', min: 10, max: 120 },
+  ],
+  director: 'Build a noir recap.',
+}
+
+test('validateRecipe accepts plain recipe data and caps long text', () => {
+  const result = validateRecipe({ ...PACK_RECIPE, title: 'T'.repeat(200), director: 'D'.repeat(5000) })
+  assert.equal(result.ok, true, result.errors.join(' '))
+  assert.equal(result.recipe.title.length, 60)
+  assert.equal(result.recipe.director.length, 1500)
+  assert.equal(result.recipe.defaults.music, true, 'missing defaults are filled in')
+  assert.deepEqual(result.recipe.questions[1].options, ['16:9', '1:1'])
+  const brief = normalizeBrief({ topic: 'Chase' }, result.recipe)
+  assert.equal(brief.aspect, '1:1')
+  const plan = normalizeEditPlan(quickAssemble(inventory, brief, result.recipe), inventory, brief)
+  assert.ok(plan.cuts.length > 0)
+})
+
+test('validateRecipe rejects unknown fields, taken ids, bad values and code', () => {
+  const reasons = (raw, options) => { const r = validateRecipe(raw, options); assert.equal(r.ok, false); assert.equal(r.recipe, null); return r.errors.join(' ') }
+  assert.match(reasons({ ...PACK_RECIPE, onLoad: 'alert(1)' }), /Unknown field "onLoad"/)
+  assert.match(reasons({ ...PACK_RECIPE, defaults: { ...PACK_RECIPE.defaults, shader: 'x' } }), /Unknown default "shader"/)
+  assert.match(reasons({ ...PACK_RECIPE, questions: [{ ...PACK_RECIPE.questions[0], html: '<b>' }] }), /unknown field "html"/)
+  assert.match(reasons({ ...PACK_RECIPE, id: 'talking-head' }), /already used/)
+  assert.match(reasons(PACK_RECIPE, { takenIds: ['noir-recap'] }), /already used/)
+  assert.match(reasons({ ...PACK_RECIPE, id: '../evil' }), /lowercase/)
+  assert.match(reasons({ ...PACK_RECIPE, director: () => 'run me' }), /only hold text/)
+  assert.match(reasons({ ...PACK_RECIPE, defaults: { aspect: '4:3' } }), /defaults.aspect/)
+  assert.match(reasons({ ...PACK_RECIPE, roles: ['footage', 'hologram'] }), /roles/)
+  assert.match(reasons({ ...PACK_RECIPE, questions: [{ id: 'password', label: 'x', kind: 'text' }] }), /not a brief field/)
+  assert.match(reasons({ ...PACK_RECIPE, questions: [PACK_RECIPE.questions[0], PACK_RECIPE.questions[0]] }), /repeats "topic"/)
+  assert.match(reasons({ ...PACK_RECIPE, questions: [{ id: 'aspect', label: 'x', kind: 'choice', options: ['4:3'] }] }), /shapes/)
+  assert.match(reasons({ ...PACK_RECIPE, highlights: 9 }), /highlights/)
+  assert.match(reasons({ ...PACK_RECIPE, title: 42 }), /"title" must be text/)
+  assert.match(reasons({ ...PACK_RECIPE, blurb: 'x'.repeat(20000) }), /too large/)
+  assert.equal(validateRecipe('noir').ok, false)
+  assert.equal(validateRecipe(null).ok, false)
+})
+
+test('pack recipes merge after the built-ins, labelled with the pack, never replacing one', () => {
+  const { recipes, rejected } = mergePackRecipes([
+    { name: 'Newest Pack', recipes: [PACK_RECIPE, { ...PACK_RECIPE, id: 'social-short', title: 'Hijack' }] },
+    { name: 'Older Pack', recipes: [{ ...PACK_RECIPE, title: 'Older noir' }, { ...PACK_RECIPE, id: 'adult-pack', mature: true }] },
+  ])
+  assert.deepEqual(recipes.map((recipe) => [recipe.id, recipe.pack]), [['noir-recap', 'Newest Pack'], ['adult-pack', 'Older Pack']])
+  assert.equal(recipes[0].title, 'Noir recap', 'the newest pack wins an id')
+  assert.deepEqual(rejected.map((item) => [item.pack, item.id]), [['Newest Pack', 'social-short'], ['Older Pack', 'noir-recap']])
+
+  const offered = recipesForContent({ extra: recipes })
+  assert.equal(offered.find((recipe) => recipe.id === 'social-short').title, 'Social short')
+  assert.deepEqual(offered.slice(-1).map((recipe) => recipe.id), ['noir-recap'], 'pack recipes come last; 18+ ones stay hidden')
+  assert.ok(recipesForContent({ mature: true, extra: recipes }).some((recipe) => recipe.id === 'adult-pack'))
+  assert.equal(findRecipe('noir-recap', recipes).pack, 'Newest Pack')
+  assert.equal(findRecipe('talking-head', recipes), RECIPE_BY_ID['talking-head'])
+  assert.equal(findRecipe('gone', recipes), null)
+})
+
+test('saved productions keep a pack recipe id while the pack is missing', () => {
+  const saved = normalizeMotionData({ productions: [
+    { id: 'mp-abcd-1', recipeId: 'noir-recap', title: '', stage: 'brief' },
+    { id: 'mp-abcd-2', recipeId: '../bad', title: 'x' },
+    { id: 'mp-abcd-3', recipeId: 'explainer', title: '' },
+  ] })
+  assert.deepEqual(saved.productions.map((item) => [item.recipeId, item.title]), [['noir-recap', 'Motion cut'], ['explainer', 'Explainer']])
 })

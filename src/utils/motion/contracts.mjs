@@ -19,7 +19,17 @@ export const MAX_OVERLAY_CHARS = 90
 
 const question = (id, label, kind, extra = {}) => ({ id, label, kind, ...extra })
 
-/** Built-in recipes. Data, not code: packs may add more later. */
+/**
+ * Built-in recipes. Data, not code; packs add more through validateRecipe().
+ * Optional assembly flags (all data):
+ *   lengthFrom: 'music'      the cut runs as long as the song (target ignored)
+ *   highlights: 1-3          pick that many short highlights from the longest
+ *                            voice or footage instead of cutting it all
+ *   titleAt: 'start'|'end'   where the quick-assembly title goes (default start)
+ *   endCard: true            close on a card with the call to action
+ *   defaults.captions        false turns captions off even with a voice
+ *   defaults.minSeconds/maxSeconds  clamp the asked length
+ */
 export const RECIPES = [
   {
     id: 'talking-head',
@@ -55,6 +65,7 @@ export const RECIPES = [
     id: 'music-video',
     title: 'Music video',
     blurb: 'Your clips cut to a song, with faster cuts in the chorus and a title at the start.',
+    lengthFrom: 'music',
     roles: ['footage', 'image', 'music'],
     defaults: { aspect: '16:9', targetSeconds: 0, pace: 'energetic', transition: 'cut', music: true },
     questions: [
@@ -76,6 +87,65 @@ export const RECIPES = [
       question('mustInclude', 'Call to action at the end?', 'text', { optional: true }),
     ],
     director: 'Build a vertical social short. Hook in the first 2 seconds with the most striking shot and a bold title. Keep every shot short, keep the speaker centred, and end on a call to action card.',
+  },
+  {
+    id: 'explainer',
+    title: 'Explainer',
+    blurb: 'Your script and voice-over as the spine, with footage and images that show each point, and captions on.',
+    roles: ['voice', 'footage', 'image', 'music'],
+    defaults: { aspect: '16:9', targetSeconds: 0, pace: 'steady', transition: 'cut', music: true, captions: true },
+    questions: [
+      question('topic', 'What does the video explain?', 'text', { placeholder: 'e.g. How a heat pump works' }),
+      question('audience', 'Who is it for?', 'text', { placeholder: 'e.g. homeowners with no technical background' }),
+      question('aspect', 'Shape', 'choice', { options: ASPECTS }),
+      question('mustInclude', 'Key points it must cover', 'text', { optional: true }),
+    ],
+    director: 'Build an explainer. The voice-over is the spine: keep every voice line in script order and let the edit run as long as the voice. Over each line, show the footage or image that best illustrates that point; change the picture when the point changes. Open with a short title naming the subject, add a lower-third for each new step or key term, keep captions on, and end on a one-line summary card.',
+  },
+  {
+    id: 'cinematic-teaser',
+    title: 'Cinematic teaser',
+    blurb: 'A widescreen teaser that builds in energy, with dips to black and the title revealed at the end.',
+    titleAt: 'end',
+    roles: ['footage', 'image', 'music', 'sfx'],
+    defaults: { aspect: '16:9', targetSeconds: 45, pace: 'energetic', transition: 'dip-to-black', music: true },
+    questions: [
+      question('topic', 'Title of the film or project', 'text', { placeholder: 'e.g. The Long Night' }),
+      question('mood', 'Look and mood', 'text', { placeholder: 'e.g. cold, tense, slow-burn' }),
+      question('targetSeconds', 'Length in seconds', 'number', { min: 15, max: 180 }),
+      question('mustInclude', 'Release line at the end?', 'text', { optional: true, placeholder: 'e.g. Coming this winter' }),
+    ],
+    director: 'Build a cinematic teaser in 16:9. Start slow and quiet with a few longer, mysterious shots, then build: each section cuts faster than the one before, peaking just before the end. Separate sections with dips to black and land sound hits on the cuts. Never reveal the title early: the title card comes at the very end, after a final dip to black, followed by the release line if there is one.',
+  },
+  {
+    id: 'podcast-to-clips',
+    title: 'Podcast to clips',
+    blurb: 'Turn a long podcast or interview into a short vertical clip of 1 to 3 highlights, with captions on.',
+    highlights: 3,
+    roles: ['voice', 'footage', 'image', 'music'],
+    defaults: { aspect: '9:16', targetSeconds: 45, pace: 'steady', transition: 'cut', music: false, captions: true, minSeconds: 10, maxSeconds: 90 },
+    questions: [
+      question('topic', 'What is the episode about?', 'text', { placeholder: 'e.g. Why small studios win' }),
+      question('mustInclude', 'Moments or quotes to look for', 'text', { optional: true, placeholder: 'e.g. the story about the first client' }),
+      question('targetSeconds', 'Length in seconds', 'number', { min: 10, max: 90 }),
+    ],
+    director: 'Build a vertical clip from a long podcast or interview. Pick 1 to 3 short highlights from the voice or the speaker footage: moments that make sense on their own, have a clear point, and start and end on a full sentence. Keep each highlight in one piece with the speaker on screen, put the strongest one first, open with a short hook title, keep captions on, and leave out music unless asked.',
+  },
+  {
+    id: 'product-ad',
+    title: 'Product ad',
+    blurb: 'A 15 to 30 second ad: a hook, your product shots, and a call-to-action card at the end.',
+    endCard: true,
+    roles: ['footage', 'image', 'voice', 'music'],
+    defaults: { aspect: '9:16', targetSeconds: 20, pace: 'energetic', transition: 'cut', music: true, minSeconds: 15, maxSeconds: 30 },
+    questions: [
+      question('topic', 'Product and hook', 'text', { placeholder: 'e.g. The bottle that keeps coffee hot for 24 hours' }),
+      question('audience', 'Who is it for?', 'text', { optional: true, placeholder: 'e.g. commuters' }),
+      question('aspect', 'Shape', 'choice', { options: ASPECTS }),
+      question('targetSeconds', 'Length in seconds', 'number', { min: 15, max: 30 }),
+      question('mustInclude', 'Call to action', 'text', { placeholder: 'e.g. Order today at example.com' }),
+    ],
+    director: 'Build a 15 to 30 second product ad. Hook in the first 2 seconds with the most striking product shot and a short bold line. Then show the product in use and its one or two key benefits, one short shot each. Do not claim anything the brief does not say. End on a call-to-action card with the exact call to action from the brief, held for at least 2 seconds.',
   },
   {
     // Only offered while the app-wide mature-content setting is on.
@@ -100,9 +170,170 @@ export const RECIPE_BY_ID = Object.fromEntries(RECIPES.map((recipe) => [recipe.i
 /** Recipes that only the mature-content setting may offer. */
 export const MATURE_RECIPE_IDS = Object.freeze(RECIPES.filter((recipe) => recipe.mature === true).map((recipe) => recipe.id))
 
-/** The recipes a user may pick, given the app-wide mature-content preference. */
-export function recipesForContent({ mature = false } = {}) {
-  return RECIPES.filter((recipe) => recipe.mature !== true || mature === true)
+/**
+ * The recipes a user may pick, given the app-wide mature-content preference.
+ * `extra` are pack recipes already checked by mergePackRecipes(); they come
+ * after the built-ins and never replace one.
+ */
+export function recipesForContent({ mature = false, extra = [] } = {}) {
+  const extraList = (Array.isArray(extra) ? extra : []).filter((recipe) => recipe && !RECIPE_BY_ID[recipe.id])
+  return [...RECIPES, ...extraList].filter((recipe) => recipe.mature !== true || mature === true)
+}
+
+/** A built-in recipe, or a pack recipe from `extra`, by id. */
+export function findRecipe(id, extra = []) {
+  if (RECIPE_BY_ID[id]) return RECIPE_BY_ID[id]
+  return (Array.isArray(extra) ? extra : []).find((recipe) => recipe?.id === id) || null
+}
+
+// ---- Pack recipes ----------------------------------------------------------
+// A pack manifest may carry motionRecipes[]. They are plain data checked
+// field by field here: only the fields below, strings capped, numbers and
+// choices from the lists above. Nothing in a recipe is ever run.
+
+export const RECIPE_ID_PATTERN = /^[a-z0-9][a-z0-9-]{1,47}$/
+export const MAX_PACK_RECIPES = 24
+const MAX_RECIPE_JSON_CHARS = 16 * 1024
+const RECIPE_FIELDS = new Set(['id', 'title', 'blurb', 'roles', 'defaults', 'questions', 'director', 'mature', 'lengthFrom', 'highlights', 'titleAt', 'endCard'])
+const DEFAULT_FIELDS = new Set(['aspect', 'targetSeconds', 'pace', 'transition', 'music', 'captions', 'minSeconds', 'maxSeconds'])
+const QUESTION_FIELDS = new Set(['id', 'label', 'kind', 'placeholder', 'options', 'min', 'max', 'optional'])
+// The brief fields normalizeBrief() reads; a question about anything else would be lost.
+const QUESTION_IDS = new Set(['topic', 'audience', 'tone', 'mood', 'mustInclude', 'aspect', 'targetSeconds'])
+const QUESTION_KINDS = new Set(['text', 'choice', 'number'])
+const RECIPE_TEXT_LIMITS = { title: 60, blurb: 200, director: 1500, label: 120, placeholder: 160, option: 40 }
+
+/** True when a value holds anything but plain JSON data (a function, a class instance, undefined…). */
+function holdsCode(value, depth = 0) {
+  if (depth > 6) return true
+  if (value === null || ['string', 'number', 'boolean'].includes(typeof value)) return false
+  if (Array.isArray(value)) return value.some((item) => holdsCode(item, depth + 1))
+  if (isPlainObject(value)) return Object.values(value).some((item) => holdsCode(item, depth + 1))
+  return true
+}
+
+const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype
+
+/**
+ * Check one pack recipe. Unknown fields, ids that are taken (built-in or
+ * `takenIds`), bad values and anything that is not plain JSON data are
+ * refused with a reason; long text is cut to its cap.
+ * @returns {{ ok: true, recipe: object, errors: [] } | { ok: false, recipe: null, errors: string[] }}
+ */
+export function validateRecipe(raw, { takenIds = [] } = {}) {
+  const errors = []
+  const fail = () => ({ ok: false, recipe: null, errors })
+  if (!isPlainObject(raw)) { errors.push('A recipe must be an object.'); return fail() }
+  let json = ''
+  try { json = JSON.stringify(raw) } catch { json = '' }
+  if (!json) { errors.push('A recipe must be plain data.'); return fail() }
+  if (json.length > MAX_RECIPE_JSON_CHARS) { errors.push('The recipe is too large.'); return fail() }
+  // A round trip through JSON drops functions and other non-data, so compare.
+  const data = JSON.parse(json)
+
+  for (const key of Object.keys(raw)) if (!RECIPE_FIELDS.has(key)) errors.push(`Unknown field "${key}".`)
+  if (holdsCode(raw)) errors.push('A recipe may only hold text, numbers, true/false and lists.')
+
+  const id = typeof data.id === 'string' ? data.id.trim() : ''
+  const taken = new Set([...RECIPES.map((recipe) => recipe.id), ...(Array.isArray(takenIds) ? takenIds : [])])
+  if (!RECIPE_ID_PATTERN.test(id)) errors.push('The id must be 2 to 48 lowercase letters, digits or dashes.')
+  else if (taken.has(id)) errors.push(`The id "${id}" is already used.`)
+
+  const text = (key, max, required = true) => {
+    const value = data[key]
+    if (value === undefined && !required) return ''
+    if (typeof value !== 'string' || !value.trim()) { errors.push(`"${key}" must be text.`); return '' }
+    return clean(value, max)
+  }
+  const title = text('title', RECIPE_TEXT_LIMITS.title)
+  const blurb = text('blurb', RECIPE_TEXT_LIMITS.blurb)
+  // eslint-disable-next-line no-control-regex -- strips control characters from pack text
+  const director = String(typeof data.director === 'string' ? data.director : '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').trim().slice(0, RECIPE_TEXT_LIMITS.director)
+  if (!director) errors.push('"director" must be text.')
+
+  const roles = Array.isArray(data.roles) ? [...new Set(data.roles)] : []
+  if (!roles.length || roles.some((role) => !ROLES.includes(role))) errors.push(`"roles" must list some of: ${ROLES.join(', ')}.`)
+
+  const defaults = { aspect: '16:9', targetSeconds: 60, pace: 'steady', transition: 'cut', music: true }
+  if (data.defaults !== undefined && !isPlainObject(data.defaults)) errors.push('"defaults" must be an object.')
+  const d = isPlainObject(data.defaults) ? data.defaults : {}
+  for (const key of Object.keys(d)) if (!DEFAULT_FIELDS.has(key)) errors.push(`Unknown default "${key}".`)
+  const pick = (key, ok, message) => { if (d[key] === undefined) return; if (ok(d[key])) defaults[key] = d[key]; else errors.push(message) }
+  pick('aspect', (v) => ASPECTS.includes(v), `"defaults.aspect" must be one of ${ASPECTS.join(', ')}.`)
+  pick('targetSeconds', (v) => Number.isFinite(v) && v >= 0 && v <= 900, '"defaults.targetSeconds" must be 0 to 900.')
+  pick('pace', (v) => Object.hasOwn(PACE_SHOT_SECONDS, v), '"defaults.pace" must be calm, steady or energetic.')
+  pick('transition', (v) => TRANSITIONS.includes(v), `"defaults.transition" must be one of ${TRANSITIONS.join(', ')}.`)
+  pick('music', (v) => typeof v === 'boolean', '"defaults.music" must be true or false.')
+  pick('captions', (v) => typeof v === 'boolean', '"defaults.captions" must be true or false.')
+  pick('minSeconds', (v) => Number.isFinite(v) && v >= 5 && v <= 900, '"defaults.minSeconds" must be 5 to 900.')
+  pick('maxSeconds', (v) => Number.isFinite(v) && v >= 5 && v <= 900, '"defaults.maxSeconds" must be 5 to 900.')
+  if (defaults.minSeconds && defaults.maxSeconds && defaults.minSeconds > defaults.maxSeconds) errors.push('"defaults.minSeconds" is more than "defaults.maxSeconds".')
+
+  const questions = []
+  const seenQuestions = new Set()
+  const rawQuestions = Array.isArray(data.questions) ? data.questions : []
+  if (!rawQuestions.length || rawQuestions.length > 8) errors.push('"questions" must list 1 to 8 questions.')
+  for (const [index, q] of rawQuestions.slice(0, 8).entries()) {
+    const at = `Question ${index + 1}`
+    if (!isPlainObject(q)) { errors.push(`${at} must be an object.`); continue }
+    for (const key of Object.keys(q)) if (!QUESTION_FIELDS.has(key)) errors.push(`${at} has an unknown field "${key}".`)
+    if (!QUESTION_IDS.has(q.id)) { errors.push(`${at} asks for "${q.id}", which is not a brief field.`); continue }
+    if (seenQuestions.has(q.id)) { errors.push(`${at} repeats "${q.id}".`); continue }
+    seenQuestions.add(q.id)
+    if (!QUESTION_KINDS.has(q.kind)) { errors.push(`${at} must be text, choice or number.`); continue }
+    if (typeof q.label !== 'string' || !q.label.trim()) { errors.push(`${at} needs a label.`); continue }
+    const extra = {}
+    if (q.placeholder !== undefined) {
+      if (typeof q.placeholder === 'string') extra.placeholder = clean(q.placeholder, RECIPE_TEXT_LIMITS.placeholder)
+      else errors.push(`${at} placeholder must be text.`)
+    }
+    if (q.optional !== undefined) extra.optional = q.optional === true
+    if (q.kind === 'choice') {
+      const options = Array.isArray(q.options) ? q.options.slice(0, 13) : []
+      if (!options.length || options.length > 12 || options.some((o) => typeof o !== 'string' || !o.trim())) { errors.push(`${at} needs 1 to 12 text options.`); continue }
+      if (q.id === 'aspect' && options.some((o) => !ASPECTS.includes(o))) { errors.push(`${at} options must be shapes: ${ASPECTS.join(', ')}.`); continue }
+      extra.options = [...new Set(options.map((o) => clean(o, RECIPE_TEXT_LIMITS.option)))]
+    } else if (q.options !== undefined) errors.push(`${at} has options but is not a choice.`)
+    if (q.kind === 'number') {
+      for (const key of ['min', 'max']) {
+        if (q[key] === undefined) continue
+        if (Number.isFinite(q[key]) && q[key] >= 0 && q[key] <= 900) extra[key] = q[key]
+        else errors.push(`${at} ${key} must be 0 to 900.`)
+      }
+    } else if (q.min !== undefined || q.max !== undefined) errors.push(`${at} has min/max but is not a number.`)
+    questions.push(question(q.id, clean(q.label, RECIPE_TEXT_LIMITS.label), q.kind, extra))
+  }
+
+  const flags = {}
+  if (data.mature !== undefined) { if (typeof data.mature === 'boolean') flags.mature = data.mature; else errors.push('"mature" must be true or false.') }
+  if (data.lengthFrom !== undefined) { if (data.lengthFrom === 'music') flags.lengthFrom = 'music'; else errors.push('"lengthFrom" can only be "music".') }
+  if (data.highlights !== undefined) { if (Number.isInteger(data.highlights) && data.highlights >= 1 && data.highlights <= 3) flags.highlights = data.highlights; else errors.push('"highlights" must be 1, 2 or 3.') }
+  if (data.titleAt !== undefined) { if (data.titleAt === 'start' || data.titleAt === 'end') flags.titleAt = data.titleAt; else errors.push('"titleAt" must be "start" or "end".') }
+  if (data.endCard !== undefined) { if (typeof data.endCard === 'boolean') flags.endCard = data.endCard; else errors.push('"endCard" must be true or false.') }
+
+  if (errors.length) return fail()
+  return { ok: true, recipe: { id, title, blurb, ...flags, roles, defaults, questions, director }, errors: [] }
+}
+
+/**
+ * Pack recipes from every kept pack → the list Motion Studio offers.
+ * packs: [{ name, recipes: [raw…] }], newest first. Each recipe is checked
+ * with validateRecipe(); the first pack to use an id keeps it; built-in ids
+ * are never replaced. Accepted recipes carry `pack` (the pack name).
+ */
+export function mergePackRecipes(packs = []) {
+  const recipes = []
+  const rejected = []
+  const taken = []
+  for (const pack of Array.isArray(packs) ? packs : []) {
+    const packName = clean(pack?.name, 120) || 'Pack'
+    for (const raw of (Array.isArray(pack?.recipes) ? pack.recipes : []).slice(0, MAX_PACK_RECIPES)) {
+      const result = validateRecipe(raw, { takenIds: taken })
+      if (!result.ok) { rejected.push({ pack: packName, id: clean(raw?.id, 48), errors: result.errors }); continue }
+      taken.push(result.recipe.id)
+      recipes.push({ ...result.recipe, pack: packName })
+    }
+  }
+  return { recipes, rejected }
 }
 
 const clean = (value, max = 200) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
@@ -164,7 +395,9 @@ export function parseModelJson(text) {
 export function normalizeBrief(raw = {}, recipe = RECIPES[0]) {
   const d = recipe.defaults
   const aspect = ASPECTS.includes(raw.aspect) ? raw.aspect : d.aspect
-  const target = Math.round(num(raw.targetSeconds, d.targetSeconds))
+  let target = Math.round(num(raw.targetSeconds, d.targetSeconds))
+  if (target > 0 && d.minSeconds > 0) target = Math.max(d.minSeconds, target)
+  if (target > 0 && d.maxSeconds > 0) target = Math.min(d.maxSeconds, target)
   return {
     topic: clean(raw.topic, 300),
     audience: clean(raw.audience, 200),
@@ -288,7 +521,11 @@ export function normalizeEditPlan(raw, inventory, brief = {}) {
 
 const MAX_PRODUCTIONS = 50
 
-/** Productions saved with the project (project.motion). Bad data is dropped, never thrown. */
+/**
+ * Productions saved with the project (project.motion). Bad data is dropped,
+ * never thrown. A production may name a pack recipe that is not installed
+ * right now; it is kept (by id) so it works again once the pack is back.
+ */
 export function normalizeMotionData(raw) {
   const list = Array.isArray(raw?.productions) ? raw.productions : []
   const productions = []
@@ -296,7 +533,7 @@ export function normalizeMotionData(raw) {
   for (const item of list) {
     if (!item || typeof item !== 'object') continue
     const id = clean(item.id, 64)
-    if (!/^mp-[a-z0-9-]{4,60}$/.test(id) || seen.has(id) || !RECIPE_BY_ID[item.recipeId]) continue
+    if (!/^mp-[a-z0-9-]{4,60}$/.test(id) || seen.has(id) || typeof item.recipeId !== 'string' || !(RECIPE_BY_ID[item.recipeId] || RECIPE_ID_PATTERN.test(item.recipeId))) continue
     seen.add(id)
     const elementIds = (Array.isArray(item.elementIds) ? item.elementIds : []).map((value) => clean(value, 128)).filter(Boolean).slice(0, 400)
     const roles = {}
@@ -306,7 +543,7 @@ export function normalizeMotionData(raw) {
     productions.push({
       id,
       recipeId: item.recipeId,
-      title: clean(item.title, 80) || RECIPE_BY_ID[item.recipeId].title,
+      title: clean(item.title, 80) || RECIPE_BY_ID[item.recipeId]?.title || 'Motion cut',
       createdAt: clean(item.createdAt, 40),
       updatedAt: clean(item.updatedAt, 40),
       stage: STAGES.includes(item.stage) ? item.stage : 'elements',
@@ -371,44 +608,107 @@ export function newProductionId(now = Date.now()) {
   return `mp-${now.toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`
 }
 
+/** Append cuts cycling through the visuals until `seconds` is filled. Returns the seconds added. */
+function fillVisuals(visuals, seconds, shotSeconds, transition, cuts) {
+  let total = 0
+  for (let pass = 0; visuals.length && total < seconds - 0.25 && pass < 50; pass += 1) {
+    for (const item of visuals) {
+      if (total >= seconds - 0.25) break
+      const remaining = seconds - total
+      const offset = item.type === 'video' && item.durationSeconds > shotSeconds ? ((pass * shotSeconds) % Math.max(0.001, item.durationSeconds - shotSeconds)) : 0
+      const available = item.type === 'video' ? Math.max(0, item.durationSeconds - offset) : shotSeconds
+      const length = Math.min(shotSeconds, remaining, available || shotSeconds)
+      if (length < MIN_CUT_SECONDS) continue
+      cuts.push({ ref: item.ref, in: round(offset), seconds: round(length), transition: cuts.length ? transition : 'cut' })
+      total += length
+    }
+  }
+  return total
+}
+
+const MIN_HIGHLIGHT_SECONDS = 5
+const longest = (items) => items.reduce((best, item) => (!best || item.durationSeconds > best.durationSeconds ? item : best), null)
+
+/**
+ * Highlights (podcast to clips): 1-3 evenly spread pieces of the longest voice
+ * (or, with no voice, the longest footage), each kept in one piece. Without AI
+ * there is no transcript to pick from, so the spread is a starting point the
+ * user trims; the AI path picks real moments.
+ */
+function assembleHighlights(inventory, visuals, voiceItems, target, shotSeconds, recipe) {
+  const footage = inventory.filter((item) => item.role === 'footage' && item.type === 'video' && item.durationSeconds > 0)
+  const spine = longest(voiceItems.filter((item) => item.durationSeconds > 0)) || longest(footage)
+  if (!spine) return null
+  const total = target > 0 ? target : 45
+  const fit = Math.floor(spine.durationSeconds / Math.max(MIN_HIGHLIGHT_SECONDS, total / recipe.highlights))
+  const count = Math.max(1, Math.min(recipe.highlights, fit))
+  const segment = Math.min(total / count, spine.durationSeconds / count)
+  const cuts = []
+  const voice = []
+  let cursor = 0
+  for (let i = 0; i < count; i += 1) {
+    const offset = Math.max(0, Math.min(spine.durationSeconds - segment, spine.durationSeconds * ((i + 0.5) / count) - segment / 2))
+    if (spine.role === 'voice') {
+      voice.push({ ref: spine.ref, start: round(cursor), in: round(offset), seconds: round(segment) })
+      // A camera recorded alongside the audio stays in sync at the same in-point.
+      const synced = longest(footage.filter((item) => item.durationSeconds >= offset + segment))
+      if (synced) cuts.push({ ref: synced.ref, in: round(offset), seconds: round(segment), transition: 'cut' })
+      else fillVisuals(visuals, segment, shotSeconds, recipe.defaults.transition, cuts)
+    } else {
+      cuts.push({ ref: spine.ref, in: round(offset), seconds: round(segment), transition: 'cut' })
+    }
+    cursor += segment
+  }
+  return { cuts, voice }
+}
+
 /**
  * No-AI assembly: every footage and image element in order, trimmed to fit the
- * target length, with music under it and an opening title. Always valid input
- * for normalizeEditPlan, so it doubles as the fallback when no model is set.
+ * target length, with music under it and a title. Recipe flags shape it:
+ * lengthFrom 'music', highlights, titleAt 'end' and endCard. Always valid
+ * input for normalizeEditPlan, so it doubles as the fallback when no model
+ * is set.
  */
 export function quickAssemble(inventory, brief = {}, recipe = RECIPES[0]) {
   const visuals = inventory.filter((item) => item.role === 'footage' || item.role === 'image')
-  const musicItem = inventory.find((item) => item.role === 'music')
+  const musicItem = recipe.defaults.music === false ? null : inventory.find((item) => item.role === 'music')
   const voiceItems = inventory.filter((item) => item.role === 'voice')
   const shotSeconds = PACE_SHOT_SECONDS[brief.pace] || PACE_SHOT_SECONDS[recipe.defaults.pace] || 3
   let target = num(brief.targetSeconds, 0)
-  if (recipe.id === 'music-video' && musicItem?.durationSeconds) target = musicItem.durationSeconds
-  if (!(target > 0)) target = voiceItems.reduce((sum, item) => sum + item.durationSeconds, 0) || visuals.length * shotSeconds
+  if (recipe.lengthFrom === 'music' && musicItem?.durationSeconds) target = musicItem.durationSeconds
 
-  const cuts = []
-  let total = 0
-  for (let pass = 0; visuals.length && total < target - 0.25 && pass < 50; pass += 1) {
-    for (const item of visuals) {
-      if (total >= target - 0.25) break
-      const remaining = target - total
-      const offset = item.type === 'video' && item.durationSeconds > shotSeconds ? ((pass * shotSeconds) % Math.max(0.001, item.durationSeconds - shotSeconds)) : 0
-      const available = item.type === 'video' ? Math.max(0, item.durationSeconds - offset) : shotSeconds
-      const seconds = Math.min(shotSeconds, remaining, available || shotSeconds)
-      if (seconds < MIN_CUT_SECONDS) continue
-      cuts.push({ ref: item.ref, in: round(offset), seconds: round(seconds), transition: cuts.length ? recipe.defaults.transition : 'cut' })
-      total += seconds
-    }
+  let cuts = []
+  let voice = null
+  const highlights = recipe.highlights > 0 ? assembleHighlights(inventory, visuals, voiceItems, target, shotSeconds, recipe) : null
+  if (highlights) {
+    cuts = highlights.cuts
+    voice = highlights.voice
+  } else {
+    if (!(target > 0)) target = voiceItems.reduce((sum, item) => sum + item.durationSeconds, 0) || visuals.length * shotSeconds
+    fillVisuals(visuals, target, shotSeconds, recipe.defaults.transition, cuts)
+    let voiceStart = 0
+    voice = voiceItems.map((item) => { const cue = { ref: item.ref, start: round(voiceStart) }; voiceStart += item.durationSeconds; return cue })
   }
-  let voiceStart = 0
-  const voice = voiceItems.map((item) => { const cue = { ref: item.ref, start: round(voiceStart) }; voiceStart += item.durationSeconds; return cue })
+  const total = cuts.reduce((sum, cut) => sum + cut.seconds, 0)
+
+  const overlays = []
   const opening = clean(brief.topic, MAX_OVERLAY_CHARS)
+  if (opening) {
+    const seconds = Math.min(3, Math.max(1, total / 4))
+    overlays.push({ text: opening, start: recipe.titleAt === 'end' ? round(Math.max(0, total - seconds)) : 0, seconds: round(seconds), style: 'title' })
+  }
+  const callToAction = recipe.endCard ? clean(brief.mustInclude, MAX_OVERLAY_CHARS) : ''
+  if (callToAction && total > 0) {
+    const seconds = Math.min(2.5, total)
+    overlays.push({ text: callToAction, start: round(Math.max(0, total - seconds)), seconds: round(seconds), style: 'caption-card' })
+  }
   return {
     title: opening || recipe.title,
     cuts,
-    overlays: opening ? [{ text: opening, start: 0, seconds: Math.min(3, Math.max(1, total / 4)), style: 'title' }] : [],
+    overlays,
     music: musicItem ? { ref: musicItem.ref, start: 0, volumeDb: voice.length ? -16 : -8 } : null,
     voice,
     sfx: [],
-    captions: voice.length > 0,
+    captions: voice.length > 0 && recipe.defaults.captions !== false,
   }
 }

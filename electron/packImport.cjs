@@ -49,6 +49,9 @@ const KEPT_PACKS_DIR = 'imported-packs'
 const SESSION_TTL_MS = 6 * 60 * 60 * 1000
 const MAX_KEPT_PACK_JSON_BYTES = 1024 * 1024
 
+const MAX_MOTION_RECIPES = 24
+const MAX_MOTION_RECIPE_CHARS = 16 * 1024
+
 const TEXT_TEMPLATE_EXTENSIONS = new Set(['txt', 'md', 'markdown', 'fountain'])
 const SHOT_LIST_EXTENSIONS = new Set(['csv', 'tsv'])
 const MEDIA_EXTENSIONS = {
@@ -208,6 +211,17 @@ function parseDsPackManifest(json) {
   const homepage = cleanText(json.homepage, 300)
   // AI site recipes are data in the manifest itself, checked strictly.
   const recipes = validateAiSiteRecipes(json.aiSiteRecipes)
+  // Motion Studio recipes: plain data, size-capped here and checked field by
+  // field in the renderer (src/utils/motion/contracts.mjs › validateRecipe)
+  // when shown and again whenever they are loaded.
+  const motionRecipes = []
+  for (const entry of Array.isArray(json.motionRecipes) ? json.motionRecipes.slice(0, MAX_MOTION_RECIPES) : []) {
+    if (!isPlainObject(entry)) continue
+    let text = ''
+    try { text = JSON.stringify(entry) } catch { text = '' }
+    if (!text || text.length > MAX_MOTION_RECIPE_CHARS) continue
+    motionRecipes.push(JSON.parse(text))
+  }
   return {
     formatVersion: Number(json.formatVersion) || 1,
     name: cleanText(json.name, 120),
@@ -219,6 +233,7 @@ function parseDsPackManifest(json) {
     contents,
     aiSiteRecipes: recipes.recipes,
     aiSiteRecipesRejected: recipes.rejected.length,
+    motionRecipes,
   }
 }
 
@@ -555,6 +570,13 @@ async function inspectPackFile(zipPath, sessionDir, options = {}) {
       workflows,
       templates,
       media,
+      motionRecipes: (manifest?.motionRecipes || []).map((recipe, n) => ({
+        id: `m${n}`,
+        recipeId: cleanText(recipe.id, 48),
+        title: cleanText(recipe.title, 60) || cleanText(recipe.id, 48) || `Recipe ${n + 1}`,
+        description: cleanText(recipe.blurb, 200),
+        recipe,
+      })),
       code,
       toolPatterns,
       aiSiteRecipes: (manifest?.aiSiteRecipes || []).map((recipe, recipeIndex) => ({
@@ -568,7 +590,7 @@ async function inspectPackFile(zipPath, sessionDir, options = {}) {
       skippedCount: skipped.length,
       totals: { entries: rawEntries.length, extractedBytes: written },
     }
-    if (!workflows.length && !templates.length && !media.length && !code.length && !result.readme && !result.aiSiteRecipes.length) {
+    if (!workflows.length && !templates.length && !media.length && !result.motionRecipes.length && !code.length && !result.readme && !result.aiSiteRecipes.length) {
       throw new PackImportError('Nothing in this pack can be imported.', 'EMPTY')
     }
     return { result, items }
@@ -685,8 +707,11 @@ function createPackImporter({ tempRoot = path.join(os.tmpdir(), TEMP_FOLDER_NAME
       const aiSiteRecipes = (session.result.aiSiteRecipes || [])
         .filter((recipe) => wanted.has(recipe.id))
         .map(({ recipeId, title, siteId, kind, aspect, promptTemplate, notes }) => ({ id: recipeId, title, siteId, kind, aspect, promptTemplate, notes }))
+      // Ticked Motion Studio recipes are kept in pack.json (read back by
+      // src/services/packImport.js › loadPackMotionRecipes).
+      const motionRecipes = (session.result.motionRecipes || []).filter((item) => wanted.has(item.id)).map((item) => item.recipe)
       const counts = isPlainObject(imported)
-        ? Object.fromEntries(Object.entries(imported).filter(([key, value]) => /^[a-z]{1,20}$/.test(key) && Number.isFinite(Number(value))).map(([key, value]) => [key, Number(value)]))
+        ? Object.fromEntries(Object.entries(imported).filter(([key, value]) => /^[a-zA-Z]{1,20}$/.test(key) && Number.isFinite(Number(value))).map(([key, value]) => [key, Number(value)]))
         : {}
       await fsp.writeFile(path.join(folder, 'pack.json'), JSON.stringify({
         name: session.result.name,
@@ -694,6 +719,7 @@ function createPackImporter({ tempRoot = path.join(os.tmpdir(), TEMP_FOLDER_NAME
         manifest: session.result.manifest,
         importedAt: new Date(now()).toISOString(),
         files: saved,
+        ...(motionRecipes.length ? { motionRecipes } : {}),
         imported: counts,
         aiSiteRecipes,
         notImported: session.result.code.map((group) => ({ type: group.type, name: group.name, fileCount: group.fileCount })),

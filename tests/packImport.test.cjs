@@ -332,6 +332,48 @@ test('not a zip, missing, or nothing usable', async () => {
   await assert.rejects(packs.inspectPackFile(broken, freshDir('session')), (error) => error.code === 'EMPTY')
 })
 
+test('a .dspack can carry Motion Studio recipes: listed in the review, kept in pack.json only when ticked', async () => {
+  const recipe = {
+    id: 'noir-recap',
+    title: 'Noir recap',
+    blurb: 'A moody recap.',
+    roles: ['footage', 'music'],
+    questions: [{ id: 'topic', label: 'What happens?', kind: 'text' }],
+    director: 'Build a noir recap.',
+  }
+  const manifest = {
+    format: 'dspack',
+    name: 'Noir Recipes',
+    motionRecipes: [recipe, { ...recipe, id: 'second', title: 'Second' }, 'not an object', { id: 'huge', director: 'x'.repeat(20000) }],
+  }
+  const parsed = packs.parseDsPackManifest(manifest)
+  assert.equal(parsed.motionRecipes.length, 2, 'non-objects and oversized recipes are dropped in main')
+  assert.equal(packs.parseDsPackManifest({ format: 'dspack', name: 'x' }).motionRecipes.length, 0)
+
+  // A pack with only a manifest and recipes is not empty.
+  const zip = writeZip('noir-recipes.dspack', [{ name: 'manifest.json', data: JSON.stringify(manifest) }])
+  const userData = freshDir('userdata')
+  const importer = packs.createPackImporter({ tempRoot: freshDir('temp'), getUserDataDir: () => userData })
+  const result = await importer.inspect(zip)
+  assert.equal(result.ok, true, result.error)
+  assert.deepEqual(result.motionRecipes.map((item) => [item.id, item.recipeId, item.title, item.description]), [
+    ['m0', 'noir-recap', 'Noir recap', 'A moody recap.'],
+    ['m1', 'second', 'Second', 'A moody recap.'],
+  ])
+  assert.deepEqual(result.motionRecipes[0].recipe, recipe)
+
+  const kept = await importer.keep(result.packId, { itemIds: ['m1', 'm99'], imported: { templates: 0, motionRecipes: 1 } })
+  assert.equal(kept.ok, true, kept.error)
+  const record = JSON.parse(fs.readFileSync(path.join(kept.folder, 'pack.json'), 'utf8'))
+  assert.equal(record.name, 'Noir Recipes')
+  assert.deepEqual(record.motionRecipes.map((item) => item.id), ['second'], 'only ticked recipes are kept')
+  assert.deepEqual(record.imported, { templates: 0, motionRecipes: 1 })
+
+  const none = await importer.keep(result.packId, { itemIds: [] })
+  assert.equal(JSON.parse(fs.readFileSync(path.join(none.folder, 'pack.json'), 'utf8')).motionRecipes, undefined)
+  await importer.discard(result.packId)
+})
+
 test('importer sessions: read by id only, keep templates + readme, discard cleans up', async () => {
   const tempRoot = freshDir('temp')
   const userData = freshDir('userdata')

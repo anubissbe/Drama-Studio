@@ -8,6 +8,8 @@
  *   AI site recipes → kept in that folder's pack.json; Generate › AI Sites
  *                     lists them under "From packs" (nothing is sent until
  *                     the person presses the send button there)
+ *   motion recipes → kept in that folder's pack.json; Motion Studio loads
+ *                    them with loadPackMotionRecipes()
  * Code in a pack is never run: main does not even extract it.
  */
 import { comfyui } from './comfyui'
@@ -16,9 +18,13 @@ import { importMediaFiles } from './mediaFileImport'
 import { importCubeLutFile } from './lutLibrary'
 import { collectUiNodeTypes, scanWorkflowModelReferences } from './templateImporter'
 import useAssetsStore from '../stores/assetsStore'
-import { apiNodeTypes, summarizeWorkflowCheck } from '../utils/packImportPlan.mjs'
+import { listKeptPackRecords } from './packTemplates'
+import { apiNodeTypes, reviewPackMotionRecipes, summarizeWorkflowCheck } from '../utils/packImportPlan.mjs'
+import { mergePackRecipes } from '../utils/motion/contracts.mjs'
 
 export const OPEN_PACK_IMPORT_EVENT = 'drama-studio-open-pack-import'
+/** Fired after an import kept Motion Studio recipes, so an open Motion Studio reloads them. */
+export const PACK_MOTION_RECIPES_EVENT = 'drama-studio-pack-motion-recipes'
 
 const packsApi = () => (typeof window !== 'undefined' ? window.electronAPI?.packs || null : null)
 
@@ -105,6 +111,20 @@ export async function checkPackWorkflows(pack, { onResult } = {}) {
   }
 }
 
+/**
+ * Motion Studio recipes from every kept pack, checked again with
+ * validateRecipe() (pack.json is a file on disk anyone can edit), labelled
+ * with the pack name. Newest pack wins an id; built-in ids are never replaced.
+ * @returns {Promise<{ recipes: object[], rejected: object[] }>}
+ */
+export async function loadPackMotionRecipes({ listRecords = listKeptPackRecords } = {}) {
+  let records = []
+  try { records = await listRecords() } catch { records = [] }
+  return mergePackRecipes(records
+    .filter((pack) => Array.isArray(pack?.record?.motionRecipes) && pack.record.motionRecipes.length)
+    .map((pack) => ({ name: pack.name, recipes: pack.record.motionRecipes })))
+}
+
 function findOrCreateAssetFolder(name) {
   const store = useAssetsStore.getState()
   const existing = (store.folders || []).find((folder) => !folder.parentId && folder.name === name)
@@ -120,7 +140,7 @@ export async function importPackSelection(pack, selected, { projectHandle = null
   if (!api) throw new Error('Importing packs is only available in the desktop app.')
   const has = (item) => selected.has(item.id)
   const failed = []
-  const done = { workflows: 0, assets: 0, luts: 0, templates: 0, recipes: 0 }
+  const done = { workflows: 0, assets: 0, luts: 0, templates: 0, recipes: 0, motionRecipes: 0 }
   const progress = (step) => { try { onProgress?.(step) } catch { /* UI only */ } }
   const packInfo = {
     name: pack.name,
@@ -171,12 +191,20 @@ export async function importPackSelection(pack, selected, { projectHandle = null
 
   const templateIds = (pack.templates || []).filter(has).map((item) => item.id)
   const recipeIds = (pack.aiSiteRecipes || []).filter(has).map((item) => item.id)
-  const kept = await api.keep(pack.packId, { itemIds: [...templateIds, ...recipeIds], imported: { ...done, recipes: recipeIds.length } })
+  // Only Motion Studio recipes that pass validateRecipe() are kept; main copies them by id.
+  const motionRecipeIds = reviewPackMotionRecipes(pack).filter((item) => item.ok && has(item)).map((item) => item.id)
+  const kept = await api.keep(pack.packId, {
+    itemIds: [...templateIds, ...recipeIds, ...motionRecipeIds],
+    imported: { ...done, recipes: recipeIds.length, motionRecipes: motionRecipeIds.length },
+  })
   if (kept?.ok) {
     done.templates = templateIds.length
     done.recipes = Number(kept.aiSiteRecipes) || 0
-  } else if (templateIds.length || recipeIds.length) {
-    failed.push({ name: 'templates', error: kept?.error || 'Could not keep the templates.' })
+    done.motionRecipes = motionRecipeIds.length
+    if (motionRecipeIds.length && globalThis.window) globalThis.window.dispatchEvent(new globalThis.window.CustomEvent(PACK_MOTION_RECIPES_EVENT))
+  } else if (templateIds.length || recipeIds.length || motionRecipeIds.length) {
+    const onlyMotion = motionRecipeIds.length && !templateIds.length && !recipeIds.length
+    failed.push({ name: onlyMotion ? 'motion recipes' : 'templates', error: kept?.error || 'Could not keep the templates.' })
   }
 
   return { ...done, failed, folder: kept?.ok ? kept.folder : '' }

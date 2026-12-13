@@ -2324,6 +2324,8 @@
       "media": "メディア（{{count}}）",
       "mediaHint": "画像・音声・動画は素材 › {{pack}} に、LUT は LUT ライブラリー（インスペクター › カラー）に入ります。",
       "mediaNeedsProject": "画像・音声・動画を読み込むにはプロジェクトを開いてください。LUT は今すぐ読み込めます。",
+      "motionRecipes": "モーションスタジオのレシピ（{{count}}）",
+      "motionRecipesHint": "モーションスタジオで制作を始めるときに、{{pack}} のレシピとして表示されます。レシピは設定とテキストだけで、中身が実行されることはありません。",
       "code": "読み込まないもの：コード（{{count}} ファイル）",
       "codeHint": "Drama Studio はパック内のコードを実行・インストールしません。これらのファイルは保存されていません。",
       "skipped": "その他のスキップ（{{count}}）"
@@ -2385,6 +2387,7 @@
       "duplicate": "別のファイルと同じ名前",
       "unsupported": "使わない種類のファイル"
     },
+    "motionRecipeInvalid": "読み込めません：{{reason}}",
     "moreSkipped": "…ほか {{count}} 件",
     "done": {
       "title": "パックを読み込みました",
@@ -2393,6 +2396,7 @@
       "luts": "LUT ライブラリーに追加した LUT：{{count}}",
       "templates": "パックと一緒に保存したテンプレート：{{count}}",
       "recipes": "保存したAIサイトのレシピ：{{count}}。生成 › AIサイト › パックから で使えます。",
+      "motionRecipes": "モーションスタジオに追加したレシピ：{{count}}",
       "failed": "読み込めなかったもの：{{list}}",
       "openWorkflows": "マイワークフローを開く",
       "showFolder": "パックのフォルダーを表示"
@@ -2476,6 +2480,22 @@
         "title": "SNSショート",
         "blurb": "最初の数秒でつかむ、太字字幕の縦型ショート。"
       },
+      "explainer": {
+        "title": "解説動画",
+        "blurb": "台本とナレーションを軸に、各ポイントを映像や画像で見せる解説動画。字幕付き。"
+      },
+      "cinematic-teaser": {
+        "title": "シネマティック・ティザー",
+        "blurb": "盛り上がっていくワイド画面のティザー。黒へのディップでつなぎ、タイトルは最後に明かします。"
+      },
+      "podcast-to-clips": {
+        "title": "ポッドキャストからクリップ",
+        "blurb": "長いポッドキャストやインタビューから、1〜3 個の見どころを縦型の短いクリップに。字幕付き。"
+      },
+      "product-ad": {
+        "title": "商品広告",
+        "blurb": "15〜30 秒の広告：つかみ、商品カット、最後に行動を促すカード。"
+      },
       "adult-drama": {
         "title": "成人向けドラマ（18+）",
         "blurb": "手持ちの映像から紡ぐ親密な大人のシーン。ゆったりしたテンポと寄りの構図で、タイトルは必要なときだけ。"
@@ -2505,6 +2525,30 @@
         "topic": "つかみは？",
         "targetSeconds": "長さ（秒）",
         "mustInclude": "最後の呼びかけは？"
+      },
+      "explainer": {
+        "topic": "何を解説しますか？",
+        "audience": "誰に向けた動画ですか？",
+        "aspect": "画面の形",
+        "mustInclude": "必ず扱うポイント"
+      },
+      "cinematic-teaser": {
+        "topic": "作品やプロジェクトのタイトル",
+        "mood": "ルックと雰囲気",
+        "targetSeconds": "長さ（秒）",
+        "mustInclude": "最後に出す公開情報は？"
+      },
+      "podcast-to-clips": {
+        "topic": "どんな回ですか？",
+        "mustInclude": "探したい場面や発言",
+        "targetSeconds": "長さ（秒）"
+      },
+      "product-ad": {
+        "topic": "商品とつかみ",
+        "audience": "誰に向けた広告ですか？",
+        "aspect": "画面の形",
+        "targetSeconds": "長さ（秒）",
+        "mustInclude": "行動を促す一言"
       },
       "adult-drama": {
         "topic": "どんなシーンですか？",
@@ -2567,6 +2611,9 @@
     "noFindings": "問題は見つかりませんでした。",
     "tighter": "もっと引き締める",
     "calmer": "もっと落ち着かせる",
+    "fromPack": "パック：{{pack}}",
+    "missingRecipe": "この制作は、インストールされていないパックのレシピを使っています。続けるにはパックをもう一度読み込むか、新しい制作を始めてください。",
+    "missingRecipeShort": "レシピが未インストール",
     "reviseNote": "修正すると計画を作り直します。新しい版を作るにはもう一度「タイムラインを作成」を押してください。"
   },
   "aiSites": {

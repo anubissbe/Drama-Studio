@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChevronDown, ChevronRight, FileText, FolderOpen, Globe, Image as ImageIcon, Loader2, Package, ShieldAlert, Workflow, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Clapperboard, FileText, FolderOpen, Globe, Image as ImageIcon, Loader2, Package, ShieldAlert, Workflow, X } from 'lucide-react'
 import useProjectStore from '../stores/projectStore'
 import { useI18n } from '../i18n/I18nContext'
 import {
@@ -16,6 +16,7 @@ import {
   countPackSelection,
   initialPackSelection,
   packErrorKey,
+  reviewPackMotionRecipes,
   shortList,
 } from '../utils/packImportPlan.mjs'
 
@@ -98,6 +99,7 @@ export default function PackImportDialog({ filePath = '', onClose }) {
   }, [onClose, busy])
 
   const counts = useMemo(() => (pack ? countPackSelection(pack, selected, { hasProject }) : { total: 0 }), [pack, selected, hasProject])
+  const motionRecipes = useMemo(() => reviewPackMotionRecipes(pack), [pack])
 
   const toggle = (id) => setSelected((current) => {
     const next = new Set(current)
@@ -109,6 +111,7 @@ export default function PackImportDialog({ filePath = '', onClose }) {
     const next = new Set(current)
     for (const item of items) {
       if (on && item.mediaType && !canImportMediaItem(item, { hasProject })) continue
+      if (on && item.ok === false) continue
       if (on) next.add(item.id)
       else next.delete(item.id)
     }
@@ -280,6 +283,18 @@ export default function PackImportDialog({ filePath = '', onClose }) {
               )}
             </>)}
 
+            {motionRecipes.length > 0 && renderSection({
+              title: tr('sections.motionRecipes', { count: motionRecipes.length }),
+              hint: tr('sections.motionRecipesHint', { pack: pack.name }),
+              items: motionRecipes,
+            }, motionRecipes.map((item) => renderRow({
+              item,
+              icon: Clapperboard,
+              disabled: !item.ok,
+              meta: item.recipeId || item.id,
+              detail: item.ok ? null : <span className="text-amber-200">{tr('motionRecipeInvalid', { reason: shortList(item.errors, 2) })}</span>,
+            })))}
+
             {pack.media.length > 0 && renderSection({
               title: tr('sections.media', { count: pack.media.length }),
               hint: hasProject ? tr('sections.mediaHint', { pack: pack.name }) : tr('sections.mediaNeedsProject'),
@@ -344,6 +359,7 @@ export default function PackImportDialog({ filePath = '', onClose }) {
                 {summary.luts > 0 && <li>{tr('done.luts', { count: summary.luts })}</li>}
                 {summary.templates > 0 && <li>{tr('done.templates', { count: summary.templates })}</li>}
                 {summary.recipes > 0 && <li>{tr('done.recipes', { count: summary.recipes })}</li>}
+                {summary.motionRecipes > 0 && <li>{tr('done.motionRecipes', { count: summary.motionRecipes })}</li>}
               </ul>
               {summary.failed.length > 0 && (
                 <p className="rounded border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-amber-200">

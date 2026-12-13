@@ -2324,6 +2324,8 @@
       "media": "Media ({{count}})",
       "mediaHint": "Images, audio and video go to Assets › {{pack}}. LUTs go to your LUT library (Inspector › Color).",
       "mediaNeedsProject": "Open a project to import images, audio and video. LUTs can be imported now.",
+      "motionRecipes": "Motion Studio recipes ({{count}})",
+      "motionRecipesHint": "Offered when you start a production in Motion Studio, marked as from {{pack}}. Recipes are settings and text only; nothing in them is run.",
       "code": "Not imported: code ({{count}} files)",
       "codeHint": "Drama Studio does not run or install code from packs. None of these files were saved.",
       "skipped": "Also skipped ({{count}})"
@@ -2385,6 +2387,7 @@
       "duplicate": "same name as another file",
       "unsupported": "file type not used"
     },
+    "motionRecipeInvalid": "Cannot be imported: {{reason}}",
     "moreSkipped": "…and {{count}} more",
     "done": {
       "title": "Pack imported",
@@ -2393,6 +2396,7 @@
       "luts": "LUTs added to the LUT library: {{count}}",
       "templates": "Templates kept with the pack: {{count}}",
       "recipes": "AI site recipes kept: {{count}}. Find them in Generate › AI Sites › From packs.",
+      "motionRecipes": "Recipes added to Motion Studio: {{count}}",
       "failed": "Not imported: {{list}}",
       "openWorkflows": "Open My Workflows",
       "showFolder": "Show pack folder"
@@ -2477,6 +2481,22 @@
         "title": "Social short",
         "blurb": "A punchy vertical clip with a hook in the first seconds and bold captions."
       },
+      "explainer": {
+        "title": "Explainer",
+        "blurb": "Your script and voice-over as the spine, with footage and images that show each point, and captions on."
+      },
+      "cinematic-teaser": {
+        "title": "Cinematic teaser",
+        "blurb": "A widescreen teaser that builds in energy, with dips to black and the title revealed at the end."
+      },
+      "podcast-to-clips": {
+        "title": "Podcast to clips",
+        "blurb": "Turn a long podcast or interview into a short vertical clip of 1 to 3 highlights, with captions on."
+      },
+      "product-ad": {
+        "title": "Product ad",
+        "blurb": "A 15 to 30 second ad: a hook, your product shots, and a call-to-action card at the end."
+      },
       "adult-drama": {
         "title": "Adult drama (18+)",
         "blurb": "An intimate adult scene cut from your own footage: slower pace, closer framing, titles only if you ask."
@@ -2506,6 +2526,30 @@
         "topic": "What is the hook?",
         "targetSeconds": "Length in seconds",
         "mustInclude": "Call to action at the end?"
+      },
+      "explainer": {
+        "topic": "What does the video explain?",
+        "audience": "Who is it for?",
+        "aspect": "Shape",
+        "mustInclude": "Key points it must cover"
+      },
+      "cinematic-teaser": {
+        "topic": "Title of the film or project",
+        "mood": "Look and mood",
+        "targetSeconds": "Length in seconds",
+        "mustInclude": "Release line at the end?"
+      },
+      "podcast-to-clips": {
+        "topic": "What is the episode about?",
+        "mustInclude": "Moments or quotes to look for",
+        "targetSeconds": "Length in seconds"
+      },
+      "product-ad": {
+        "topic": "Product and hook",
+        "audience": "Who is it for?",
+        "aspect": "Shape",
+        "targetSeconds": "Length in seconds",
+        "mustInclude": "Call to action"
       },
       "adult-drama": {
         "topic": "What is the scene about?",
@@ -2568,6 +2612,9 @@
     "noFindings": "No problems found.",
     "tighter": "Make it tighter",
     "calmer": "Make it calmer",
+    "fromPack": "From pack: {{pack}}",
+    "missingRecipe": "This production uses a recipe from a pack that is not installed. Import the pack again to keep working on it, or start a new production.",
+    "missingRecipeShort": "Recipe not installed",
     "reviseNote": "Revisions rebuild the plan; press Create timeline again to make a new version."
   },
   "aiSites": {

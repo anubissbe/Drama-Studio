@@ -56,11 +56,11 @@ async function topLevelTemplateFiles(api, folder) {
 }
 
 /**
- * Every kept pack that has at least one template, newest first.
- * @returns {Promise<Array<{ slug: string, name: string, author: string, importedAt: string,
- *   folder: string, templates: Array<{ rel: string, name: string, title: string, kind: string, packSlug: string }> }>>}
+ * Every kept pack's folder and pack.json (null when missing or broken),
+ * newest first. One unreadable folder never hides the others.
+ * @returns {Promise<Array<{ slug: string, folder: string, record: object|null, name: string, importedAt: string }>>}
  */
-export async function listImportedPackTemplates() {
+export async function listKeptPackRecords() {
   const api = electron()
   if (!isPackTemplatesAvailable()) return []
   let root
@@ -77,20 +77,46 @@ export async function listImportedPackTemplates() {
     try {
       const folder = await api.pathJoin(root, entry.name)
       const record = await readPackRecord(api, folder)
+      const manifest = record?.manifest && typeof record.manifest === 'object' ? record.manifest : {}
+      packs.push({
+        slug: entry.name,
+        folder,
+        record,
+        name: String(record?.name || manifest.name || entry.name).slice(0, 200),
+        importedAt: typeof record?.importedAt === 'string' ? record.importedAt : '',
+      })
+    } catch {
+      // Skip it.
+    }
+  }
+  packs.sort((a, b) => String(b.importedAt).localeCompare(String(a.importedAt)) || a.name.localeCompare(b.name))
+  return packs
+}
+
+/**
+ * Every kept pack that has at least one template, newest first.
+ * @returns {Promise<Array<{ slug: string, name: string, author: string, importedAt: string,
+ *   folder: string, templates: Array<{ rel: string, name: string, title: string, kind: string, packSlug: string }> }>>}
+ */
+export async function listImportedPackTemplates() {
+  const api = electron()
+  const packs = []
+  for (const { slug, folder, record, name, importedAt } of await listKeptPackRecords()) {
+    try {
       const files = record ? templateFilesFromPackRecord(record.files) : await topLevelTemplateFiles(api, folder)
       const templates = []
       for (const file of files) {
         // Skip what was deleted by hand since the import.
         if (api.pathExists && !(await api.pathExists(await api.pathJoin(folder, file.rel)))) continue
-        templates.push({ ...file, title: templateTitleFromFileName(file.name), packSlug: entry.name })
+        templates.push({ ...file, title: templateTitleFromFileName(file.name), packSlug: slug })
       }
       if (!templates.length) continue
       const manifest = record?.manifest && typeof record.manifest === 'object' ? record.manifest : {}
       packs.push({
-        slug: entry.name,
-        name: String(record?.name || manifest.name || entry.name).slice(0, 200),
+        slug,
+        name,
         author: typeof manifest.author === 'string' ? manifest.author.slice(0, 200) : '',
-        importedAt: typeof record?.importedAt === 'string' ? record.importedAt : '',
+        importedAt,
         folder,
         templates,
       })
@@ -98,7 +124,6 @@ export async function listImportedPackTemplates() {
       // One unreadable folder does not hide the others.
     }
   }
-  packs.sort((a, b) => String(b.importedAt).localeCompare(String(a.importedAt)) || a.name.localeCompare(b.name))
   return packs
 }
 

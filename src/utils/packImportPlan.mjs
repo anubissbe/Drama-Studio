@@ -3,6 +3,7 @@
  * ticked by default, what a selection adds up to, and what the dependency
  * check found. No React, no Electron.
  */
+import { validateRecipe } from './motion/contracts.mjs'
 
 export const PACK_FILE_PATTERN = /\.(zip|dspack)$/i
 export const PACK_ZIP_MIME_TYPES = Object.freeze(['application/zip', 'application/x-zip-compressed', 'application/x-zip'])
@@ -20,12 +21,26 @@ export function findDroppedPack(dataTransfer) {
   return Array.from(dataTransfer?.files || []).find((file) => isPackFileName(file?.name)) || null
 }
 
-/** Ticked by default: every workflow, template and AI site recipe; media when it can land (LUTs always can). */
+/**
+ * The pack's Motion Studio recipes with the validateRecipe() verdict on each:
+ * { ...item, ok, errors }. Ids repeated inside the pack keep the first.
+ */
+export function reviewPackMotionRecipes(pack) {
+  const taken = []
+  return (pack?.motionRecipes || []).map((item) => {
+    const result = validateRecipe(item?.recipe, { takenIds: taken })
+    if (result.ok) taken.push(result.recipe.id)
+    return { ...item, ok: result.ok, errors: result.errors }
+  })
+}
+
+/** Ticked by default: every workflow, template, AI site recipe and valid Motion Studio recipe; media when it can land (LUTs always can). */
 export function initialPackSelection(pack, { hasProject = false } = {}) {
   const ids = new Set()
   for (const item of pack?.workflows || []) ids.add(item.id)
   for (const item of pack?.templates || []) ids.add(item.id)
   for (const item of pack?.aiSiteRecipes || []) ids.add(item.id)
+  for (const item of reviewPackMotionRecipes(pack)) if (item.ok) ids.add(item.id)
   for (const item of pack?.media || []) if (hasProject || item.mediaType === 'lut') ids.add(item.id)
   return ids
 }
@@ -43,8 +58,9 @@ export function countPackSelection(pack, selected, { hasProject = false } = {}) 
     assets: media.filter((item) => item.mediaType !== 'lut').length,
     luts: media.filter((item) => item.mediaType === 'lut').length,
     recipes: (pack?.aiSiteRecipes || []).filter(has).length,
+    motionRecipes: reviewPackMotionRecipes(pack).filter((item) => item.ok && has(item)).length,
   }
-  return { ...counts, total: counts.workflows + counts.templates + counts.assets + counts.luts + counts.recipes }
+  return { ...counts, total: counts.workflows + counts.templates + counts.assets + counts.luts + counts.recipes + counts.motionRecipes }
 }
 
 /** Unique API-prompt class types. */

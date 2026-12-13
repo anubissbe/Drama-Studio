@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Motion Studio has four new recipes (Explainer, Cinematic teaser, Podcast to clips, Product ad), and packs can now add their own Motion Studio recipes, marked with the pack's name.
 - AI agents (Claude Desktop, Codex) can now run a Motion Studio production: pick a recipe, start it, approve the plan and build the edit on a new timeline, with a preview before every change.
 - Music Video: Prepare Timing now listens to the isolated vocal stem when there is one, and a new "Snap shots to lyric lines" button moves shot start times onto the nearest lyric line (within 0.75 s), with a change list and Undo.
 - Motion Studio can now check the finished cut for silent gaps, loudness off the -14 LUFS target and accidental black frames, with clickable timestamps.

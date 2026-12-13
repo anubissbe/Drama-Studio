@@ -12,13 +12,14 @@ import useComfySetupStore, { ensureComfyFor } from '../stores/comfySetupStore'
 import { openAiSites } from '../stores/browserJobsStore'
 import MotionStoryboard from './MotionStoryboard'
 import { runRenderedReview } from '../services/motion/renderedReviewRunner'
+import { PACK_MOTION_RECIPES_EVENT, loadPackMotionRecipes } from '../services/packImport'
 import {
-  RECIPE_BY_ID,
   ROLES,
   STAGES,
   assetDuration,
   assetIdsToRefs,
   buildInventory,
+  findRecipe,
   guessRole,
   newProductionId,
   normalizeBrief,
@@ -51,10 +52,23 @@ const nowIso = () => new Date().toISOString()
 export default function MotionStudioWorkspace({ onOpenEditor }) {
   const { t } = useI18n()
   const matureContent = useMatureContent()
+  // Recipes from imported packs (pack.json in the app data folder), checked
+  // again on every load; reloaded when Import pack keeps new ones.
+  const [packRecipes, setPackRecipes] = useState([])
+  useEffect(() => {
+    let alive = true
+    const reload = () => { loadPackMotionRecipes().then(({ recipes: list }) => { if (alive) setPackRecipes(list) }).catch(() => {}) }
+    reload()
+    window.addEventListener(PACK_MOTION_RECIPES_EVENT, reload)
+    return () => { alive = false; window.removeEventListener(PACK_MOTION_RECIPES_EVENT, reload) }
+  }, [])
   // The 18+ recipe only exists while mature content is on; a production made
-  // with it keeps working afterwards (RECIPE_BY_ID still resolves it).
-  const recipes = useMemo(() => recipesForContent({ mature: matureContent.enabled === true }), [matureContent.enabled])
+  // with it keeps working afterwards (findRecipe still resolves it).
+  const recipes = useMemo(() => recipesForContent({ mature: matureContent.enabled === true, extra: packRecipes }), [matureContent.enabled, packRecipes])
   const tr = (key, vars, fallback) => t(`motionStudio.${key}`, vars, fallback)
+  // Built-in recipes are translated; a pack recipe shows its own text.
+  const recipeText = (item, field) => (item?.pack ? item[field] : tr(`recipes.${item?.id}.${field}`, undefined, item?.[field]))
+  const questionLabel = (item, q) => (item?.pack ? q.label : tr(`questions.${item.id}.${q.id}`, undefined, q.label))
   const hasProject = useProjectStore((state) => Boolean(state.currentProject))
   const motion = useProjectStore((state) => state.currentProject?.motion)
   const setMotionData = useProjectStore((state) => state.setMotionData)
@@ -84,7 +98,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
   useEffect(() => () => { cutCheckAbort.current?.abort() }, [activeId])
 
   const production = productions.find((item) => item.id === activeId) || null
-  const recipe = production ? RECIPE_BY_ID[production.recipeId] : null
+  const recipe = production ? findRecipe(production.recipeId, packRecipes) : null
   const mediaAssets = useMemo(() => (assets || []).filter((asset) => ['video', 'audio', 'image'].includes(asset?.type)), [assets])
   const selectedAssets = useMemo(() => {
     if (!production) return []
@@ -133,7 +147,8 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
   }
 
   const createProduction = (recipeId) => {
-    const r = RECIPE_BY_ID[recipeId]
+    const r = findRecipe(recipeId, packRecipes)
+    if (!r) return
     const id = newProductionId()
     const elementIds = mediaAssets.map((asset) => asset.id)
     const item = { id, recipeId, title: r.title, createdAt: nowIso(), updatedAt: nowIso(), stage: 'elements', elementIds, roles: {}, answers: {}, plan: null, planApproved: false, edit: null, applied: null }
@@ -234,7 +249,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
                 className={`group flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left ${item.id === activeId && !picking ? 'bg-sf-dark-700' : 'hover:bg-sf-dark-800'}`}>
                 <span className="min-w-0">
                   <span className="block truncate text-xs font-medium">{item.title}</span>
-                  <span className="block truncate text-[10px] text-sf-text-muted">{RECIPE_BY_ID[item.recipeId]?.title} · {tr(`stages.${item.stage}`, undefined, item.stage)}</span>
+                  <span className="block truncate text-[10px] text-sf-text-muted">{findRecipe(item.recipeId, packRecipes) ? recipeText(findRecipe(item.recipeId, packRecipes), 'title') : tr('missingRecipeShort', undefined, 'Recipe not installed')} · {tr(`stages.${item.stage}`, undefined, item.stage)}</span>
                 </span>
                 <span role="button" tabIndex={0} aria-label={tr('delete', undefined, 'Delete')} onClick={(event) => { event.stopPropagation(); removeProduction(item.id) }}
                   onKeyDown={(event) => { if (event.key === 'Enter') { event.stopPropagation(); removeProduction(item.id) } }}
@@ -250,7 +265,12 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
       </aside>
 
       <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-        {picking || !production ? (
+        {!picking && production && !recipe ? (
+          <section className="mx-auto max-w-2xl space-y-3 px-6 py-8" data-testid="motion-missing-recipe">
+            <p className="flex items-start gap-2 rounded-md border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-sm text-sf-text-secondary"><Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-sf-accent" />{tr('missingRecipe', undefined, 'This production uses a recipe from a pack that is not installed. Import the pack again to keep working on it, or start a new production.')}</p>
+            <button type="button" className={quiet} onClick={() => setPicking(true)}><Plus className="h-3.5 w-3.5" />{tr('newProduction', undefined, 'New production')}</button>
+          </section>
+        ) : picking || !production ? (
           <section className="mx-auto max-w-4xl space-y-4 px-6 py-8" data-testid="motion-recipes">
             <div>
               <h2 className="font-display text-xl font-semibold">{tr('pickRecipe', undefined, 'What are you making?')}</h2>
@@ -260,8 +280,9 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
               {recipes.map((item) => (
                 <button key={item.id} type="button" onClick={() => createProduction(item.id)} data-testid={`motion-recipe-${item.id}`}
                   className="rounded-lg border border-sf-dark-600 bg-sf-dark-800 p-4 text-left transition-colors hover:border-sf-accent/60 hover:bg-sf-dark-700">
-                  <span className="flex items-center justify-between gap-2"><span className="text-sm font-semibold">{tr(`recipes.${item.id}.title`, undefined, item.title)}</span><span className="rounded border border-sf-dark-600 px-1.5 py-0.5 font-mono text-[10px] text-sf-text-muted">{item.defaults.aspect}</span></span>
-                  <span className="mt-1 block text-xs text-sf-text-secondary">{tr(`recipes.${item.id}.blurb`, undefined, item.blurb)}</span>
+                  <span className="flex items-center justify-between gap-2"><span className="text-sm font-semibold">{recipeText(item, 'title')}</span><span className="rounded border border-sf-dark-600 px-1.5 py-0.5 font-mono text-[10px] text-sf-text-muted">{item.defaults.aspect}</span></span>
+                  <span className="mt-1 block text-xs text-sf-text-secondary">{recipeText(item, 'blurb')}</span>
+                  {item.pack && <span className="mt-2 block truncate text-[10px] text-sf-text-muted" data-testid="motion-recipe-pack">{tr('fromPack', { pack: item.pack }, 'From pack: {{pack}}')}</span>}
                 </button>
               ))}
             </div>
@@ -278,7 +299,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
             <header className="flex flex-wrap items-center gap-3">
               <input className="min-w-0 flex-1 bg-transparent font-display text-lg font-semibold outline-none" value={production.title} aria-label={tr('productionTitle', undefined, 'Production name')}
                 onChange={(event) => save({ title: event.target.value })} data-testid="motion-title" />
-              <span className="text-xs text-sf-text-muted">{tr(`recipes.${recipe.id}.title`, undefined, recipe.title)}</span>
+              <span className="text-xs text-sf-text-muted">{recipeText(recipe, 'title')}</span>
             </header>
 
             <nav className="flex flex-wrap items-center gap-1" aria-label={tr('stagesLabel', undefined, 'Steps')}>
@@ -324,7 +345,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
               <section className="space-y-3" data-testid="motion-brief">
                 <div className="grid gap-3 sm:grid-cols-2">
                   {recipe.questions.map((q) => (
-                    <label key={q.id} className={`block text-xs text-sf-text-secondary ${q.kind === 'text' ? 'sm:col-span-2' : ''}`}>{tr(`questions.${recipe.id}.${q.id}`, undefined, q.label)}{q.optional ? ` (${tr('optional', undefined, 'optional')})` : ''}
+                    <label key={q.id} className={`block text-xs text-sf-text-secondary ${q.kind === 'text' ? 'sm:col-span-2' : ''}`}>{questionLabel(recipe, q)}{q.optional ? ` (${tr('optional', undefined, 'optional')})` : ''}
                       {q.kind === 'choice' ? (
                         <select className={`${field} mt-1`} value={production.answers[q.id] ?? recipe.defaults[q.id] ?? q.options[0]} onChange={(event) => save({ answers: { ...production.answers, [q.id]: event.target.value } })}>
                           {q.options.map((option) => <option key={option} value={option}>{tr(`options.${option}`, undefined, option)}</option>)}
