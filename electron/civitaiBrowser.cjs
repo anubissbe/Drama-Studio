@@ -202,12 +202,19 @@ function createCivitaiBrowser({
 
   const searchModels = async (params = {}) => {
     const helpers = await loadHelpers()
-    const url = helpers.civitaiModelsUrl(params && typeof params === 'object' ? params : {})
-    const cached = cacheGet(url, PAGE_TTL_MS)
+    const safeParams = params && typeof params === 'object' ? params : {}
+    // Account favorites are personal: they need the token and are never cached,
+    // so a removed token or a changed favorite shows up on the next request.
+    const favorites = safeParams.favorites === true
+    if (favorites && !(await readToken())) {
+      throw httpError('CIVITAI_TOKEN', 'Save a CivitAI API token in Settings › CivitAI to see your account favorites.')
+    }
+    const url = helpers.civitaiModelsUrl(safeParams)
+    const cached = favorites ? null : cacheGet(url, PAGE_TTL_MS)
     if (cached) return cached
     const payload = await requestJson(url)
     const page = helpers.normalizeCivitaiModelPage(payload)
-    cacheSet(url, page)
+    if (!favorites) cacheSet(url, page)
     return page
   }
 

@@ -76,7 +76,7 @@
     "test:music-video-shot-workflow": "node --test ./src/services/musicVideoShotWorkflow.test.mjs",
     "test:mature-content": "node --test ./src/services/matureContent.test.mjs ./src/utils/motion/motion.test.mjs ./src/utils/ideaPad.test.mjs",
     "test:comfy-cloud": "node --test ./tests/comfyCloud.test.cjs ./tests/settingsKeyShield.test.cjs ./src/utils/comfyCloudRun.test.mjs",
-    "test:civitai": "node --test ./src/utils/civitaiModels.test.mjs ./tests/civitaiBrowser.test.mjs ./tests/civitaiMcp.test.cjs ./tests/civitaiInstalled.test.cjs",
+    "test:civitai": "node --test ./src/utils/civitaiModels.test.mjs ./src/utils/civitaiFavorites.test.mjs ./tests/civitaiBrowser.test.mjs ./tests/civitaiMcp.test.cjs ./tests/civitaiInstalled.test.cjs",
     "test:captions": "node --test ./tests/captionMixFilter.test.cjs ./tests/audioMixEligibility.test.mjs",
     "test:caption-vocabulary": "node --test ./src/services/captionVocabulary.test.js",
     "test:caption-word-timing": "node --test ./src/services/captionWordTiming.test.js",

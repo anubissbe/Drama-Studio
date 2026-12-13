@@ -125,6 +125,8 @@ export function buildCivitaiModelsQuery(params = {}) {
   if (CIVITAI_PERIOD_VALUES.includes(period)) search.set('period', period)
 
   if (params.nsfw === true) search.set('nsfw', 'true')
+  // The signed-in user's own CivitAI favorites; main only answers it with a token.
+  if (params.favorites === true) search.set('favorites', 'true')
 
   // `query=` requires cursor pagination; a page number would be ignored.
   const cursor = cleanString(params.cursor, 500)
@@ -332,6 +334,27 @@ export function civitaiNsfwLevel(model = {}) {
     for (const image of toArray(version?.images)) bump(image?.nsfwLevel)
   }
   return level
+}
+
+/**
+ * CivitAI's `allowCommercialUse` values (an array on current models, a single
+ * string on older payloads). Anything but `None` permits some commercial use.
+ */
+export const CIVITAI_COMMERCIAL_USE_VALUES = Object.freeze(['None', 'Image', 'RentCivit', 'Rent', 'Sell'])
+
+/**
+ * Compact license summary for a card badge:
+ * `{ status: 'allowed' | 'not-allowed' | 'unknown', uses }`. `uses` keeps the
+ * permitted values (without `None`) for a tooltip. A model that says nothing
+ * is `unknown`, never "allowed": the badge must not promise more than CivitAI.
+ */
+export function civitaiCommercialUse(model = {}) {
+  const values = toArray(model?.allowCommercialUse)
+    .map((entry) => cleanString(entry, 40))
+    .filter(Boolean)
+  if (!values.length) return { status: 'unknown', uses: [] }
+  const uses = [...new Set(values.filter((value) => value.toLowerCase() !== 'none'))]
+  return { status: uses.length ? 'allowed' : 'not-allowed', uses }
 }
 
 /** Cards are blurred/badged while the NSFW toggle is off (§7). */

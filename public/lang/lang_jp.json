@@ -57,6 +57,23 @@
     "licenseNote": "商用利用の前に、モデルページでライセンス条件を確認してください。",
     "commercial": "商用利用",
     "openOnCivitai": "civitai.com で開く",
+    "license": {
+      "allowed": "商用OK",
+      "notAllowed": "商用不可",
+      "allowedTitle": "商用利用可: {{uses}}。詳しい条件はモデルページで確認してください。",
+      "notAllowedTitle": "作成者は商用利用を許可していません。"
+    },
+    "favorites": {
+      "filter": "お気に入り",
+      "add": "お気に入りに追加",
+      "remove": "お気に入りから削除",
+      "sourceLabel": "お気に入りの取得元",
+      "sourceLocal": "このコンピューターに保存",
+      "sourceAccount": "自分の CivitAI アカウント",
+      "empty": "お気に入りはまだありません。モデルのハートを押すとここに保存されます。",
+      "noMatch": "この条件に一致するお気に入りはありません。",
+      "hiddenMature": "NSFW がオフの間は非表示の成人向けお気に入り: {{count}}"
+    },
     "footerNote": "ダウンロードは civitai.com から行い、公開されている SHA-256 で検証します。",
     "tokenHint": "制限付きモデルには「設定 › CivitAI」のトークンが必要です。",
     "nsfwConfirmTitle": "成人向けコンテンツを表示しますか？",

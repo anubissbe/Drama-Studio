@@ -150,7 +150,7 @@ Three layers, all cheap: (1) server-side `nsfw=true` only when the toggle is on;
 
 1. **Slice 1 (this document → build)**: §4–§8 — browse/search/install for models, LoRAs and workflows; NSFW toggle; token settings with Test.
 2. **Phase 2**: generation data from posts — images flagged `hasMeta` offer prompt/workflow reuse into the existing imported-workflow/prompt-library paths (this is where image metadata finally matters; Slice 1 does not need it). Verify `/api/v1/images/{id}` behavior first (§10).
-3. **Phase 3**: **agent tools shipped in Slice 2** (§13: `search_civitai`, `get_civitai_model`, `install_civitai_model`, `get_civitai_install_status`) behind the preview-and-approve rules. Installed-model detection shipped (§14). Still open: favorites/bookmarks (auth param); license column; model slot overrides for bundled local workflows (§10.2) so scene makers run CivitAI-installed stacks directly.
+3. **Phase 3**: **agent tools shipped in Slice 2** (§13: `search_civitai`, `get_civitai_model`, `install_civitai_model`, `get_civitai_install_status`) behind the preview-and-approve rules. Installed-model detection (§14), favorites and the license badge (§15) shipped. Still open: model slot overrides for bundled local workflows (§10.2) so scene makers run CivitAI-installed stacks directly.
 
 ## 10. How this feeds the scene makers — the NSFW video path
 
@@ -231,7 +231,7 @@ Design notes:
   its `targetPath` goes straight into `import_comfyui_workflow`, then `install_workflow_setup` and
   `queue_timeline_template_generation`. LoRAs and checkpoints are referenced by filename from ComfyUI workflows, so
   per-workflow model-slot overrides (§10.2, Phase 3) remain the piece that would let the easy modes swap them in.
-- Still open from §9 Phase 3: favorites, license column, model slot overrides (installed-model detection: §14).
+- Still open from §9 Phase 3: model slot overrides (installed-model detection: §14; favorites and the license badge: §15).
 
 ## 14. Installed-model detection
 
@@ -248,6 +248,19 @@ hashing). Only files whose size matches CivitAI's `sizeKB` are ever hashed, at m
 | `electron/civitaiMcp.cjs` | `get_civitai_model` files carry `installed` (and `installedPath`, `installedMatch` when true); the install preview's `alreadyInstalled` uses the same answer. |
 
 The renderer never hashes. Files installed into a picked override folder are not looked for.
+
+## 15. License badge and favorites
+
+| File | What it does |
+| --- | --- |
+| `src/utils/civitaiModels.mjs` | `civitaiCommercialUse(model)` → `{ status: 'allowed' \| 'not-allowed' \| 'unknown', uses }` from `allowCommercialUse` (array on current models, a single string on older ones; anything but `None` permits some commercial use). `favorites: true` adds `favorites=true` to the models query. |
+| `src/utils/civitaiFavorites.mjs` (+ `.test.mjs`) | Local favorites: a compact card snapshot per model (no description, one cover), toggling, cleanup of whatever `settings.json` holds (deduped, newest first, capped at 500), and the Favorites filter, which applies the search text, type chips, base model and the mature toggle locally. |
+| `src/stores/civitaiFavoritesStore.js` | The list as React state, saved through the generic settings bridge under `civitaiFavorites`. Optimistic toggle with rollback when the write fails. |
+| `electron/civitaiBrowser.cjs` | `searchModels({ favorites: true })` refuses without a stored token (`CIVITAI_TOKEN`, no request goes out) and skips the page cache, so a removed token or a changed favorite shows on the next request. |
+| `src/components/civitai/CivitaiBrowserModal.jsx` | A compact license badge on each card (hidden when CivitAI says nothing, so it never promises more than the model page), a heart on cards and in the detail header, and a **Favorites** filter. With a token stored, a small source picker switches between *Saved on this computer* and *My CivitAI account* (`GET /api/v1/models?favorites=true`, Bearer token from main). |
+
+- **The mature filter still applies.** While the NSFW toggle is off, mature favorites are left out of the Favorites view (not blurred) and the view says how many are hidden. A snapshot keeps the highest mature level seen, so this also works offline.
+- Favorites need no account. The account source is read-only: the heart always edits the local list.
 
 ## Verification record
 

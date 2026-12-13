@@ -3,6 +3,7 @@
 // folder resolution the renderer must not control. No Electron app starts.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { Buffer } from 'node:buffer'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -136,6 +137,27 @@ test('search builds the verified query, sends the token, and caches the page', a
 
   await browser.searchModels({ types: ['lora'], sort: 'Most Downloaded', limit: 10 })
   assert.equal(calls.length, 1, 'the page cache answers the second call')
+})
+
+test('account favorites need the token, send favorites=true and are never cached', async () => {
+  const calls = []
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, init })
+    return jsonResponse({ items: [{ id: 7, name: 'Fav', type: 'LORA', modelVersions: [{ id: 2 }] }], metadata: {} })
+  }
+
+  const anonymous = makeBrowser({ fetchImpl })
+  await assert.rejects(() => anonymous.browser.searchModels({ favorites: true }), (error) => error.code === 'CIVITAI_TOKEN' || /token/i.test(error.message))
+  assert.equal(calls.length, 0, 'no request goes out without a token')
+
+  const settings = memorySettings({ [CIVITAI_SETTING_KEY]: { tokenEnc: Buffer.from('enc:tok', 'utf8').toString('base64') } })
+  const { browser } = makeBrowser({ fetchImpl, settings })
+  const page = await browser.searchModels({ favorites: true, limit: 5 })
+  assert.equal(page.models[0].id, 7)
+  assert.match(calls[0].url, /[?&]favorites=true(&|$)/)
+  assert.equal(calls[0].init.headers.Authorization, 'Bearer tok')
+  await browser.searchModels({ favorites: true, limit: 5 })
+  assert.equal(calls.length, 2, 'favorites skip the page cache')
 })
 
 test('a CivitAI error body becomes a readable error, not an empty result list', async () => {

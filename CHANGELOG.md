@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- CivitAI browser: cards now show whether commercial use is allowed. You can heart models to keep them in Favorites without an account, or, with a CivitAI token saved, see your CivitAI account favorites. The NSFW toggle still applies to favorites.
 - New Cut to Beats: line up selected shots (or a whole track) end-to-end with every cut on a beat marker, every N beats or downbeats only, in one undo step. Pacing hints flag shots that run long, and clips now snap to markers and beat markers while you drag and trim.
 - New: Archive project… saves a project and all of its media, including files from outside the project folder, as one .zip or folder that opens on another computer without relinking. Find it on a project card on the Welcome screen, in the Drama Studio menu, or with Ctrl+Shift+P.
 - Music video shots no longer break silently when the bundled workflow is re-exported from ComfyUI: nodes are found by name, and a missing node now gives a clear error instead of a broken render.

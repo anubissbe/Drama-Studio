@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Download, ExternalLink, FolderOpen, Loader2, Search, X } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Download, ExternalLink, FolderOpen, Heart, Loader2, Search, X } from 'lucide-react'
 import ConfirmDialog from '../ConfirmDialog'
 import { useI18n } from '../../i18n/I18nContext'
 import { trapDialogFocus } from '../../utils/dialogFocus.mjs'
@@ -8,6 +8,7 @@ import {
   CIVITAI_PERIOD_VALUES,
   CIVITAI_SORT_VALUES,
   CIVITAI_TYPE_CHIPS,
+  civitaiCommercialUse,
   civitaiCoverImage,
   civitaiHtmlToText,
   civitaiNsfwLevel,
@@ -17,6 +18,8 @@ import {
   isCivitaiWorkflowType,
   shouldFlagCivitaiCard,
 } from '../../utils/civitaiModels.mjs'
+import { filterCivitaiFavorites } from '../../utils/civitaiFavorites.mjs'
+import { useCivitaiFavoritesStore } from '../../stores/civitaiFavoritesStore'
 import { importComfyUiWorkflow, workflowTitleFromFileName } from '../../services/comfyUiWorkflows'
 import { useMatureContent } from '../../hooks/useMatureContent'
 import {
@@ -25,6 +28,7 @@ import {
   getCivitaiEnums,
   getCivitaiModel,
   installCivitaiFile,
+  readCivitaiTokenState,
   searchCivitaiModels,
   subscribeCivitaiProgress,
 } from '../../services/civitai'
@@ -44,7 +48,53 @@ const statLabel = (value) => {
 
 const scanBadge = (result) => String(result || '').toLowerCase() === 'success'
 
-function ModelCard({ model, nsfwEnabled, onOpen, t }) {
+/** Compact commercial-use badge from CivitAI's allowCommercialUse; nothing when CivitAI says nothing. */
+function LicenseBadge({ model, t }) {
+  const license = civitaiCommercialUse(model)
+  if (license.status === 'unknown') return null
+  const allowed = license.status === 'allowed'
+  const label = allowed
+    ? t('civitai.license.allowed', undefined, 'Commercial OK')
+    : t('civitai.license.notAllowed', undefined, 'No commercial use')
+  const title = allowed
+    ? t('civitai.license.allowedTitle', { uses: license.uses.join(', ') }, 'Commercial use allowed: {{uses}}. Check the model page for the full terms.')
+    : t('civitai.license.notAllowedTitle', undefined, 'The creator does not allow commercial use.')
+  return (
+    <span
+      title={title}
+      data-testid="civitai-license-badge"
+      data-license={license.status}
+      className={`shrink-0 rounded px-1 py-px text-[9px] font-medium ${
+        allowed ? 'bg-sf-accent/15 text-sf-accent' : 'bg-sf-dark-700 text-sf-text-muted'
+      }`}
+    >
+      {label}
+    </span>
+  )
+}
+
+function FavoriteButton({ active, onToggle, t, className = '' }) {
+  const label = active
+    ? t('civitai.favorites.remove', undefined, 'Remove from favorites')
+    : t('civitai.favorites.add', undefined, 'Add to favorites')
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={active}
+      aria-label={label}
+      title={label}
+      data-testid="civitai-favorite-toggle"
+      className={`rounded p-1 transition-colors ${
+        active ? 'text-sf-accent' : 'text-sf-text-secondary hover:text-sf-text-primary'
+      } ${className}`}
+    >
+      <Heart className="h-3.5 w-3.5" fill={active ? 'currentColor' : 'none'} />
+    </button>
+  )
+}
+
+function ModelCard({ model, nsfwEnabled, favorite, onToggleFavorite, onOpen, t }) {
   const [coverFailed, setCoverFailed] = useState(false)
   const flagged = shouldFlagCivitaiCard(model, { nsfwEnabled })
   const level = civitaiNsfwLevel(model)
@@ -52,45 +102,56 @@ function ModelCard({ model, nsfwEnabled, onOpen, t }) {
   const version = model.versions?.[0] || null
 
   return (
-    <button
-      type="button"
-      onClick={() => onOpen(model)}
-      data-testid="civitai-model-card"
-      className="group overflow-hidden rounded-xl border border-sf-dark-700 bg-sf-dark-900 text-left transition-colors hover:border-sf-accent/60"
-    >
-      <span className="relative block aspect-[3/4] w-full overflow-hidden bg-sf-dark-800">
-        {cover && !coverFailed ? (
-          <img
-            src={cover}
-            alt=""
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            onError={() => setCoverFailed(true)}
-            className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${flagged ? 'blur-xl' : ''}`}
-          />
-        ) : (
-          <span className="flex h-full w-full items-center justify-center text-[11px] text-sf-text-muted">{t('civitai.noPreview', undefined, 'No preview')}</span>
-        )}
-        {level !== 'None' && (
-          <span className="absolute left-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-200">
-            {t('civitai.nsfwBadge', undefined, 'NSFW')}
-          </span>
-        )}
-        {flagged && (
-          <span className="absolute inset-x-1.5 bottom-1.5 rounded bg-black/75 px-2 py-1 text-[10px] text-sf-text-secondary">
-            {t('civitai.nsfwHidden', undefined, 'Hidden while the NSFW toggle is off')}
-          </span>
-        )}
-      </span>
-      <span className="block space-y-1 px-2.5 py-2">
-        <span className="line-clamp-2 block text-xs font-medium leading-snug text-sf-text-primary">{model.name}</span>
-        <span className="flex items-center justify-between gap-1 text-[10px] text-sf-text-muted">
-          <span className="truncate">{version?.baseModel || model.type}</span>
-          <span className="shrink-0">{statLabel(model.stats?.downloadCount)} ↓</span>
+    <div className="group relative overflow-hidden rounded-xl border border-sf-dark-700 bg-sf-dark-900 transition-colors hover:border-sf-accent/60">
+      <button
+        type="button"
+        onClick={() => onOpen(model)}
+        data-testid="civitai-model-card"
+        className="block w-full text-left"
+      >
+        <span className="relative block aspect-[3/4] w-full overflow-hidden bg-sf-dark-800">
+          {cover && !coverFailed ? (
+            <img
+              src={cover}
+              alt=""
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              onError={() => setCoverFailed(true)}
+              className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${flagged ? 'blur-xl' : ''}`}
+            />
+          ) : (
+            <span className="flex h-full w-full items-center justify-center text-[11px] text-sf-text-muted">{t('civitai.noPreview', undefined, 'No preview')}</span>
+          )}
+          {level !== 'None' && (
+            <span className="absolute left-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-200">
+              {t('civitai.nsfwBadge', undefined, 'NSFW')}
+            </span>
+          )}
+          {flagged && (
+            <span className="absolute inset-x-1.5 bottom-1.5 rounded bg-black/75 px-2 py-1 text-[10px] text-sf-text-secondary">
+              {t('civitai.nsfwHidden', undefined, 'Hidden while the NSFW toggle is off')}
+            </span>
+          )}
         </span>
-        <span className="block truncate text-[10px] text-sf-text-muted">{model.creator?.username || t('civitai.unknownCreator', undefined, 'Unknown creator')}</span>
-      </span>
-    </button>
+        <span className="block space-y-1 px-2.5 py-2">
+          <span className="line-clamp-2 block text-xs font-medium leading-snug text-sf-text-primary">{model.name}</span>
+          <span className="flex items-center justify-between gap-1 text-[10px] text-sf-text-muted">
+            <span className="truncate">{version?.baseModel || model.type}</span>
+            <span className="shrink-0">{statLabel(model.stats?.downloadCount)} ↓</span>
+          </span>
+          <span className="flex items-center justify-between gap-1 text-[10px] text-sf-text-muted">
+            <span className="truncate">{model.creator?.username || t('civitai.unknownCreator', undefined, 'Unknown creator')}</span>
+            <LicenseBadge model={model} t={t} />
+          </span>
+        </span>
+      </button>
+      <FavoriteButton
+        active={favorite}
+        onToggle={() => onToggleFavorite(model)}
+        t={t}
+        className="absolute right-1.5 top-1.5 bg-black/60 hover:bg-black/80"
+      />
+    </div>
   )
 }
 
@@ -200,6 +261,14 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
   // fileId → { installed, path, matchedBy, nameTaken } for the open version.
   const [installedFiles, setInstalledFiles] = useState({})
   const [installedCheckRun, setInstalledCheckRun] = useState(0)
+  // Favorites: saved on this computer, or read from the CivitAI account when a token is stored.
+  const favorites = useCivitaiFavoritesStore((state) => state.favorites)
+  const toggleFavorite = useCivitaiFavoritesStore((state) => state.toggle)
+  const [favoritesOnly, setFavoritesOnly] = useState(false)
+  const [favoritesSource, setFavoritesSource] = useState('local')
+  const [hasToken, setHasToken] = useState(false)
+  const accountFavorites = favoritesOnly && favoritesSource === 'account' && hasToken
+  const favoriteIds = useMemo(() => new Set(favorites.map((entry) => entry.id)), [favorites])
 
   const activeTypes = useMemo(() => {
     if (extraType) return [extraType]
@@ -228,6 +297,16 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
     let cancelled = false
     getCivitaiEnums().then((options) => {
       if (!cancelled) setEnums({ baseModels: options.baseModels || [], types: options.types || [] })
+    })
+    return () => { cancelled = true }
+  }, [isOpen])
+
+  useEffect(() => {
+    if (!isOpen) return undefined
+    let cancelled = false
+    if (!useCivitaiFavoritesStore.getState().ready) void useCivitaiFavoritesStore.getState().load()
+    readCivitaiTokenState().then((state) => {
+      if (!cancelled) setHasToken(state.hasToken === true)
     })
     return () => { cancelled = true }
   }, [isOpen])
@@ -265,6 +344,7 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
         cursor,
         limit: PAGE_SIZE,
         nsfw: nsfwEnabled,
+        favorites: accountFavorites,
       })
       if (requestRef.current !== requestId) return
       setModels((current) => (append ? [...current, ...page.models] : page.models))
@@ -278,13 +358,16 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
         setNextCursor('')
       }
     }
-  }, [activeTypes, baseModel, nsfwEnabled, period, query, sort, t])
+  }, [accountFavorites, activeTypes, baseModel, nsfwEnabled, period, query, sort, t])
+
+  // Local favorites need no request: they are filtered from settings.
+  const localFavorites = favoritesOnly && !accountFavorites
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen || localFavorites) return
     setDetail({ model: null, loading: false, error: '', versionId: 0 })
     void runSearch({})
-  }, [isOpen, runSearch])
+  }, [isOpen, localFavorites, runSearch])
 
   const openModel = useCallback(async (model) => {
     setDetail({ model, loading: true, error: '', versionId: model?.versions?.[0]?.id || 0 })
@@ -396,6 +479,23 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
   }, [detail.loading, detail.model, detail.versionId, installedCheckRun, isOpen])
 
   if (!isOpen) return null
+
+  // The mature filter applies to favorites too: hidden, not blurred, while it is off.
+  const favoriteView = favoritesOnly
+    ? filterCivitaiFavorites(localFavorites ? favorites : models, localFavorites
+      ? { nsfwEnabled, query, types: activeTypes, baseModel }
+      : { nsfwEnabled })
+    : null
+  const visibleModels = favoriteView ? favoriteView.models : models
+  const listLoading = localFavorites ? false : listState.loading
+  const listError = localFavorites ? '' : listState.error
+  const emptyMessage = listError
+    ? t('civitai.noResultsAfterError', undefined, 'Nothing to show yet.')
+    : favoritesOnly
+      ? (localFavorites && favorites.length === 0
+        ? t('civitai.favorites.empty', undefined, 'No favorites yet. Use the heart on a model to keep it here.')
+        : t('civitai.favorites.noMatch', undefined, 'No favorites match these filters.'))
+      : t('civitai.noResults', undefined, 'No models matched that search.')
 
   const activeModel = detail.model
   const activeVersion = (activeModel?.versions || []).find((version) => version.id === detail.versionId) || activeModel?.versions?.[0] || null
@@ -521,6 +621,32 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
                 <option key={value} value={value}>{t(`civitai.period.${value}`, undefined, value)}</option>
               ))}
             </select>
+            <button
+              type="button"
+              onClick={() => setFavoritesOnly((current) => !current)}
+              aria-pressed={favoritesOnly}
+              data-testid="civitai-favorites-filter"
+              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] transition-colors ${
+                favoritesOnly
+                  ? 'border-sf-accent bg-sf-accent/15 text-sf-accent'
+                  : 'border-sf-dark-600 text-sf-text-secondary hover:border-sf-dark-400 hover:text-sf-text-primary'
+              }`}
+            >
+              <Heart className="h-3 w-3" fill={favoritesOnly ? 'currentColor' : 'none'} />
+              {t('civitai.favorites.filter', undefined, 'Favorites')}
+            </button>
+            {favoritesOnly && hasToken && (
+              <select
+                value={favoritesSource}
+                onChange={(event) => setFavoritesSource(event.target.value)}
+                aria-label={t('civitai.favorites.sourceLabel', undefined, 'Favorites from')}
+                data-testid="civitai-favorites-source"
+                className={SELECT_CLASS}
+              >
+                <option value="local">{t('civitai.favorites.sourceLocal', undefined, 'Saved on this computer')}</option>
+                <option value="account">{t('civitai.favorites.sourceAccount', undefined, 'My CivitAI account')}</option>
+              </select>
+            )}
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-sf-dark-700 px-4 py-2">
@@ -560,31 +686,45 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
 
           <div className="flex min-h-0 flex-1">
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-              {listState.error ? (
+              {listError ? (
                 <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-[11px] text-amber-100" role="alert">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  <span className="flex-1">{listState.error}</span>
+                  <span className="flex-1">{listError}</span>
                   <button type="button" onClick={() => { void runSearch({}) }} className="shrink-0 underline">
                     {t('civitai.retry', undefined, 'Try again')}
                   </button>
                 </div>
               ) : null}
 
-              {models.length === 0 && !listState.loading ? (
+              {favoriteView && favoriteView.hiddenMature > 0 ? (
+                <p className="mb-3 text-[11px] text-sf-text-muted" data-testid="civitai-favorites-hidden">
+                  {t('civitai.favorites.hiddenMature', { count: favoriteView.hiddenMature }, 'Mature favorites hidden while the NSFW toggle is off: {{count}}')}
+                </p>
+              ) : null}
+
+              {visibleModels.length === 0 && !listLoading ? (
                 <div className="rounded-xl border border-dashed border-sf-dark-600 px-4 py-10 text-center text-xs text-sf-text-muted">
-                  {listState.error ? t('civitai.noResultsAfterError', undefined, 'Nothing to show yet.') : t('civitai.noResults', undefined, 'No models matched that search.')}
+                  {emptyMessage}
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                  {models.map((model) => (
-                    <ModelCard key={model.id} model={model} nsfwEnabled={nsfwEnabled} onOpen={openModel} t={t} />
+                  {visibleModels.map((model) => (
+                    <ModelCard
+                      key={model.id}
+                      model={model}
+                      nsfwEnabled={nsfwEnabled}
+                      favorite={favoriteIds.has(model.id)}
+                      onToggleFavorite={(target) => { void toggleFavorite(target) }}
+                      onOpen={openModel}
+                      t={t}
+                    />
                   ))}
                 </div>
               )}
 
               <div className="mt-3 flex items-center justify-center gap-2">
-                {listState.loading && <Loader2 className="h-4 w-4 animate-spin text-sf-text-muted" />}
-                {!listState.loading && nextCursor && (
+                {listLoading && <Loader2 className="h-4 w-4 animate-spin text-sf-text-muted" />}
+                {!listLoading && !localFavorites && nextCursor && (
                   <button
                     type="button"
                     onClick={() => { void runSearch({ cursor: nextCursor, append: true }) }}
@@ -608,14 +748,21 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
                       {civitaiNsfwLevel(activeModel) !== 'None' ? ` · ${civitaiNsfwLevel(activeModel)}` : ''}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setDetail({ model: null, loading: false, error: '', versionId: 0 })}
-                    className="rounded p-1 text-sf-text-muted transition-colors hover:bg-sf-dark-700 hover:text-sf-text-primary"
-                    title={t('civitai.closeDetails', undefined, 'Close details')}
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="flex shrink-0 items-center">
+                    <FavoriteButton
+                      active={favoriteIds.has(activeModel.id)}
+                      onToggle={() => { void toggleFavorite(activeModel) }}
+                      t={t}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setDetail({ model: null, loading: false, error: '', versionId: 0 })}
+                      className="rounded p-1 text-sf-text-muted transition-colors hover:bg-sf-dark-700 hover:text-sf-text-primary"
+                      title={t('civitai.closeDetails', undefined, 'Close details')}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3">

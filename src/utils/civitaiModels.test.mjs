@@ -11,6 +11,7 @@ import {
   normalizeCivitaiSha256,
   buildCivitaiInstallTask,
   buildCivitaiModelsQuery,
+  civitaiCommercialUse,
   civitaiCoverImage,
   civitaiDownloadUrl,
   civitaiEnumOptions,
@@ -342,4 +343,27 @@ test('installed detection: only same-size files with an unknown hash are hashed'
   const noSha = matchCivitaiInstalledFile({ filename: 'x', sizeBytes: 500000 }, entries)
   assert.equal(noSha.state, 'missing')
   assert.equal(matchCivitaiInstalledFile(file, []).state, 'missing')
+})
+
+test('the license badge reads allowCommercialUse without promising more than CivitAI says', () => {
+  assert.deepEqual(civitaiCommercialUse({ allowCommercialUse: ['Image', 'RentCivit', 'Rent', 'Sell'] }), {
+    status: 'allowed',
+    uses: ['Image', 'RentCivit', 'Rent', 'Sell'],
+  })
+  assert.deepEqual(civitaiCommercialUse({ allowCommercialUse: ['Image'] }), { status: 'allowed', uses: ['Image'] })
+  assert.deepEqual(civitaiCommercialUse({ allowCommercialUse: ['None'] }), { status: 'not-allowed', uses: [] })
+  // Older payloads carry a single string.
+  assert.deepEqual(civitaiCommercialUse({ allowCommercialUse: 'Sell' }), { status: 'allowed', uses: ['Sell'] })
+  assert.deepEqual(civitaiCommercialUse({ allowCommercialUse: 'None' }), { status: 'not-allowed', uses: [] })
+  assert.deepEqual(civitaiCommercialUse({}), { status: 'unknown', uses: [] })
+  assert.deepEqual(civitaiCommercialUse({ allowCommercialUse: [] }), { status: 'unknown', uses: [] })
+  assert.deepEqual(civitaiCommercialUse(null), { status: 'unknown', uses: [] })
+  // Through the normalizer, as the cards receive it.
+  assert.equal(civitaiCommercialUse(normalizeCivitaiModel({ id: 1, allowCommercialUse: ['None'] })).status, 'not-allowed')
+})
+
+test('favorites=true is only sent when asked for', () => {
+  assert.match(buildCivitaiModelsQuery({ favorites: true }), /(^|&)favorites=true(&|$)/)
+  assert.doesNotMatch(buildCivitaiModelsQuery({}), /favorites/)
+  assert.doesNotMatch(buildCivitaiModelsQuery({ favorites: 'true' }), /favorites/)
 })

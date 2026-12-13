@@ -57,6 +57,23 @@
     "licenseNote": "Check the model page for license terms before commercial use.",
     "commercial": "Commercial use",
     "openOnCivitai": "Open on civitai.com",
+    "license": {
+      "allowed": "Commercial OK",
+      "notAllowed": "No commercial use",
+      "allowedTitle": "Commercial use allowed: {{uses}}. Check the model page for the full terms.",
+      "notAllowedTitle": "The creator does not allow commercial use."
+    },
+    "favorites": {
+      "filter": "Favorites",
+      "add": "Add to favorites",
+      "remove": "Remove from favorites",
+      "sourceLabel": "Favorites from",
+      "sourceLocal": "Saved on this computer",
+      "sourceAccount": "My CivitAI account",
+      "empty": "No favorites yet. Use the heart on a model to keep it here.",
+      "noMatch": "No favorites match these filters.",
+      "hiddenMature": "Mature favorites hidden while the NSFW toggle is off: {{count}}"
+    },
     "footerNote": "Downloads come from civitai.com and are verified with the published SHA-256.",
     "tokenHint": "Gated models need a CivitAI token in Settings › CivitAI.",
     "nsfwConfirmTitle": "Show mature content?",

@@ -708,6 +708,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
       cursor: String(params?.cursor || ''),
       limit: Number(params?.limit) > 0 ? Number(params.limit) : 24,
       nsfw: params?.nsfw === true,
+      // Account favorites: main refuses them without a saved token.
+      favorites: params?.favorites === true,
     }),
     getModel: (id) => ipcRenderer.invoke('civitai:model', Number(id) || 0),
     enums: () => ipcRenderer.invoke('civitai:enums'),

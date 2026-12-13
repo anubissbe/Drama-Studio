@@ -31,6 +31,7 @@ Effort: **S** = days, **M** = 1–2 weeks, **L** = a month or more. Last updated
 - [x] Music Video shot workflow: find nodes by title, not only hard-coded ids — S (done 2026-12-13, agent)
 - [x] Agent tool: storyboard planner (brief → prompts → results → review cut) — M *(backlog)* (done 2026-12-13, agent)
 - [x] CivitAI: detect already-installed models by hash — S (done 2026-12-13, agent)
+- [x] CivitAI: license column and favorites — S (done 2026-12-13, agent)
 
 ## Motion Studio (AI does the edit)
 
