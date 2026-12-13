@@ -4,6 +4,7 @@ import {
   detectDelimiter,
   interpretPackTemplate,
   isSafePackRelativePath,
+  normalizeColumnName,
   parseDelimited,
   parseDurationSeconds,
   rowsToShots,
@@ -28,6 +29,15 @@ test('parses quoted CSV with commas, escaped quotes, line breaks, CRLF and a BOM
     ['1', 'Wide, rainy motel "Room 12" at night'],
     ['2', 'Close-up of James\nholding a key'],
   ])
+})
+
+test('a leading byte-order mark does not change delimiter, column or template detection', () => {
+  assert.equal(detectDelimiter('﻿shot\tprompt\n1\tx', 'list.csv'), '\t')
+  assert.equal(normalizeColumnName('﻿Shot Number'), 'shot number')
+  const csv = interpretPackTemplate('shots.csv', '﻿Shot,Prompt\n1,Wide establishing shot of a motel\n', { locations, characters })
+  assert.equal(csv.kind, 'shots')
+  assert.equal(csv.shots.length, 1)
+  assert.deepEqual(interpretPackTemplate('notes.md', '﻿Rain on the window'), { kind: 'text', text: 'Rain on the window' })
 })
 
 test('detects tab for .tsv and the delimiter the header line uses', () => {

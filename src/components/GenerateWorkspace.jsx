@@ -214,6 +214,9 @@ function getMcpMyWorkflowLibraryId(workflowId = '') {
     : ''
 }
 
+// The older tier-badge workflow selector in single mode is replaced by the workflow
+// browser and detail view; kept switched off in case it is needed again.
+const SHOW_LEGACY_WORKFLOW_SELECTOR = false
 const CATEGORY_ICONS = { video: Video, image: ImageIcon, audio: Music }
 const STORYBOARD_REFERENCE_WORKFLOW_IDS = new Set([
   'image-edit',
@@ -17526,7 +17529,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
               </>
             )}
 
-            {generationMode === 'single' && false && (
+            {generationMode === 'single' && SHOW_LEGACY_WORKFLOW_SELECTOR && (
               <>
                 {/* Workflow selector */}
                 <div>

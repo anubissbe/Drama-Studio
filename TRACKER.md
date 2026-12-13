@@ -116,6 +116,7 @@ Plan: `docs/PLAN_BROWSER_EXTENSIONS.md`. Code: `extensions/companion`.
 - [x] Help Center roadmap still listed Automatic app updates as Planned (done 2026-12-13, agent)
 - [x] Rename useAsInput in comfyCastBinder (false rules-of-hooks hits) (done 2026-12-13, agent)
 - [x] VideoLayerRenderer: getTransitionClipIds is used but never imported (runtime ReferenceError) (done 2026-12-13, agent)
+- [x] Clear the remaining 13 small ESLint errors (irregular whitespace, setter returns, constant expressions, regex spaces) outside VideoLayerRenderer (done 2026-12-13, agent)
 
 ## Done
 

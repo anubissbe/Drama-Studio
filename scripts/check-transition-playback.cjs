@@ -72,7 +72,7 @@ async function main() {
               playing: s?.isPlaying, ready: this.readyState, seeking: this.seeking,
               stack: window.transitionSeeks.length < 24 ? new Error().stack?.split('\n').slice(2, 6).join('\n') : undefined })
           }
-          return descriptor.set.call(this, value)
+          descriptor.set.call(this, value)
         } })
       const request = HTMLVideoElement.prototype.requestVideoFrameCallback
       const observed = new WeakSet()

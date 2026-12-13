@@ -52,7 +52,7 @@ async function main() {
         seeking: element.seeking, paused: element.paused, timeline: window.compoundTest?.timeline.getState().playheadPosition })
       Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', { ...descriptor, set(value) {
         if (window.jumpDiagnostic.recording) window.jumpDiagnostic.seeks.push({ ...entry(this), to: value })
-        return descriptor.set.call(this, value)
+        descriptor.set.call(this, value)
       } })
       for (const method of ['play', 'pause']) {
         const original = HTMLMediaElement.prototype[method]

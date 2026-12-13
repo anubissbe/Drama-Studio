@@ -119,7 +119,7 @@ function jobFixture(options = {}) {
 test('job sites are the Companion AI sites, on https and in a group', () => {
   const catalog = fs.readFileSync(path.join(__dirname, '..', 'extensions/companion/src/sites/ai-sites.ts'), 'utf8')
   const body = catalog.slice(catalog.indexOf('export const AI_SITES'))
-  const companionIds = [...body.matchAll(/^    id: '([a-z0-9-]+)',$/gm)].map((match) => match[1])
+  const companionIds = [...body.matchAll(/^ {4}id: '([a-z0-9-]+)',$/gm)].map((match) => match[1])
   assert.deepEqual(JOB_SITES.map((site) => site.id).sort(), companionIds.sort())
   for (const site of JOB_SITES) {
     const url = new URL(site.url)

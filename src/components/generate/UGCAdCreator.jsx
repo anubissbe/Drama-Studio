@@ -38,6 +38,8 @@ const VOICE_MODEL_OPTIONS = [
   { id: 'eleven_multilingual_v2', label: 'v2 — stable', helper: 'Reliable everywhere, flatter. Delivery tags are ignored; use the slider.' },
 ]
 
+// The optional "Add detail" fields are hidden for now; flip to true to show them again.
+const SHOW_UGC_ADD_DETAIL_FIELDS = false
 const FIXED_UGC_FPS = 25 // LTX 2.3's native rate (forced for the one-shot lip-sync path).
 const MIN_UGC_LENGTH_SECONDS = 3
 const MAX_UGC_LENGTH_SECONDS = 15 // Seedance / LTX one-shot generation caps at ~15s.
@@ -3267,8 +3269,8 @@ export default function UGCAdCreator({
 
           {/* "Add detail" fields hidden for now — the one-shot flow steers via the
               prompt/AI instead. State + sensible defaults still feed the script.
-              Re-enable by flipping this false to true. */}
-          {false && (
+              Re-enable with SHOW_UGC_ADD_DETAIL_FIELDS. */}
+          {SHOW_UGC_ADD_DETAIL_FIELDS && (
           <details className="ugc-card-block mt-3">
             <summary className="cursor-pointer select-none text-sm font-semibold text-[#f1efe8]">
               Add detail <span className="ml-2 font-mono text-[10px] font-normal uppercase tracking-wider text-[#95927f]">optional - good defaults already set</span>

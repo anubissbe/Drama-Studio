@@ -39,7 +39,7 @@ const FIELD_BY_ALIAS = new Map(Object.entries(FIELD_ALIASES).flatMap(([field, al
 const CONTENT_FIELDS = new Set(['title', 'keyframe', 'motion'])
 
 export const normalizeColumnName = (name) => String(name || '')
-  .replace(/^﻿/, '')
+  .replace(/^\uFEFF/, '')
   .toLowerCase()
   .replace(/[^a-z0-9]+/g, ' ')
   .trim()
@@ -59,7 +59,7 @@ const compact = (value, maxLength = 900) => {
 /** Tab for .tsv; otherwise whichever of , ; or tab the header line uses most. */
 export function detectDelimiter(text, fileName = '') {
   if (extensionOf(fileName) === 'tsv') return '\t'
-  const firstLine = String(text || '').replace(/^﻿/, '').split(/\r?\n/, 1)[0] || ''
+  const firstLine = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] || ''
   const counts = [',', ';', '\t'].map((delimiter) => [delimiter, firstLine.split(delimiter).length - 1])
   counts.sort((a, b) => b[1] - a[1])
   return counts[0][1] > 0 ? counts[0][0] : ','
@@ -70,7 +70,7 @@ export function detectDelimiter(text, fileName = '') {
  * CRLF or LF, a leading BOM. Blank lines are dropped.
  */
 export function parseDelimited(text, delimiter = ',') {
-  const source = String(text || '').replace(/^﻿/, '')
+  const source = String(text || '').replace(/^\uFEFF/, '')
   const rows = []
   let row = []
   let field = ''
@@ -276,7 +276,7 @@ function textFromJson(value) {
  */
 export function interpretPackTemplate(fileName, text, options = {}) {
   const ext = extensionOf(fileName)
-  const source = String(text ?? '').replace(/^﻿/, '').replace(/\r\n?/g, '\n')
+  const source = String(text ?? '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
   if (!source.trim()) return { kind: 'unsupported', reason: 'empty' }
   if (SHOT_LIST_EXTENSIONS.has(ext)) {
     const parsed = shotRowsFromDelimited(source, fileName)

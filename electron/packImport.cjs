@@ -408,7 +408,7 @@ async function inspectPackFile(zipPath, sessionDir, options = {}) {
       if (item.kind !== 'json') continue
       let json = null
       try {
-        json = JSON.parse(data.toString('utf8').replace(/^﻿/, ''))
+        json = JSON.parse(data.toString('utf8').replace(/^\uFEFF/, ''))
       } catch {
         item.kind = 'skip'
         item.reason = 'unreadable'
@@ -470,7 +470,7 @@ async function inspectPackFile(zipPath, sessionDir, options = {}) {
     const readmeItem = candidates
       .filter((item) => item.kind === 'readme')
       .sort((a, b) => a.rel.split('/').length - b.rel.split('/').length || a.rel.length - b.rel.length)[0] || null
-    const readmeText = readmeItem ? buffers.get(readmeItem.rel).toString('utf8').replace(/^﻿/, '') : ''
+    const readmeText = readmeItem ? buffers.get(readmeItem.rel).toString('utf8').replace(/^\uFEFF/, '') : ''
     for (const item of candidates) if (item.kind === 'readme' && item !== readmeItem) { item.kind = 'template'; item.subtype = 'prompt' }
 
     // A tool's own manifest names what it does; the pack name and read-me
@@ -669,7 +669,7 @@ function createPackImporter({ tempRoot = path.join(os.tmpdir(), TEMP_FOLDER_NAME
         const data = await fsp.readFile(item.absolutePath)
         return { ok: true, kind: 'dataUrl', name, dataUrl: `data:${mime};base64,${data.toString('base64')}` }
       }
-      const text = (await fsp.readFile(item.absolutePath, 'utf8')).replace(/^﻿/, '')
+      const text = (await fsp.readFile(item.absolutePath, 'utf8')).replace(/^\uFEFF/, '')
       if (item.kind === 'workflow') return { ok: true, kind: 'workflow', format: item.format, name, graph: JSON.parse(text) }
       return { ok: true, kind: 'text', name, text }
     } catch (error) {

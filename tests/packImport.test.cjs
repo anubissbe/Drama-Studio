@@ -256,6 +256,30 @@ test('a .dspack can carry AI site recipes: checked strictly, kept in pack.json, 
   assert.equal((await importer.inspect(bad)).code, 'EMPTY')
 })
 
+test('a leading byte-order mark is stripped from the manifest, the readme and read files', async () => {
+  const BOM = '﻿'
+  const manifest = {
+    format: 'dspack',
+    formatVersion: 1,
+    name: 'BOM Pack',
+    contents: [{ path: 'workflows/noir.json', type: 'workflow', title: 'Noir rain shot' }],
+  }
+  const zip = writeZip('bom.dspack', [
+    { name: 'manifest.json', data: BOM + JSON.stringify(manifest) },
+    { name: 'workflows/noir.json', data: BOM + API_WORKFLOW },
+    { name: 'README.md', data: BOM + 'Read me first' },
+  ])
+  const importer = packs.createPackImporter({ tempRoot: freshDir('temp'), getUserDataDir: () => freshDir('userdata') })
+  const result = await importer.inspect(zip)
+  assert.equal(result.ok, true, result.error)
+  assert.equal(result.manifest.name, 'BOM Pack')
+  assert.equal(result.readme.text, 'Read me first')
+  const workflow = await importer.readItem(result.packId, result.workflows[0].id)
+  assert.equal(workflow.ok, true, workflow.error)
+  assert.equal(workflow.graph['4'].class_type, 'CheckpointLoaderSimple')
+  await importer.discard(result.packId)
+})
+
 test('path traversal refuses the whole pack and writes nothing', async () => {
   for (const name of ['../../evil.txt', 'ok/../../evil.json', '..\\..\\evil.md', '/etc/evil.txt', 'C:/Windows/evil.txt', 'C:\\evil.txt']) {
     const parent = freshDir('traversal')

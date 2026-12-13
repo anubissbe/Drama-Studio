@@ -3504,7 +3504,11 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
   // animated values drift from defaults while the playhead moves.
   const transformHasEdits = (t) => {
     if (!t) return false
-    const near = (value, def) => Math.abs((Number(value) ?? def) - def) > 0.001
+    // Missing or non-numeric values count as "no edit".
+    const near = (value, def) => {
+      const n = Number(value ?? def)
+      return Number.isFinite(n) && Math.abs(n - def) > 0.001
+    }
     return near(t.positionX, 0) || near(t.positionY, 0) || near(t.positionZ, 0)
       || near(t.scaleX, 100) || near(t.scaleY, 100)
       || near(t.rotation, 0) || near(t.rotationX, 0) || near(t.rotationY, 0)
