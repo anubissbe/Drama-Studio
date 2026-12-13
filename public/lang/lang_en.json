@@ -580,6 +580,7 @@
     "pngFrameCount": "{{count}} PNG frame(s)",
     "encoder": "Encoder",
     "performanceHints": "Performance hints",
+    "handoffWarnings": "Not carried over:",
     "queue": "Export Queue",
     "pausingAfterCurrent": "Pausing after current...",
     "running": "Running",

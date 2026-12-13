@@ -82,6 +82,7 @@
     "test:i18n": "node --test ./src/i18n/core.test.js",
     "test:dirty-tracker": "node --test ./src/services/projectDirtyTracker.test.js",
     "test:premiere-xml": "node --test ./src/services/premiereXmlExporter.test.js",
+    "test:edl-otio": "node --test ./src/services/edlExporter.test.js ./src/services/otioExporter.test.js",
     "test:editor-hotkeys": "node --test ./src/services/editorHotkeys.test.mjs",
     "test:main-window-bounds": "node --test ./tests/mainWindowBounds.test.js",
     "test:discover": "node --test ./src/services/discoverCatalog.test.mjs ./src/services/discoverTabVisibilitySettings.test.mjs ./src/utils/dialogFocus.test.mjs ./tests/requestHeaderRewrite.test.js",

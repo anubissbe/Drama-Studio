@@ -580,6 +580,7 @@
     "pngFrameCount": "PNGフレーム数：{{count}}",
     "encoder": "エンコーダー",
     "performanceHints": "パフォーマンスのヒント",
+    "handoffWarnings": "引き継がれなかった項目：",
     "queue": "書き出しキュー",
     "pausingAfterCurrent": "現在の項目の完了後に一時停止...",
     "running": "実行中",

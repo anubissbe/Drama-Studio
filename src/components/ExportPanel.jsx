@@ -16,6 +16,8 @@ import useAssetsStore from '../stores/assetsStore'
 import exportTimeline from '../services/exporter'
 import buildFcpXml from '../services/fcpxmlExporter'
 import buildPremiereXml from '../services/premiereXmlExporter'
+import buildEdl from '../services/edlExporter'
+import buildOtio from '../services/otioExporter'
 import { mixTimelineAudioToWav } from '../services/timelineAudioMix'
 import { analyzeAudioBuffer } from '../services/audioAnalysis'
 import {
@@ -76,7 +78,44 @@ const XML_EXPORT_FORMATS = [
     filterName: 'Adobe Premiere Pro XML',
     tooltip: 'Export the current timeline as Final Cut Pro 7 XMEML v5 for Adobe Premiere Pro',
   },
+  {
+    id: 'edl',
+    label: 'EDL (CMX3600)',
+    buttonLabel: 'Export EDL',
+    progressLabel: 'EDL',
+    extension: 'edl',
+    dialogTitle: 'Export EDL',
+    filterName: 'CMX3600 Edit Decision List',
+    tooltip: 'Export the bottom video track and two audio tracks as a CMX3600 EDL for conform and online editing',
+    skipsUnsupported: true,
+  },
+  {
+    id: 'otio',
+    label: 'OpenTimelineIO (.otio)',
+    buttonLabel: 'Export OTIO',
+    progressLabel: 'OTIO',
+    extension: 'otio',
+    dialogTitle: 'Export OpenTimelineIO',
+    filterName: 'OpenTimelineIO',
+    tooltip: 'Export every track, transition and marker as OpenTimelineIO for Resolve, Avid, Nuke Studio and other OTIO tools',
+    skipsUnsupported: true,
+  },
 ]
+
+// One builder per handoff format; EDL and OTIO return a warning list for
+// what the format could not carry, the XML builders return a string.
+function buildHandoffDocument(formatId, input) {
+  if (formatId === 'edl') {
+    const result = buildEdl(input)
+    return { text: result.edl, warnings: result.warnings }
+  }
+  if (formatId === 'otio') {
+    const result = buildOtio(input)
+    return { text: result.otio, warnings: result.warnings }
+  }
+  const buildXml = formatId === 'premiere' ? buildPremiereXml : buildFcpXml
+  return { text: buildXml(input), warnings: [] }
+}
 
 const RANGE_PRESETS = [
   { id: 'full', label: 'Full Timeline', translationKey: 'export.rangeFull' },
@@ -412,6 +451,7 @@ function ExportPanel({ active = true }) {
   const clips = useTimelineStore((s) => s.clips)
   const transitions = useTimelineStore((s) => s.transitions)
   const tracks = useTimelineStore((s) => s.tracks)
+  const markers = useTimelineStore((s) => s.markers)
   const { assets } = useAssetsStore()
   
   const projectName = currentProject?.name || 'Untitled'
@@ -484,6 +524,7 @@ function ExportPanel({ active = true }) {
   }
   const [isXmlExporting, setIsXmlExporting] = useState(false)
   const [xmlExportFormat, setXmlExportFormat] = useState('fcpxml')
+  const [handoffWarnings, setHandoffWarnings] = useState([])
   const xmlExportConfig = XML_EXPORT_FORMATS.find((format) => format.id === xmlExportFormat)
     || XML_EXPORT_FORMATS[0]
   const exportStartRef = useRef(null)
@@ -1518,9 +1559,10 @@ function ExportPanel({ active = true }) {
     setEtaSeconds(null)
     setRenderFps(null)
     setExportStatus(`Preparing ${xmlExportConfig.progressLabel}...`)
+    setHandoffWarnings([])
 
     try {
-      if ((clips || []).some(clip => clip?.type === 'compound' || clip?.compound || clip?.compoundParentId)) {
+      if (!xmlExportConfig.skipsUnsupported && (clips || []).some(clip => clip?.type === 'compound' || clip?.compound || clip?.compoundParentId)) {
         throw new Error(`Editable compound clips are not supported by ${xmlExportConfig.progressLabel} export yet. Export a rendered video instead.`)
       }
       const projectPath = currentProjectHandle
@@ -1547,8 +1589,7 @@ function ExportPanel({ active = true }) {
 
       const timelineSettings = getCurrentTimelineSettings() || { width: 1920, height: 1080, fps: 24 }
       const timelineName = currentTimeline?.name || 'Timeline'
-      const buildXml = xmlExportConfig.id === 'premiere' ? buildPremiereXml : buildFcpXml
-      const xml = buildXml({
+      const { text: xml, warnings } = buildHandoffDocument(xmlExportConfig.id, {
         projectName,
         timelineName,
         timelineSettings,
@@ -1556,6 +1597,7 @@ function ExportPanel({ active = true }) {
           clips,
           tracks,
           transitions,
+          markers,
           duration: getTimelineEndTime?.() || duration,
           timelineFps: timelineSettings.fps,
         },
@@ -1588,6 +1630,7 @@ function ExportPanel({ active = true }) {
         encoderUsed: xmlExportConfig.progressLabel,
         clipCount: exportableClipCount,
       })
+      setHandoffWarnings(warnings)
       setExportStatus(`${xmlExportConfig.progressLabel} export complete (${exportableClipCount} clips)`)
     } catch (err) {
       setExportError(err?.message || `${xmlExportConfig.progressLabel} export failed`)
@@ -1878,14 +1921,22 @@ function ExportPanel({ active = true }) {
             <summary>{t('export.workspace.handoff', undefined, 'Send to another editor')}</summary>
             <div className="space-y-3">
               <ExportField id="export-xml-format" label={t('export.format')}>
-                <select id="export-xml-format" aria-label="XML export format" value={xmlExportFormat} disabled={previewBusy}
-                  onChange={event => setXmlExportFormat(event.target.value)}>
+                <select id="export-xml-format" aria-label="Editor handoff format" value={xmlExportFormat} disabled={previewBusy}
+                  onChange={event => { setXmlExportFormat(event.target.value); setHandoffWarnings([]) }}>
                   {XML_EXPORT_FORMATS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
                 </select>
               </ExportField>
               <button type="button" className="export-action" onClick={handleExportXml} disabled={previewBusy} title={xmlExportConfig.tooltip}>
                 <Download className="h-3.5 w-3.5" />{isXmlExporting ? t('export.exporting') : xmlExportConfig.buttonLabel}
               </button>
+              {handoffWarnings.length > 0 && (
+                <div role="status" className="space-y-1">
+                  <p className="export-help !text-sf-warning">{t('export.handoffWarnings', undefined, 'Not carried over:')}</p>
+                  <ul className="list-disc space-y-1 pl-4">
+                    {handoffWarnings.map(warning => <li key={warning} className="export-help">{warning}</li>)}
+                  </ul>
+                </div>
+              )}
             </div>
           </details>
           {performanceHints.length > 0 && <details className="export-disclosure">

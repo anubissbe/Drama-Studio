@@ -2853,8 +2853,8 @@ function buildAiReviewPasses(snapshot) {
       {
         id: 'fcpxml_interchange',
         title: 'XML Interchange Pass',
-        goal: 'Export the active Drama Studio timeline as FCPXML for Resolve/Final Cut or XMEML v5 for Premiere Pro.',
-        prompt: 'Choose fcpxml for Resolve or Final Cut, or premiere for Adobe Premiere Pro. Preview the XML export plan first, including the active timeline name, clip count, format, and output path. After I approve, export the XML to the project renders folder or the path I requested.',
+        goal: 'Export the active Drama Studio timeline as FCPXML for Resolve/Final Cut, XMEML v5 for Premiere Pro, a CMX3600 EDL, or OpenTimelineIO.',
+        prompt: 'Choose fcpxml for Resolve or Final Cut, premiere for Adobe Premiere Pro, edl for a CMX3600 conform list, or otio for OpenTimelineIO. Preview the export plan first, including the active timeline name, clip count, format, and output path. After I approve, export the file to the project renders folder or the path I requested, and tell me any warnings about items it could not carry.',
         tools: ['get_project', 'get_timeline', 'export_fcpxml'],
         safeDefaults: {
           previewOnlyFirst: true,
@@ -2905,7 +2905,7 @@ function buildAiReviewPasses(snapshot) {
       'Use export_delivery_batch with previewOnly before rendering multiple versions such as 16:9, square, and vertical from the same range.',
       'Use inspect_export_file after rendering when the user asks whether the file exists, has the expected codec, duration, FPS, or dimensions.',
       'Use run_mcp_action_plan with previewOnly before applying an approved multi-step operation in one checkpointed pass.',
-      'Use export_fcpxml with previewOnly before writing interchange XML. Choose format fcpxml for Resolve/Final Cut or premiere for Adobe Premiere Pro.',
+      'Use export_fcpxml with previewOnly before writing an interchange file. Choose format fcpxml for Resolve/Final Cut, premiere for Adobe Premiere Pro, edl for a CMX3600 EDL, or otio for OpenTimelineIO.',
     ],
     generatedAt: new Date().toISOString(),
   }
@@ -3286,7 +3286,7 @@ function findLatestRenderFile(snapshot, args = {}) {
   const projectPath = String(snapshot?.project?.path || '').trim()
   const rendersDir = String(args.rendersDir || (projectPath ? path.join(projectPath, 'renders') : '')).trim()
   if (!rendersDir) return ''
-  const exts = new Set(normalizeStringList(args.extensions || args.extension || ['mp4', 'mov', 'webm', 'mkv', 'fcpxml', 'xml'])
+  const exts = new Set(normalizeStringList(args.extensions || args.extension || ['mp4', 'mov', 'webm', 'mkv', 'fcpxml', 'xml', 'edl', 'otio'])
     .map((ext) => ext.toLowerCase().replace(/^\./, '')))
   const found = []
   const walk = (dir, depth = 0) => {
@@ -6401,7 +6401,7 @@ function createToolDefinitions() {
           filePath: { type: 'string', description: 'Alias for path.' },
           outputPath: { type: 'string', description: 'Alias for path.' },
           rendersDir: { type: 'string', description: 'Optional renders directory to scan when path is omitted.' },
-          extensions: { type: 'array', items: { type: 'string' }, description: 'Extensions to consider for latest render lookup. Defaults to mp4/mov/webm/mkv/fcpxml/xml.' },
+          extensions: { type: 'array', items: { type: 'string' }, description: 'Extensions to consider for latest render lookup. Defaults to mp4/mov/webm/mkv/fcpxml/xml/edl/otio.' },
           width: { type: 'integer', description: 'Expected video width for QC warning.' },
           height: { type: 'integer', description: 'Expected video height for QC warning.' },
           videoCodec: { type: 'string', description: 'Expected video codec for QC warning, e.g. h264.' },
@@ -10840,14 +10840,14 @@ function createToolDefinitions() {
     },
     {
       name: 'export_fcpxml',
-      description: 'Preview or export the active Drama Studio timeline as modern FCPXML for Resolve/Final Cut or legacy XMEML v5 for Adobe Premiere Pro. Writes to the project renders folder unless outputPath is provided.',
+      description: 'Preview or export the active Drama Studio timeline for another editor: modern FCPXML for Resolve/Final Cut, legacy XMEML v5 for Adobe Premiere Pro, a CMX3600 EDL (one video track plus two audio tracks) or OpenTimelineIO .otio JSON (all tracks, transitions and markers). Writes to the project renders folder unless outputPath is provided. EDL and OTIO results include a warnings list of items the format could not carry.',
       inputSchema: {
         type: 'object',
         properties: {
           format: {
             type: 'string',
-            enum: ['fcpxml', 'premiere'],
-            description: 'Use fcpxml for Resolve/Final Cut or premiere for Adobe Premiere Pro. Defaults to fcpxml.',
+            enum: ['fcpxml', 'premiere', 'edl', 'otio'],
+            description: 'Use fcpxml for Resolve/Final Cut, premiere for Adobe Premiere Pro, edl for a CMX3600 EDL, or otio for OpenTimelineIO. Defaults to fcpxml.',
           },
           filename: {
             type: 'string',
@@ -10855,7 +10855,7 @@ function createToolDefinitions() {
           },
           outputPath: {
             type: 'string',
-            description: 'Optional absolute .fcpxml or .xml output path. If omitted, writes to the project renders folder.',
+            description: 'Optional absolute .fcpxml, .xml, .edl or .otio output path. If omitted, writes to the project renders folder.',
           },
           previewOnly: {
             type: 'boolean',
@@ -11171,7 +11171,7 @@ class ComfyStudioMcpServer {
               name: 'drama-studio',
               version: this.version,
             },
-            instructions: `${AGENT_GUARDRAILS.rules}\n\n` + 'You are connected to Drama Studio. Use guide_comfyui_setup first for beginner local ComfyUI setup questions like "How do I connect Drama Studio to ComfyUI?"; it diagnoses, probes likely ports, gives Portable/Desktop/Docker/manual steps, and previews safe port fixes. Use diagnose_comfyui_connection, repair_comfyui_connection, set_comfyui_connection, control_comfyui_launcher, get_comfyui_launcher_logs, validate_comfyui_nodes, list_drama_studio_workflows, and inspect_drama_studio_workflow for deeper local ComfyUI setup/support questions. Use get_mcp_recipes or get_ai_review_passes to choose safe review workflows. For agent-guided Music Video creation, begin with get_music_video_session, preserve the multi-turn checkpoint with update_music_video_session, and use the dedicated configure/cast/pass/script/shot/generation/assembly tools so the result stays editable in the visible Director and timeline UI; preview any generation or assembly action and get explicit approval before applying it. Use list_prompts and use_prompt to reuse prompts from the prompt library (ideas, loglines, shots, styles, characters, voices, music, sound, things to avoid), and save_prompt with previewOnly first to add one. For Motion Studio productions (the user\'s own media cut into a finished edit), use motion_list_recipes, then motion_start, motion_get_state, motion_approve and motion_apply_edit, each write previewOnly first and approved by the user; applying builds a new timeline after a checkpoint. Use find_timeline_items before targeting timeline clips, tracks, markers, transitions, or project assets from a natural-language request. Use check_media_health before delivery/relinking work, relink_asset with previewOnly before changing asset paths, and inspect_export_file after rendering when the user asks whether a file exists or has the expected codec, duration, FPS, or dimensions. Use run_mcp_action_plan with previewOnly before applying an approved multi-step edit in one checkpointed pass. Use the tools to inspect the open project, timeline, assets, generation status, music-video workflow state, the composed timeline frame at the playhead, sampled visual timeline ranges, and top-visible shot pages for fast-cut edit review. Use create_project with previewOnly first when the user wants a fresh Drama Studio project, and use duplicate_project with previewOnly first before risky AI experiments on an existing project. Use create_timeline with previewOnly first when the user wants a new sequence/timeline for an alternate edit, review selects, generated variations, or a fresh AI-built layout; use switch_timeline, rename_timeline, duplicate_timeline, and delete_timeline with previewOnly first for sequence management. Use update_track and remove_track with previewOnly first for track cleanup, locking/muting/showing tracks, renaming, and layer order. Use add_transition, update_transition, and remove_transitions with previewOnly first for native dissolves, fades, wipes, slides, zooms, blur transitions, and dip-to-black style edits. Use move_clips, trim_clips, and delete_clips with previewOnly first for timeline edit operations such as cleanup passes, staggered layouts, trims, and ripple deletes. Use create_asset_folder with previewOnly first when a generation batch or AI-built layout should keep its source assets organized in a named/nested project folder. Use move_assets_to_folder with previewOnly first when assets should be cleaned up or moved into a folder, for example rootOnly + constantsOnly into a Constants folder. Use queue_prompt_generation_batch with previewOnly first when the user wants new images or videos generated from a written brief; show prompts, workflows, counts, seeds, resolution, duration, FPS, and output folder, then apply only after approval. Use plan_storyboard with previewOnly first when the user wants a storyboard from a brief: it returns a numbered shot list with image/video prompts without spending; apply it only after approval (cloud route also needs confirmSpend true), then use assemble_storyboard_review_cut (preview, then apply) to collect the finished shots by job id and build a "Storyboard review" timeline with a title card per shot and a contact sheet. Use prepare_generation_from_timeline_context with previewOnly first when the user wants to turn a timeline frame into a Generate-tab image-to-video or keyframe request; applying it only captures the frame and prefills Generate. Use queue_prepared_generation with previewOnly first and explicit user approval before queueing a staged Generate request. Use queue_timeline_generation_batch with previewOnly first when the user asks for multiple variations or multiple workflows from the same timeline frame; show workflow counts and seeds, then apply only after approval. Use list_comfyui_templates and queue_timeline_template_generation with previewOnly first when the user asks to run an official ComfyUI template such as LTX 2.3 LoRA video outpainting on a selected timeline clip; applying may import the template and queue local GPU work. Use import_comfyui_workflow with previewOnly first when the user brings a community ComfyUI workflow (comfy.org share URL, local .json, or pasted JSON); then install_workflow_setup with previewOnly and explicit approval for missing node packs/models (poll get_workflow_install_status, restart ComfyUI via control_comfyui_launcher when recommended), and run it with queue_timeline_template_generation using importedWorkflowId. Use search_civitai and get_civitai_model to find models, LoRAs, checkpoints, upscalers and ComfyUI workflows on CivitAI (mature results stay opt-in), then install_civitai_model with previewOnly, showing the exact file, size, SHA-256 and target path, and apply only after approval; it returns a jobId to poll with get_civitai_install_status, and a workflow file installs into ComfyUI workflows so import_comfyui_workflow can take its targetPath next. Use list_ai_sites, open_ai_site_job (previewOnly first, then apply only after approval) and get_browser_captures when the user wants to make something on an AI site they use in their own browser (Google Flow, Grok Imagine, Kling, Midjourney, Suno…); Drama Studio fills the site in through Drama Studio Companion but never presses Generate, and needs no ComfyUI for it. Use add_asset_to_timeline with previewOnly first when the user wants one generated/imported asset placed back into the edit, or add_assets_to_timeline with previewOnly first when placing multiple results as review lanes or a sequential strip. Use add_solid_color with previewOnly first when the user needs black/color constants or background plates; it can create a bottom video track so solids sit behind the edit. Use add_adjustment_clip with previewOnly first when the user wants a color look, blur, GLSL effect, camera shake, vignette, grain, or keyframed treatment applied to multiple clips below a single adjustment layer. Use add_text_clip, add_shape_clip, update_text_clip, and update_shape_clip with previewOnly first for titles, lower thirds, lines, boxes, circles, frames, graphic accents, and simple motion graphics; use motionBlurEnabled/motionBlurSamples/motionBlurShutter on fast animated layers when requested. Use list_glsl_effects, add_glsl_effect, update_glsl_effect, and remove_glsl_effect with previewOnly first for GPU effects such as camera shake, directional blur, lens blur, fisheye, chroma warp, digital glitch, film grain, film look, flicker, VHS, and vignette; effect parameters can also be keyframed, including when the target clip is an adjustment clip. Use set_clip_keyframes with previewOnly first for visual clip fades, dips to black, moves, blur, crop reveals, and color/transform/shape style automation. Use export_fcpxml with previewOnly first when the user wants an interchange XML for Resolve, Final Cut, or Premiere. Queue tools use the same path as the Drama Studio Queue button and may spend credits or start local GPU work depending on the selected workflow. The write actions currently exposed are ComfyUI setup guidance/settings, ComfyUI launcher start/stop/restart, project creation/duplication/save, agent-guided Music Video setup/cast/pass/script/shot/generation/assembly, asset folder creation, asset folder cleanup/move/relink operations, sequence/timeline creation and management, track management, native transitions, clip move/trim/delete operations, clip label coloring, clip enable/disable, timeline marker creation/removal/property updates, text/title/shape/adjustment clip creation and updates, GLSL effect add/update/remove operations, visual clip keyframes, solid color asset/clip creation, media asset placement, prompt-based generation queueing, preparing/queueing Generate from a timeline frame, official ComfyUI template generation from timeline media, checkpointed multi-step action plans, starting timeline delivery exports through Drama Studio export worker, export-file QC, FCPXML interchange export, and CivitAI file downloads into the ComfyUI folder. Project creation/duplication writes project folders on disk; timeline/sequence, clip/marker/text/shape/adjustment/effect/media/keyframe actions are undoable in Drama Studio; CivitAI downloads write model or workflow files into the ComfyUI install and are not undoable; exports write new files to disk.',
+            instructions: `${AGENT_GUARDRAILS.rules}\n\n` + 'You are connected to Drama Studio. Use guide_comfyui_setup first for beginner local ComfyUI setup questions like "How do I connect Drama Studio to ComfyUI?"; it diagnoses, probes likely ports, gives Portable/Desktop/Docker/manual steps, and previews safe port fixes. Use diagnose_comfyui_connection, repair_comfyui_connection, set_comfyui_connection, control_comfyui_launcher, get_comfyui_launcher_logs, validate_comfyui_nodes, list_drama_studio_workflows, and inspect_drama_studio_workflow for deeper local ComfyUI setup/support questions. Use get_mcp_recipes or get_ai_review_passes to choose safe review workflows. For agent-guided Music Video creation, begin with get_music_video_session, preserve the multi-turn checkpoint with update_music_video_session, and use the dedicated configure/cast/pass/script/shot/generation/assembly tools so the result stays editable in the visible Director and timeline UI; preview any generation or assembly action and get explicit approval before applying it. Use list_prompts and use_prompt to reuse prompts from the prompt library (ideas, loglines, shots, styles, characters, voices, music, sound, things to avoid), and save_prompt with previewOnly first to add one. For Motion Studio productions (the user\'s own media cut into a finished edit), use motion_list_recipes, then motion_start, motion_get_state, motion_approve and motion_apply_edit, each write previewOnly first and approved by the user; applying builds a new timeline after a checkpoint. Use find_timeline_items before targeting timeline clips, tracks, markers, transitions, or project assets from a natural-language request. Use check_media_health before delivery/relinking work, relink_asset with previewOnly before changing asset paths, and inspect_export_file after rendering when the user asks whether a file exists or has the expected codec, duration, FPS, or dimensions. Use run_mcp_action_plan with previewOnly before applying an approved multi-step edit in one checkpointed pass. Use the tools to inspect the open project, timeline, assets, generation status, music-video workflow state, the composed timeline frame at the playhead, sampled visual timeline ranges, and top-visible shot pages for fast-cut edit review. Use create_project with previewOnly first when the user wants a fresh Drama Studio project, and use duplicate_project with previewOnly first before risky AI experiments on an existing project. Use create_timeline with previewOnly first when the user wants a new sequence/timeline for an alternate edit, review selects, generated variations, or a fresh AI-built layout; use switch_timeline, rename_timeline, duplicate_timeline, and delete_timeline with previewOnly first for sequence management. Use update_track and remove_track with previewOnly first for track cleanup, locking/muting/showing tracks, renaming, and layer order. Use add_transition, update_transition, and remove_transitions with previewOnly first for native dissolves, fades, wipes, slides, zooms, blur transitions, and dip-to-black style edits. Use move_clips, trim_clips, and delete_clips with previewOnly first for timeline edit operations such as cleanup passes, staggered layouts, trims, and ripple deletes. Use create_asset_folder with previewOnly first when a generation batch or AI-built layout should keep its source assets organized in a named/nested project folder. Use move_assets_to_folder with previewOnly first when assets should be cleaned up or moved into a folder, for example rootOnly + constantsOnly into a Constants folder. Use queue_prompt_generation_batch with previewOnly first when the user wants new images or videos generated from a written brief; show prompts, workflows, counts, seeds, resolution, duration, FPS, and output folder, then apply only after approval. Use plan_storyboard with previewOnly first when the user wants a storyboard from a brief: it returns a numbered shot list with image/video prompts without spending; apply it only after approval (cloud route also needs confirmSpend true), then use assemble_storyboard_review_cut (preview, then apply) to collect the finished shots by job id and build a "Storyboard review" timeline with a title card per shot and a contact sheet. Use prepare_generation_from_timeline_context with previewOnly first when the user wants to turn a timeline frame into a Generate-tab image-to-video or keyframe request; applying it only captures the frame and prefills Generate. Use queue_prepared_generation with previewOnly first and explicit user approval before queueing a staged Generate request. Use queue_timeline_generation_batch with previewOnly first when the user asks for multiple variations or multiple workflows from the same timeline frame; show workflow counts and seeds, then apply only after approval. Use list_comfyui_templates and queue_timeline_template_generation with previewOnly first when the user asks to run an official ComfyUI template such as LTX 2.3 LoRA video outpainting on a selected timeline clip; applying may import the template and queue local GPU work. Use import_comfyui_workflow with previewOnly first when the user brings a community ComfyUI workflow (comfy.org share URL, local .json, or pasted JSON); then install_workflow_setup with previewOnly and explicit approval for missing node packs/models (poll get_workflow_install_status, restart ComfyUI via control_comfyui_launcher when recommended), and run it with queue_timeline_template_generation using importedWorkflowId. Use search_civitai and get_civitai_model to find models, LoRAs, checkpoints, upscalers and ComfyUI workflows on CivitAI (mature results stay opt-in), then install_civitai_model with previewOnly, showing the exact file, size, SHA-256 and target path, and apply only after approval; it returns a jobId to poll with get_civitai_install_status, and a workflow file installs into ComfyUI workflows so import_comfyui_workflow can take its targetPath next. Use list_ai_sites, open_ai_site_job (previewOnly first, then apply only after approval) and get_browser_captures when the user wants to make something on an AI site they use in their own browser (Google Flow, Grok Imagine, Kling, Midjourney, Suno…); Drama Studio fills the site in through Drama Studio Companion but never presses Generate, and needs no ComfyUI for it. Use add_asset_to_timeline with previewOnly first when the user wants one generated/imported asset placed back into the edit, or add_assets_to_timeline with previewOnly first when placing multiple results as review lanes or a sequential strip. Use add_solid_color with previewOnly first when the user needs black/color constants or background plates; it can create a bottom video track so solids sit behind the edit. Use add_adjustment_clip with previewOnly first when the user wants a color look, blur, GLSL effect, camera shake, vignette, grain, or keyframed treatment applied to multiple clips below a single adjustment layer. Use add_text_clip, add_shape_clip, update_text_clip, and update_shape_clip with previewOnly first for titles, lower thirds, lines, boxes, circles, frames, graphic accents, and simple motion graphics; use motionBlurEnabled/motionBlurSamples/motionBlurShutter on fast animated layers when requested. Use list_glsl_effects, add_glsl_effect, update_glsl_effect, and remove_glsl_effect with previewOnly first for GPU effects such as camera shake, directional blur, lens blur, fisheye, chroma warp, digital glitch, film grain, film look, flicker, VHS, and vignette; effect parameters can also be keyframed, including when the target clip is an adjustment clip. Use set_clip_keyframes with previewOnly first for visual clip fades, dips to black, moves, blur, crop reveals, and color/transform/shape style automation. Use export_fcpxml with previewOnly first when the user wants an interchange XML for Resolve, Final Cut, or Premiere, a CMX3600 EDL, or an OpenTimelineIO file. Queue tools use the same path as the Drama Studio Queue button and may spend credits or start local GPU work depending on the selected workflow. The write actions currently exposed are ComfyUI setup guidance/settings, ComfyUI launcher start/stop/restart, project creation/duplication/save, agent-guided Music Video setup/cast/pass/script/shot/generation/assembly, asset folder creation, asset folder cleanup/move/relink operations, sequence/timeline creation and management, track management, native transitions, clip move/trim/delete operations, clip label coloring, clip enable/disable, timeline marker creation/removal/property updates, text/title/shape/adjustment clip creation and updates, GLSL effect add/update/remove operations, visual clip keyframes, solid color asset/clip creation, media asset placement, prompt-based generation queueing, preparing/queueing Generate from a timeline frame, official ComfyUI template generation from timeline media, checkpointed multi-step action plans, starting timeline delivery exports through Drama Studio export worker, export-file QC, FCPXML interchange export, and CivitAI file downloads into the ComfyUI folder. Project creation/duplication writes project folders on disk; timeline/sequence, clip/marker/text/shape/adjustment/effect/media/keyframe actions are undoable in Drama Studio; CivitAI downloads write model or workflow files into the ComfyUI install and are not undoable; exports write new files to disk.',
           }
           break
         case 'ping':
@@ -15627,16 +15627,46 @@ class ComfyStudioMcpServer {
     const requestedFormat = String(args.format || 'fcpxml').trim().toLowerCase()
     const normalizedFormat = ['premiere', 'premiere-xml', 'fcp7', 'xmeml'].includes(requestedFormat)
       ? 'premiere'
-      : requestedFormat === 'fcpxml'
-        ? 'fcpxml'
-        : ''
+      : ['edl', 'cmx3600', 'cmx'].includes(requestedFormat)
+        ? 'edl'
+        : ['otio', 'opentimelineio'].includes(requestedFormat)
+          ? 'otio'
+          : requestedFormat === 'fcpxml'
+            ? 'fcpxml'
+            : ''
     if (!normalizedFormat) {
-      return errorResult('Unsupported XML format. Use fcpxml for Resolve/Final Cut or premiere for Adobe Premiere Pro.')
+      return errorResult('Unsupported export format. Use fcpxml for Resolve/Final Cut, premiere for Adobe Premiere Pro, edl for a CMX3600 EDL, or otio for OpenTimelineIO.')
     }
-    const isPremiereXml = normalizedFormat === 'premiere'
-    const formatLabel = isPremiereXml ? 'Premiere XML' : 'FCPXML'
-    const xmlDialect = isPremiereXml ? 'xmeml-v5' : 'fcpxml-1.10'
-    const extension = isPremiereXml ? 'xml' : 'fcpxml'
+    const HANDOFF_FORMATS = {
+      fcpxml: {
+        label: 'FCPXML',
+        dialect: 'fcpxml-1.10',
+        extension: 'fcpxml',
+        note: 'FCPXML exports media clips with project file paths plus static transform data where supported.',
+      },
+      premiere: {
+        label: 'Premiere XML',
+        dialect: 'xmeml-v5',
+        extension: 'xml',
+        note: 'Premiere XML Beta exports media clips, track placement, cuts, and source trims. Advanced effects, transitions, and keyframes may require rebuilding in Premiere.',
+      },
+      edl: {
+        label: 'EDL',
+        dialect: 'cmx3600',
+        extension: 'edl',
+        note: 'CMX3600 EDL holds the bottom visible video track with dissolves and speed (M2) lines, plus the first two audio tracks. Other video tracks, text, shapes and compound clips are left out and listed as warnings.',
+      },
+      otio: {
+        label: 'OTIO',
+        dialect: 'otio-json',
+        extension: 'otio',
+        note: 'OpenTimelineIO carries every track, gaps, transitions, speed and timeline markers. Text, shapes and compound clips become gaps and are listed as warnings.',
+      },
+    }
+    const handoff = HANDOFF_FORMATS[normalizedFormat]
+    const formatLabel = handoff.label
+    const xmlDialect = handoff.dialect
+    const extension = handoff.extension
     const timeline = snapshot.currentTimeline || null
     if (!timeline) return errorResult('No current timeline is available.')
     const projectPath = String(snapshot.project?.path || '').trim()
@@ -15672,9 +15702,7 @@ class ComfyStudioMcpServer {
       },
       exportableClipCount: exportableClips.length,
       skippedClipCount: (timeline.clips || []).length - exportableClips.length,
-      note: isPremiereXml
-        ? 'Premiere XML Beta exports media clips, track placement, cuts, and source trims. Advanced effects, transitions, and keyframes may require rebuilding in Premiere.'
-        : 'FCPXML exports media clips with project file paths plus static transform data where supported.',
+      note: handoff.note,
     }
 
     if (args.previewOnly !== false) {

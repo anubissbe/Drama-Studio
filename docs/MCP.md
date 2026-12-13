@@ -250,7 +250,7 @@ Use this when delivery matters:
 
 For social variants, preview `export_delivery_batch` before running it.
 
-For interchange, preview `export_fcpxml` before writing a file. Use `format: "fcpxml"` for Resolve/Final Cut or `format: "premiere"` for Adobe Premiere Pro.
+For interchange, preview `export_fcpxml` before writing a file. Use `format: "fcpxml"` for Resolve/Final Cut, `format: "premiere"` for Adobe Premiere Pro, `format: "edl"` for a CMX3600 EDL (one video track plus two audio tracks), or `format: "otio"` for OpenTimelineIO (all tracks, transitions and markers). EDL and OTIO results include a `warnings` list of items the format could not carry, such as text, shapes and compound clips.
 
 ## Tool Catalog
 
@@ -479,7 +479,7 @@ A workflow file installs as a plain `.json` in the ComfyUI workflows folder — 
 | --- | --- |
 | `export_timeline` | Preview/start a timeline export through Drama Studio's export worker. |
 | `export_delivery_batch` | Preview/run several delivery exports such as 16:9, 1:1, and 9:16. |
-| `export_fcpxml` | Preview/export modern FCPXML for Resolve/Final Cut or XMEML v5 for Adobe Premiere Pro. |
+| `export_fcpxml` | Preview/export modern FCPXML for Resolve/Final Cut, XMEML v5 for Adobe Premiere Pro, a CMX3600 EDL, or OpenTimelineIO `.otio`. |
 
 ## Preview/Apply Examples
 

@@ -41,6 +41,8 @@ import { canImportGifMedia, importGifAsset, isGifFilename } from './gifImport'
 import { detectImageSequences, parseSequenceFileName } from '../utils/imageSequenceDetection'
 import buildFcpXml from './fcpxmlExporter'
 import buildPremiereXml from './premiereXmlExporter'
+import buildEdl from './edlExporter'
+import buildOtio from './otioExporter'
 import { enqueuePlaybackTranscode } from './playbackCache'
 import { enqueueProxyTranscode, isProxyPlaybackEnabled } from './proxyCache'
 import { getPexelsApiKey } from './pexelsSettings'
@@ -7052,21 +7054,45 @@ async function handleExportTimeline(payload = {}) {
 async function handleExportFcpXml(payload = {}) {
   const requestedFormat = String(payload.format || payload.xmlFormat || 'fcpxml').trim().toLowerCase()
   const isPremiereXml = ['premiere', 'premiere-xml', 'fcp7', 'xmeml'].includes(requestedFormat)
-  const exportConfig = isPremiereXml
+  const isEdl = ['edl', 'cmx3600', 'cmx'].includes(requestedFormat)
+  const isOtio = ['otio', 'opentimelineio'].includes(requestedFormat)
+  const exportConfig = isEdl
     ? {
-        format: 'premiere',
-        label: 'Premiere XML',
-        extension: 'xml',
-        xmlDialect: 'xmeml-v5',
-        buildXml: buildPremiereXml,
+        format: 'edl',
+        label: 'EDL',
+        extension: 'edl',
+        xmlDialect: 'cmx3600',
+        build: (input) => {
+          const result = buildEdl(input)
+          return { text: result.edl, warnings: result.warnings }
+        },
       }
-    : {
-        format: 'fcpxml',
-        label: 'FCPXML',
-        extension: 'fcpxml',
-        xmlDialect: 'fcpxml-1.10',
-        buildXml: buildFcpXml,
-      }
+    : isOtio
+      ? {
+          format: 'otio',
+          label: 'OTIO',
+          extension: 'otio',
+          xmlDialect: 'otio-json',
+          build: (input) => {
+            const result = buildOtio(input)
+            return { text: result.otio, warnings: result.warnings }
+          },
+        }
+      : isPremiereXml
+        ? {
+            format: 'premiere',
+            label: 'Premiere XML',
+            extension: 'xml',
+            xmlDialect: 'xmeml-v5',
+            build: (input) => ({ text: buildPremiereXml(input), warnings: [] }),
+          }
+        : {
+            format: 'fcpxml',
+            label: 'FCPXML',
+            extension: 'fcpxml',
+            xmlDialect: 'fcpxml-1.10',
+            build: (input) => ({ text: buildFcpXml(input), warnings: [] }),
+          }
   const api = typeof window !== 'undefined' ? window.electronAPI : null
   if (!api?.writeFile || !api?.pathJoin || !api?.createDirectory) {
     throw new Error(`${exportConfig.label} export is only available in the desktop app.`)
@@ -7113,7 +7139,7 @@ async function handleExportFcpXml(payload = {}) {
   const timelineEnd = typeof timelineState.getTimelineEndTime === 'function'
     ? timelineState.getTimelineEndTime()
     : getTimelineEndTimeForMcp(timelineState.clips || [], timelineState.duration || currentTimeline?.duration || 0)
-  const xml = exportConfig.buildXml({
+  const { text: xml, warnings } = exportConfig.build({
     projectName: project.name || 'Drama Studio Project',
     timelineName,
     timelineSettings: { width, height, fps },
@@ -7121,6 +7147,7 @@ async function handleExportFcpXml(payload = {}) {
       clips: timelineState.clips || [],
       tracks: timelineState.tracks || [],
       transitions: timelineState.transitions || [],
+      markers: timelineState.markers || [],
       duration: timelineEnd,
       timelineFps: fps,
     },
@@ -7146,6 +7173,7 @@ async function handleExportFcpXml(payload = {}) {
     xmlDialect: exportConfig.xmlDialect,
     outputPath,
     clipCount: exportableClipCount,
+    warnings,
     timeline: {
       name: timelineName,
       width,
