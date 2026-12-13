@@ -372,6 +372,39 @@ function buttonClass(selected) {
     : 'border-sf-dark-600 bg-sf-dark-900 text-sf-text-secondary hover:border-sf-dark-500 hover:text-sf-text-primary'
 }
 
+const VOCAL_STEM_STATUS_COPY = Object.freeze({
+  ready: 'Vocals separated',
+  running: 'Separating vocals...',
+  none: 'Vocals are separated once, before the first performance shot.',
+  missing: 'The separated vocals were removed. They are separated again before the next performance shot.',
+})
+
+function VocalStemStatus({ status, stemAsset, onRedo }) {
+  if (!status || status === 'not_needed') return null
+  const canRedo = typeof onRedo === 'function' && status !== 'running'
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs" data-testid="mv-vocal-stem-status">
+      {status === 'ready' && <CheckCircle2 className="h-4 w-4 text-sf-accent" />}
+      {status === 'running' && <Loader2 className="h-4 w-4 animate-spin text-sf-accent" />}
+      <span className={status === 'ready' ? 'font-semibold text-sf-text-primary' : 'text-sf-text-secondary'}>
+        {VOCAL_STEM_STATUS_COPY[status] || ''}
+      </span>
+      {status === 'ready' && stemAsset?.name && (
+        <span className="text-sf-text-muted">{stemAsset.name}</span>
+      )}
+      {canRedo && (
+        <button
+          type="button"
+          onClick={() => { onRedo() }}
+          className="rounded-lg border border-sf-dark-600 px-2 py-1 text-xs text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
+        >
+          {status === 'ready' ? 'Redo' : 'Separate now'}
+        </button>
+      )}
+    </div>
+  )
+}
+
 function getAudioModeHelper(kindId) {
   if (kindId === 'vocal_stem') {
     return 'Using isolated vocals. Lip-sync performance shots can use this audio directly.'
@@ -499,6 +532,9 @@ export default function MusicVideoEasyMode({
   setYoloMusicAudioAssetId,
   yoloMusicAudioKind,
   setYoloMusicAudioKind,
+  yoloMusicVocalStemStatus = 'not_needed',
+  yoloMusicVocalStemAsset = null,
+  handleRedoYoloMusicVocalExtract,
   yoloMusicAsrLanguage = 'English',
   setYoloMusicAsrLanguage,
   yoloMusicAudioAsset,
@@ -1963,6 +1999,11 @@ export default function MusicVideoEasyMode({
             <p className="mt-2 max-w-3xl text-xs leading-5 text-sf-text-secondary">
               {selectedAudioModeHelper}
             </p>
+            <VocalStemStatus
+              status={yoloMusicVocalStemStatus}
+              stemAsset={yoloMusicVocalStemAsset}
+              onRedo={handleRedoYoloMusicVocalExtract}
+            />
           </div>
           <button
             type="button"

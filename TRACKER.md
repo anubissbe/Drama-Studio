@@ -25,7 +25,7 @@ Effort: **S** = days, **M** = 1–2 weeks, **L** = a month or more. Last updated
 - [ ] **Long Shot builder** (long videos from chained shots, cost estimate up front) — M *(cloud plan §5)*
 - [ ] Object removal / video inpainting — M *(audit #14)*
 - [x] Workflow grouping by goal ("product ad", "talking head", "music video shot") — S–M *(roadmap phase 3)* (done 2026-12-13, agent)
-- [ ] Music Video: separate the vocals once per song, not on every shot — S *(backlog)*
+- [x] Music Video: separate the vocals once per song, not on every shot — S *(backlog)* (done 2026-12-13, agent)
 - [x] Music Video: dedicated storyboard pass from each shot's reference prompt — S *(backlog)* (done 2026-12-13, agent)
 - [ ] Music Video: lyric-to-shot timing from the vocal track — M *(backlog)*
 - [ ] Agent tool: storyboard planner (brief → prompts → results → review cut) — M *(backlog)*

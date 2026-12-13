@@ -34,6 +34,7 @@ import { importComfyTemplate, reimportImportedWorkflow } from '../services/templ
 import { COMFY_PARTNER_KEY_CHANGED_EVENT } from '../services/comfyPartnerAuth'
 import useComfyUI from '../hooks/useComfyUI'
 import useAssetsStore from '../stores/assetsStore'
+import { ensureComfyFor } from '../stores/comfySetupStore'
 import useProjectStore from '../stores/projectStore'
 import useCastLockerStore from '../stores/castLockerStore'
 import {
@@ -158,6 +159,7 @@ import {
   MUSIC_VIDEO_SHOT_SIZE_OPTIONS,
   MUSIC_VIDEO_STYLE_CARD_OPTIONS,
   VOCAL_EXTRACT_WORKFLOW_ID,
+  buildMusicVideoVocalStemName,
   clampMusicVideoShotLength,
   computeCoverageGaps,
   detectTimedLyricsFormat,
@@ -167,8 +169,14 @@ import {
   formatSecondsAsMMSS,
   getMusicVideoAudioKindOption,
   getMusicVideoShotTypeOption,
+  getMusicVideoVocalStemStatus,
+  isMusicVideoShotVocalAligned,
   normalizeCastSlug,
   normalizeMusicVideoShot,
+  normalizeMusicVideoVocalStem,
+  planMusicVideoVocalExtraction,
+  resolveMusicVideoAudioSource,
+  resolveMusicVideoShotTypeForAudioKind,
   parseLyricLines,
   parseLyricsWithTags,
   parseTimedLyrics,
@@ -1553,6 +1561,7 @@ function buildMusicVideoPlanFromScript(options = {}) {
     targetDuration = 30,
     songDurationSeconds = 0,
     cast = [],
+    audioKind = '',
   } = options
 
   // Warnings accumulator lives at the top of the function so every tier —
@@ -1619,8 +1628,17 @@ function buildMusicVideoPlanFromScript(options = {}) {
     for (const scriptShot of scene?.shots || []) {
       flatShotIndex += 1
 
-      const shotTypeId = resolveMusicVideoShotTypeFromText(scriptShot.shotType) || 'performance'
-      const shotTypeOption = getMusicVideoShotTypeOption(shotTypeId)
+      // Instrumental songs have no vocals to lip-sync to: close performance
+      // shots become wide ones and no shot sits on a lyric line.
+      const shotTypeId = resolveMusicVideoShotTypeForAudioKind(
+        resolveMusicVideoShotTypeFromText(scriptShot.shotType) || 'performance',
+        audioKind
+      )
+      const baseShotTypeOption = getMusicVideoShotTypeOption(shotTypeId)
+      const isVocalAlignedShot = isMusicVideoShotVocalAligned(shotTypeId, audioKind)
+      const shotTypeOption = baseShotTypeOption && baseShotTypeOption.needsVocalAlignment !== isVocalAlignedShot
+        ? { ...baseShotTypeOption, needsVocalAlignment: isVocalAlignedShot }
+        : baseShotTypeOption
       const { length: clampedLength } = clampMusicVideoShotLength(scriptShot.durationSeconds)
       const coverageType = String(scriptShot.coverageType || scene?.coverageType || '').trim()
       const coverageLabel = String(scriptShot.coverageLabel || scene?.coverageLabel || '').trim()
@@ -1628,7 +1646,6 @@ function buildMusicVideoPlanFromScript(options = {}) {
 
       const lyricMomentHint = String(scriptShot.lyricMoment || '').trim()
       const startAtRaw = String(scriptShot.startAtRaw || '').trim()
-      const isVocalAlignedShot = Boolean(shotTypeOption?.needsVocalAlignment)
       const isEnvironmentOrDetailCoverage = coverageType === 'environmental_broll' || coverageType === 'detail_broll'
       const effectiveLyricMomentHint = isVocalAlignedShot ? lyricMomentHint : ''
       if (lyricMomentHint && !isVocalAlignedShot) {
@@ -3670,6 +3687,16 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
   // the streams when editing either side.
   const [yoloMusicAudioAssetId, setYoloMusicAudioAssetId] = useState(persistedState?.yoloMusicAudioAssetId || null)
   const [yoloMusicAudioKind, setYoloMusicAudioKind] = useState(persistedState?.yoloMusicAudioKind || 'mixed_track')
+  // Separated vocals for a mixed_track song: { songAssetId, vocalStemAssetId }.
+  // Made once by vocal-extract-melband and reused by every performance shot.
+  // The ref mirrors it so queued jobs read the latest value at run time.
+  const [yoloMusicVocalStem, setYoloMusicVocalStemState] = useState(() => normalizeMusicVideoVocalStem(persistedState?.yoloMusicVocalStem))
+  const yoloMusicVocalStemRef = useRef(yoloMusicVocalStem)
+  const setYoloMusicVocalStem = useCallback((next) => {
+    const normalized = normalizeMusicVideoVocalStem(next)
+    yoloMusicVocalStemRef.current = normalized
+    setYoloMusicVocalStemState(normalized)
+  }, [])
   const [yoloMusicAsrLanguage, setYoloMusicAsrLanguage] = useState(persistedState?.yoloMusicAsrLanguage || 'English')
   // Lyrics field accepts plain text, SRT, or LRC — auto-detected by
   // detectTimedLyricsFormat. When the paste is SRT/LRC the planner uses real
@@ -4120,6 +4147,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
         yoloPlan,
         yoloMusicAudioAssetId,
         yoloMusicAudioKind,
+        yoloMusicVocalStem,
         yoloMusicAsrLanguage,
         yoloMusicLyrics,
         yoloMusicProvidedLyrics,
@@ -4213,6 +4241,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     yoloPlan,
     yoloMusicAudioAssetId,
     yoloMusicAudioKind,
+    yoloMusicVocalStem,
     yoloMusicAsrLanguage,
     yoloMusicLyrics,
     yoloMusicProvidedLyrics,
@@ -6346,6 +6375,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
         targetDuration: yoloMusicTargetDuration,
         songDurationSeconds: yoloMusicSongDurationSeconds,
         cast: [],
+        audioKind: yoloMusicAudioKind,
       })
       // Cast-resolution warnings are noise on alts (cast is empty by design).
       // Filter them here so the tab status dot + parse preview match what the
@@ -6391,6 +6421,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     yoloMusicStyleNotes,
     yoloMusicTargetDuration,
     yoloMusicSongDurationSeconds,
+    yoloMusicAudioKind,
   ])
   const yoloMusicActiveAltParse = yoloMusicActiveAltScript
     ? yoloMusicAltParseResults[yoloMusicActiveAltScript.id] || { state: 'empty' }
@@ -8236,6 +8267,116 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     workflowId,
   ])
 
+  // --- Music video: separate the vocals once per song -------------------
+  // Reads the asset store directly so queued jobs (which run from an older
+  // render's closure) still see a stem imported a moment ago.
+  const hasProjectAsset = useCallback((assetId) => (
+    Boolean(assetId) && (useAssetsStore.getState().assets || []).some((asset) => asset?.id === assetId)
+  ), [])
+
+  const recordYoloMusicVocalStemFromJob = useCallback((job, importedAssets = []) => {
+    if (job?.workflowId !== VOCAL_EXTRACT_WORKFLOW_ID || !job?.vocalExtract?.songAssetId) return
+    const jobProjectHandle = job?.originProject?.handle || currentProjectHandle
+    if (!areProjectHandlesSame(jobProjectHandle, currentProjectHandle)) return
+    const stemAsset = (importedAssets || []).find((asset) => asset?.type === 'audio' && asset?.id) || null
+    if (!stemAsset) return
+    setYoloMusicVocalStem({ songAssetId: job.vocalExtract.songAssetId, vocalStemAssetId: stemAsset.id })
+    addComfyLog('ok', `Vocals separated: ${stemAsset.name || job.vocalExtract.stemName || 'vocal stem'}`)
+  }, [addComfyLog, currentProjectHandle, setYoloMusicVocalStem])
+
+  const buildYoloMusicVocalExtractJob = useCallback((songAsset) => {
+    const songName = String(songAsset?.name || '').trim()
+    return createQueuedJob({
+      category: 'audio',
+      workflowId: VOCAL_EXTRACT_WORKFLOW_ID,
+      workflowLabel: `${DIRECTOR_MODE_BETA_LABEL} Music Video Vocals (${getWorkflowDisplayLabel(VOCAL_EXTRACT_WORKFLOW_ID)})`,
+      needsImage: false,
+      inputAssetType: null,
+      inputAssetId: null,
+      inputAssetName: '',
+      prompt: '',
+      negativePrompt: '',
+      assetFieldIds: {},
+      templateParameters: {},
+      audioAssetId: songAsset.id,
+      audioAssetName: songName,
+      musicAudioAssetId: songAsset.id,
+      vocalExtract: {
+        songAssetId: songAsset.id,
+        songName,
+        stemName: buildMusicVideoVocalStemName(songName),
+      },
+      directorLabel: stripFileExtension(songName) || 'Music video',
+    })
+  }, [createQueuedJob])
+
+  const isYoloMusicVocalExtractActive = useCallback((queue, songAssetId) => (
+    (Array.isArray(queue) ? queue : []).some((job) => (
+      job?.workflowId === VOCAL_EXTRACT_WORKFLOW_ID
+      && job?.vocalExtract?.songAssetId === songAssetId
+      && NON_TERMINAL_JOB_STATUSES.includes(job.status)
+    ))
+  ), [])
+
+  const yoloMusicVocalStemStatus = useMemo(() => getMusicVideoVocalStemStatus({
+    audioKind: yoloMusicAudioKind,
+    songAssetId: yoloMusicAudioAssetId,
+    vocalStem: yoloMusicVocalStem,
+    hasAsset: (assetId) => assets.some((asset) => asset?.id === assetId),
+    extractionActive: isYoloMusicVocalExtractActive(generationQueue, yoloMusicAudioAssetId),
+  }), [assets, generationQueue, isYoloMusicVocalExtractActive, yoloMusicAudioAssetId, yoloMusicAudioKind, yoloMusicVocalStem])
+
+  const yoloMusicVocalStemAsset = useMemo(() => (
+    yoloMusicVocalStemStatus === 'ready'
+      ? assets.find((asset) => asset?.id === yoloMusicVocalStem?.vocalStemAssetId) || null
+      : null
+  ), [assets, yoloMusicVocalStem, yoloMusicVocalStemStatus])
+
+  const handleRedoYoloMusicVocalExtract = useCallback(async () => {
+    if (!ensureComfyFor('Vocal separation')) return false
+    if (!isConnected) {
+      setFormError('ComfyUI is not connected yet. Start ComfyUI, then separate the vocals.')
+      return false
+    }
+    const songAsset = assets.find((asset) => asset?.id === yoloMusicAudioAssetId) || null
+    if (!songAsset) {
+      setFormError('Pick the song first, then separate its vocals.')
+      return false
+    }
+    const plan = planMusicVideoVocalExtraction({
+      audioKind: yoloMusicAudioKind,
+      songAssetId: songAsset.id,
+      vocalStem: yoloMusicVocalStemRef.current,
+      hasAsset: hasProjectAsset,
+      extractionActive: isYoloMusicVocalExtractActive(generationQueue, songAsset.id),
+      force: true,
+    })
+    if (!plan.queue) return false
+    const depsOk = await validateDependenciesForQueue([VOCAL_EXTRACT_WORKFLOW_ID], 'Vocal separation')
+    if (!depsOk) return false
+    // Put the redo in front of any shot still waiting, so those shots use the new stem.
+    setGenerationQueue((prev) => {
+      const job = buildYoloMusicVocalExtractJob(songAsset)
+      const firstQueuedIndex = prev.findIndex((entry) => entry?.status === 'queued')
+      if (firstQueuedIndex < 0) return [...prev, job]
+      return [...prev.slice(0, firstQueuedIndex), job, ...prev.slice(firstQueuedIndex)]
+    })
+    setFormError(null)
+    addComfyLog('status', `Queued vocal separation for ${songAsset.name || 'the song'}`)
+    return true
+  }, [
+    addComfyLog,
+    assets,
+    buildYoloMusicVocalExtractJob,
+    generationQueue,
+    hasProjectAsset,
+    isConnected,
+    isYoloMusicVocalExtractActive,
+    validateDependenciesForQueue,
+    yoloMusicAudioAssetId,
+    yoloMusicAudioKind,
+  ])
+
   const handleQueueShortFilmVoices = useCallback(async (payload = {}) => {
     const {
       dialogueLines = [],
@@ -9017,6 +9158,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
       targetDuration: effectiveTargetDuration,
       songDurationSeconds: effectiveSongDuration,
       cast: isAltTarget ? [] : effectiveCast,
+      audioKind: yoloMusicAudioKind,
     })
     if (!Array.isArray(nextPlan) || nextPlan.length === 0) {
       setFormError('Could not parse the director script. Make sure each shot starts with "Shot N:" and includes at least a Keyframe prompt and a Motion prompt.')
@@ -9082,6 +9224,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     yoloMusicActiveScriptId,
     yoloMusicAltScripts,
     yoloMusicAudioAssetId,
+    yoloMusicAudioKind,
     yoloMusicResolvedCast,
     yoloMusicConcept,
     yoloMusicLyrics,
@@ -11614,7 +11757,43 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
       }
     }
 
-    setGenerationQueue(prev => [...prev, ...jobs])
+    // Mixed song: separate the vocals once, ahead of the first shot that
+    // needs them. Shots read the stem at run time, so they only have to
+    // run after this job (the queue runs in order).
+    let vocalExtractJob = null
+    if (isYoloMusicMode && yoloMusicAudioAssetId) {
+      const needsVocals = jobs.some((job) => (
+        job.workflowId === MUSIC_VIDEO_SHOT_WORKFLOW_ID
+        && isMusicVideoShotVocalAligned(job.musicShot?.shotType, yoloMusicAudioKind)
+      ))
+      const extractionPlan = planMusicVideoVocalExtraction({
+        audioKind: yoloMusicAudioKind,
+        songAssetId: yoloMusicAudioAssetId,
+        vocalStem: yoloMusicVocalStemRef.current,
+        hasAsset: hasProjectAsset,
+        extractionActive: isYoloMusicVocalExtractActive(generationQueue, yoloMusicAudioAssetId),
+        needsVocals,
+      })
+      const songAsset = extractionPlan.queue
+        ? assets.find((asset) => asset?.id === yoloMusicAudioAssetId) || null
+        : null
+      if (songAsset) {
+        vocalExtractJob = buildYoloMusicVocalExtractJob(songAsset)
+        if (extractionPlan.reason === 'stem-missing') {
+          addComfyLog('warning', 'The separated vocals for this song are missing. Separating them again before the performance shots.')
+        }
+      }
+    }
+
+    setGenerationQueue((prev) => {
+      if (!vocalExtractJob) return [...prev, ...jobs]
+      const firstWaitingShotIndex = prev.findIndex((entry) => (
+        entry?.status === 'queued' && entry?.workflowId === MUSIC_VIDEO_SHOT_WORKFLOW_ID
+      ))
+      if (firstWaitingShotIndex < 0) return [...prev, vocalExtractJob, ...jobs]
+      return [...prev.slice(0, firstWaitingShotIndex), vocalExtractJob, ...prev.slice(firstWaitingShotIndex), ...jobs]
+    })
+    if (vocalExtractJob) addComfyLog('status', `Queued vocal separation for ${vocalExtractJob.vocalExtract.songName || 'the song'} (runs once, before the performance shots)`)
     setFormError(missing > 0 ? `Queued ${jobs.length} video jobs (${missing} variants still missing keyframe images)` : null)
     addComfyLog('status', `${sourceLabel} queued: ${jobs.length} job${jobs.length === 1 ? '' : 's'}${missing > 0 ? ` (${missing} missing)` : ''}`)
     return jobs.length
@@ -11640,6 +11819,10 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     yoloMusicAudioKind,
     yoloMusicCustomVideoWorkflow,
     yoloMusicQualityProfile,
+    assets,
+    buildYoloMusicVocalExtractJob,
+    hasProjectAsset,
+    isYoloMusicVocalExtractActive,
     yoloNormalizedAdVideoTier,
     yoloVideoProfileRuntime,
     yoloVideoFps,
@@ -13191,6 +13374,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
             targetDuration: yoloMusicTargetDuration,
             songDurationSeconds: yoloMusicSongDurationSeconds,
             cast: targetPass ? [] : yoloMusicResolvedCast,
+            audioKind: yoloMusicAudioKind,
           }) : { scenes: [], warnings: [] }
           if (shouldParse && (!Array.isArray(parseResult.scenes) || parseResult.scenes.length === 0)) {
             throw new Error('Could not parse the director script. Each shot needs a Shot line plus Keyframe prompt and Motion prompt fields.')
@@ -15868,11 +16052,15 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
         addComfyLog('status', `Skipped duplicate audio import: ${result.filename}`)
         return { didImportAny: false, importedAssets }
       }
-      const generatedAudioFolderPath = generatedFolderPath('audio')
-      const generatedAudioFolderId = getGeneratedFolderId('audio', generatedAudioFolderPath)
-      const shortFilmVoiceName = shortFilmMeta?.kind === 'dialogue-voice'
-        ? `VO ${String((Number(shortFilmMeta.lineIndex) || 0) + 1).padStart(2, '0')} - ${shortFilmMeta.speaker || 'Character'}`
+      // Separated vocals land straight in Generated > Audio as '<song> (vocals)'.
+      const vocalStemName = job?.workflowId === VOCAL_EXTRACT_WORKFLOW_ID
+        ? String(job?.vocalExtract?.stemName || '').trim()
         : ''
+      const generatedAudioFolderPath = vocalStemName ? [...GENERATED_ASSET_FOLDERS.audio] : generatedFolderPath('audio')
+      const generatedAudioFolderId = getGeneratedFolderId('audio', generatedAudioFolderPath)
+      const explicitAudioName = vocalStemName || (shortFilmMeta?.kind === 'dialogue-voice'
+        ? `VO ${String((Number(shortFilmMeta.lineIndex) || 0) + 1).padStart(2, '0')} - ${shortFilmMeta.speaker || 'Character'}`
+        : '')
       try {
         const url = comfyui.getMediaUrl(result.filename, result.subfolder, result.outputType)
         const resp = await fetch(url)
@@ -15882,7 +16070,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
         const blobUrl = importsIntoActiveProject ? URL.createObjectURL(file) : null
         const newAsset = await saveImportedAssetRecord({
           ...assetInfo,
-          name: shortFilmVoiceName || (directorMeta ? resolvedName : autoName),
+          name: explicitAudioName || (directorMeta ? resolvedName : autoName),
           type: 'audio',
           url: blobUrl,
           prompt: jobPrompt || jobTags,
@@ -15899,7 +16087,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
         if (!importsIntoActiveProject) throw err
         const url = comfyui.getMediaUrl(result.filename, result.subfolder, result.outputType)
         const fallbackAsset = addAsset({
-          name: shortFilmVoiceName || (directorMeta ? resolvedName : autoName),
+          name: explicitAudioName || (directorMeta ? resolvedName : autoName),
           type: 'audio',
           url,
           prompt: jobPrompt || jobTags,
@@ -16170,7 +16358,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
           )
             ? `image/drama_studio_${outputToken}`
             : (
-              job.workflowId === 'sonilo-v2m' || job.workflowId === ELEVENLABS_TTS_WORKFLOW_ID || job.workflowId === QWEN3_TTS_WORKFLOW_ID
+              job.workflowId === 'sonilo-v2m' || job.workflowId === ELEVENLABS_TTS_WORKFLOW_ID || job.workflowId === QWEN3_TTS_WORKFLOW_ID || job.workflowId === VOCAL_EXTRACT_WORKFLOW_ID
               ? `audio/drama_studio_${outputToken}`
                 : ''
             )
@@ -16216,6 +16404,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
           }
           importedAssets = await maybeFinalizePeopleWizardJob(job, importedAssets)
           rememberLatestWorkflowPreview(job, importedAssets)
+          recordYoloMusicVocalStemFromJob(job, importedAssets)
           updateJob(job.id, {
             status: 'done',
             progress: 100,
@@ -16273,13 +16462,31 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
       // upload it to Comfy's input folder, and keep the returned filename so
       // the modifier can reference it on the LoadAudio node.
       let uploadedAudioFilename = null
-      const audioUploadAssetId = job.workflowId === MUSIC_VIDEO_SHOT_WORKFLOW_ID || job.workflowId === CUSTOM_MUSIC_VIDEO_WORKFLOW_ID
-        ? job.musicAudioAssetId
-        : (job.workflowId === 'ltx23-ia2v' || job.workflowId === 'ltx23-id-lora' || job.workflowId === SHORT_FILM_DIALOGUE_VIDEO_WORKFLOW_ID ? job.audioAssetId : null)
+      // Music video on a mixed song: vocal-aligned shots load the vocals that
+      // were separated once for this song. Read the stem at run time (not at
+      // queue time) so shots queued behind the vocal-extract job pick it up.
+      // Without a stem we fall back to the in-graph USE VOCALS ONLY switch.
+      const musicAudioSource = job.workflowId === MUSIC_VIDEO_SHOT_WORKFLOW_ID && job.musicAudioKind && job.musicAudioAssetId
+        ? resolveMusicVideoAudioSource({
+          audioKind: job.musicAudioKind,
+          songAssetId: job.musicAudioAssetId,
+          shotType: job.musicShot?.shotType,
+          vocalStem: yoloMusicVocalStemRef.current,
+          hasAsset: hasProjectAsset,
+        })
+        : null
+      if (musicAudioSource?.warning) addComfyLog('warning', musicAudioSource.warning)
+      const audioUploadAssetId = job.workflowId === MUSIC_VIDEO_SHOT_WORKFLOW_ID
+        ? (musicAudioSource?.audioAssetId || job.musicAudioAssetId)
+        : job.workflowId === CUSTOM_MUSIC_VIDEO_WORKFLOW_ID || job.workflowId === VOCAL_EXTRACT_WORKFLOW_ID
+          ? job.musicAudioAssetId
+          : (job.workflowId === 'ltx23-ia2v' || job.workflowId === 'ltx23-id-lora' || job.workflowId === SHORT_FILM_DIALOGUE_VIDEO_WORKFLOW_ID ? job.audioAssetId : null)
       if (audioUploadAssetId) {
         const audioAsset = findJobAsset(audioUploadAssetId, 'audio')
+          || (useAssetsStore.getState().assets || []).find((asset) => asset?.id === audioUploadAssetId)
+          || null
         if (!audioAsset) {
-          throw new Error(job.workflowId === MUSIC_VIDEO_SHOT_WORKFLOW_ID || job.workflowId === CUSTOM_MUSIC_VIDEO_WORKFLOW_ID
+          throw new Error(job.workflowId === MUSIC_VIDEO_SHOT_WORKFLOW_ID || job.workflowId === CUSTOM_MUSIC_VIDEO_WORKFLOW_ID || job.workflowId === VOCAL_EXTRACT_WORKFLOW_ID
             ? 'Audio asset not found — re-select the song/voiceover in Director setup and rebuild the plan.'
             : 'Audio asset not found — re-select conditioning audio and queue again.')
         }
@@ -16452,6 +16659,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
         modifyKlingO3I2VWorkflow,
         modifyMusicWorkflow,
         modifyMusicVideoShotWorkflow,
+        modifyVocalExtractWorkflow,
         modifyElevenLabsTextToSpeechWorkflow,
         modifyLocalApiWorkflow,
         modifyFrameInterpolationWorkflow,
@@ -16539,14 +16747,13 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
           // The audio has already been uploaded above (uploadedAudioFilename)
           // and the reference still was uploaded via the normal image path
           // (uploadedFilename).
-          // The USE_VOCALS_ONLY switch flips on when the user selected a
-          // mixed_track and the shot needs vocal alignment — we don't run
-          // the vocal-extract preprocessing step yet (next session), so for
-          // mixed_track we lean on the workflow's built-in vocal-only mode.
-          const audioKind = String(job.musicAudioKind || 'vocal_stem')
-          const shotNeedsVocalAlignment = Boolean(job.musicShot?.shotType
-            && getMusicVideoShotTypeOption(job.musicShot.shotType)?.needsVocalAlignment)
-          const useVocalsOnly = audioKind === 'mixed_track' && shotNeedsVocalAlignment
+          // USE VOCALS ONLY stays off when the shot loads the vocals separated
+          // once per song (musicAudioSource above); it only flips on as the
+          // fallback when that stem is missing.
+          const useVocalsOnly = musicAudioSource
+            ? musicAudioSource.useVocalsOnly
+            : (String(job.musicAudioKind || 'vocal_stem') === 'mixed_track'
+              && Boolean(job.musicShot?.shotType && getMusicVideoShotTypeOption(job.musicShot.shotType)?.needsVocalAlignment))
           modifiedWorkflow = modifyMusicVideoShotWorkflow(workflowJson, {
             shot: {
               ...job.musicShot,
@@ -16563,6 +16770,13 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
           })
           break
         }
+        case VOCAL_EXTRACT_WORKFLOW_ID:
+          if (!uploadedAudioFilename) throw new Error('Pick a song before separating its vocals.')
+          modifiedWorkflow = modifyVocalExtractWorkflow(workflowJson, {
+            inputAudio: uploadedAudioFilename,
+            filenamePrefix: outputPrefix || 'audio/vocal_stem',
+          })
+          break
         case CUSTOM_MUSIC_VIDEO_WORKFLOW_ID:
           modifiedWorkflow = modifyCustomVideoWorkflow(workflowJson, {
             prompt: job.prompt,
@@ -16971,6 +17185,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
         }
         importedAssets = await maybeFinalizePeopleWizardJob(job, importedAssets)
         rememberLatestWorkflowPreview(job, importedAssets)
+        recordYoloMusicVocalStemFromJob(job, importedAssets)
         updateJob(job.id, {
           status: 'done',
           progress: 100,
@@ -16996,7 +17211,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     } finally {
       await finalizeStoryboardPdfBatchForJob(job, importedAssets)
     }
-  }, [assets, currentProjectHandle, updateJob, saveGenerationResult, pollForResult, addComfyLog, finalizeStoryboardPdfBatchForJob, rememberLatestWorkflowPreview])
+  }, [assets, currentProjectHandle, updateJob, saveGenerationResult, pollForResult, addComfyLog, finalizeStoryboardPdfBatchForJob, rememberLatestWorkflowPreview, hasProjectAsset, recordYoloMusicVocalStemFromJob])
 
   const processQueue = useCallback(async () => {
     if (processingRef.current) return
@@ -17922,6 +18137,9 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     setYoloMusicAudioAssetId={setYoloMusicAudioAssetId}
                     yoloMusicAudioKind={yoloMusicAudioKind}
                     setYoloMusicAudioKind={setYoloMusicAudioKind}
+                    yoloMusicVocalStemStatus={yoloMusicVocalStemStatus}
+                    yoloMusicVocalStemAsset={yoloMusicVocalStemAsset}
+                    handleRedoYoloMusicVocalExtract={handleRedoYoloMusicVocalExtract}
                     yoloMusicAsrLanguage={yoloMusicAsrLanguage}
                     setYoloMusicAsrLanguage={setYoloMusicAsrLanguage}
                     yoloMusicAudioAsset={yoloMusicAudioAsset}

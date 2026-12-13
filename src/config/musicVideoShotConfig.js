@@ -985,3 +985,134 @@ export function computeCoverageGaps(ranges = [], songDuration = 0, minGapSeconds
   }
   return gaps
 }
+
+/* ------------------------------------------------------------------------ *
+ * Vocal stem: separate the vocals once per song, not inside every shot.
+ *
+ * For a 'mixed_track' song Drama Studio runs vocal-extract-melband once,
+ * imports the stem as a project asset and remembers the pair
+ * { songAssetId, vocalStemAssetId } on the music-video state. Vocal-aligned
+ * shots then load the stem with USE VOCALS ONLY off. When the stem is gone
+ * (deleted, extraction failed) shots fall back to the in-graph Mel-Band
+ * switch so the render still works, just slower.
+ * ------------------------------------------------------------------------ */
+
+const trimId = (value) => String(value ?? '').trim()
+
+/** Persisted shape guard. Returns null unless both ids are present. */
+export function normalizeMusicVideoVocalStem(raw) {
+  if (!raw || typeof raw !== 'object') return null
+  const songAssetId = trimId(raw.songAssetId)
+  const vocalStemAssetId = trimId(raw.vocalStemAssetId)
+  if (!songAssetId || !vocalStemAssetId) return null
+  return { songAssetId, vocalStemAssetId }
+}
+
+/** '<song> (vocals)', with the file extension dropped. */
+export function buildMusicVideoVocalStemName(songName = '') {
+  const base = String(songName || '')
+    .trim()
+    .replace(/\.(mp3|wav|flac|ogg|m4a|aac|opus|aif|aiff)$/i, '')
+    .trim()
+  return `${base || 'Song'} (vocals)`
+}
+
+/**
+ * Instrumental songs have nothing to lip-sync to: close performance shots
+ * become wide performance shots so the planner leans on wide/b-roll coverage.
+ */
+export function resolveMusicVideoShotTypeForAudioKind(shotTypeId = '', audioKind = '') {
+  const id = trimId(shotTypeId)
+  if (audioKind === 'instrumental' && id === 'performance') return 'performance_wide'
+  return id
+}
+
+/** Whether a shot should sit on a vocal line, given the song's audio kind. */
+export function isMusicVideoShotVocalAligned(shotTypeId = '', audioKind = '') {
+  if (audioKind === 'instrumental') return false
+  return Boolean(getMusicVideoShotTypeOption(trimId(shotTypeId))?.needsVocalAlignment)
+}
+
+const assetExists = (hasAsset, assetId) => (
+  Boolean(assetId) && typeof hasAsset === 'function' && Boolean(hasAsset(assetId))
+)
+
+/**
+ * Where the separated vocals stand for the current song.
+ * - 'not_needed': audio kind is not mixed_track, or no song picked
+ * - 'running':    an extraction job for this song is queued or running
+ * - 'ready':      the stem asset exists in the project
+ * - 'missing':    a stem was recorded but its asset is gone
+ * - 'none':       never separated
+ */
+export function getMusicVideoVocalStemStatus({
+  audioKind = '',
+  songAssetId = '',
+  vocalStem = null,
+  hasAsset = null,
+  extractionActive = false,
+} = {}) {
+  const songId = trimId(songAssetId)
+  if (audioKind !== 'mixed_track' || !songId) return 'not_needed'
+  if (extractionActive) return 'running'
+  const stem = normalizeMusicVideoVocalStem(vocalStem)
+  if (!stem || stem.songAssetId !== songId) return 'none'
+  return assetExists(hasAsset, stem.vocalStemAssetId) ? 'ready' : 'missing'
+}
+
+/**
+ * Decide, at queue time, whether a vocal-extract job must go in front of the
+ * shot jobs. `needsVocals` is true when at least one queued shot is
+ * vocal-aligned (b-roll-only batches never need the stem). `force` is the
+ * Redo button.
+ */
+export function planMusicVideoVocalExtraction({
+  audioKind = '',
+  songAssetId = '',
+  vocalStem = null,
+  hasAsset = null,
+  extractionActive = false,
+  needsVocals = true,
+  force = false,
+} = {}) {
+  const status = getMusicVideoVocalStemStatus({ audioKind, songAssetId, vocalStem, hasAsset, extractionActive })
+  if (status === 'not_needed') return { queue: false, status, reason: 'not-mixed-track' }
+  if (status === 'running') return { queue: false, status, reason: 'already-running' }
+  if (force) return { queue: true, status, reason: 'redo' }
+  if (!needsVocals) return { queue: false, status, reason: 'no-vocal-shots' }
+  if (status === 'ready') return { queue: false, status, reason: 'stem-ready' }
+  return { queue: true, status, reason: status === 'missing' ? 'stem-missing' : 'no-stem' }
+}
+
+/**
+ * Pick the audio a music-video shot render loads, at run time.
+ *
+ * Returns { audioAssetId, useVocalsOnly, needsVocalAlignment, source, warning }
+ * where source is 'song' | 'vocal_stem' | 'song_in_graph_vocals'.
+ */
+export function resolveMusicVideoAudioSource({
+  audioKind = 'vocal_stem',
+  songAssetId = '',
+  shotType = '',
+  vocalStem = null,
+  hasAsset = null,
+} = {}) {
+  const songId = trimId(songAssetId)
+  const needsVocalAlignment = isMusicVideoShotVocalAligned(shotType, audioKind)
+  const base = { audioAssetId: songId, useVocalsOnly: false, needsVocalAlignment, source: 'song', warning: '' }
+  if (audioKind !== 'mixed_track' || !needsVocalAlignment) return base
+
+  const stem = normalizeMusicVideoVocalStem(vocalStem)
+  const stemForThisSong = stem && stem.songAssetId === songId ? stem : null
+  if (stemForThisSong && assetExists(hasAsset, stemForThisSong.vocalStemAssetId)) {
+    return { ...base, audioAssetId: stemForThisSong.vocalStemAssetId, source: 'vocal_stem' }
+  }
+  return {
+    ...base,
+    useVocalsOnly: true,
+    source: 'song_in_graph_vocals',
+    warning: stemForThisSong
+      ? 'The separated vocals for this song are missing from the project. Separating vocals inside this shot instead (slower). Use Redo in Audio Mode to separate them again.'
+      : 'No separated vocals for this song yet. Separating vocals inside this shot instead (slower).',
+  }
+}
