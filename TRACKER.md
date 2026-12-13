@@ -117,6 +117,7 @@ Plan: `docs/PLAN_BROWSER_EXTENSIONS.md`. Code: `extensions/companion`.
 - [x] Rename useAsInput in comfyCastBinder (false rules-of-hooks hits) (done 2026-12-13, agent)
 - [x] VideoLayerRenderer: getTransitionClipIds is used but never imported (runtime ReferenceError) (done 2026-12-13, agent)
 - [x] Clear the remaining 13 small ESLint errors (irregular whitespace, setter returns, constant expressions, regex spaces) outside VideoLayerRenderer (done 2026-12-13, agent)
+- [x] Fix 40 conditional-hook errors in VideoLayerRenderer layers (hooks after early return) (done 2026-12-13, agent)
 
 ## Done
 

@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Fixed a possible preview crash when a clip appears or disappears under the playhead, and a preload error during transitions between clips.
 - AI agents can now fix a ComfyUI launcher port that doesn't match Drama Studio. They show both options first and change the launcher only when you approve, without restarting ComfyUI.
 - Export panel: "Send to another editor" can now write a CMX3600 EDL or an OpenTimelineIO (.otio) file, and lists anything the format could not carry over.
 - Drama Studio now needs macOS 13 Ventura or newer (Intel or Apple Silicon), Windows 10/11 64-bit or 64-bit Linux, because of the Electron 44 upgrade; the README, setup guide and Help Center list these requirements.

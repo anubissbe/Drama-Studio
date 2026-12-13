@@ -1798,10 +1798,9 @@ const VideoLayer = memo(function VideoLayer({
     }
   }, [clip, clipTime, playheadPosition, isPlaying, spriteData, isInTransition, timeScale, useSpriteScrub, logLayerDiag, attemptPlaybackCacheFallback])
 
-  if (!clip) return null
-
-  // Use animated transform instead of base transform
-  const transformStyle = buildVideoTransform(animatedTransform)
+  // Every hook below runs before the `!clip` guard so the hook order stays
+  // stable when the clip under the playhead appears or disappears. They are
+  // all null-safe (clip?.…).
   const adjustmentSettings = useMemo(() => (
     normalizeAdjustmentSettings(getAnimatedAdjustmentSettings(clip, clipTime) || clip?.adjustments || {})
   ), [clip, clipTime])
@@ -1843,10 +1842,6 @@ const VideoLayer = memo(function VideoLayer({
     () => (letterboxEffect ? buildLetterboxOverlayStyles(letterboxEffect, clipTime) : null),
     [letterboxEffect, clipTime]
   )
-  // Combine adjustment filter, effect filter, transform blur, and mask filter.
-  const combinedFilter = [clipEffectsFilterValue, adjustmentFilterValue, transformStyle.filter, maskStyles.filter].filter(Boolean).join(' ') || undefined
-  const spriteCombinedFilter = [clipEffectsFilterValue, adjustmentFilterValue, transformStyle.filter, spriteMaskStyles.filter].filter(Boolean).join(' ') || undefined
-
   // When a mask is active we hand visible rendering off to
   // MaskedVideoCanvas (below). The container div still hosts the <video>
   // element (needed for playback timing, seeking, and audio) but with
@@ -1863,6 +1858,14 @@ const VideoLayer = memo(function VideoLayer({
   useEffect(() => {
     if (!glslPreviewActive) setGlslRendered(false)
   }, [glslPreviewActive])
+
+  if (!clip) return null
+
+  // Use animated transform instead of base transform
+  const transformStyle = buildVideoTransform(animatedTransform)
+  // Combine adjustment filter, effect filter, transform blur, and mask filter.
+  const combinedFilter = [clipEffectsFilterValue, adjustmentFilterValue, transformStyle.filter, maskStyles.filter].filter(Boolean).join(' ') || undefined
+  const spriteCombinedFilter = [clipEffectsFilterValue, adjustmentFilterValue, transformStyle.filter, spriteMaskStyles.filter].filter(Boolean).join(' ') || undefined
 
   return (
     <>
@@ -2027,19 +2030,19 @@ const ImageLayer = memo(function ImageLayer({
   
   // Get mask effect styles if any (skip if using cached render)
   const maskStyles = useMaskEffectStyle(clip, playheadPosition, isCachedRender)
-  
-  if (!clipUrl) return null
+
+  // Every hook below runs before the `!clipUrl` guard so the hook order stays
+  // stable when the clip URL resolves or goes away. They are all null-safe.
 
   // Calculate clip-relative time for keyframe evaluation
   const clipTime = playheadPosition - (clip?.startTime || 0)
-  
+
   // Get animated transform (with keyframes applied) + camera shake offsets
   const animatedTransform = useMemo(() => {
     const base = getAnimatedTransform(clip, clipTime)
     return applyEffectsToTransform(base, clip?.effects, clipTime)
   }, [clip, clipTime])
-  
-  const transformStyle = buildVideoTransform(animatedTransform)
+
   const adjustmentSettings = useMemo(() => (
     normalizeAdjustmentSettings(getAnimatedAdjustmentSettings(clip, clipTime) || clip?.adjustments || {})
   ), [clip, clipTime])
@@ -2085,6 +2088,10 @@ const ImageLayer = memo(function ImageLayer({
     () => (letterboxEffect ? buildLetterboxOverlayStyles(letterboxEffect, clipTime) : null),
     [letterboxEffect, clipTime]
   )
+
+  if (!clipUrl) return null
+
+  const transformStyle = buildVideoTransform(animatedTransform)
   const combinedFilter = [clipEffectsFilterValue, adjustmentFilterValue, transformStyle.filter, maskStyles.filter].filter(Boolean).join(' ') || undefined
 
   return (
@@ -2174,18 +2181,18 @@ const TextLayer = memo(function TextLayer({
   onClipDoubleClick,
   previewScale = 1,
 }) {
-  if (!clip || clip.type !== 'text') return null
-  
+  // Every hook below runs before the text-clip guard so the hook order stays
+  // stable if the clip goes away or changes type. They are all null-safe.
+
   // Calculate clip-relative time for keyframe evaluation
   const clipTime = playheadPosition - (clip?.startTime || 0)
-  
+
   // Get animated transform (with keyframes applied) + camera shake offsets
   const animatedTransform = useMemo(() => {
     const base = getAnimatedTransform(clip, clipTime)
     return applyEffectsToTransform(base, clip?.effects, clipTime)
   }, [clip, clipTime])
-  
-  const transformStyle = buildVideoTransform(animatedTransform)
+
   const adjustmentSettings = useMemo(() => (
     normalizeAdjustmentSettings(getAnimatedAdjustmentSettings(clip, clipTime) || clip?.adjustments || {})
   ), [clip, clipTime])
@@ -2226,8 +2233,12 @@ const TextLayer = memo(function TextLayer({
     () => (letterboxEffect ? buildLetterboxOverlayStyles(letterboxEffect, clipTime) : null),
     [letterboxEffect, clipTime]
   )
-  const combinedFilter = [clipEffectsFilterValue, adjustmentFilterValue, transformStyle.filter].filter(Boolean).join(' ') || undefined
   const textProps = useMemo(() => getAnimatedTextProperties(clip, clipTime), [clip, clipTime])
+
+  if (!clip || clip.type !== 'text') return null
+
+  const transformStyle = buildVideoTransform(animatedTransform)
+  const combinedFilter = [clipEffectsFilterValue, adjustmentFilterValue, transformStyle.filter].filter(Boolean).join(' ') || undefined
   const safePreviewScale = Number.isFinite(previewScale) && previewScale > 0 ? previewScale : 1
   const scaledFontSize = (textProps.fontSize || 64) * safePreviewScale
   const scaledStrokeWidth = (textProps.strokeWidth || 0) * safePreviewScale
@@ -2339,25 +2350,21 @@ const ShapeLayer = memo(function ShapeLayer({
   onClipPointerDown,
   previewScale = 1,
 }) {
-  if (!clip || clip.type !== 'shape') return null
-
+  // Every hook below runs before the shape-clip guard so the hook order stays
+  // stable if the clip goes away or changes type. They are all null-safe.
   const clipTime = playheadPosition - (clip?.startTime || 0)
   const animatedTransform = useMemo(() => {
     const base = getAnimatedTransform(clip, clipTime)
     return applyEffectsToTransform(base, clip?.effects, clipTime)
   }, [clip, clipTime])
-  const transformStyle = buildVideoTransform(animatedTransform)
   const shapeProps = useMemo(
-    () => getAnimatedShapeProperties(clip, clipTime) || normalizeShapeProperties(clip.shapeProperties || {}),
+    () => getAnimatedShapeProperties(clip, clipTime) || normalizeShapeProperties(clip?.shapeProperties || {}),
     [clip, clipTime]
   )
   const svgProps = useMemo(
     () => getShapeSvgProps(shapeProps),
     [shapeProps]
   )
-  const safePreviewScale = Number.isFinite(previewScale) && previewScale > 0 ? previewScale : 1
-  const shapeWidth = Math.max(1, shapeProps.width * safePreviewScale)
-  const shapeHeight = Math.max(1, shapeProps.height * safePreviewScale)
   const adjustmentSettings = useMemo(() => (
     normalizeAdjustmentSettings(getAnimatedAdjustmentSettings(clip, clipTime) || clip?.adjustments || {})
   ), [clip, clipTime])
@@ -2381,6 +2388,13 @@ const ShapeLayer = memo(function ShapeLayer({
     () => getClipEffectFilterId(clip?.id, 'shape'),
     [clip?.id]
   )
+
+  if (!clip || clip.type !== 'shape') return null
+
+  const transformStyle = buildVideoTransform(animatedTransform)
+  const safePreviewScale = Number.isFinite(previewScale) && previewScale > 0 ? previewScale : 1
+  const shapeWidth = Math.max(1, shapeProps.width * safePreviewScale)
+  const shapeHeight = Math.max(1, shapeProps.height * safePreviewScale)
   const clipEffectsFilterValue = hasClipPixelEffects ? `url(#${clipEffectsFilterId})` : undefined
   const combinedFilter = [clipEffectsFilterValue, adjustmentFilterValue, transformStyle.filter].filter(Boolean).join(' ') || undefined
 
