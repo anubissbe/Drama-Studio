@@ -155,7 +155,7 @@ export function applyCastToJob(job, binding, { replaceAssetIds = [] } = {}) {
   const next = { ...job, assetFieldIds: fields }
   let slots = [] // [{ role, assetId }] in the order the workflow sees them
 
-  const useAsInput = (assetId) => {
+  const setAsInput = (assetId) => {
     next.needsImage = true
     next.inputAssetType = 'image'
     next.inputFromTimelineFrame = false
@@ -169,14 +169,14 @@ export function applyCastToJob(job, binding, { replaceAssetIds = [] } = {}) {
         // Edit models compose around the base image: a scene keeps the shot
         // wide; without one the face crop becomes the base.
         slots = [scene ? { role: 'scene', assetId: scene } : null, { role: 'face', assetId: face }, wardrobe ? { role: 'wardrobe', assetId: wardrobe } : null].filter(Boolean)
-        useAsInput(slots[0].assetId)
+        setAsInput(slots[0].assetId)
         next.referenceAssetId1 = slots[1]?.assetId || null
         next.referenceAssetId2 = slots[2]?.assetId || null
         break
       }
       case CAST_SLOT_PROFILE.NANO: {
         slots = [{ role: 'face', assetId: face }, wardrobe ? { role: 'wardrobe', assetId: wardrobe } : null, scene ? { role: 'scene', assetId: scene } : null].filter(Boolean)
-        useAsInput(face)
+        setAsInput(face)
         fields.referenceImage1 = slots[1]?.assetId
         fields.referenceImage2 = slots[2]?.assetId
         next.referenceAssetId1 = null
@@ -185,7 +185,7 @@ export function applyCastToJob(job, binding, { replaceAssetIds = [] } = {}) {
       }
       case CAST_SLOT_PROFILE.EDIT_INPUT_ONLY:
         slots = [{ role: 'face', assetId: face }]
-        useAsInput(face)
+        setAsInput(face)
         break
       case CAST_SLOT_PROFILE.R2V:
         slots = [{ role: 'face', assetId: face }, wardrobe ? { role: 'wardrobe', assetId: wardrobe } : null, scene ? { role: 'scene', assetId: scene } : null].filter(Boolean)
