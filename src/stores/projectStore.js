@@ -157,6 +157,12 @@ const hydrateActiveOpticalFlowCaches = (projectHandle) => {
     .catch((error) => {
       console.warn('Background Optical Flow cache hydration failed:', error)
     })
+  // Stabilized clip files live in the same project cache; reconnect them (or
+  // mark them missing so the Inspector offers to run Stabilize again).
+  // The service logs its own per-clip problems and marks those clips failed.
+  import('../services/stabilization')
+    .then((mod) => mod.hydrateStabilizedMedia(projectHandle))
+    .catch(() => {})
 }
 
 const normalizeOpenedProjectData = (projectData) => {

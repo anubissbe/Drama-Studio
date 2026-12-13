@@ -62,6 +62,8 @@ import {
 } from './exportFrameSource'
 import { applyTransitionClip, getFadeOverlayInfo, getTransitionCanvasStyle } from '../utils/transitionStyles'
 import { isFullBakeFresh } from '../utils/clipBakeSignature'
+import { isStabilizationEnabled } from '../utils/stabilization.mjs'
+import { resolveStabilizedExportSources } from './stabilization'
 import { getClipPlaybackTimeAtTimeline, getClipPlaybackTimingAtTimeline } from '../utils/clipPlaybackTiming'
 import {
   FRAME_SAMPLING_MODE,
@@ -1550,7 +1552,8 @@ const runExportTimeline = async (options, onProgress, scheduler) => {
       if (clip.cacheStatus !== 'cached') continue
       if (
         clip.cacheKind !== 'full'
-        && normalizeFrameSamplingMode(clip.frameSampling) === FRAME_SAMPLING_MODE.OPTICAL_FLOW
+        && (normalizeFrameSamplingMode(clip.frameSampling) === FRAME_SAMPLING_MODE.OPTICAL_FLOW
+          || isStabilizationEnabled(clip))
       ) continue
       // Full bakes must match the clip's current content; legacy (mask)
       // bakes keep the old status-only contract.
@@ -1636,26 +1639,37 @@ const runExportTimeline = async (options, onProgress, scheduler) => {
   }
   
   const projectHandle = projectState.currentProjectHandle
+  // Stabilized clips read their prepared file instead of the original. It is
+  // on the source timeline (black-padded before the analysed range), so all
+  // source-time math stays unchanged. A file that is not ready falls back to
+  // the original; Export readiness already warned about it.
+  const stabilizedSources = await resolveStabilizedExportSources(
+    renderableVideoClips.filter((clip) => !cachedVideoSources.has(clip.id) && !opticalFlowSources.has(clip.id)),
+    { projectHandle: isElectron() ? projectHandle : null, transitions: timelineState.transitions, timelineClips: timelineState.clips }
+  )
   const resolvedAssetUrls = new Map()
   const resolvedVideoInputPaths = new Map()
   for (const clip of [...renderableVideoClips, ...renderableImageClips]) {
     const overrideUrl = cachedVideoSources.get(clip.id) || opticalFlowSources.get(clip.id)?.url || null
+    const stabilized = clip.type === 'video' && !overrideUrl ? stabilizedSources.get(clip.id) || null : null
     const asset = assetsState.getAssetById(clip.assetId)
     // Baked text/shape clips have no asset; their only source is the bake.
     if (!asset?.url && !overrideUrl) continue
-    const proxyUrl = clip.type === 'video' && useProxyMedia && asset
+    const proxyUrl = clip.type === 'video' && useProxyMedia && asset && !stabilized
       ? await getExportProxyUrl(asset, projectHandle)
       : null
     const resolvedUrl = proxyUrl || (asset?.url ? await getExportAssetUrl(asset, projectHandle) : null)
     if (!resolvedUrl && !overrideUrl) continue
     if (resolvedUrl && clip.assetId) resolvedAssetUrls.set(clip.assetId, resolvedUrl)
     if (clip.type === 'video' || overrideUrl) {
-      const sourceUrl = overrideUrl || resolvedUrl
+      const sourceUrl = overrideUrl || stabilized?.url || resolvedUrl
       if (!sourceUrl) continue
       resolvedClipSourceUrls.set(clip.id, sourceUrl)
       if (!overrideUrl && !resolvedVideoInputPaths.has(sourceUrl)) {
         let inputPath = null
-        if (proxyUrl && asset?.proxyPath) {
+        if (stabilized) {
+          inputPath = stabilized.path
+        } else if (proxyUrl && asset?.proxyPath) {
           try {
             inputPath = await window.electronAPI.pathJoin(projectHandle, asset.proxyPath)
           } catch (err) {

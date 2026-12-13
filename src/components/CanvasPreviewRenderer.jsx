@@ -41,6 +41,7 @@ import { cullVisualLayerEntries, getTransitionClipIds } from '../utils/layerComp
 import { parseTrackMatte, resolveTrackMatteAssignments, applyTrackMatteToCanvas } from '../utils/trackMatte'
 import { applyTransitionClip, getFadeOverlayInfo, getTransitionStyleForClip } from '../utils/transitionStyles'
 import { isFullBakeFresh } from '../utils/clipBakeSignature'
+import { getStabilizedPreviewUrl, isStabilizationEnabled } from '../utils/stabilization.mjs'
 import { getMotionBlurSamples, getVelocityMotionBlurOptions } from '../utils/motionBlur'
 import { hasSpeedRamp, getRampedSpeedAtTime } from '../utils/timeRemap'
 import {
@@ -109,6 +110,11 @@ function logCanvasDiag(event, payload = {}) {
   console.log(`[CanvasPreview] ${event}`, { t: nowSeconds, ...payload })
 }
 
+function getStabilizedClipUrl(clip) {
+  if (!isStabilizationEnabled(clip)) return null
+  return getStabilizedPreviewUrl(clip, getOpticalFlowContextOptions(clip))
+}
+
 function getOpticalFlowContextOptions(clip) {
   const timelineState = getCompoundRenderState(useTimelineStore.getState())
   return {
@@ -133,6 +139,7 @@ function resolvePreviewUrl(clip, getAssetById, useProxyPlaybackForAssets) {
     } else if (
       clip.type === 'video'
       && normalizeFrameSamplingMode(clip.frameSampling) !== FRAME_SAMPLING_MODE.OPTICAL_FLOW
+      && !isStabilizationEnabled(clip)
     ) {
       return clip.cacheUrl
     }
@@ -144,6 +151,10 @@ function resolvePreviewUrl(clip, getAssetById, useProxyPlaybackForAssets) {
       ...getOpticalFlowContextOptions(clip),
     })
     if (opticalFlow.usable) return opticalFlow.cache.url
+    // Stabilized file sits on the source timeline, so it swaps in like a
+    // proxy (no time remap) and wins over proxies: they show shaky pixels.
+    const stabilizedUrl = getStabilizedClipUrl(clip)
+    if (stabilizedUrl) return stabilizedUrl
     const useProxy = useProxyPlaybackForAssets && !!asset?.proxyUrl && hasUsableProxy(asset)
     if (useProxy) return asset.proxyUrl
     const usePlaybackCache = !!asset?.playbackCacheUrl && hasUsablePlaybackCache(asset)

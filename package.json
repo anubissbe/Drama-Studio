@@ -101,6 +101,7 @@
     "test:multi-clip-trim": "node --test ./src/utils/multiClipTrim.test.mjs",
     "test:export-frame-source": "node --test ./src/services/exportFrameSource.test.js",
     "test:export-source-preparation": "node --test ./tests/exportSourcePreparation.test.js",
+    "test:stabilization": "node --test ./tests/stabilize.test.cjs ./tests/stabilizationRenderer.test.mjs",
     "test:audio-mix-eligibility": "node --test ./tests/audioMixEligibility.test.mjs",
     "test:audio-preview": "node --test ./src/utils/audioPreviewScheduling.test.js",
     "test:audio-clip-split": "node --test ./src/utils/audioClipSplit.test.js",

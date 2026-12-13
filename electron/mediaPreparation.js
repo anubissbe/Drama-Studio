@@ -1,4 +1,5 @@
-// Playback caches and proxies share one bounded, owner-aware native queue.
+// Playback caches, proxies and clip derivatives (stabilization, via `runners`)
+// share one bounded, owner-aware native queue.
 // Originals are read-only; an output becomes visible only after validation.
 const { spawn: nodeSpawn } = require('child_process')
 const fsPromises = require('fs/promises')
@@ -76,6 +77,9 @@ function createMediaPreparationService({
   fs = fsPromises,
   maxHistory = 100,
   threads = Math.max(1, Math.min(2, Math.floor((os.availableParallelism?.() || os.cpus().length || 2) / 2))),
+  // kind -> async (job, helpers) => result. Custom kinds reuse the queue,
+  // progress, owner tracking and cancellation (see electron/stabilize.cjs).
+  runners = {},
 } = {}) {
   const jobs = new Map()
   const byOutput = new Map()
@@ -135,7 +139,7 @@ function createMediaPreparationService({
   function assertNotCancelled(job) { if (job.cancelled) throw Object.assign(new Error('Media preparation cancelled.'), { cancelled: true }) }
   async function removeTemp(file) { try { await fs.unlink(file) } catch { /* Not created, or already removed. */ } }
 
-  function encode(job, binary, args, duration) {
+  function encode(job, binary, args, duration, { cwd, progressStart = 0, progressSpan = 1 } = {}) {
     return new Promise((resolve) => {
       let child
       let stderr = ''
@@ -148,7 +152,9 @@ function createMediaPreparationService({
         job.process = null
         resolve(result)
       }
-      try { child = spawn(binary, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }) }
+      const spawnOptions = { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }
+      if (cwd) spawnOptions.cwd = cwd
+      try { child = spawn(binary, args, spawnOptions) }
       catch (error) { finish({ success: false, error: error?.message || String(error) }); return }
       job.process = child
       child.stderr?.on('data', (chunk) => { stderr = (stderr + chunk.toString()).slice(-MAX_STDERR) })
@@ -163,7 +169,8 @@ function createMediaPreparationService({
             if (Number.isFinite(seconds)) outputSeconds = seconds
           }
           if (key === 'progress' && duration > 0 && !job.cancelled) {
-            update(job, { progress: Math.max(job.progress || 0, Math.min(0.99, Math.max(0, outputSeconds / duration))) })
+            const fraction = Math.min(1, Math.max(0, outputSeconds / duration))
+            update(job, { progress: Math.max(job.progress || 0, Math.min(0.99, progressStart + progressSpan * fraction)) })
           }
         }
       })
@@ -274,6 +281,24 @@ function createMediaPreparationService({
     }
   }
 
+  async function runCustom(job) {
+    try {
+      assertNotCancelled(job)
+      const result = await runners[job.kind](job, {
+        encode: (binary, args, duration, options) => encode(job, binary, args, duration, options),
+        update: (patch) => update(job, patch),
+        assertNotCancelled: () => assertNotCancelled(job),
+        probeVideoInfo,
+        fs,
+        threads: threadLimit,
+      })
+      if (job.cancelled) return cancelledResult()
+      return result && typeof result === 'object' ? result : { success: false, error: 'Media preparation failed.' }
+    } catch (error) {
+      return job.cancelled || error?.cancelled ? cancelledResult() : { success: false, error: error?.message || String(error) }
+    }
+  }
+
   function scheduleDrain() {
     if (drainScheduled) return
     drainScheduled = true
@@ -284,7 +309,7 @@ function createMediaPreparationService({
       if (!job) return
       active = job
       update(job, { status: 'encoding' })
-      const result = await run(job)
+      const result = typeof runners[job.kind] === 'function' ? await runCustom(job) : await run(job)
       for (const record of job.subscribers.values()) finishRecord(record, job.cancelled ? cancelledResult() : result)
       jobs.delete(job.id)
       if (byOutput.get(job.key) === job) byOutput.delete(job.key)
@@ -296,8 +321,10 @@ function createMediaPreparationService({
   }
 
   function enqueue(options = {}) {
-    const { inputPath, outputPath, kind, ownerId = 'default', assetId = null, label } = options
-    if (!['playback', 'proxy'].includes(kind)) return Promise.resolve({ success: false, error: 'Invalid media preparation kind.' })
+    const { inputPath, outputPath, kind, ownerId = 'default', assetId = null, clipId = null, label } = options
+    const custom = typeof runners[kind] === 'function'
+    if (!custom && !['playback', 'proxy'].includes(kind)) return Promise.resolve({ success: false, error: 'Invalid media preparation kind.' })
+    const params = custom && options.params && typeof options.params === 'object' ? options.params : null
     if (typeof inputPath !== 'string' || !inputPath || typeof outputPath !== 'string' || !outputPath) {
       return Promise.resolve({ success: false, error: 'Missing inputPath or outputPath.' })
     }
@@ -307,7 +334,9 @@ function createMediaPreparationService({
     const key = normalizePath(outputPath)
     if (normalizePath(inputPath) === key) return Promise.resolve({ success: false, error: 'Preparation must not overwrite the original media.' })
     let job = byOutput.get(key)
-    if (job && (job.inputPath !== inputPath || job.kind !== kind || (kind === 'proxy' && proxyHeight(job.targetHeight) !== proxyHeight(options.targetHeight)))) {
+    if (job && (job.inputPath !== inputPath || job.kind !== kind
+      || (kind === 'proxy' && proxyHeight(job.targetHeight) !== proxyHeight(options.targetHeight))
+      || (custom && JSON.stringify(job.params) !== JSON.stringify(params)))) {
       return Promise.resolve({ success: false, error: 'A different preparation job already owns this output path.' })
     }
     if (job?.cancelled) return Promise.resolve({ success: false, cancelled: true, error: 'Previous preparation for this output is still cancelling.' })
@@ -319,7 +348,7 @@ function createMediaPreparationService({
       counters.set(ownerId, { total: 0, completed: 0, failed: 0, cancelled: 0 })
     }
     if (!job) {
-      job = { id: randomUUID(), key, kind, inputPath, outputPath, targetHeight: options.targetHeight,
+      job = { id: randomUUID(), key, kind, inputPath, outputPath, targetHeight: options.targetHeight, params,
         status: 'queued', progress: null, encoder: null, hardware: false, fallbackReason: null,
         subscribers: new Map(), process: null, cancelled: false }
       jobs.set(job.id, job)
@@ -328,7 +357,7 @@ function createMediaPreparationService({
     }
     let resolve
     const promise = new Promise((done) => { resolve = done })
-    const record = { id: job.id, ownerId, assetId, kind, label: String(label || path.basename(inputPath)).slice(0, 240),
+    const record = { id: job.id, ownerId, assetId, clipId, kind, label: String(label || path.basename(inputPath)).slice(0, 240),
       status: job.status, progress: job.progress, encoder: job.encoder, hardware: job.hardware, fallbackReason: job.fallbackReason,
       resolve, promise }
     records.push(record)
@@ -339,27 +368,41 @@ function createMediaPreparationService({
     return promise
   }
 
+  function cancelJobForOwner(job, ownerId) {
+    const record = job.subscribers.get(ownerId)
+    if (!record || TERMINAL.has(record.status)) return false
+    const otherSubscriber = [...job.subscribers.values()].some((entry) => entry !== record && !TERMINAL.has(entry.status))
+    // A sole active request settles only after its process and temporary
+    // output are gone. Shared subscribers may detach immediately.
+    if (otherSubscriber || job !== active) finishRecord(record, cancelledResult())
+    if (otherSubscriber) return true
+    job.cancelled = true
+    if (job === active) {
+      try { job.process?.kill('SIGKILL') } catch { /* Process is already gone. */ }
+    } else {
+      const index = queue.indexOf(job)
+      if (index !== -1) queue.splice(index, 1)
+      jobs.delete(job.id)
+      byOutput.delete(job.key)
+    }
+    return true
+  }
+
   function cancelOwner(ownerId) {
     let cancelledCount = 0
-    for (const job of jobs.values()) {
-      const record = job.subscribers.get(ownerId)
-      if (!record || TERMINAL.has(record.status)) continue
-      cancelledCount += 1
-      const otherSubscriber = [...job.subscribers.values()].some((entry) => entry !== record && !TERMINAL.has(entry.status))
-      // A sole active request settles only after its process and temporary
-      // output are gone. Shared subscribers may detach immediately.
-      if (otherSubscriber || job !== active) finishRecord(record, cancelledResult())
-      if (otherSubscriber) continue
-      job.cancelled = true
-      if (job === active) {
-        try { job.process?.kill('SIGKILL') } catch { /* Process is already gone. */ }
-      } else {
-        const index = queue.indexOf(job)
-        if (index !== -1) queue.splice(index, 1)
-        jobs.delete(job.id)
-        byOutput.delete(job.key)
-      }
+    for (const job of [...jobs.values()]) if (cancelJobForOwner(job, ownerId)) cancelledCount += 1
+    trimHistory()
+    emit()
+    return { success: true, cancelledCount }
+  }
+
+  /** Cancel one owner's request for a single output (e.g. one clip's stabilization). */
+  function cancelOutput(ownerId, outputPath) {
+    if (typeof outputPath !== 'string' || !outputPath || !path.isAbsolute(outputPath)) {
+      return { success: false, cancelledCount: 0, error: 'Invalid output path.' }
     }
+    const job = byOutput.get(normalizePath(outputPath))
+    const cancelledCount = job && cancelJobForOwner(job, ownerId) ? 1 : 0
     trimHistory()
     emit()
     return { success: true, cancelledCount }
@@ -371,7 +414,7 @@ function createMediaPreparationService({
     return { success: true, cancelledCount }
   }
 
-  return { enqueue, getStatus, cancelOwner, cancelAll }
+  return { enqueue, getStatus, cancelOwner, cancelOutput, cancelAll }
 }
 
 module.exports = { createMediaPreparationService, buildMediaPreparationArgs, validatePreparedMedia, proxyHeight }

@@ -47,6 +47,12 @@ import { isBetweenClipTransition } from '../utils/transitionKinds'
 import { DEFAULT_LINE_THICKNESS, DEFAULT_SHAPE_PROPERTIES, getShapeDisplayName, normalizeShapeProperties } from '../utils/shapes'
 import { normalizeFrameSamplingMode, isOpticalFlowCacheUsable } from '../utils/frameSampling'
 import {
+  DEFAULT_STABILIZATION_SETTINGS,
+  normalizeStabilizationSettings,
+  sanitizeStabilizedMediaForHistory,
+  sanitizeStabilizedMediaForProject,
+} from '../utils/stabilization.mjs'
+import {
   quantizeTimeToFrame as roundToFrame,
   roundDurationToFrame,
 } from '../utils/timelineFrames'
@@ -1025,6 +1031,13 @@ const buildSourceEditPlan = (state, request = {}) => {
 
 const sanitizeClipForHistory = (clip) => {
   const cloned = sanitizeCompoundChildren(JSON.parse(JSON.stringify(clip)), sanitizeClipForHistory)
+  // Stabilization job progress is never undone; only finished descriptors
+  // ride along so an undone delete gets its stabilized file back.
+  if (cloned && Object.prototype.hasOwnProperty.call(cloned, 'stabilizedMedia')) {
+    const media = sanitizeStabilizedMediaForHistory(cloned.stabilizedMedia)
+    if (media) cloned.stabilizedMedia = media
+    else delete cloned.stabilizedMedia
+  }
   if (!cloned?.opticalFlowCache) return cloned
   const {
     url: _url,
@@ -1068,8 +1081,14 @@ const restoreHistoryClips = (snapshotClips = [], currentClips = [], verifiedSour
       && isOpticalFlowCacheUsable({ ...snapshotClip, opticalFlowCache: clip.opticalFlowCache }))
     const restored = sanitizeCompoundChildren(snapshotClip,
       child => restoreHistoryClips([child], currentClip?.compound?.document?.clips || [], caches)[0])
+    // The live stabilized-file state wins over the snapshot (a job may have
+    // finished since); usability re-checks settings and range on every read.
+    const stabilizedMedia = currentClip && currentClip.assetId === snapshotClip.assetId && currentClip.stabilizedMedia
+      ? { ...currentClip.stabilizedMedia }
+      : snapshotClip.stabilizedMedia
     return {
       ...restored,
+      ...(stabilizedMedia ? { stabilizedMedia } : {}),
       opticalFlowCache: canKeepRuntimeCache
         ? { ...currentClip.opticalFlowCache }
         : remappedCacheClip ? { ...remappedCacheClip.opticalFlowCache }
@@ -1154,6 +1173,7 @@ const getRootDocument = state => {
   return document
 }
 const sanitizeProjectClip = clip => sanitizeCompoundChildren({ ...clip,
+  ...(clip.stabilizedMedia ? { stabilizedMedia: sanitizeStabilizedMediaForProject(clip.stabilizedMedia) } : {}),
   ...(clip.opticalFlowCache ? { opticalFlowCache: { ...clip.opticalFlowCache, url: undefined,
     status: clip.opticalFlowCache.path ? 'ready' : 'none', progress: clip.opticalFlowCache.path ? 100 : 0, error: undefined, jobId: undefined } } : {}),
 }, child => sanitizeProjectClip({ ...child, cacheUrl: null }))
@@ -4331,6 +4351,49 @@ export const useTimelineStore = create(
       )),
     }))
     return true
+  },
+
+  /**
+   * Stabilize on/off, smoothing and crop mode: one undoable creative choice.
+   * The stabilized file itself is transient job state (setStabilizedMedia).
+   */
+  setClipStabilization: (clipId, settings = {}, saveHistory = true) => {
+    const target = get().clips.find((clip) => clip.id === clipId)
+    if (!target || target.type !== 'video') return false
+    const current = target.stabilization ? normalizeStabilizationSettings(target.stabilization) : null
+    const next = normalizeStabilizationSettings({ ...(current || DEFAULT_STABILIZATION_SETTINGS), ...settings })
+    if (!current && !next.enabled) return false
+    if (current && JSON.stringify(current) === JSON.stringify(next)) return false
+    if (saveHistory) get().saveToHistory()
+    set((state) => ({
+      clips: state.clips.map((clip) => (clip.id === clipId ? { ...clip, stabilization: next } : clip)),
+    }))
+    return true
+  },
+
+  /** Stabilized file state (job progress, cache descriptor). Never creates an undo entry. */
+  setStabilizedMedia: (clipId, media) => {
+    set((state) => ({
+      clips: state.clips.map((clip) => {
+        if (clip.id !== clipId) return clip
+        if (!media) {
+          const rest = { ...clip }
+          delete rest.stabilizedMedia
+          return rest
+        }
+        return { ...clip, stabilizedMedia: { ...media } }
+      }),
+    }))
+  },
+
+  updateStabilizedMedia: (clipId, updates = {}) => {
+    set((state) => ({
+      clips: state.clips.map((clip) => (
+        clip.id === clipId && clip.stabilizedMedia
+          ? { ...clip, stabilizedMedia: { ...clip.stabilizedMedia, ...updates } }
+          : clip
+      )),
+    }))
   },
 
   /** Native optical-flow cache state. This never creates an undo entry. */

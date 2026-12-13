@@ -9,7 +9,7 @@ import {
   Diamond, ChevronFirst, ChevronLast,
   FileVideo, FileImage, FileAudio, HardDrive, Calendar, Info,
   Wand2, Trash2, EyeOff, Plus, Play, Loader2, Check, AlertTriangle, X,
-  Copy, ClipboardPaste, Square, PanelRight, PanelRightClose
+  Copy, ClipboardPaste, Square, PanelRight, PanelRightClose, Focus
 } from 'lucide-react'
 import useTimelineStore, { buildClipSyncLock, isMusicVideoSyncCapableClip, isSyncLockedClip } from '../stores/timelineStore'
 import useAssetsStore from '../stores/assetsStore'
@@ -101,12 +101,13 @@ import {
 } from '../utils/layerCompositing'
 import { DEFAULT_LINE_THICKNESS, DEFAULT_POLYGON_SIDES, DEFAULT_SHAPE_PROPERTIES, SHAPE_FILL_TYPES, SHAPE_TYPES, normalizeShapeProperties } from '../utils/shapes'
 import ClipQuickActions from './ClipQuickActions'
+import StabilizeInspector from './StabilizeInspector'
 
 const TRANSITION_DEFAULT_DURATION_KEY = 'comfystudio-transition-default-duration-frames'
 const INSPECTOR_EXPANDED_SECTIONS_KEY = 'comfystudio-inspector-expanded-sections-v1'
 const INSPECTOR_ACTIVE_TAB_KEY = 'comfystudio-inspector-active-tab-v1'
 const INSPECTOR_EXPANDED_ADJUSTMENT_GROUPS_KEY = 'comfystudio-inspector-expanded-adjustment-groups-v1'
-const DEFAULT_INSPECTOR_EXPANDED_SECTIONS = ['clipInfo', 'transform', 'compositing', 'crop', 'mask', 'timing', 'effects', 'text', 'style', 'shape', 'animation', 'adjustments', 'commit']
+const DEFAULT_INSPECTOR_EXPANDED_SECTIONS = ['clipInfo', 'transform', 'compositing', 'crop', 'mask', 'timing', 'stabilize', 'effects', 'text', 'style', 'shape', 'animation', 'adjustments', 'commit']
 const batchColorResetFields = (groupKey = 'all') => MULTI_CLIP_COLOR_FIELDS.filter(field => (
   groupKey === 'all' || (groupKey === 'global' ? !field.path.includes('.') : field.path.startsWith(`${groupKey}.`))
 ))
@@ -4517,6 +4518,16 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
             </div>
           </div>
         )}
+
+        {/* Stabilize Section (video clips) */}
+        {!isMultiSelection && selectedClip.type === 'video' && (<>
+          {renderSectionHeader('stabilize', 'Stabilize', Focus)}
+          {expandedSections.includes('stabilize') && (
+            <div className="p-3 border-b border-sf-dark-700">
+              <StabilizeInspector clip={selectedClip} />
+            </div>
+          )}
+        </>)}
         </>)}
 
         {showTab('effects') && (<>

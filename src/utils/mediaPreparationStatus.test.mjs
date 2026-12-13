@@ -26,6 +26,7 @@ test('queued work names the operation and file without pretending it has progres
   assert.equal(view.processor, null)
   assert.equal(view.progress, null)
   assert.equal(start({ jobs: [job({ kind: 'proxy' })] }).view.title, 'Creating proxies')
+  assert.equal(start({ jobs: [job({ kind: 'stabilize' })] }).view.title, 'Stabilizing footage')
 })
 
 test('encoding reports current file progress, hardware checks, and queue counts', () => {

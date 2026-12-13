@@ -16,6 +16,7 @@ import {
 import { isBetweenClipTransition } from '../utils/transitionKinds'
 import { getClipPlaybackTimeAtTimeline as getMappedClipPlaybackTimeAtTimeline } from '../utils/clipPlaybackTiming'
 import { isFullBakeFresh } from '../utils/clipBakeSignature'
+import { getStabilizedPreviewUrl, isStabilizationEnabled } from '../utils/stabilization.mjs'
 import { createClipCacheReadRequest, isClipCacheReadCurrent, getClipCacheReadKey, createClipSourceRequest, isClipSourceRequestCurrent } from '../utils/clipCacheReadGuard.mjs'
 import { hasUsableProxy } from '../services/proxyCache'
 import { getSpriteFramePosition } from '../services/thumbnailSprites'
@@ -457,6 +458,7 @@ function useClipUrl(clip) {
     const cacheCanOverrideSampling = clip.cacheKind === 'full'
       ? isFullBakeFresh(clip)
       : normalizeFrameSamplingMode(clip.frameSampling) !== FRAME_SAMPLING_MODE.OPTICAL_FLOW
+        && !isStabilizationEnabled(clip)
     if (clip.cacheStatus === 'cached' && cacheCanOverrideSampling) {
       // Use disk-loaded URL if available (this is guaranteed fresh)
       if (diskLoadedUrl) {
@@ -480,6 +482,12 @@ function useClipUrl(clip) {
         opticalFlowCache: opticalFlow.cache,
       }
     }
+
+    // Stabilized file is on the source timeline: same time mapping as the asset.
+    const stabilizedUrl = isStabilizationEnabled(clip)
+      ? getStabilizedPreviewUrl(clip, { handleSeconds: opticalFlowHandleSeconds })
+      : null
+    if (stabilizedUrl) return { url: stabilizedUrl, isCached: false, isStabilized: true }
 
     // Use URL from assets store (includes playback cache when ready — subscription above ensures we re-render when it's set)
     if (clip.assetId && assetUrl) {
@@ -1064,6 +1072,7 @@ function resolvePlaybackUrl(clip, getAssetById, options = {}) {
   const cacheCanOverrideSampling = clip.cacheKind === 'full'
     ? isFullBakeFresh(clip)
     : normalizeFrameSamplingMode(clip.frameSampling) !== FRAME_SAMPLING_MODE.OPTICAL_FLOW
+      && !isStabilizationEnabled(clip)
   if (clip.cacheStatus === 'cached' && clip.cacheUrl && cacheCanOverrideSampling) {
     return clip.cacheUrl
   }
@@ -1072,6 +1081,10 @@ function resolvePlaybackUrl(clip, getAssetById, options = {}) {
     ...getOpticalFlowContextOptions(clip),
   })
   if (opticalFlow.usable) return opticalFlow.cache.url
+  const stabilizedUrl = isStabilizationEnabled(clip)
+    ? getStabilizedPreviewUrl(clip, getOpticalFlowContextOptions(clip))
+    : null
+  if (stabilizedUrl) return stabilizedUrl
   const asset = clip.assetId ? getAssetById(clip.assetId) : null
   // Tier chain (preview only): proxy → playback cache → source.
   // If callers don't explicitly pass the preference (e.g. a RAF tick inside

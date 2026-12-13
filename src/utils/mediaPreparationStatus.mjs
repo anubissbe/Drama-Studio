@@ -59,7 +59,8 @@ export function updateMediaPreparationStatus(state, rawSnapshot) {
       snapshot, baseline, summaryId: state.summaryId,
       view: {
         mode: 'busy',
-        title: current?.kind === 'proxy' ? 'Creating proxies' : 'Optimizing playback',
+        title: current?.kind === 'proxy' ? 'Creating proxies'
+          : current?.kind === 'stabilize' ? 'Stabilizing footage' : 'Optimizing playback',
         label: current ? fileLabel(current.label) : 'Preparing media',
         counts, processor, processorDescription, progress,
         failureNote: failed > 0 ? `${failed} failed. Originals remain available for editing.` : null,

@@ -231,6 +231,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // Read-only progress for this window's shared playback/proxy queue.
   getMediaPreparationStatus: () => ipcRenderer.invoke('mediaPreparation:getStatus'),
+  runStabilization: (options) => ipcRenderer.invoke('stabilize:run', options),
+  cancelStabilization: (options) => ipcRenderer.invoke('stabilize:cancel', options),
   onMediaPreparationStatus: (callback) => {
     const handler = (_event, snapshot) => callback(snapshot)
     ipcRenderer.on('mediaPreparation:status', handler)

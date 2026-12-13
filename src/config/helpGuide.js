@@ -1130,10 +1130,11 @@ export const HELP_ARTICLES = [
     title: 'Slow motion, fast motion, reverse and speed ramps',
     summary: 'Change how fast a clip plays, or vary it over time.',
     questions: ['slow motion', 'speed up', 'reverse clip', 'speed ramp', 'time remap'],
-    keywords: ['speed', 'slow motion', 'fast', 'reverse', 'ramp', 'time remap', 'retime'],
+    keywords: ['speed', 'slow motion', 'fast', 'reverse', 'ramp', 'time remap', 'retime', 'stabilize', 'shaky', 'camera shake'],
     body: [
       { type: 'p', text: 'Select a video clip and change its speed in the Inspector (from 0.1× to 8×), or reverse it. For a **speed ramp** (for example normal speed, then slow-motion, then back), add speed keyframes.' },
       { type: 'tip', text: 'Slow motion of AI clips looks smoother after **Frame Interpolation** in Generate.' },
+      { type: 'tip', text: 'Shaky footage? Select the clip and turn on **Stabilize** in Inspector › Motion (or search "Stabilize" in the command palette). Drama Studio analyzes only the part you use and keeps the steady version in the project cache; speed changes keep working. **Crop to fill** zooms in slightly to hide moving edges. If you open the project on another computer without its cache, choose **Stabilize again**.' },
     ],
     related: ['keyframes', 'cut-trim'],
   },
@@ -1635,7 +1636,6 @@ export const HELP_ARTICLES = [
     body: [
       { type: 'table', head: ['Feature', 'Status', 'Meanwhile'], rows: [
         ['Edit by deleting words from the transcript', 'Planned', 'Ask the Assistant to tighten pauses'],
-        ['Stabilization', 'Planned', 'Masks and Mask Generation'],
       ] },
       { type: 'p', text: 'Have an idea or found a bug? Open an issue on GitHub, or use Settings › Send Feedback.' },
       { type: 'action', action: 'openSettings:feedback', label: 'Send feedback' },

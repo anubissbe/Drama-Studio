@@ -131,6 +131,7 @@ const {
 const { createRifeInterpolationCache } = require('./rifeInterpolation')
 const { resolveRifeRuntime } = require('./rifeRuntime')
 const { createMediaPreparationService } = require('./mediaPreparation')
+const { createStabilizationRunner, validateStabilizeRequest } = require('./stabilize.cjs')
 
 const isDev = !app.isPackaged
 // DevTools are for development. Packaged builds can't open them (no shortcut,
@@ -8017,6 +8018,7 @@ const mediaPreparation = createMediaPreparationService({
   probeVideoInfo,
   normalizeFps: normalizePlaybackCacheFps,
   probeHardwareEncoder,
+  runners: { stabilize: createStabilizationRunner({ ffmpegPath }) },
   onStatus: () => {
     for (const [ownerId, sender] of mediaPreparationOwners) {
       if (sender.isDestroyed()) continue
@@ -8060,6 +8062,34 @@ ipcMain.handle('mediaPreparation:getStatus', (event) => (
 ))
 ipcMain.handle('playback:transcode', (event, options) => enqueueMediaPreparation(event, options, 'playback'))
 app.on('will-quit', () => mediaPreparation.cancelAll())
+
+// Clip stabilization (vidstab two-pass, cached in <project>/cache). Runs in
+// the shared media preparation queue; the renderer follows progress through
+// mediaPreparation:status records tagged with its clip id.
+ipcMain.handle('stabilize:run', (event, options = {}) => {
+  const unavailable = getFfmpegUnavailableError()
+  if (unavailable) return { success: false, error: unavailable }
+  const validated = validateStabilizeRequest(options)
+  if (!validated.ok) return { success: false, error: validated.error }
+  const { inputPath, outputPath, trfPath, params } = validated.request
+  return mediaPreparation.enqueue({
+    kind: 'stabilize',
+    inputPath,
+    outputPath,
+    params: { ...params, trfPath },
+    ownerId: registerMediaPreparationOwner(event.sender),
+    clipId: typeof options.clipId === 'string' ? options.clipId.slice(0, 120) : null,
+    assetId: typeof options.assetId === 'string' ? options.assetId.slice(0, 120) : null,
+    label: typeof options.label === 'string'
+      ? options.label.replace(/[\x00-\x1f\x7f]/g, '').slice(0, 160)
+      : path.basename(inputPath),
+  })
+})
+ipcMain.handle('stabilize:cancel', (event, options = {}) => {
+  const validated = validateStabilizeRequest(options)
+  if (!validated.ok) return { success: false, cancelledCount: 0, error: validated.error }
+  return mediaPreparation.cancelOutput(registerMediaPreparationOwner(event.sender), validated.request.outputPath)
+})
 
 // ============================================
 // GIF import (static probe + animated editing intermediate)

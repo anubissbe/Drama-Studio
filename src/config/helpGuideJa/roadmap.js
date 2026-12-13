@@ -8,7 +8,6 @@ export default {
     body: [
       { type: 'table', head: ['機能', '状況', 'それまでは'], rows: [
         ['文字起こしから言葉を消して編集', '予定', 'アシスタントに間を詰めるよう頼む'],
-        ['手ぶれ補正', '予定', 'マスクと Mask Generation'],
       ] },
       { type: 'p', text: 'アイデアや不具合は、GitHub のイシューに投稿してください。設定 › フィードバックを送信 からも報告できます。' },
       { type: 'action', action: 'openSettings:feedback', label: 'フィードバックの送り先' },

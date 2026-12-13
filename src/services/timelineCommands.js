@@ -11,7 +11,7 @@ import { canRemoveObjectFromClip } from '../utils/objectRemovalWorkflow.mjs'
 // the Inspector's quick actions.
 export const CLIP_AI_COMMAND_IDS = Object.freeze([
   'clip.continue-last-frame', 'clip.lip-sync', 'clip.foley', 'clip.remove-object', 'clip.auto-reframe', 'clip.smart-replace', 'clip.remove-fillers', 'captions.translate', 'captions.dub', 'clip.detect-beats',
-  'clip.cut-to-beats',
+  'clip.cut-to-beats', 'clip.stabilize',
   'clip.detect-shots',
 ])
 
@@ -235,6 +235,23 @@ export function buildTimelineCommands(handlers, context = {}) {
         return clip.assetId ? true : 'This clip has no media to check.'
       },
       run: () => handlers.openRemoveFillers(clip.id),
+    },
+    {
+      // Local FFmpeg work (no ComfyUI): editing stays usable in cloud-only mode.
+      id: 'clip.stabilize',
+      title: 'Stabilize shaky footage',
+      group: 'Edit',
+      icon: Focus,
+      keywords: ['stabilization', 'stabilise', 'shaky', 'camera shake', 'steady', 'smooth camera', 'deshake'],
+      where: 'Inspector › Motion › Stabilize',
+      clipTypes: ['video'],
+      available: () => {
+        const ready = needClip(['video'], 'a video clip')
+        if (ready !== true) return ready
+        if (clip.stabilization?.enabled === true) return 'Stabilize is already on for this clip. Adjust it in the Inspector.'
+        return clip.assetId ? true : 'This clip has no media to stabilize.'
+      },
+      run: () => handlers.stabilizeClip(clip.id),
     },
     {
       id: 'clip.detect-beats',

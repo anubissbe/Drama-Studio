@@ -6457,6 +6457,13 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
     detectBeats: (clipId) => { void handleDetectBeatsForClip(clipId) },
     openCutToBeats: () => { setClipContextMenu(null); setCutToBeatsClipIds([...(useTimelineStore.getState().selectedClipIds || [])]) },
     detectShots: (clip) => { if (clip?.assetId) useShotDetectionStore.getState().openShotDetection({ assetId: clip.assetId, clipId: clip.id }) },
+    // The Inspector's Stabilize section shows progress, errors and Cancel.
+    stabilizeClip: (clipId) => {
+      selectClip(clipId)
+      void import('../services/stabilization').then((mod) => mod.stabilizeClip(clipId)).catch((error) => {
+        console.warn('[Stabilize]', error?.message || error)
+      })
+    },
     openMusicPopover: () => { if (!ensureComfyFor('Music generation')) return; setMusicPopoverAnchor(null); setIsMusicPopoverOpen(true) },
     openMaskPicker: (clipId) => { selectClip(clipId); requestMaskPicker(clipId, { openPicker: true }) },
     openCompoundCreate,

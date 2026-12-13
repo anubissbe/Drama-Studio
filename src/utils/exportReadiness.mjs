@@ -9,6 +9,7 @@ import {
   FRAME_SAMPLING_MODE, normalizeFrameSamplingMode, getOpticalFlowCacheUsability,
   getRequiredOpticalFlowHandleSeconds, isSafeOpticalFlowCachePath,
 } from './frameSampling.js'
+import { getStabilizedMediaUsability, isStabilizationEnabled } from './stabilization.mjs'
 
 const PICTURE_TYPES = new Set(['video', 'image', 'text', 'shape', 'captions'])
 const MEDIA_TYPES = new Set(['video', 'image', 'audio'])
@@ -27,6 +28,7 @@ export const EXPORT_READINESS_WARNING_COPY = Object.freeze({
   'optical-path': ['Optical Flow location is invalid', 'The cache for “{{name}}” does not have a supported project-relative location. Rebuild it in the Inspector.'],
   'optical-unsaved': ['Optical Flow needs a saved project', 'Save the project and review the cache for “{{name}}” in the Inspector.'],
   'optical-signature': ['Optical Flow source is unverified', 'The cache for “{{name}}” has no source fingerprint. Export will require a valid cache built from the current source.'],
+  'stabilize-unready': ['Stabilize needs attention', 'Stabilize is on for “{{name}}”, but its stabilized file is not ready on this computer, so the original footage will be exported. Run Stabilize again in the Inspector.'],
   'missing-optical': ['Optical Flow file is unavailable', 'The cache file for “{{name}}” was not found or is inaccessible. Rebuild it in the Inspector.'],
   'file-unverified': ['File availability could not be checked', 'The recorded file for “{{name}}” could not be checked. No media has been changed.'],
   'picture-gap': ['Possible picture gap', 'No active picture clip covers this interval. Black or transparency may be intentional.'],
@@ -157,6 +159,14 @@ export function buildExportReadinessPlan(input = {}) {
     if (clip.bypass?.mask !== true && !normalizeShapeMask(clip.shapeMask)) {
       const mask = (clip.effects || []).find(effect => effect.type === 'mask' && effect.enabled)
       if (mask) addAsset(mask.maskAssetId, clip, 'mask')
+    }
+    if (isStabilizationEnabled(clip)) {
+      const details = { clipId: clip.id, name: clip.name || assets.get(clip.assetId)?.name || clip.id,
+        time: inspectTime(clip), kind: 'stabilize' }
+      const stabilized = getStabilizedMediaUsability(clip, { requireUrl: false,
+        handleSeconds: getRequiredOpticalFlowHandleSeconds(clip, state.transitions, state.clips) })
+      if (!stabilized.usable) warn('stabilize-unready', details)
+      else plan.files.push({ ...details, location: { path: stabilized.media.path, relative: true }, missingCode: 'stabilize-unready' })
     }
     if (clip.type !== 'video' || normalizeFrameSamplingMode(clip.frameSampling) !== FRAME_SAMPLING_MODE.OPTICAL_FLOW) continue
     plan.opticalFlowCount += 1

@@ -1,4 +1,5 @@
 import { getFrameSamplingSignature } from './frameSampling'
+import { getStabilizationSignature } from './stabilization.mjs'
 
 /**
  * Content signature for per-clip render bakes.
@@ -34,6 +35,8 @@ export const getClipBakeSignature = (clip) => {
     speed: clip.speed ?? null,
     reverse: !!clip.reverse,
     frameSampling: getFrameSamplingSignature(clip),
+    // Undefined (and so omitted) while Stabilize is off: existing bakes stay fresh.
+    stabilization: getStabilizationSignature(clip),
     // Opacity/blendMode stay live; everything else about the transform is baked.
     transform: { ...transform, opacity: undefined, blendMode: undefined },
     keyframes: clip.keyframes || null,

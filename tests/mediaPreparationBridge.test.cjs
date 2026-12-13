@@ -4,6 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
 const { EventEmitter } = require('node:events')
+const { validateStabilizeRequest } = require('../electron/stabilize.cjs')
 
 const main = fs.readFileSync(path.join(__dirname, '../electron/main.js'), 'utf8')
 const start = main.indexOf('const mediaPreparationOwners = new Map()')
@@ -12,11 +13,12 @@ assert.ok(start > 0 && end > start)
 const proxyHandler = main.split('\n').find(line => line.startsWith("ipcMain.handle('proxy:transcode'"))
 
 function fixture() {
-  const handlers = new Map(), queued = [], cancelled = [], app = new EventEmitter()
+  const handlers = new Map(), queued = [], cancelled = [], cancelledOutputs = [], app = new EventEmitter()
   let notify, shutdown = 0
   vm.runInNewContext(main.slice(start, end) + '\n' + proxyHandler, {
     path, app, ffmpegPath: '/bundled/ffmpeg',
     resolveHardwareExportFfmpegSelection() {}, probeVideoInfo() {}, normalizePlaybackCacheFps() {}, probeHardwareEncoder() {},
+    createStabilizationRunner: () => async () => ({ success: true }), validateStabilizeRequest, getFfmpegUnavailableError: () => null,
     ipcMain: { handle: (channel, handler) => handlers.set(channel, handler) },
     createMediaPreparationService: options => {
       notify = options.onStatus
@@ -24,6 +26,7 @@ function fixture() {
         enqueue: job => { queued.push(job); return Promise.resolve({ success: true }) },
         getStatus: ownerId => ({ ownerId, jobs: queued.filter(job => job.ownerId === ownerId) }),
         cancelOwner: id => cancelled.push(id),
+        cancelOutput: (id, outputPath) => { cancelledOutputs.push([id, outputPath]); return { success: true, cancelledCount: 1 } },
         cancelAll: () => shutdown++,
       }
     },
@@ -37,7 +40,7 @@ function fixture() {
     return emitter
   }
   return { call: (channel, sender, options) => handlers.get(channel)({ sender }, options),
-    queued, cancelled, sender, notify: () => notify(), app, get shutdown() { return shutdown } }
+    queued, cancelled, cancelledOutputs, sender, notify: () => notify(), app, get shutdown() { return shutdown } }
 }
 
 test('both legacy cache IPC paths share the queue and derive owners from Electron', async () => {
@@ -104,4 +107,26 @@ test('preload preserves legacy transcode methods and exposes a removable read-on
   assert.deepEqual(snapshots, [{ activeCount: 1 }])
   unsubscribe()
   assert.equal(renderer.listenerCount('mediaPreparation:status'), 0)
+})
+
+test('stabilize IPC validates project-cache paths, tags the clip and cancels only its own output', async () => {
+  const f = fixture(), owner = f.sender(9)
+  const project = path.resolve('/project')
+  const request = {
+    projectPath: project, inputPath: path.join(project, 'assets', 'shot.mp4'),
+    outputPath: path.join(project, 'cache', 'stabilized_0123456789abcdef.mp4'),
+    trfPath: path.join(project, 'cache', 'stabilize_0123456789abcdef.trf'),
+    sourceStart: 1, sourceEnd: 5, smoothing: 20, cropMode: 'fill', clipId: 'clip-1', ownerId: 'forged',
+  }
+  assert.deepEqual(await f.call('stabilize:run', owner, request), { success: true })
+  const job = f.queued.at(-1)
+  assert.equal(job.kind, 'stabilize')
+  assert.equal(job.ownerId, 9, 'owner comes from Electron, not the request')
+  assert.equal(job.clipId, 'clip-1')
+  assert.equal(job.params.trfPath, request.trfPath)
+  const rejected = await f.call('stabilize:run', owner, { ...request, outputPath: path.join(project, 'assets', 'shot.mp4') })
+  assert.equal(rejected.success, false)
+  assert.equal(f.queued.length, 1)
+  await f.call('stabilize:cancel', owner, request)
+  assert.deepEqual(f.cancelledOutputs, [[9, request.outputPath]])
 })
