@@ -16,6 +16,7 @@ import { buildAudioClipSplitState } from '../utils/audioClipSplit'
 import { planTightenTrackGaps, resolveTimelineTrack } from '../utils/tightenTrackGaps.mjs'
 import { planRangeCuts } from '../utils/transcriptCut.mjs'
 import { findFillerRanges } from './fillerRemoval'
+import { analyzePacing, describeCutToBeatsPlan, pickCutToBeatsSelection, planCutToBeats } from '../utils/cutToBeats.mjs'
 import { getProjectAssetReferences } from '../utils/projectAssetReferences.mjs'
 import { pickClipLayer } from '../utils/timelineLayers.mjs'
 import {
@@ -3780,6 +3781,68 @@ function handleTightenTrackGaps(payload = {}) {
     action: 'tighten_track_gaps',
     undoable: true,
     message: `Shortened ${result.gaps.length} pause${result.gaps.length === 1 ? '' : 's'} on "${result.track.name || result.track.id}", removing ${result.removedSeconds.toFixed(2)}s. Undo restores the previous timing.`,
+    ...describe(result),
+  }
+}
+
+function handleCutToBeats(payload = {}) {
+  const action = 'cut_to_beats'
+  const state = useTimelineStore.getState()
+  const fps = Number(state.timelineFps) || 24
+  const options = {
+    everyNBeats: payload.everyNBeats ?? payload.every ?? 1,
+    downbeatsOnly: payload.downbeatsOnly === true,
+    beatsPerBar: payload.beatsPerBar ?? 4,
+    startSeconds: payload.startSeconds,
+    endSeconds: payload.endSeconds,
+  }
+  if (Array.isArray(payload.beatTimes)) options.beatTimes = payload.beatTimes
+  const explicitIds = normalizeStringList(payload.clipIds || (payload.clipId ? [payload.clipId] : []))
+  if (explicitIds.length) options.clipIds = explicitIds
+  else if (payload.trackId != null || payload.track != null) {
+    const resolved = resolveTimelineTrack(state.tracks || [], payload.trackId ?? payload.track)
+    if (!resolved.ok) return { success: false, action, message: resolved.reason, tracks: (resolved.candidates || []).map(summarizeTrack) }
+    options.trackId = resolved.track.id
+  } else {
+    const selected = pickCutToBeatsSelection(state.clips || [], normalizeStringList(state.selectedClipIds || []))
+    if (!selected.length) return { success: false, action, message: 'Pass clipIds or a track (for example "Video 1"), or select clips in Drama Studio first.' }
+    options.clipIds = selected
+  }
+
+  const plan = planCutToBeats({ ...options, clips: state.clips || [], tracks: state.tracks || [],
+    transitions: state.transitions || [], markers: state.markers || [], fps })
+  const describe = (p) => ({
+    track: p.track,
+    everyNBeats: p.everyNBeats,
+    downbeatsOnly: p.downbeatsOnly,
+    beatIntervalSeconds: p.beatIntervalSeconds,
+    trimmedSeconds: p.trimmedSeconds,
+    counts: p.counts,
+    relocatedCount: p.relocated?.length || 0,
+    shots: (p.shots || []).slice(0, 80),
+  })
+  if (!plan.ok) return { success: false, action, code: plan.code, message: plan.reason }
+  if (!plan.changed) return { success: true, action, changed: false, message: plan.reason, ...describe(plan) }
+
+  if (payload.previewOnly !== false) {
+    const after = analyzePacing({ clips: plan.clips, tracks: plan.tracks, markers: state.markers || [], fps, trackId: plan.track.id })
+    return {
+      previewOnly: true,
+      action,
+      message: `Would cut: ${describeCutToBeatsPlan(plan)} One undo step restores the previous timing.`,
+      pacingAfter: after.hint,
+      ...describe(plan),
+    }
+  }
+
+  const result = useTimelineStore.getState().cutToBeats(options)
+  if (!result.ok) return { success: false, action, code: result.code, message: result.reason }
+  if (!result.changed) return { success: true, action, changed: false, message: result.reason }
+  return {
+    success: true,
+    action,
+    undoable: true,
+    message: `Cut to beats: ${describeCutToBeatsPlan(result)} Undo restores the previous timing.`,
     ...describe(result),
   }
 }
@@ -9227,6 +9290,8 @@ async function handleMcpAction(request = {}) {
       return handleMoveClips(request.payload || {})
     case 'tighten_track_gaps':
       return handleTightenTrackGaps(request.payload || {})
+    case 'cut_to_beats':
+      return handleCutToBeats(request.payload || {})
     case 'set_track_mix_role':
       return handleSetTrackMixRole(request.payload || {})
     case 'auto_duck_music':

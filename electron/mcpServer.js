@@ -9544,6 +9544,25 @@ function createToolDefinitions() {
           handleSeconds: { type: 'number', description: 'Air kept next to speech. Defaults to 0.08.' },
           rangeIds: { type: 'array', items: { type: 'string' }, description: 'Apply only these range IDs from the preview (e.g. ["r1", "r3"]).' },
           previewOnly: { type: 'boolean', description: 'When true, returns the ranges without changing the timeline. Defaults to true.' },
+          },
+        },
+      },
+      {
+      name: 'cut_to_beats',
+      description: 'Preview or lay clips end-to-end so every cut lands on a beat marker (run analyze_audio or "Detect beats → markers" on the music first). Uses the given clipIds, a track (optionally a time range), or the current selection. Clips keep their order; only tails are trimmed (stills shorter than the beat are held to the next beat; shorter video keeps its length and the next clip waits for the next beat). Linked sound follows its picture. A clip that would cover another goes to a free layer instead of overwriting it. Refuses (changing nothing) with transitions, locks, reversed or speed-ramped clips. The preview includes a pacing hint. Defaults to previewOnly. Undoable as one step.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          clipIds: { type: 'array', items: { type: 'string' }, description: 'Clips to cut, all on one track (their linked sound may be included).' },
+          trackId: { type: 'string', description: 'Cut every clip on this track instead of clipIds.' },
+          track: { type: 'string', description: 'Track name or number instead of trackId, e.g. "Video 1".' },
+          startSeconds: { type: 'number', description: 'With a track: only clips starting at or after this time.' },
+          endSeconds: { type: 'number', description: 'With a track: only clips starting before this time.' },
+          everyNBeats: { type: 'number', description: 'Cut every N beats (or every N bars with downbeatsOnly). Defaults to 1.' },
+          downbeatsOnly: { type: 'boolean', description: 'Cut only on downbeats (every beatsPerBar-th beat from the first beat). Defaults to false.' },
+          beatsPerBar: { type: 'number', description: 'Beats per bar for downbeatsOnly. Defaults to 4.' },
+          beatTimes: { type: 'array', items: { type: 'number' }, description: 'Optional timeline seconds to use instead of the beat markers (e.g. beatsTimeline from analyze_audio).' },
+          previewOnly: { type: 'boolean', description: 'When true, returns the plan without changing the timeline. Defaults to true.' },
         },
       },
     },
@@ -11521,6 +11540,8 @@ class ComfyStudioMcpServer {
         return this.runRendererActionTool('tighten_track_gaps', args, { bridgeName: 'MCP clip edit bridge', suggestedTool: 'tighten_track_gaps', defaultPreviewOnly: true })
       case 'remove_fillers':
         return this.runRendererActionTool('remove_fillers', args, { bridgeName: 'MCP clip edit bridge', suggestedTool: 'remove_fillers', defaultPreviewOnly: true })
+      case 'cut_to_beats':
+        return this.runRendererActionTool('cut_to_beats', args, { bridgeName: 'MCP clip edit bridge', suggestedTool: 'cut_to_beats', defaultPreviewOnly: true })
       case 'set_track_mix_role':
         return this.runRendererActionTool('set_track_mix_role', args, { bridgeName: 'MCP audio mastering bridge', suggestedTool: 'set_track_mix_role', defaultPreviewOnly: true })
       case 'auto_duck_music':

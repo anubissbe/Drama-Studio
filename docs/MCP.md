@@ -393,6 +393,7 @@ These need no ComfyUI. They use the same browser link as the AI Sites dialog; Dr
 | `move_clips` | Preview/move clips to a track or start time. |
 | `tighten_track_gaps` | Preview/shorten pauses between clips on one track (e.g. dialogue), moving linked partners; one undo step. |
 | `remove_fillers` | Preview/cut filler words (from caption word timing) and silences (FFmpeg level or word gaps) out of one dialogue clip; linked sound and captions follow; one undo step. |
+| `cut_to_beats` | Preview/lay clips end-to-end with every cut on a beat marker (every N beats or downbeats), trimming tails, layering instead of overwriting; one undo step. Preview includes a pacing hint. |
 | `trim_clips` | Preview/update clip timing and trim values. |
 | `delete_clips` | Preview/delete clips, optionally with ripple. |
 | `split_clip` | Razor clips at a time. |

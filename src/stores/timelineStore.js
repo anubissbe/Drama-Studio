@@ -22,6 +22,7 @@ import { createRippleTrimSession, planRippleTrim, buildRippleTrimPreviewFeedback
 import { planCloseTimelineGap } from '../utils/closeTimelineGap.mjs'
 import { planTightenTrackGaps } from '../utils/tightenTrackGaps.mjs'
 import { planRangeCuts } from '../utils/transcriptCut.mjs'
+import { planCutToBeats } from '../utils/cutToBeats.mjs'
 import { persist } from 'zustand/middleware'
 import { TRANSITION_DEFAULT_SETTINGS, FRAME_RATE } from '../constants/transitions'
 import { buildTextAnimationPresetKeyframes, TEXT_ANIMATION_KEYFRAME_PROPERTIES } from '../utils/textAnimationPresets'
@@ -3122,6 +3123,29 @@ export const useTimelineStore = create(
     const summary = { ...plan }
     delete summary.clips
     delete summary.transitions
+    return summary
+  },
+
+  /**
+   * Lay clips end-to-end with every cut on a beat marker (see
+   * utils/cutToBeats.mjs) in a single undoable step. Always re-plans from
+   * current state; clips that would cover others move to a free layer.
+   */
+  cutToBeats: (options = {}) => {
+    const state = get()
+    const plan = planCutToBeats({ ...options, clips: state.clips, tracks: state.tracks,
+      transitions: state.transitions, markers: state.markers, fps: state.timelineFps || 24 })
+    if (!plan.ok || !plan.changed) return plan
+    let snapshot
+    try { snapshot = createHistorySnapshot(state) } catch { return { ok: false, changed: false, reason: 'Could not create an undo checkpoint.' } }
+    let history = state.historyIndex >= 0 ? state.history.slice(0, state.historyIndex + 1) : [...state.history]
+    if (!history.length || !areHistorySnapshotsEqual(history[history.length - 1], snapshot)) history.push(snapshot)
+    set({ clips: plan.clips, tracks: plan.tracks, selectedGap: null, history: history.slice(-MAX_HISTORY_SIZE),
+      historyIndex: -1, historyLastChangedAt: Date.now(),
+      duration: Math.max(state.duration, ...plan.clips.map(clip => clip.startTime + clip.duration + 10)) })
+    const summary = { ...plan }
+    delete summary.clips
+    delete summary.tracks
     return summary
   },
 
@@ -7485,7 +7509,7 @@ export const useTimelineStore = create(
    */
   /**
    * Add many markers in one history step (e.g. beat markers from audio
-   * analysis). Entries: { time, label?, color? }. Returns the created markers.
+   * analysis). Entries: { time, label?, color?, kind? }. Returns the created markers.
    */
   addMarkersBatch: (entries = []) => {
     const state = get()
@@ -7499,6 +7523,8 @@ export const useTimelineStore = create(
         time: roundToFrame(Math.max(0, Math.min(duration, Number(entry.time))), fps),
         label: String(entry.label || '').slice(0, 160),
         color: entry.color || '#f5c451',
+        // 'beat' marks markers from beat detection (cut to beats reads them).
+        ...(entry.kind === 'beat' ? { kind: 'beat' } : {}),
       }))
     if (markers.length === 0) return []
 

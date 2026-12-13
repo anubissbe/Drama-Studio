@@ -959,13 +959,14 @@ export const HELP_ARTICLES = [
     category: 'sound',
     title: 'Cut to the beat of the music',
     summary: 'Turn the beats of a song into markers, then cut on them.',
-    questions: ['cut to the beat', 'beat sync', 'edit to music', 'music markers', 'bpm'],
-    keywords: ['beat', 'beats', 'markers', 'rhythm', 'tempo', 'bpm', 'music', 'sync'],
+    questions: ['cut to the beat', 'beat sync', 'edit to music', 'music markers', 'bpm', 'cut to beats', 'pacing'],
+    keywords: ['beat', 'beats', 'markers', 'rhythm', 'tempo', 'bpm', 'music', 'sync', 'pacing', 'downbeat', 'shot length'],
     body: [
       { type: 'steps', items: [
         'Put your music on the timeline.',
         'Right-click the music clip › **Detect Beats → Markers**.',
         'Markers appear on every beat. With snapping on (S), clips snap to them as you drag and trim.',
+        'To cut a whole sequence at once, right-click the music clip › **Cut to Beats…** and pick the track with your shots (or select the shots first and run **Cut to beats…** from the command palette to cut just those). Pick every beat, every 2 or 4 beats, or downbeats only. The shots line up end-to-end with every cut on a beat, and one undo puts them back. The **Pacing** part of the dialog shows your average shot length against the beat and lists shots that run long.',
       ] },
       { type: 'tip', text: 'Ask the Assistant: "split the B-roll track at every beat marker" to cut a montage in seconds.' },
     ],

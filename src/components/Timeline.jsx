@@ -39,6 +39,7 @@ import ObjectRemovalDialog from './ObjectRemovalDialog'
 import TranslateCaptionsDialog from './TranslateCaptionsDialog'
 import DubbingWizard from './dubbing/DubbingWizard'
 import FillerRemovalDialog from './FillerRemovalDialog'
+import CutToBeatsDialog from './CutToBeatsDialog'
 import { saveSubtitlesWithDialog } from '../services/subtitleService'
 import { registerCommandProvider } from '../stores/commandStore'
 import { buildTimelineCommands } from '../services/timelineCommands'
@@ -92,6 +93,7 @@ import { captureBeatMarkerRequest, isBeatMarkerRequestCurrent, buildDetectedBeat
 import { requestAudioSyncOffsets } from '../services/audioSync'
 import { audioSyncTimingKey, buildAudioSyncApply, buildAudioSyncRows, collectAudioSyncUnits, planAudioSync } from '../utils/audioSyncPlan.mjs'
 import AudioSyncDialog from './AudioSyncDialog'
+import { isBeatMarker } from '../utils/cutToBeats.mjs'
 import { getClipPlaybackTimeAtTimeline } from '../utils/clipPlaybackTiming'
 import { canRevealAssetInFileManager, getRevealInFileManagerLabel, revealAssetInFileManager } from '../utils/revealInFileManager'
 import { useI18n } from '../i18n/I18nContext'
@@ -753,6 +755,8 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
   const [translateCaptionsClipId, setTranslateCaptionsClipId] = useState(null)
   const [dubbingClipId, setDubbingClipId] = useState(null)
   const [fillerRemovalClipId, setFillerRemovalClipId] = useState(null)
+  // Selection snapshot for the open "Cut to beats" dialog (null = closed).
+  const [cutToBeatsClipIds, setCutToBeatsClipIds] = useState(null)
   const [compoundClipSession, setCompoundClipSession] = useState(null)
   const [uncompoundSession, setUncompoundSession] = useState(null)
   const [compoundNavigationError, setCompoundNavigationError] = useState('')
@@ -6444,6 +6448,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
     openObjectRemoval: (clipId) => { if (ensureComfyFor('Object removal')) setObjectRemovalClipId(clipId) },
     openSmartReplace: (clipId) => openSmartReplace(clipId),
     detectBeats: (clipId) => { void handleDetectBeatsForClip(clipId) },
+    openCutToBeats: () => { setClipContextMenu(null); setCutToBeatsClipIds([...(useTimelineStore.getState().selectedClipIds || [])]) },
     openMusicPopover: () => { if (!ensureComfyFor('Music generation')) return; setMusicPopoverAnchor(null); setIsMusicPopoverOpen(true) },
     openMaskPicker: (clipId) => { selectClip(clipId); requestMaskPicker(clipId, { openPicker: true }) },
     openCompoundCreate,
@@ -8926,6 +8931,16 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                 {beatAnalysisError && (
                   <div role="alert" data-testid="beat-analysis-error" className="px-3 pb-1 text-[10px] text-sf-error">{beatAnalysisError}</div>
                 )}
+                {markers.some(isBeatMarker) && (
+                  <button
+                    onClick={() => commandHandlersRef.current?.openCutToBeats()}
+                    data-testid="clip-menu-cut-to-beats"
+                    className="w-full px-3 py-1.5 text-left text-xs text-sf-text-primary hover:bg-sf-dark-700 flex items-center gap-2 transition-colors"
+                  >
+                    <Scissors className="w-3 h-3 text-sf-text-muted" />
+                    <span>Cut to Beats…</span>
+                  </button>
+                )}
                 <div className="h-px bg-sf-dark-600 my-1" />
               </>
             )
@@ -9145,6 +9160,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
       {translateCaptionsClipId && <TranslateCaptionsDialog clipId={translateCaptionsClipId} onClose={() => setTranslateCaptionsClipId(null)} />}
       {dubbingClipId && <DubbingWizard clipId={dubbingClipId} onClose={() => setDubbingClipId(null)} />}
       {fillerRemovalClipId && <FillerRemovalDialog clipId={fillerRemovalClipId} onClose={() => setFillerRemovalClipId(null)} />}
+      {cutToBeatsClipIds && <CutToBeatsDialog initialClipIds={cutToBeatsClipIds} onClose={() => setCutToBeatsClipIds(null)} />}
       {compoundClipSession && <CompoundClipDialog session={compoundClipSession} onClose={closeCompoundCreate} />}
       {uncompoundSession && <UncompoundDialog session={uncompoundSession} onClose={closeUncompound} />}
       {trimState && trimPreview?.feedback && <TrimEdgePreview feedback={trimPreview.feedback} anchor={trimPreview.anchor} fps={timecodeFps} />}

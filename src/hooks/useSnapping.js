@@ -1,15 +1,8 @@
 import { useMemo, useCallback } from 'react'
 import useTimelineStore from '../stores/timelineStore'
+import { SNAP_TYPES, buildClipEdgeSnapPoints, buildMarkerSnapPoints, findNearestSnapPoint } from '../utils/timelineSnapPoints.mjs'
 
-/**
- * Snapping types for visual feedback
- */
-export const SNAP_TYPES = {
-  PLAYHEAD: 'playhead',
-  CLIP_START: 'clip_start',
-  CLIP_END: 'clip_end',
-  GRID: 'grid'
-}
+export { SNAP_TYPES }
 
 /**
  * Hook for timeline snapping functionality
@@ -33,24 +26,10 @@ export function useSnapping() {
   // Convert threshold from pixels to time
   const thresholdInSeconds = snappingThreshold / pixelsPerSecond
 
-  const clipEdgeSnapPoints = useMemo(() => {
-    const points = []
-    clips.forEach((clip) => {
-      points.push({
-        time: clip.startTime,
-        type: SNAP_TYPES.CLIP_START,
-        clipId: clip.id,
-        priority: 2,
-      })
-      points.push({
-        time: clip.startTime + clip.duration,
-        type: SNAP_TYPES.CLIP_END,
-        clipId: clip.id,
-        priority: 2,
-      })
-    })
-    return points
-  }, [clips])
+  const markers = useTimelineStore((state) => state.markers)
+  const clipEdgeSnapPoints = useMemo(() => buildClipEdgeSnapPoints(clips), [clips])
+  // Timeline and beat markers are snap targets too (trim, move, drop).
+  const markerSnapPoints = useMemo(() => buildMarkerSnapPoints(markers), [markers])
 
   // Live playhead read for snap targets — see the note above about why this
   // is not a reactive subscription.
@@ -61,8 +40,8 @@ export function useSnapping() {
   }), [])
 
   const getAllSnapPoints = useCallback(() => (
-    [getPlayheadSnapPoint(), ...clipEdgeSnapPoints]
-  ), [clipEdgeSnapPoints, getPlayheadSnapPoint])
+    [getPlayheadSnapPoint(), ...clipEdgeSnapPoints, ...markerSnapPoints]
+  ), [clipEdgeSnapPoints, markerSnapPoints, getPlayheadSnapPoint])
 
   const getExcludedClipIdSet = useCallback((excludeClipIds = null) => {
     if (!excludeClipIds) return null
@@ -88,46 +67,13 @@ export function useSnapping() {
    * Find the nearest snap point to a given time
    * Returns { snapped: boolean, time: number, snapPoint?: object, distance?: number }
    */
-  const findNearestSnap = useCallback((time, excludeClipIds = null, customThreshold = null) => {
-    if (!snappingEnabled) {
-      return { snapped: false, time }
-    }
-    
-    const threshold = customThreshold ?? thresholdInSeconds
-    const excludedClipIdSet = getExcludedClipIdSet(excludeClipIds)
-    const allSnapPoints = getAllSnapPoints()
-    let nearestSnap = null
-    let minDistance = Infinity
-
-    for (const snapPoint of allSnapPoints) {
-      if (excludedClipIdSet && snapPoint.clipId && excludedClipIdSet.has(snapPoint.clipId)) continue
-      const distance = Math.abs(snapPoint.time - time)
-      
-      if (distance < threshold && distance < minDistance) {
-        // Prioritize higher priority snap points when distances are similar
-        if (nearestSnap && Math.abs(distance - minDistance) < 0.01) {
-          if (snapPoint.priority < nearestSnap.priority) {
-            nearestSnap = snapPoint
-            minDistance = distance
-          }
-        } else {
-          nearestSnap = snapPoint
-          minDistance = distance
-        }
-      }
-    }
-    
-    if (nearestSnap) {
-      return {
-        snapped: true,
-        time: nearestSnap.time,
-        snapPoint: nearestSnap,
-        distance: minDistance
-      }
-    }
-    
-    return { snapped: false, time }
-  }, [snappingEnabled, thresholdInSeconds, getAllSnapPoints, getExcludedClipIdSet])
+  const findNearestSnap = useCallback((time, excludeClipIds = null, customThreshold = null) => (
+    findNearestSnapPoint(getAllSnapPoints(), time, {
+      enabled: snappingEnabled,
+      threshold: customThreshold ?? thresholdInSeconds,
+      excludeClipIds: getExcludedClipIdSet(excludeClipIds),
+    })
+  ), [snappingEnabled, thresholdInSeconds, getAllSnapPoints, getExcludedClipIdSet])
 
   /**
    * Snap a clip's position (checks both start and end edges)
@@ -223,10 +169,13 @@ export function useSnapping() {
           })
         }
       })
+      markerSnapPoints.forEach((point) => {
+        if (Math.abs(activeSnapTime - point.time) < 0.01) lines.push({ ...point, active: true })
+      })
     }
     
     return lines
-  }, [snappingEnabled, clips])
+  }, [snappingEnabled, clips, markerSnapPoints])
 
   return {
     snappingEnabled,

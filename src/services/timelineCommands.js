@@ -11,6 +11,7 @@ import { canRemoveObjectFromClip } from '../utils/objectRemovalWorkflow.mjs'
 // the Inspector's quick actions.
 export const CLIP_AI_COMMAND_IDS = Object.freeze([
   'clip.continue-last-frame', 'clip.lip-sync', 'clip.foley', 'clip.remove-object', 'clip.smart-replace', 'clip.remove-fillers', 'captions.translate', 'captions.dub', 'clip.detect-beats',
+  'clip.cut-to-beats',
 ])
 
 const VISUAL_CLIP_TYPES = ['video', 'image', 'audio', 'text', 'shape', 'adjustment', 'captions']
@@ -246,6 +247,18 @@ export function buildTimelineCommands(handlers, context = {}) {
         return handlers.canSyncBySound?.() === false ? 'Select two or more clips with sound first (camera, recorder, other camera).' : true
       },
       run: () => handlers.syncBySound(),
+    },
+    {
+      id: 'clip.cut-to-beats',
+      title: 'Cut to beats…',
+      group: 'Audio',
+      icon: Scissors,
+      keywords: ['beat sync', 'cut to the beat', 'music video', 'rhythm', 'pacing', 'shot length', 'downbeat', 'montage'],
+      where: 'Right-click a music clip (after Detect beats)',
+      clipTypes: ['audio', 'video', 'image'],
+      // Opens even without beat markers: the pacing hints still work and the
+      // dialog explains how to add beats.
+      run: () => handlers.openCutToBeats(),
     },
     {
       id: 'clip.add-mask',

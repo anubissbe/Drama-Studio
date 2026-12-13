@@ -1,3 +1,5 @@
+import { BEAT_MARKER_COLOR, BEAT_MARKER_KIND } from './cutToBeats.mjs'
+
 const timingKeys = ['id', 'assetId', 'trackId', 'startTime', 'duration', 'trimStart', 'trimEnd',
   'sourceTimeScale', 'timelineFps', 'sourceFps', 'speed', 'reverse']
 const timingKey = clip => JSON.stringify([...timingKeys.map(key => clip?.[key]), clip?.keyframes?.speed])
@@ -49,6 +51,7 @@ export function buildDetectedBeatMarkers(request, analysis) {
   return beats.map((beat, index) => ({
     time: request.clipStart + beat / request.timeScale,
     label: index === 0 ? `Beats ${Number.isFinite(analysis.bpm) && analysis.bpm > 0 ? `${analysis.bpm} BPM` : ''}`.trim() : '',
-    color: '#38bdf8',
+    color: BEAT_MARKER_COLOR,
+    kind: BEAT_MARKER_KIND,
   }))
 }

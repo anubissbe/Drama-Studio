@@ -77,7 +77,7 @@ Plan: `docs/PLAN_BROWSER_EXTENSIONS.md`. Code: `extensions/companion`.
 - [ ] Multicam editing — L, needs "line up by sound" *(audit #12)*
 - [ ] Shot detection on imported footage — S *(audit #13)*
 - [x] Color match between shots — M *(audit #15)* (done 2026-12-13, agent)
-- [ ] Pacing assistant / cut on beats in the editor — M *(roadmap phase 4)*
+- [x] Pacing assistant / cut on beats in the editor — M *(roadmap phase 4)* (done 2026-12-13, agent)
 - [ ] Rough cut from a script for footage you shot — L *(roadmap phase 5)*
 - [x] EDL / OpenTimelineIO export — S *(audit #16)* (done 2026-12-13, agent)
 - [x] Timeline layering follow-ups: paste and keyboard nudges still overwrite; drop preview does not yet show the layer a clip will land on; command-palette entries for Add text / Add shape — S *(TIMELINE_LAYERING_PLAN)* (done 2026-12-13, agent)
