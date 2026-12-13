@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CheckCircle2, ExternalLink, Film, Globe, Image as ImageIcon, Loader2, Music2, X } from 'lucide-react'
+import { CheckCircle2, ExternalLink, Film, Globe, Image as ImageIcon, Loader2, Music2, Package, X } from 'lucide-react'
 import useBrowserJobsStore from '../../stores/browserJobsStore'
 import useAssetsStore from '../../stores/assetsStore'
 import { useI18n } from '../../i18n/I18nContext'
@@ -7,6 +7,8 @@ import PromptLibraryButtons from '../promptLibrary/PromptLibraryButtons'
 import useCompanionLinkStatus from '../../hooks/useCompanionLinkStatus'
 import { companionSetupState } from '../../utils/companionSetup.mjs'
 import CompanionInstallSteps from './CompanionInstallSteps'
+import { listPackAiSiteRecipes } from '../../services/packImport'
+import { applyAiSiteRecipe, groupRecipesByPack, usableRecipes } from '../../utils/aiSiteRecipePicker.mjs'
 
 const ASPECTS = ['16:9', '9:16', '1:1', '4:3', '3:4']
 const MAX_REFERENCES = 8
@@ -58,6 +60,10 @@ export default function AiSitesDialog({ onOpenSettings }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [sent, setSent] = useState(null)
+  // AI site recipes kept from imported packs. Picking one fills the fields;
+  // nothing is sent until the person presses the send button.
+  const [packRecipes, setPackRecipes] = useState([])
+  const [recipeKey, setRecipeKey] = useState('')
 
   useEffect(() => {
     if (!request || !api) return
@@ -69,6 +75,8 @@ export default function AiSitesDialog({ onOpenSettings }) {
     setReferenceIds(Array.isArray(request.referenceAssetIds) ? request.referenceAssetIds.slice(0, MAX_REFERENCES) : [])
     setError('')
     setSent(null)
+    setRecipeKey('')
+    listPackAiSiteRecipes().then(setPackRecipes).catch(() => setPackRecipes([]))
     api.jobSites().then((result) => {
       if (!result?.success) return
       setSites(result.sites)
@@ -84,6 +92,8 @@ export default function AiSitesDialog({ onOpenSettings }) {
   const media = useMemo(() => (assets || []).filter((asset) => (asset?.type === 'image' || asset?.type === 'video') && asset.absolutePath), [assets])
   const recent = useMemo(() => Object.values(jobs || {}).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 5), [jobs])
   const companionReady = companionSetupState(status) === 'ready'
+  const recipeGroups = useMemo(() => groupRecipesByPack(usableRecipes(packRecipes, sites)), [packRecipes, sites])
+  const chosenRecipe = packRecipes.find((recipe) => recipe.key === recipeKey) || null
 
   if (!request) return null
   if (!api) return null
@@ -91,6 +101,18 @@ export default function AiSitesDialog({ onOpenSettings }) {
   const pickSite = (item) => {
     setSiteId(item.id)
     if (!item.kinds.includes(kind)) setKind(item.kinds[0])
+  }
+  const pickRecipe = (key) => {
+    setRecipeKey(key)
+    const fields = applyAiSiteRecipe(packRecipes.find((recipe) => recipe.key === key), sites)
+    if (!fields) return
+    setSiteId(fields.siteId)
+    setKind(fields.kind)
+    if (fields.aspect) setAspect(fields.aspect)
+    if (fields.songMode) setSongMode(fields.songMode)
+    setPrompt(fields.prompt)
+    setSent(null)
+    setError('')
   }
   const toggleReference = (id) => setReferenceIds((ids) => (ids.includes(id) ? ids.filter((value) => value !== id) : ids.length >= MAX_REFERENCES ? ids : [...ids, id]))
 
@@ -148,6 +170,27 @@ export default function AiSitesDialog({ onOpenSettings }) {
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
           <CompanionInstallSteps status={status} onOpenSettings={() => { close(); onOpenSettings?.('browser') }} />
+
+          {recipeGroups.length > 0 && (
+            <section data-testid="ai-sites-pack-recipes">
+              <label htmlFor="ai-sites-recipe" className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-sf-text-muted">
+                <Package className="h-3 w-3" />{tr('fromPacks', undefined, 'From packs')}
+              </label>
+              <select id="ai-sites-recipe" className={field} value={recipeKey} onChange={(event) => pickRecipe(event.target.value)} data-testid="ai-sites-recipe">
+                <option value="">{tr('fromPacksPick', undefined, 'Start from a recipe in an imported pack…')}</option>
+                {recipeGroups.map((group) => (
+                  <optgroup key={group.packSlug} label={group.packName}>
+                    {group.recipes.map((recipe) => (
+                      <option key={recipe.key} value={recipe.key}>{recipe.title} · {recipe.siteLabel || recipe.siteId}</option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+              <p className="mt-1 text-[11px] text-sf-text-muted">
+                {chosenRecipe?.notes || tr('fromPacksHint', undefined, 'Fills the site, shape and prompt. Check them; nothing is sent until you press the button below.')}
+              </p>
+            </section>
+          )}
 
           {groups.map(([group, label, Icon]) => {
             const list = sites.filter((item) => (item.group || 'video') === group)

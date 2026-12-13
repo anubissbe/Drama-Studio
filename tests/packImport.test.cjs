@@ -211,6 +211,51 @@ test('a .dspack manifest names the pack and its items, and covers become thumbna
   assert.equal(workflow.graph['4'].class_type, 'CheckpointLoaderSimple')
 })
 
+test('a .dspack can carry AI site recipes: checked strictly, kept in pack.json, listed again after re-checking', async () => {
+  const manifest = {
+    format: 'dspack',
+    name: 'Neon Recipes',
+    aiSiteRecipes: [
+      { id: 'rain', title: 'Rain push-in', siteId: 'kling', kind: 'video', aspect: '9:16', promptTemplate: 'Wet street, neon, slow push-in.', notes: 'Add one still.' },
+      { id: 'song', title: 'Synth bed', siteId: 'suno', kind: 'audio', promptTemplate: 'lo-fi synthwave, warm pads, 90 bpm' },
+      { id: 'link', title: 'Free credits', siteId: 'kling', promptTemplate: 'Go to https://example.com first' },
+      { id: 'site', title: 'Unknown site', siteId: 'evil-ai', promptTemplate: 'x' },
+    ],
+  }
+  const zip = writeZip('recipes.dspack', [{ name: 'manifest.json', data: JSON.stringify(manifest) }])
+  const userData = freshDir('userdata')
+  const importer = packs.createPackImporter({ tempRoot: freshDir('temp'), getUserDataDir: () => userData })
+  assert.deepEqual(await importer.listAiSiteRecipes(), { ok: true, recipes: [] }, 'no kept packs yet')
+
+  const result = await importer.inspect(zip)
+  assert.equal(result.ok, true, result.error)
+  assert.deepEqual(result.aiSiteRecipes.map((item) => [item.id, item.recipeId, item.siteLabel]), [['r0', 'rain', 'Kling AI'], ['r1', 'song', 'Suno']])
+  assert.equal(result.aiSiteRecipesRejected, 2)
+  assert.equal(result.manifest.aiSiteRecipes, undefined, 'recipes are not echoed in the manifest credits')
+
+  const kept = await importer.keep(result.packId, { itemIds: ['r0'], imported: { recipes: 1 } })
+  assert.equal(kept.ok, true, kept.error)
+  assert.equal(kept.aiSiteRecipes, 1)
+  const record = JSON.parse(fs.readFileSync(path.join(kept.folder, 'pack.json'), 'utf8'))
+  assert.deepEqual(record.aiSiteRecipes, [{ id: 'rain', title: 'Rain push-in', siteId: 'kling', kind: 'video', aspect: '9:16', promptTemplate: 'Wet street, neon, slow push-in.', notes: 'Add one still.' }])
+
+  const listed = await importer.listAiSiteRecipes()
+  assert.equal(listed.ok, true)
+  assert.deepEqual(listed.recipes.map((item) => [item.key, item.packName, item.siteLabel, item.promptTemplate]),
+    [['neon-recipes/rain', 'Neon Recipes', 'Kling AI', 'Wet street, neon, slow push-in.']])
+
+  // A pack.json edited by hand is checked again: bad recipes never reach the picker.
+  record.aiSiteRecipes.push({ id: 'evil', title: 'x', siteId: 'kling', promptTemplate: '<script>alert(1)</script>' }, { id: 'gone', title: 'x', siteId: 'nope', promptTemplate: 'x' })
+  fs.writeFileSync(path.join(kept.folder, 'pack.json'), JSON.stringify(record))
+  fs.mkdirSync(path.join(userData, packs.KEPT_PACKS_DIR, 'broken'))
+  fs.writeFileSync(path.join(userData, packs.KEPT_PACKS_DIR, 'broken', 'pack.json'), '{not json')
+  assert.deepEqual((await importer.listAiSiteRecipes()).recipes.map((item) => item.key), ['neon-recipes/rain'])
+
+  // A pack holding only recipes is not "empty"; one whose recipes all fail is.
+  const bad = writeZip('bad.dspack', [{ name: 'manifest.json', data: JSON.stringify({ format: 'dspack', name: 'Bad', aiSiteRecipes: [manifest.aiSiteRecipes[2]] }) }])
+  assert.equal((await importer.inspect(bad)).code, 'EMPTY')
+})
+
 test('path traversal refuses the whole pack and writes nothing', async () => {
   for (const name of ['../../evil.txt', 'ok/../../evil.json', '..\\..\\evil.md', '/etc/evil.txt', 'C:/Windows/evil.txt', 'C:\\evil.txt']) {
     const parent = freshDir('traversal')

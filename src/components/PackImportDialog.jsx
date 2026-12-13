@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChevronDown, ChevronRight, FileText, FolderOpen, Image as ImageIcon, Loader2, Package, ShieldAlert, Workflow, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, FileText, FolderOpen, Globe, Image as ImageIcon, Loader2, Package, ShieldAlert, Workflow, X } from 'lucide-react'
 import useProjectStore from '../stores/projectStore'
 import { useI18n } from '../i18n/I18nContext'
 import {
@@ -34,7 +34,8 @@ const formatBytes = (bytes) => {
  * 2. Review: workflows (with the dependency check), prompt templates, media,
  *    and code, which is explained and never run or installed.
  * 3. Import only what is ticked: workflows → My Workflows › <pack name>,
- *    media → Assets, LUTs → the LUT library, templates kept with the pack.
+ *    media → Assets, LUTs → the LUT library, templates kept with the pack,
+ *    AI site recipes kept in pack.json for Generate › AI Sites › From packs.
  */
 export default function PackImportDialog({ filePath = '', onClose }) {
   const { t } = useI18n()
@@ -260,6 +261,25 @@ export default function PackImportDialog({ filePath = '', onClose }) {
               meta: `${tr(`subtype.${item.subtype}`)} · ${formatBytes(item.size)} · ${item.path}`,
             })))}
 
+            {((pack.aiSiteRecipes || []).length > 0 || pack.aiSiteRecipesRejected > 0) && renderSection({
+              title: tr('sections.recipes', { count: (pack.aiSiteRecipes || []).length }),
+              hint: tr('sections.recipesHint'),
+              items: pack.aiSiteRecipes || [],
+            }, <>
+              {(pack.aiSiteRecipes || []).map((item) => renderRow({
+                item,
+                icon: Globe,
+                meta: [item.siteLabel || item.siteId, tr(`recipeKind.${item.kind}`), item.aspect].filter(Boolean).join(' · '),
+                detail: <>
+                  <span className="line-clamp-2 block whitespace-pre-wrap text-sf-text-secondary">{item.promptTemplate}</span>
+                  {item.notes && <span className="block text-sf-text-muted">{item.notes}</span>}
+                </>,
+              }))}
+              {pack.aiSiteRecipesRejected > 0 && (
+                <p className="px-2 pt-1 text-[11px] leading-relaxed text-amber-200" data-testid="pack-import-recipes-rejected">{tr('sections.recipesRejected', { count: pack.aiSiteRecipesRejected })}</p>
+              )}
+            </>)}
+
             {pack.media.length > 0 && renderSection({
               title: tr('sections.media', { count: pack.media.length }),
               hint: hasProject ? tr('sections.mediaHint', { pack: pack.name }) : tr('sections.mediaNeedsProject'),
@@ -323,6 +343,7 @@ export default function PackImportDialog({ filePath = '', onClose }) {
                 {summary.assets > 0 && <li>{tr('done.media', { count: summary.assets, pack: pack.name })}</li>}
                 {summary.luts > 0 && <li>{tr('done.luts', { count: summary.luts })}</li>}
                 {summary.templates > 0 && <li>{tr('done.templates', { count: summary.templates })}</li>}
+                {summary.recipes > 0 && <li>{tr('done.recipes', { count: summary.recipes })}</li>}
               </ul>
               {summary.failed.length > 0 && (
                 <p className="rounded border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-amber-200">

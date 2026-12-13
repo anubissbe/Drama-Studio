@@ -25,9 +25,17 @@ test('default selection skips media that cannot land without a project', () => {
 
 test('counts by destination ignore media that cannot be imported now', () => {
   const all = new Set(['i0', 'i1', 'i2', 'i3', 'i4', 'i5'])
-  assert.deepEqual(countPackSelection(pack, all, { hasProject: true }), { workflows: 2, templates: 1, assets: 2, luts: 1, total: 6 })
-  assert.deepEqual(countPackSelection(pack, all, { hasProject: false }), { workflows: 2, templates: 1, assets: 0, luts: 1, total: 4 })
+  assert.deepEqual(countPackSelection(pack, all, { hasProject: true }), { workflows: 2, templates: 1, assets: 2, luts: 1, recipes: 0, total: 6 })
+  assert.deepEqual(countPackSelection(pack, all, { hasProject: false }), { workflows: 2, templates: 1, assets: 0, luts: 1, recipes: 0, total: 4 })
   assert.equal(countPackSelection(pack, new Set()).total, 0)
+})
+
+test('AI site recipes are ticked by default and counted on their own', () => {
+  const withRecipes = { ...pack, aiSiteRecipes: [{ id: 'r0' }, { id: 'r1' }] }
+  assert.deepEqual([...initialPackSelection(withRecipes, { hasProject: false })], ['i0', 'i1', 'i2', 'r0', 'r1', 'i4'])
+  const counts = countPackSelection(withRecipes, new Set(['r1', 'i0']))
+  assert.equal(counts.recipes, 1)
+  assert.equal(counts.total, 2)
 })
 
 test('dependency summary: ready, missing, offline', () => {

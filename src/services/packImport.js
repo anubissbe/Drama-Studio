@@ -5,6 +5,9 @@
  *   workflows  → My Workflows › <pack name> (customWorkflowLibrary)
  *   media      → Assets › <pack name>; LUTs → the app LUT library
  *   templates  → kept with the pack's read-me in userData/imported-packs/
+ *   AI site recipes → kept in that folder's pack.json; Generate › AI Sites
+ *                     lists them under "From packs" (nothing is sent until
+ *                     the person presses the send button there)
  * Code in a pack is never run: main does not even extract it.
  */
 import { comfyui } from './comfyui'
@@ -37,6 +40,21 @@ export async function inspectPack(filePath) {
   const api = packsApi()
   if (!api) return { ok: false, code: 'DESKTOP_ONLY' }
   return api.inspect(filePath)
+}
+
+/**
+ * AI site recipes kept from imported packs, newest pack first. Main reads
+ * and re-checks them; an empty list when there are none or off the desktop.
+ */
+export async function listPackAiSiteRecipes() {
+  const api = packsApi()
+  if (!api?.listAiSiteRecipes) return []
+  try {
+    const result = await api.listAiSiteRecipes()
+    return result?.ok && Array.isArray(result.recipes) ? result.recipes : []
+  } catch {
+    return []
+  }
 }
 
 export async function discardPack(packId) {
@@ -102,7 +120,7 @@ export async function importPackSelection(pack, selected, { projectHandle = null
   if (!api) throw new Error('Importing packs is only available in the desktop app.')
   const has = (item) => selected.has(item.id)
   const failed = []
-  const done = { workflows: 0, assets: 0, luts: 0, templates: 0 }
+  const done = { workflows: 0, assets: 0, luts: 0, templates: 0, recipes: 0 }
   const progress = (step) => { try { onProgress?.(step) } catch { /* UI only */ } }
   const packInfo = {
     name: pack.name,
@@ -152,9 +170,14 @@ export async function importPackSelection(pack, selected, { projectHandle = null
   }
 
   const templateIds = (pack.templates || []).filter(has).map((item) => item.id)
-  const kept = await api.keep(pack.packId, { itemIds: templateIds, imported: done })
-  if (kept?.ok) done.templates = templateIds.length
-  else if (templateIds.length) failed.push({ name: 'templates', error: kept?.error || 'Could not keep the templates.' })
+  const recipeIds = (pack.aiSiteRecipes || []).filter(has).map((item) => item.id)
+  const kept = await api.keep(pack.packId, { itemIds: [...templateIds, ...recipeIds], imported: { ...done, recipes: recipeIds.length } })
+  if (kept?.ok) {
+    done.templates = templateIds.length
+    done.recipes = Number(kept.aiSiteRecipes) || 0
+  } else if (templateIds.length || recipeIds.length) {
+    failed.push({ name: 'templates', error: kept?.error || 'Could not keep the templates.' })
+  }
 
   return { ...done, failed, folder: kept?.ok ? kept.folder : '' }
 }

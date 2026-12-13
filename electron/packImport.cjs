@@ -24,6 +24,7 @@ const os = require('os')
 const path = require('path')
 const crypto = require('crypto')
 const yauzl = require('yauzl')
+const { aiSiteLabel, validateAiSiteRecipes } = require('./aiSiteRecipes.cjs')
 
 const DEFAULT_LIMITS = Object.freeze({
   maxZipBytes: 4 * 1024 * 1024 * 1024,
@@ -46,6 +47,7 @@ const SESSION_DIR_PREFIX = 'pack-'
 const TEMP_FOLDER_NAME = 'drama-studio-packs'
 const KEPT_PACKS_DIR = 'imported-packs'
 const SESSION_TTL_MS = 6 * 60 * 60 * 1000
+const MAX_KEPT_PACK_JSON_BYTES = 1024 * 1024
 
 const TEXT_TEMPLATE_EXTENSIONS = new Set(['txt', 'md', 'markdown', 'fountain'])
 const SHOT_LIST_EXTENSIONS = new Set(['csv', 'tsv'])
@@ -204,6 +206,8 @@ function parseDsPackManifest(json) {
     })
   }
   const homepage = cleanText(json.homepage, 300)
+  // AI site recipes are data in the manifest itself, checked strictly.
+  const recipes = validateAiSiteRecipes(json.aiSiteRecipes)
   return {
     formatVersion: Number(json.formatVersion) || 1,
     name: cleanText(json.name, 120),
@@ -213,6 +217,8 @@ function parseDsPackManifest(json) {
     description: cleanText(json.description, 1000),
     homepage: /^https:\/\//i.test(homepage) ? homepage : '',
     contents,
+    aiSiteRecipes: recipes.recipes,
+    aiSiteRecipesRejected: recipes.rejected.length,
   }
 }
 
@@ -551,11 +557,18 @@ async function inspectPackFile(zipPath, sessionDir, options = {}) {
       media,
       code,
       toolPatterns,
+      aiSiteRecipes: (manifest?.aiSiteRecipes || []).map((recipe, recipeIndex) => ({
+        ...recipe,
+        id: `r${recipeIndex}`,
+        recipeId: recipe.id,
+        siteLabel: aiSiteLabel(recipe.siteId),
+      })),
+      aiSiteRecipesRejected: manifest?.aiSiteRecipesRejected || 0,
       skipped: skipped.slice(0, limits.maxListedSkipped),
       skippedCount: skipped.length,
       totals: { entries: rawEntries.length, extractedBytes: written },
     }
-    if (!workflows.length && !templates.length && !media.length && !code.length && !result.readme) {
+    if (!workflows.length && !templates.length && !media.length && !code.length && !result.readme && !result.aiSiteRecipes.length) {
       throw new PackImportError('Nothing in this pack can be imported.', 'EMPTY')
     }
     return { result, items }
@@ -668,6 +681,10 @@ function createPackImporter({ tempRoot = path.join(os.tmpdir(), TEMP_FOLDER_NAME
         await fsp.copyFile(item.absolutePath, target, fs.constants.COPYFILE_EXCL)
         saved.push(item.rel)
       }
+      // Recipes are kept as data in pack.json (from the session, never from the renderer).
+      const aiSiteRecipes = (session.result.aiSiteRecipes || [])
+        .filter((recipe) => wanted.has(recipe.id))
+        .map(({ recipeId, title, siteId, kind, aspect, promptTemplate, notes }) => ({ id: recipeId, title, siteId, kind, aspect, promptTemplate, notes }))
       const counts = isPlainObject(imported)
         ? Object.fromEntries(Object.entries(imported).filter(([key, value]) => /^[a-z]{1,20}$/.test(key) && Number.isFinite(Number(value))).map(([key, value]) => [key, Number(value)]))
         : {}
@@ -678,12 +695,60 @@ function createPackImporter({ tempRoot = path.join(os.tmpdir(), TEMP_FOLDER_NAME
         importedAt: new Date(now()).toISOString(),
         files: saved,
         imported: counts,
+        aiSiteRecipes,
         notImported: session.result.code.map((group) => ({ type: group.type, name: group.name, fileCount: group.fileCount })),
       }, null, 2), 'utf8')
-      return { ok: true, folder, slug: path.basename(folder), saved }
+      return { ok: true, folder, slug: path.basename(folder), saved, aiSiteRecipes: aiSiteRecipes.length }
     } catch (error) {
       const failure = error instanceof PackImportError ? error : new PackImportError(error?.message || 'Could not keep the pack files.', 'KEEP_FAILED')
       return { ok: false, code: failure.code, error: failure.message }
+    }
+  }
+
+  /**
+   * AI site recipes from every kept pack, for Generate › AI Sites › From
+   * packs. pack.json is read again and every recipe re-checked, so a file
+   * edited by hand cannot slip anything past the import rules.
+   */
+  async function listAiSiteRecipes() {
+    try {
+      const userData = typeof getUserDataDir === 'function' ? getUserDataDir() : ''
+      if (!userData) return { ok: true, recipes: [] }
+      const keptRoot = path.join(userData, KEPT_PACKS_DIR)
+      let entries = []
+      try { entries = await fsp.readdir(keptRoot, { withFileTypes: true }) } catch { return { ok: true, recipes: [] } }
+      const packsWithRecipes = []
+      for (const entry of entries) {
+        if (!entry.isDirectory() || entry.name.startsWith('.')) continue
+        try {
+          const file = resolveInside(path.join(keptRoot, entry.name), 'pack.json')
+          const stat = await fsp.lstat(file)
+          if (!stat.isFile() || stat.size > MAX_KEPT_PACK_JSON_BYTES) continue
+          const record = JSON.parse((await fsp.readFile(file, 'utf8')).replace(/^\uFEFF/, ''))
+          if (!isPlainObject(record) || !Array.isArray(record.aiSiteRecipes) || !record.aiSiteRecipes.length) continue
+          const { recipes } = validateAiSiteRecipes(record.aiSiteRecipes)
+          if (!recipes.length) continue
+          packsWithRecipes.push({
+            slug: entry.name,
+            name: cleanText(record.name, 120) || entry.name,
+            importedAt: typeof record.importedAt === 'string' ? record.importedAt : '',
+            recipes,
+          })
+        } catch {
+          // One unreadable pack does not hide the others.
+        }
+      }
+      packsWithRecipes.sort((a, b) => String(b.importedAt).localeCompare(String(a.importedAt)) || a.name.localeCompare(b.name))
+      const recipes = packsWithRecipes.flatMap((pack) => pack.recipes.map((recipe) => ({
+        ...recipe,
+        key: `${pack.slug}/${recipe.id}`,
+        packSlug: pack.slug,
+        packName: pack.name,
+        siteLabel: aiSiteLabel(recipe.siteId),
+      })))
+      return { ok: true, recipes }
+    } catch (error) {
+      return { ok: false, code: 'READ_FAILED', error: error?.message || 'Could not read the kept packs.', recipes: [] }
     }
   }
 
@@ -696,10 +761,10 @@ function createPackImporter({ tempRoot = path.join(os.tmpdir(), TEMP_FOLDER_NAME
     await Promise.all(Array.from(sessions.keys()).map(removeSession))
   }
 
-  return { inspect, readItem, keep, discard, discardAll, sweepStale, get sessionCount() { return sessions.size } }
+  return { inspect, readItem, keep, listAiSiteRecipes, discard, discardAll, sweepStale, get sessionCount() { return sessions.size } }
 }
 
-/** IPC: packs:choose / packs:inspect / packs:readItem / packs:keep / packs:discard. */
+/** IPC: packs:choose / packs:inspect / packs:readItem / packs:keep / packs:discard / packs:listAiSiteRecipes. */
 function registerPackImportIpc({ ipcMain, dialog, app, getMainWindow, importer }) {
   const allowed = (event) => {
     const win = getMainWindow?.()
@@ -723,6 +788,7 @@ function registerPackImportIpc({ ipcMain, dialog, app, getMainWindow, importer }
   ipcMain.handle('packs:readItem', async (event, packId, itemId) => (allowed(event) ? importer.readItem(packId, itemId) : denied))
   ipcMain.handle('packs:keep', async (event, packId, options) => (allowed(event) ? importer.keep(packId, isPlainObject(options) ? options : {}) : denied))
   ipcMain.handle('packs:discard', async (event, packId) => (allowed(event) ? importer.discard(packId) : denied))
+  ipcMain.handle('packs:listAiSiteRecipes', async (event) => (allowed(event) ? importer.listAiSiteRecipes() : denied))
 }
 
 module.exports = {

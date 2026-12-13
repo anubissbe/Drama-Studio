@@ -2318,6 +2318,9 @@
       "workflowsHint": "Saved to My Workflows › {{pack}}.",
       "templates": "Prompt templates and shot lists ({{count}})",
       "templatesHint": "Kept with the pack and its read-me in the Drama Studio data folder.",
+      "recipes": "AI site recipes ({{count}})",
+      "recipesHint": "Prompt presets for Generate › AI Sites. Pick one there under From packs; nothing is sent to a site until you press the button.",
+      "recipesRejected": "Left out {{count}}: they named an unknown site, were too long, or held a link or code.",
       "media": "Media ({{count}})",
       "mediaHint": "Images, audio and video go to Assets › {{pack}}. LUTs go to your LUT library (Inspector › Color).",
       "mediaNeedsProject": "Open a project to import images, audio and video. LUTs can be imported now.",
@@ -2343,6 +2346,11 @@
       "shot-list": "Shot list",
       "script": "Script",
       "json": "Data"
+    },
+    "recipeKind": {
+      "image": "Image",
+      "video": "Video",
+      "audio": "Song"
     },
     "mediaType": {
       "image": "Image",
@@ -2384,6 +2392,7 @@
       "media": "Files added to Assets › {{pack}}: {{count}}",
       "luts": "LUTs added to the LUT library: {{count}}",
       "templates": "Templates kept with the pack: {{count}}",
+      "recipes": "AI site recipes kept: {{count}}. Find them in Generate › AI Sites › From packs.",
       "failed": "Not imported: {{list}}",
       "openWorkflows": "Open My Workflows",
       "showFolder": "Show pack folder"
@@ -2562,6 +2571,9 @@
     "reviseNote": "Revisions rebuild the plan; press Create timeline again to make a new version."
   },
   "aiSites": {
+    "fromPacks": "From packs",
+    "fromPacksPick": "Start from a recipe in an imported pack…",
+    "fromPacksHint": "Fills the site, shape and prompt. Check them; nothing is sent until you press the button below.",
     "title": "Make it on an AI site",
     "intro": "Use a site you already pay for, in your own browser. Drama Studio opens it with your prompt and references filled in; you press Generate there.",
     "close": "Close",

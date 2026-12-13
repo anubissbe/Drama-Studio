@@ -83,6 +83,47 @@ folder; paths in `contents` are relative to the manifest.
 | `description` | Shown under the title (up to 600 characters). |
 | `cover` | Workflows only: an image in the pack used as the workflow's thumbnail. Cover images are not imported as assets. |
 
+### `aiSiteRecipes` (optional)
+
+Prompt presets for **Generate › AI Sites** (making an image, video or song on
+a site the user already uses, in their own browser). They live in the
+manifest itself:
+
+```json
+"aiSiteRecipes": [
+  {
+    "id": "noir-rain",
+    "title": "Noir rain push-in",
+    "siteId": "kling",
+    "kind": "video",
+    "aspect": "9:16",
+    "promptTemplate": "Wet street at night, neon reflections, slow push-in, 35mm.",
+    "notes": "Works best with one reference still."
+  }
+]
+```
+
+| Field | Required | Notes |
+| --- | --- | --- |
+| `id` | yes | Letters, digits, `-` and `_`, up to 64 characters, unique in the pack. |
+| `title` | yes | Up to 120 characters, one line. |
+| `siteId` | yes | One of the AI Sites ids: `google-flow`, `grok-imagine`, `kling`, `runway`, `hailuo`, `luma`, `pika`, `chatgpt-images`, `gemini-images`, `midjourney`, `ideogram`, `leonardo`, `suno` (`JOB_SITES` in `electron/companionLink/jobs.cjs`). |
+| `kind` | no | `image`, `video` or `audio`, and one the site makes. Defaults to the site's first kind. |
+| `aspect` | no | `16:9`, `9:16`, `1:1`, `4:3` or `3:4`. Not allowed for songs. |
+| `promptTemplate` | yes | Up to 4,000 characters. Filled into the prompt box as written. |
+| `notes` | no | Up to 600 characters, shown under the picker. |
+
+Checks are strict (`electron/aiSiteRecipes.cjs`): a recipe with an unknown
+site, a kind the site does not make, an unlisted aspect, text over a limit, or
+any link (`https://`, `www.`, `example.com/…`, `javascript:`, `data:`…), HTML
+tag, event handler or script expression in any text field is left out whole;
+the review says how many were left out. At most 50 recipes are read.
+
+Ticked recipes are kept in the pack's `pack.json` and listed in Generate ›
+AI Sites › **From packs**, grouped by pack. They are checked again every time
+they are listed. Picking one only fills the site, kind, shape and prompt;
+nothing is sent to a site until the user presses the send button.
+
 Reserved for later versions (ignored today): workflow **bindings** (which nodes
 take the prompt, the input image and the output), and declared model downloads.
 Until then, title the prompt, input and output nodes with the `DRAMA_STUDIO`
@@ -98,6 +139,7 @@ slot.
 | Prompt template | `.txt`, `.md`, `.markdown`, `.fountain`, other `.json` | Kept with the pack (below) |
 | Shot list | `.csv`, `.tsv` | Kept with the pack |
 | Read-me | `README`, `README.md`, `readme.txt`… (the shallowest one) | Shown in the review; kept with the pack |
+| AI site recipe | `aiSiteRecipes` in `manifest.json` | Kept in the pack's `pack.json`; Generate › AI Sites › From packs |
 | Image, audio, video | `.png .jpg .jpeg .webp .gif`, `.mp3 .wav .ogg .m4a .aac .flac`, `.mp4 .webm .mov .m4v` | Assets › *pack name* (needs an open project) |
 | LUT | `.cube` | LUT library (Inspector › Color) |
 

@@ -20,11 +20,12 @@ export function findDroppedPack(dataTransfer) {
   return Array.from(dataTransfer?.files || []).find((file) => isPackFileName(file?.name)) || null
 }
 
-/** Ticked by default: every workflow and template; media when it can land (LUTs always can). */
+/** Ticked by default: every workflow, template and AI site recipe; media when it can land (LUTs always can). */
 export function initialPackSelection(pack, { hasProject = false } = {}) {
   const ids = new Set()
   for (const item of pack?.workflows || []) ids.add(item.id)
   for (const item of pack?.templates || []) ids.add(item.id)
+  for (const item of pack?.aiSiteRecipes || []) ids.add(item.id)
   for (const item of pack?.media || []) if (hasProject || item.mediaType === 'lut') ids.add(item.id)
   return ids
 }
@@ -41,8 +42,9 @@ export function countPackSelection(pack, selected, { hasProject = false } = {}) 
     templates: (pack?.templates || []).filter(has).length,
     assets: media.filter((item) => item.mediaType !== 'lut').length,
     luts: media.filter((item) => item.mediaType === 'lut').length,
+    recipes: (pack?.aiSiteRecipes || []).filter(has).length,
   }
-  return { ...counts, total: counts.workflows + counts.templates + counts.assets + counts.luts }
+  return { ...counts, total: counts.workflows + counts.templates + counts.assets + counts.luts + counts.recipes }
 }
 
 /** Unique API-prompt class types. */

@@ -570,6 +570,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
       imported: options?.imported && typeof options.imported === 'object' ? { ...options.imported } : {},
     }),
     discard: (packId) => ipcRenderer.invoke('packs:discard', String(packId || '')),
+    /** AI site recipes kept from imported packs (checked again in main). */
+    listAiSiteRecipes: () => ipcRenderer.invoke('packs:listAiSiteRecipes'),
   },
 
   /** SFX library (catalog, downloads, offline pack). Ids only; main picks URLs and paths. */
