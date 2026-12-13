@@ -77,3 +77,13 @@ test('results carry a snippet and are ordered by score', () => {
 test('nonsense finds nothing', () => {
   assert.deepEqual(searchHelp(index, 'zzqx'), [])
 })
+
+test('app updates have their own article and are not listed as planned', () => {
+  assert.equal(topId('update'), 'app-updates')
+  assert.equal(topId('new version'), 'app-updates')
+  assert.equal(topId('how do i update'), 'app-updates')
+  const roadmap = HELP_ARTICLES.find((article) => article.id === 'coming-soon')
+  const rows = roadmap.body.filter((block) => block.type === 'table').flatMap((block) => block.rows)
+  assert.ok(rows.length > 0)
+  assert.ok(!rows.some((row) => /update/i.test(row[0])), 'roadmap does not list app updates')
+})

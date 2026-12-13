@@ -1561,7 +1561,6 @@ export const HELP_ARTICLES = [
         ['Smart auto-reframe for vertical', 'Planned', 'Center crop, then adjust position by hand'],
         ['Edit by deleting words from the transcript', 'Planned', 'Ask the Assistant to tighten pauses'],
         ['Stabilization, green screen, object removal', 'Planned', 'Masks and Mask Generation'],
-        ['Automatic app updates', 'Planned', 'Download the newest version when announced'],
       ] },
       { type: 'p', text: 'Have an idea or found a bug? Open an issue on GitHub, or use Settings › Send Feedback.' },
       { type: 'action', action: 'openSettings:feedback', label: 'Send feedback' },

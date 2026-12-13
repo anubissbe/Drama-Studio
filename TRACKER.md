@@ -110,6 +110,7 @@ Plan: `docs/PLAN_BROWSER_EXTENSIONS.md`. Code: `extensions/companion`.
 - [ ] ComfyUI launcher port mismatch repair (agent tool) — S *(backlog)*
 - [ ] Live checks never run: caption translation with a real model; MiniMax Music 3; sync.so lip-sync; Qwen3 TTS voices
 - [ ] `test:sfx-library` failed once during a full test run and passed on three reruns: find the flaky test
+- [x] Help Center roadmap still listed Automatic app updates as Planned (done 2026-12-13, agent)
 
 ## Done
 

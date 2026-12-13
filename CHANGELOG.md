@@ -6,6 +6,8 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- The Help Center no longer lists automatic app updates as a planned feature, because they already ship.
+
 ## [0.6.22] - 2026-12-08
 
 ### Added

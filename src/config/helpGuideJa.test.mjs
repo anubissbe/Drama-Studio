@@ -72,3 +72,14 @@ test('every diagram label has a Japanese version, and none are stale', () => {
   const stale = Object.keys(HELP_JA.visuals).filter((key) => !source.includes(key))
   assert.deepEqual(stale, [])
 })
+
+test('Japanese guide points update questions at the updates article, not the roadmap', () => {
+  const index = buildHelpIndex(localizeHelpArticles(HELP_ARTICLES, HELP_JA))
+  const top = (query) => searchHelp(index, query)[0]?.article.id
+  assert.equal(top('アップデート'), 'app-updates')
+  assert.equal(top('新しいバージョン'), 'app-updates')
+  assert.equal(top('update'), 'app-updates')
+  const rows = HELP_JA.articles['coming-soon'].body.filter((block) => block.type === 'table').flatMap((block) => block.rows)
+  assert.ok(rows.length > 0)
+  assert.ok(!rows.some((row) => /アップデート/.test(row[0])), 'roadmap does not list app updates')
+})
