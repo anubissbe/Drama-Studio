@@ -165,6 +165,85 @@ export function resolveClipLayer(args = {}) {
 }
 
 /**
+ * One layer for clips pasted together onto one track, so their relative
+ * timing is kept: the target track when the whole pasted span is free there,
+ * else a free (or new) layer next to it. Uses the span from the first start
+ * to the last end, so the group never interleaves with other clips.
+ * Returns resolveClipLayer's result, or null when nothing fits.
+ */
+export function resolveGroupLayer({ tracks = [], clips = [], ranges = [], family = 'video', targetTrackId = null } = {}) {
+  const valid = (ranges || []).filter((range) => finite(range?.startTime) && finite(range?.duration))
+  if (valid.length === 0) return null
+  const start = Math.min(...valid.map((range) => range.startTime))
+  const end = Math.max(...valid.map((range) => range.startTime + Math.max(0, range.duration)))
+  return resolveClipLayer({ tracks, clips, startTime: start, duration: end - start, family, mode: 'free', targetTrackId })
+}
+
+/**
+ * Where a track picked by the layer logic shows on the current timeline:
+ * an existing track ({ trackId }) or a layer that does not exist yet
+ * ({ trackId: null, newLayer: { type, anchorTrackId, edge } }), drawn as a
+ * strip on the top or bottom edge of its existing neighbour.
+ */
+export function describeLayerTarget(currentTracks = [], nextTracks = [], trackId = null) {
+  if (!trackId) return null
+  const known = new Set((currentTracks || []).map((track) => track?.id))
+  if (known.has(trackId)) return { trackId, newLayer: null }
+  const list = nextTracks || []
+  const index = list.findIndex((track) => track?.id === trackId)
+  if (index < 0) return null
+  const created = list[index]
+  const below = list.slice(index + 1).find((track) => known.has(track?.id) && track.type === created.type)
+  const above = [...list.slice(0, index)].reverse().find((track) => known.has(track?.id) && track.type === created.type)
+  // A new video layer sits above its neighbour; a new audio layer below it.
+  const anchor = created.type === 'video'
+    ? (below ? { anchorTrackId: below.id, edge: 'top' } : above ? { anchorTrackId: above.id, edge: 'bottom' } : null)
+    : (above ? { anchorTrackId: above.id, edge: 'bottom' } : below ? { anchorTrackId: below.id, edge: 'top' } : null)
+  return { trackId: null, newLayer: anchor ? { type: created.type, ...anchor } : { type: created.type, anchorTrackId: null, edge: 'top' } }
+}
+
+/**
+ * What a drop of one clip will do, for the drop preview. Mirrors the commit
+ * (addClip with placement 'free'/'overwrite', magnetic insert on the main
+ * track). Returns { mode: 'overwrite'|'insert'|'layer', trackId, newLayer }
+ * or null when the clip cannot land.
+ */
+export function previewClipDrop({
+  tracks = [], clips = [], startTime = 0, duration = 0, family = 'video', targetTrackId = null,
+  overwrite = false, magneticMainTrack = false,
+} = {}) {
+  if (!targetTrackId) return null
+  if (overwrite) return { mode: 'overwrite', trackId: targetTrackId, newLayer: null }
+  if (magneticMainTrack && family === 'video' && isMainVideoTrack(tracks, targetTrackId)) {
+    return { mode: 'insert', trackId: targetTrackId, newLayer: null }
+  }
+  const placed = resolveClipLayer({ tracks, clips, startTime, duration, family, mode: 'free', targetTrackId })
+  if (!placed?.trackId) return null
+  const target = describeLayerTarget(tracks, placed.tracks, placed.trackId)
+  return target ? { mode: 'layer', ...target } : null
+}
+
+/**
+ * Where clips that are being dragged will land when released (without
+ * Ctrl/Cmd): the same layerMovedClips result commitLayeredMove applies.
+ * Clips on the magnetic main track are packed instead and are left out.
+ * Returns [{ clipId, startTime, duration, trackId, newLayer }] for the clips
+ * that will change layer.
+ */
+export function previewLayeredMove({ tracks = [], clips = [], movedClipIds = [], magneticMainTrack = false } = {}) {
+  const main = magneticMainTrack ? getMainVideoTrack(tracks) : null
+  const byId = new Map((clips || []).map((clip) => [clip?.id, clip]))
+  const ids = (movedClipIds || []).filter((id) => byId.has(id) && (!main || byId.get(id).trackId !== main.id))
+  if (ids.length === 0) return []
+  const result = layerMovedClips({ tracks, clips, movedClipIds: ids })
+  return result.relocated.map(({ clipId, toTrackId }) => {
+    const clip = result.clips.find((candidate) => candidate.id === clipId)
+    const target = describeLayerTarget(tracks, result.tracks, toTrackId)
+    return target && clip ? { clipId, startTime: clip.startTime, duration: clip.duration, ...target } : null
+  }).filter(Boolean)
+}
+
+/**
  * After clips moved, send any that now sit on top of another clip to a free
  * layer. Captions-track clips are left for the caller (overwrite rules).
  * Returns { tracks, clips, createdTracks, relocated, unresolvedIds }.

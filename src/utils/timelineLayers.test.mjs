@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   getMainVideoTrack, isTrackRangeFree, pickClipLayer, insertLayerTrack, resolveClipLayer,
   layerMovedClips, pruneEmptyAutoLayers, packMagneticTrack,
+  resolveGroupLayer, describeLayerTarget, previewClipDrop, previewLayeredMove,
 } from './timelineLayers.mjs'
 
 const video = (id, patch = {}) => ({ id, name: id, type: 'video', locked: false, visible: true, muted: false, ...patch })
@@ -170,4 +171,54 @@ test('magnetic packing refuses when a linked clip would collide', () => {
   ]
   const packed = packMagneticTrack({ clips, trackId: 'main', fps: 24 })
   assert.equal(packed.ok, false)
+})
+
+test('a pasted group takes one layer for its whole span, keeping its timing', () => {
+  const tracks = [video('video-1'), audio('audio-1')]
+  const clips = [clip('v', 'video-1', 20, 5)]
+  const free = resolveGroupLayer({ tracks, clips, ranges: [{ startTime: 0, duration: 4 }, { startTime: 10, duration: 4 }], targetTrackId: 'video-1' })
+  assert.equal(free.trackId, 'video-1', 'span 0-14 is free on the target')
+  const taken = resolveGroupLayer({ tracks, clips, ranges: [{ startTime: 10, duration: 4 }, { startTime: 30, duration: 2 }], targetTrackId: 'video-1' })
+  assert.equal(taken.trackId, 'video-2', 'a clip in the gap of the span still moves the group to a layer')
+  assert.deepEqual(taken.tracks.map(t => t.id), ['video-2', 'video-1', 'audio-1'])
+  const sound = resolveGroupLayer({ tracks, clips: [clip('a', 'audio-1', 0, 9)], ranges: [{ startTime: 2, duration: 1 }], family: 'audio', targetTrackId: 'audio-1' })
+  assert.equal(sound.createdTrack.type, 'audio')
+  assert.equal(resolveGroupLayer({ tracks, clips, ranges: [], targetTrackId: 'video-1' }), null)
+})
+
+test('a layer that does not exist yet is described by the edge of its neighbour', () => {
+  const tracks = [video('video-2'), video('video-1'), audio('audio-1')]
+  assert.deepEqual(describeLayerTarget(tracks, tracks, 'video-1'), { trackId: 'video-1', newLayer: null })
+  const withVideo = insertLayerTrack(tracks, { type: 'video', beforeTrackId: 'video-1' })
+  assert.deepEqual(describeLayerTarget(tracks, withVideo.tracks, withVideo.track.id).newLayer,
+    { type: 'video', anchorTrackId: 'video-1', edge: 'top' })
+  const withAudio = insertLayerTrack(tracks, { type: 'audio', afterTrackId: 'audio-1' })
+  assert.deepEqual(describeLayerTarget(tracks, withAudio.tracks, withAudio.track.id).newLayer,
+    { type: 'audio', anchorTrackId: 'audio-1', edge: 'bottom' })
+  assert.equal(describeLayerTarget(tracks, tracks, 'missing'), null)
+})
+
+test('drop preview matches the commit: free layer, new layer, overwrite, magnetic insert', () => {
+  const tracks = [video('video-2'), video('video-1'), audio('audio-1')]
+  const clips = [clip('v', 'video-1', 0, 20)]
+  const args = { tracks, clips, startTime: 5, duration: 4, family: 'video', targetTrackId: 'video-1' }
+  assert.deepEqual(previewClipDrop(args), { mode: 'layer', trackId: 'video-2', newLayer: null })
+  const busy = [...clips, clip('t', 'video-2', 0, 20)]
+  assert.deepEqual(previewClipDrop({ ...args, clips: busy }),
+    { mode: 'layer', trackId: null, newLayer: { type: 'video', anchorTrackId: 'video-1', edge: 'top' } })
+  assert.deepEqual(previewClipDrop({ ...args, overwrite: true }), { mode: 'overwrite', trackId: 'video-1', newLayer: null })
+  assert.deepEqual(previewClipDrop({ ...args, magneticMainTrack: true }), { mode: 'insert', trackId: 'video-1', newLayer: null })
+  assert.deepEqual(previewClipDrop({ ...args, startTime: 30 }), { mode: 'layer', trackId: 'video-1', newLayer: null }, 'a free spot stays on the target')
+})
+
+test('drag preview shows where covering clips land, same as layerMovedClips', () => {
+  const tracks = [video('video-1'), audio('audio-1')]
+  const clips = [clip('a', 'video-1', 0, 10), clip('b', 'video-1', 3, 4)]
+  const [landing] = previewLayeredMove({ tracks, clips, movedClipIds: ['b'] })
+  assert.equal(landing.clipId, 'b')
+  assert.equal(landing.trackId, null)
+  assert.deepEqual(landing.newLayer, { type: 'video', anchorTrackId: 'video-1', edge: 'top' })
+  assert.equal(landing.startTime, 3)
+  assert.deepEqual(previewLayeredMove({ tracks, clips, movedClipIds: ['b'], magneticMainTrack: true }), [], 'the magnetic main track packs instead')
+  assert.deepEqual(previewLayeredMove({ tracks, clips: [clip('a', 'video-1', 0, 2), clip('b', 'video-1', 3, 4)], movedClipIds: ['b'] }), [])
 })

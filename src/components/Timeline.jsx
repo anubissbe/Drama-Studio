@@ -79,7 +79,9 @@ import {
   formatEditorHotkey,
   getEditorHotkeys,
   matchEditorHotkey,
+  matchNudgeHotkey,
 } from '../services/editorHotkeys'
+import { previewClipDrop, previewLayeredMove } from '../utils/timelineLayers.mjs'
 import MasterAudioMeter from './AudioMeter'
 import GenerateMusicPopover from './GenerateMusicPopover'
 import { analyzeAudioSource } from '../services/audioAnalysis'
@@ -691,6 +693,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
   
   // Clip dragging state (moving clips within timeline)
   const [clipDragState, setClipDragState] = useState(null) // { clipId, startX, originalStartTime, originalTrackId }
+  const [dragOverwriteHeld, setDragOverwriteHeld] = useState(false) // Ctrl/Cmd during a clip drag: overwrite on release
   const clipDragHistorySavedRef = useRef(false)
   // Ids spawned by the Alt-drag duplicate gesture; lives outside clipDragState
   // because the drag effect re-runs (and would tear down state) on every move.
@@ -823,6 +826,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
   const [moveOffsetFramesInput, setMoveOffsetFramesInput] = useState('+0')
   const [moveOffsetError, setMoveOffsetError] = useState('')
   const moveOffsetInputRef = useRef(null)
+  const moveOffsetOverwriteRef = useRef(false) // Ctrl/Cmd held when applying Move by…
   const [durationDeltaDialogOpen, setDurationDeltaDialogOpen] = useState(false)
   const [durationDeltaMode, setDurationDeltaMode] = useState('timecode')
   const [durationDeltaInput, setDurationDeltaInput] = useState('+00:00:00:00')
@@ -1664,10 +1668,12 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
   // scope) or the live captions clip to seed the workspace from
   // (seedFromClipId, timeline scope).
   const [captionWorkspaceSession, setCaptionWorkspaceSession] = useState(null) // { asset, scope, replaceClipId, seedFromClipId }
-  const handlePasteAtPlayhead = useCallback(() => {
+  // Paste never cuts: the clips go to a free layer when the spot is taken.
+  // { overwrite: true } (Ctrl/Cmd+Shift+V) keeps the classic overwrite.
+  const handlePasteAtPlayhead = useCallback((options = {}) => {
     if (!activeTrackId || copiedClips.length === 0) return false
     if (copiedClips.some(clip => clip.type === 'compound')) return false
-    pasteClipsAtPlayhead(activeTrackId, getLivePlayhead(), assets)
+    pasteClipsAtPlayhead(activeTrackId, getLivePlayhead(), assets, { placement: options?.overwrite === true ? 'overwrite' : 'free' })
     return true
   }, [activeTrackId, assets, copiedClips, pasteClipsAtPlayhead])
   const assetsById = useMemo(() => {
@@ -2119,6 +2125,20 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
     )
   }
 
+  // While a clip drag is live (no Ctrl/Cmd), where each moved clip that now
+  // covers another clip will land on release: commitLayeredMove applies the
+  // same layerMovedClips result.
+  const clipDragLandings = useMemo(() => {
+    if (!clipDragState?.hasMoved || clipDragState.pendingAutoCreateVideoTrack || dragOverwriteHeld) return []
+    const movedClipIds = clipDragState.movingClipIds || (clipDragState.originalPositions || []).map(({ id }) => id)
+    return previewLayeredMove({
+      tracks,
+      clips,
+      movedClipIds,
+      magneticMainTrack: magneticMainTrack === true && !compoundEditContext,
+    })
+  }, [clipDragState, dragOverwriteHeld, tracks, clips, magneticMainTrack, compoundEditContext])
+
   const renderAssetDropPreviewClip = (track) => {
     if (!assetDropPreview || assetDropPreview.trackId !== track.id) return null
 
@@ -2167,7 +2187,65 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
             + track on drop
           </div>
         )}
+        {!assetDropPreview.willCreateTrack && assetDropPreview.landingMode && assetDropPreview.landingMode !== 'layer' && (
+          <div className="absolute bottom-1 left-1 text-[8px] text-white/85 bg-black/45 rounded px-1 py-0.5">
+            {assetDropPreview.landingMode === 'overwrite' ? 'Overwrite' : 'Insert'}
+          </div>
+        )}
+        {assetDropPreview.newLayerAnchorTrackId && (
+          <div className="absolute bottom-1 left-1 text-[8px] text-white/85 bg-black/45 rounded px-1 py-0.5">
+            New layer {assetDropPreview.newLayerEdge === 'bottom' ? 'below' : 'above'}
+          </div>
+        )}
       </div>
+    )
+  }
+
+  // Where a drop or a dragged clip will land when it is a layer that does
+  // not exist yet: a lime strip on the edge of the neighbouring track. Clips
+  // being dragged that will move to another existing layer get a dashed
+  // outline there. Mirrors what the commit does (see timelineLayers.mjs).
+  const renderLayerLandingPreview = (track) => {
+    const strips = []
+    if (assetDropPreview?.newLayerAnchorTrackId === track.id) {
+      strips.push({ key: 'asset', edge: assetDropPreview.newLayerEdge, startTime: assetDropPreview.startTime, duration: assetDropPreview.duration })
+    }
+    const ghosts = []
+    for (const landing of clipDragLandings) {
+      if (landing.newLayer?.anchorTrackId === track.id) {
+        strips.push({ key: `clip-${landing.clipId}`, edge: landing.newLayer.edge, startTime: landing.startTime, duration: landing.duration })
+      } else if (landing.trackId === track.id) {
+        ghosts.push(landing)
+      }
+    }
+    if (strips.length === 0 && ghosts.length === 0) return null
+    return (
+      <>
+        {strips.map((strip, index) => (
+          <div
+            key={strip.key}
+            data-testid="timeline-new-layer-preview"
+            className={`absolute inset-x-0 ${strip.edge === 'bottom' ? 'bottom-0' : 'top-0'} h-[3px] bg-sf-accent pointer-events-none z-30`}
+          >
+            {index === 0 && (
+              <span
+                className={`absolute ${strip.edge === 'bottom' ? 'bottom-[3px]' : 'top-[3px]'} rounded-sm bg-sf-accent px-1 text-[8px] font-semibold text-black whitespace-nowrap`}
+                style={{ left: `${Math.max(0, strip.startTime * pixelsPerSecond)}px` }}
+              >
+                New layer
+              </span>
+            )}
+          </div>
+        ))}
+        {ghosts.map((ghost) => (
+          <div
+            key={`ghost-${ghost.clipId}`}
+            data-testid="timeline-layer-landing-preview"
+            className="absolute top-0.5 bottom-0.5 rounded-sm border border-dashed border-sf-accent bg-sf-accent/10 pointer-events-none z-30"
+            style={{ left: `${ghost.startTime * pixelsPerSecond}px`, width: `${Math.max(4, ghost.duration * pixelsPerSecond)}px` }}
+          />
+        ))}
+      </>
     )
   }
 
@@ -2893,6 +2971,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
 
   const openMoveOffsetDialog = useCallback(() => {
     if (selectedClipIds.length === 0) return
+    moveOffsetOverwriteRef.current = false
     setMoveOffsetMode('timecode')
     setMoveOffsetInput('+00:00:00:00')
     setMoveOffsetFramesInput('+0')
@@ -2927,38 +3006,13 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
       return
     }
 
-    const selectedClips = clips.filter(clip => selectedClipIds.includes(clip.id))
-    if (selectedClips.length === 0) {
-      closeMoveOffsetDialog()
-      return
-    }
-
-    const proposed = selectedClips.map((clip) => ({
-      id: clip.id,
-      startTime: clip.startTime + parsed.seconds,
-    }))
-    const minStart = Math.min(...proposed.map(clip => clip.startTime))
-    const shift = minStart < 0 ? -minStart : 0
-    const updates = proposed.map((clip) => ({
-      id: clip.id,
-      startTime: clip.startTime + shift,
-    }))
-
-    const hasChange = updates.some((update) => {
-      const original = selectedClips.find(clip => clip.id === update.id)
-      return original && Math.abs(original.startTime - update.startTime) > 0.000001
-    })
-
-    if (!hasChange) {
-      closeMoveOffsetDialog()
-      return
-    }
-
-    saveToHistory()
-    setSelectedClipsStartTimes(updates)
-    moveSelectedClips(0, null, true)
+    // Like a drag: a clip that lands on another clip takes a free layer.
+    // Ctrl/Cmd held while applying keeps the classic overwrite.
+    const overwrite = moveOffsetOverwriteRef.current
+    moveOffsetOverwriteRef.current = false
+    useTimelineStore.getState().offsetSelectedClips(parsed.seconds, { overwrite })
     closeMoveOffsetDialog()
-  }, [clips, closeMoveOffsetDialog, moveOffsetFramesInput, moveOffsetInput, moveOffsetMode, moveSelectedClips, saveToHistory, selectedClipIds, setSelectedClipsStartTimes, timecodeFps])
+  }, [closeMoveOffsetDialog, moveOffsetFramesInput, moveOffsetInput, moveOffsetMode, selectedClipIds, timecodeFps])
 
   const applyDurationDelta = useCallback(() => {
     if (selectedClipIds.length === 0) {
@@ -3443,6 +3497,23 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
         return
       }
 
+      // Nudge selected clips one frame. A clip that lands on another clip
+      // takes a free layer; Ctrl/Cmd held on top overwrites.
+      const nudgeLeft = matchNudgeHotkey(e, editorHotkeys[EDITOR_HOTKEY_IDS.NUDGE_LEFT])
+      const nudgeRight = nudgeLeft ? null : matchNudgeHotkey(e, editorHotkeys[EDITOR_HOTKEY_IDS.NUDGE_RIGHT])
+      if (nudgeLeft || nudgeRight) {
+        if (e.target?.closest?.('input, textarea, select, [contenteditable="true"]')
+          || active?.closest?.('input, textarea, select, [contenteditable="true"]')) return
+        if (selectedClipIds.length > 0) {
+          e.preventDefault()
+          const fps = Math.max(1, Number(useTimelineStore.getState().timelineFps) || 24)
+          useTimelineStore.getState().offsetSelectedClips((nudgeLeft ? -1 : 1) / fps, {
+            overwrite: (nudgeLeft || nudgeRight).overwrite,
+          })
+        }
+        return
+      }
+
       if (matchEditorHotkey(e, editorHotkeys[EDITOR_HOTKEY_IDS.OPEN_DURATION_BY])) {
         if (selectedClipIds.length > 0) {
           e.preventDefault()
@@ -3597,11 +3668,12 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
         }
       }
 
-      // Ctrl/Cmd + V - paste at playhead on active track
+      // Ctrl/Cmd + V - paste at playhead on active track (a free layer when
+      // the spot is taken); Ctrl/Cmd + Shift + V overwrites.
       if ((e.ctrlKey || e.metaKey) && key === 'v') {
         if (activeTrackId && copiedClips.length > 0) {
           e.preventDefault()
-          handlePasteAtPlayhead()
+          handlePasteAtPlayhead({ overwrite: e.shiftKey })
         }
       }
       
@@ -4073,6 +4145,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
       // Stand-in for the drop preview until the real asset is imported.
       sfxAsset: sfxDrag ? { id: `sfx:${sfxDrag.id}`, type: 'audio', name: sfxDrag.name, duration: sfxDrag.duration, hasAudio: true } : null,
       clientX: e.clientX,
+      overwrite: Boolean(e.ctrlKey || e.metaKey),
     }
 
     if (dragOverRafRef.current !== null) return
@@ -4083,7 +4156,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
       pendingAssetDragOverRef.current = null
       if (!payload) return
 
-      const { assetId, clientX, trackId: pendingTrackId, sfxAsset } = payload
+      const { assetId, clientX, trackId: pendingTrackId, sfxAsset, overwrite } = payload
 
       if (!assetId && !sfxAsset) {
         setDropTarget(pendingTrackId)
@@ -4117,7 +4190,22 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
       const { startTime, snapTime } = syncTiming
         ? { startTime: syncTiming.startTime, snapTime: syncTiming.startTime }
         : getSnappedDropStartTime(rawStartTime, duration)
-      setDropTarget(targetTrackId)
+      // Show where the drop really lands: the same layer pick the drop
+      // commits (a free layer, a new layer, a magnetic insert or overwrite).
+      const timelineState = useTimelineStore.getState()
+      const landing = willCreateTrack ? null : previewClipDrop({
+        tracks: timelineState.tracks,
+        clips: timelineState.clips,
+        startTime,
+        duration,
+        family: targetTrack.type,
+        targetTrackId,
+        overwrite,
+        magneticMainTrack: timelineState.magneticMainTrack === true && !timelineState.compoundEditContext,
+      })
+      const landingTrackId = landing?.trackId || targetTrackId
+      const newLayer = landing?.newLayer || null
+      setDropTarget(landingTrackId)
       if (snapTime !== null) {
         setActiveSnapTime(snapTime)
       } else {
@@ -4126,12 +4214,15 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
       setAssetDropPreview((prev) => {
         const next = {
           assetId: asset.id,
-          trackId: targetTrackId,
+          trackId: landingTrackId,
           startTime,
           duration,
           assetType: asset.type,
           name: asset.name,
           willCreateTrack,
+          landingMode: landing?.mode || null,
+          newLayerAnchorTrackId: newLayer?.anchorTrackId || null,
+          newLayerEdge: newLayer?.edge || null,
         }
         if (
           prev &&
@@ -4140,6 +4231,9 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
           prev.assetType === next.assetType &&
           prev.name === next.name &&
           prev.willCreateTrack === next.willCreateTrack &&
+          prev.landingMode === next.landingMode &&
+          prev.newLayerAnchorTrackId === next.newLayerAnchorTrackId &&
+          prev.newLayerEdge === next.newLayerEdge &&
           Math.abs(prev.startTime - next.startTime) < 0.0001 &&
           Math.abs(prev.duration - next.duration) < 0.0001
         ) {
@@ -5426,6 +5520,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
     }
 
     const handleMouseMove = (e) => {
+      setDragOverwriteHeld(Boolean(e.ctrlKey || e.metaKey))
       const deltaX = e.clientX - clipDragState.startX
       const deltaY = e.clientY - clipDragState.startY
       
@@ -5641,6 +5736,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
         }
       } finally {
         setClipDragState(null)
+        setDragOverwriteHeld(false)
         clipDragHistorySavedRef.current = false
         dragDuplicatesRef.current = null // any Alt-drag copies stay put — that IS the committed duplicate
         clearActiveSnap()
@@ -5650,12 +5746,14 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
     // Alt can flip while the mouse is still, so track the key directly too.
     // preventDefault keeps Alt from focusing the app menu mid-gesture.
     const handleDragKeyDown = (e) => {
+      if (e.key === 'Control' || e.key === 'Meta') setDragOverwriteHeld(true)
       if (e.key === 'Alt') {
         e.preventDefault()
         syncAltDuplicate(true)
       }
     }
     const handleDragKeyUp = (e) => {
+      if (e.key === 'Control' || e.key === 'Meta') setDragOverwriteHeld(false)
       if (e.key === 'Alt') {
         e.preventDefault()
         syncAltDuplicate(false)
@@ -6264,6 +6362,10 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
     matchFrame: (clip) => openMatchFrameForClip(clip),
     openColorMatch: () => useTimelineStore.getState().requestColorMatch(),
     openMoveByOffset: () => openMoveOffsetDialog(),
+    addTextAtPlayhead: () => addTextClipAtPlayhead(),
+    addShapeAtPlayhead: () => addShapeClipAtPlayhead(),
+    addAdjustmentAtPlayhead: () => handleAddAdjustmentLayer(),
+    canAddOverlay: () => !compoundEditContext,
     getSmartReplaceEligibility: (clipId) => getSmartReplaceEligibility({ clips: useTimelineStore.getState().clips, tracks: useTimelineStore.getState().tracks, selectedClipIds: useTimelineStore.getState().selectedClipIds }, clipId),
   }
   useEffect(() => registerCommandProvider('timeline', (context) => buildTimelineCommands(commandHandlersRef.current, context)), [])
@@ -7607,6 +7709,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                   )
                 })}
                 {renderAssetDropPreviewClip(track)}
+                {renderLayerLandingPreview(track)}
                 
                 {/* Applied transitions and Trim-tool roll handles. Idle cuts have no overlay. */}
                 {getAdjacentClips(track.id).map(({ clipA, clipB, transition, isOverlapping, gap, isTrueEditPoint }) => {
@@ -8105,6 +8208,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                   )
                 })}
                 {renderAssetDropPreviewClip(track)}
+                {renderLayerLandingPreview(track)}
                 
                 {/* Roll edit zones between adjacent audio clips */}
                 {getAdjacentClips(track.id).map(({ clipA, clipB, isTrueEditPoint }) => {
@@ -8943,6 +9047,9 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
 
             <form
               className="space-y-3 px-4 py-3"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') moveOffsetOverwriteRef.current = Boolean(e.ctrlKey || e.metaKey)
+              }}
               onSubmit={(e) => {
                 e.preventDefault()
                 applyMoveOffset()
@@ -9028,6 +9135,10 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                 <p className="text-xs text-sf-error">{moveOffsetError}</p>
               )}
 
+              <p className="text-[11px] text-sf-text-muted">
+                A clip that lands on another clip goes to a free layer. Hold Ctrl (Cmd on a Mac) while applying to overwrite instead.
+              </p>
+
               <div className="flex items-center justify-end gap-2 pt-1">
                 <button
                   type="button"
@@ -9038,6 +9149,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                 </button>
                 <button
                   type="submit"
+                  onMouseDown={(e) => { moveOffsetOverwriteRef.current = Boolean(e.ctrlKey || e.metaKey) }}
                   className="rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-black transition-colors hover:bg-sf-accent/90"
                 >
                   Move Clips

@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Paste and clip nudges (Alt+Left/Right, Move by…) no longer cut clips: they take a free layer, and holding Ctrl overwrites (Ctrl+Shift+V to paste over). The timeline now shows which layer a drop or drag will land on, and Add text, Add shape and Add adjustment layer are in the command palette.
 - Fixed a preview error that happened when the playhead was inside a transition between two clips.
 - The Assistant (and connected agents) can now storyboard a brief: it previews a numbered shot list with prompts, generates the shots after you Apply, and builds a "Storyboard review" timeline with a title card on each shot.
 - New: right-click a video clip and choose "Make sound effects (AI)…" to have MMAudio (runs on your PC through ComfyUI) make footsteps, doors and ambience that match the picture. The sound lands on a new audio track under the clip; one Undo removes it.

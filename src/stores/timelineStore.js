@@ -40,7 +40,7 @@ import { getKeyframeTimeTolerance } from '../utils/keyframes'
 import { DEFAULT_SHAPE_MASK, normalizeShapeMask } from '../utils/shapeMask'
 import { normalizeTrackMatte } from '../utils/trackMatte'
 import { translateTransitionsForClipMoves } from '../utils/transitionClipMoves.mjs'
-import { getMainVideoTrack, layerMovedClips, packMagneticTrack, pruneEmptyAutoLayers, resolveClipLayer } from '../utils/timelineLayers.mjs'
+import { getMainVideoTrack, layerMovedClips, packMagneticTrack, pruneEmptyAutoLayers, resolveClipLayer, resolveGroupLayer } from '../utils/timelineLayers.mjs'
 import { isBetweenClipTransition } from '../utils/transitionKinds'
 import { DEFAULT_LINE_THICKNESS, DEFAULT_SHAPE_PROPERTIES, getShapeDisplayName, normalizeShapeProperties } from '../utils/shapes'
 import { normalizeFrameSamplingMode, isOpticalFlowCacheUsable } from '../utils/frameSampling'
@@ -1252,11 +1252,13 @@ const withCompoundGuards = (actions, get) => {
       if (compounds.length && changes.length && (badPositions(state, changes) || state.rippleEditMode)) return denied(name)
       if (compounds.length && ['addClip', 'addTextClip', 'addShapeClip', 'addAdjustmentClip', 'pasteClipsAtPlayhead'].includes(name)) {
         const trackId = args[0]
-        const options = name === 'addClip' ? args[4] : name === 'addAdjustmentClip' ? args[2] : args[1]
+        const options = name === 'addClip' ? args[4] : name === 'addAdjustmentClip' ? args[2] : name === 'pasteClipsAtPlayhead' ? args[3] : args[1]
         // Layer placement never lands on an occupied range, compounds included.
         const layered = name === 'addClip'
           ? ['free', 'overlay'].includes(options?.placement)
-          : name !== 'pasteClipsAtPlayhead' && options?.placement !== 'overwrite'
+          : name === 'pasteClipsAtPlayhead'
+            ? options?.placement !== 'overwrite' && !isCaptionsTrack(state.tracks.find(track => track.id === trackId))
+            : options?.placement !== 'overwrite'
         if (layered) return action(...args)
         const startTime = name === 'addAdjustmentClip' ? args[1] : name === 'pasteClipsAtPlayhead' ? args[1] : args[2]
         const start = startTime ?? Math.max(0, ...state.clips.filter(clip => clip.trackId === trackId).map(clip => clip.startTime + clip.duration))
@@ -3161,13 +3163,19 @@ export const useTimelineStore = create(
 
   /**
    * Paste copied clips at playhead on the given track. Only pastes clips that match track type.
-   * @param {string} trackId - Active track ID
+   * By default the pasted clips never cut what is there: when their span is
+   * taken on the track they go together to a free (or new) layer next to it,
+   * keeping their relative timing. placement 'overwrite' keeps the classic
+   * behaviour (the captions track always overwrites). One undo step.
+   * @param {string} requestedTrackId - Active track ID
    * @param {number} startTime - Playhead position (seconds)
    * @param {Array} assets - Assets array (from assetsStore) to resolve assetId for video/image/audio
+   * @param {{ placement?: 'free'|'overwrite' }} [options]
+   * @returns {{ trackId: string, clipIds: Array<string>, createdTrack: object|null }|undefined}
    */
-  pasteClipsAtPlayhead: (trackId, startTime, assets = []) => {
+  pasteClipsAtPlayhead: (requestedTrackId, startTime, assets = [], options = {}) => {
     const state = get()
-    const track = state.tracks.find(t => t.id === trackId)
+    const track = state.tracks.find(t => t.id === requestedTrackId)
     if (!track || state.copiedClips.length === 0) return
 
     const fps = state.timelineFps || 24
@@ -3184,9 +3192,36 @@ export const useTimelineStore = create(
     const toPaste = state.copiedClips.filter(matchesTrack).sort((a, b) => (a.relativeStart ?? 0) - (b.relativeStart ?? 0))
     if (toPaste.length === 0) return
 
+    const assetsById = new Map((assets || []).map(a => [a.id, a]))
+    // Layered paste: one free layer for the whole group (see resolveGroupLayer).
+    const placement = options?.placement === 'overwrite' || captionsTrack ? 'overwrite' : 'free'
+    let trackId = requestedTrackId
+    let nextTracks = null
+    let createdTrack = null
+    if (placement === 'free') {
+      const ranges = toPaste.map((template) => {
+        const isMedia = !['adjustment', 'text', 'shape'].includes(template.type)
+        const asset = isMedia && template.assetId ? assetsById.get(template.assetId) : null
+        if (isMedia && !asset) return null
+        const sourceDuration = isMedia ? (template.sourceDuration ?? (asset.duration || asset.settings?.duration) ?? 5) : 5
+        const rawDuration = template.duration ?? (!isMedia || template.type === 'image' ? 5 : sourceDuration)
+        return {
+          startTime: roundToFrame(startTime + (template.relativeStart ?? 0), fps),
+          duration: roundDurationToFrame(rawDuration, fps),
+        }
+      }).filter(Boolean)
+      if (ranges.length === 0) return
+      const layer = resolveGroupLayer({ tracks: state.tracks, clips: state.clips, ranges, family: track.type, targetTrackId: requestedTrackId })
+      if (!layer?.trackId) return
+      trackId = layer.trackId
+      if (layer.createdTrack) {
+        nextTracks = layer.tracks
+        createdTrack = layer.createdTrack
+      }
+    }
+
     get().saveToHistory()
 
-    const assetsById = new Map((assets || []).map(a => [a.id, a]))
     let clips = [...state.clips]
     let clipCounter = getNextClipCounter(state.clips, state.clipCounter || 1)
     const newIds = []
@@ -3336,7 +3371,7 @@ export const useTimelineStore = create(
           fadeOut: template.type === 'audio' ? clampAudioFadeDuration(template.fadeOut, duration) : undefined,
           ...(template.type === 'audio' && template.volumeEnvelope != null ? { volumeEnvelope: normalizeAudioVolumeEnvelope(template.volumeEnvelope) } : {}),
           ...(template.type === 'audio' && template.audioEq != null ? { audioEq: normalizeAudioEq(template.audioEq) } : {}),
-          color: isVideoTrack ? getVideoColor(clipCounter) : getAudioColor(track.id),
+          color: isVideoTrack ? getVideoColor(clipCounter) : getAudioColor(trackId),
           type: template.type,
           enabled: template.enabled !== false,
           url: asset.url,
@@ -3356,11 +3391,13 @@ export const useTimelineStore = create(
 
     const maxEnd = Math.max(...clips.map(c => c.startTime + c.duration), startTime + 1)
     set({
+      ...(nextTracks && newIds.length > 0 ? { tracks: nextTracks } : {}),
       clips,
       clipCounter,
       selectedClipIds: newIds.length > 0 ? newIds : state.selectedClipIds,
       duration: Math.max(state.duration, maxEnd + 10),
     })
+    return { trackId, clipIds: newIds, createdTrack: newIds.length > 0 ? createdTrack : null }
   },
 
   /**
@@ -3912,6 +3949,35 @@ export const useTimelineStore = create(
       get().moveSelectedClips(0, null, true, layered.unresolvedIds)
     }
     return { relocated: layered.relocated, createdTracks: layered.createdTracks, removedTrackIds }
+  },
+
+  /**
+   * Move the selected clips by a signed time offset (Move by…, keyboard
+   * nudges). Like a drag, a clip that lands on another clip goes to a free
+   * layer; `overwrite: true` (Ctrl/Cmd held) keeps the classic cut. The
+   * group never moves before 0. Saves one undo checkpoint.
+   * @param {number} deltaSeconds
+   * @param {{ overwrite?: boolean, clipIds?: Array<string> }} [options]
+   * @returns {boolean} true when something moved
+   */
+  offsetSelectedClips: (deltaSeconds, options = {}) => {
+    const state = get()
+    const delta = Number(deltaSeconds)
+    if (!Number.isFinite(delta) || Math.abs(delta) < 1e-9) return false
+    const ids = dedupeClipIds(Array.isArray(options?.clipIds) && options.clipIds.length > 0 ? options.clipIds : state.selectedClipIds)
+    const moving = state.clips.filter(clip => ids.includes(clip.id))
+    if (moving.length === 0) return false
+    const minStart = Math.min(...moving.map(clip => clip.startTime + delta))
+    const shift = minStart < 0 ? -minStart : 0
+    const updates = moving.map(clip => ({ id: clip.id, startTime: clip.startTime + delta + shift }))
+    if (!updates.some((update, index) => Math.abs(update.startTime - moving[index].startTime) > 1e-6)) return false
+    const fromTrackIds = [...new Set(moving.map(clip => clip.trackId))]
+    const movingIds = moving.map(clip => clip.id)
+    get().saveToHistory()
+    get().setSelectedClipsStartTimes(updates, movingIds)
+    if (options?.overwrite === true) get().moveSelectedClips(0, null, true, movingIds)
+    else get().commitLayeredMove(movingIds, { fromTrackIds })
+    return true
   },
 
   /**

@@ -141,3 +141,56 @@ test('split targets the selected clips, else the active track, never other layer
   const locked = { ...state, tracks: tracks.map(t => (t.id === 'video-2' ? { ...t, locked: true } : t)) }
   assert.deepEqual(getSplitTargets(locked).map(c => c.id), ['v'])
 })
+
+test('paste onto a taken spot lands on a free layer, keeps the group timing, one undo', () => {
+  reset({ clips: [clip('v', 'video-1', 0, 30), clip('x', 'video-1', 40, 2), clip('y', 'video-1', 44, 2)] })
+  store.getState().selectClips(['x', 'y'])
+  store.getState().copySelectedClips()
+  const assets = [asset('x'), asset('y')]
+  const result = store.getState().pasteClipsAtPlayhead('video-1', 10, assets)
+  assert.equal(result.trackId, 'video-2')
+  const pasted = result.clipIds.map(get)
+  assert.deepEqual(pasted.map(c => [c.trackId, c.startTime]), [['video-2', 10], ['video-2', 14]], 'relative layout kept')
+  assert.equal(get('v').duration, 30, 'the clip underneath is not cut')
+  assert.equal(store.getState().clips.filter(c => c.trackId === 'video-1').length, 3)
+  store.getState().undo()
+  assert.deepEqual(store.getState().tracks.map(t => t.id), ['video-1', 'audio-1'], 'one undo removes the paste and its layer')
+  assert.equal(store.getState().clips.length, 3)
+})
+
+test('paste on a free spot stays on the active track; overwrite placement keeps the classic cut', () => {
+  reset({ clips: [clip('v', 'video-1', 0, 30), clip('x', 'video-1', 40, 2)] })
+  store.getState().selectClips(['x'])
+  store.getState().copySelectedClips()
+  const free = store.getState().pasteClipsAtPlayhead('video-1', 50, [asset('x')])
+  assert.equal(free.trackId, 'video-1')
+  const cut = store.getState().pasteClipsAtPlayhead('video-1', 10, [asset('x')], { placement: 'overwrite' })
+  assert.equal(cut.trackId, 'video-1')
+  assert.equal(store.getState().tracks.length, 2, 'no layer created')
+  assert.equal(get('v').duration, 10, 'overwrite cut the clip underneath')
+})
+
+test('nudging onto another clip lifts to a free layer; overwrite cuts; one undo each', () => {
+  reset({ clips: [clip('a', 'video-1', 0, 10), clip('b', 'video-1', 10, 4)], selectedClipIds: ['b'] })
+  assert.equal(store.getState().offsetSelectedClips(-1 / 24), true)
+  assert.equal(get('b').trackId, 'video-2')
+  assert.equal(get('b').startTime, 10 - 1 / 24)
+  assert.equal(get('a').duration, 10, 'the clip underneath is not cut')
+  store.getState().undo()
+  assert.equal(get('b').trackId, 'video-1')
+  assert.equal(get('b').startTime, 10)
+  assert.deepEqual(store.getState().tracks.map(t => t.id), ['video-1', 'audio-1'])
+
+  store.getState().selectClips(['b'])
+  store.getState().offsetSelectedClips(-1 / 24, { overwrite: true })
+  assert.equal(get('b').trackId, 'video-1')
+  assert.ok(Math.abs(get('a').duration - (10 - 1 / 24)) < 1e-6, 'overwrite trims the clip underneath')
+  assert.equal(store.getState().offsetSelectedClips(0), false)
+})
+
+test('nudging never moves the group before 0', () => {
+  reset({ clips: [clip('a', 'video-1', 0.5, 2), clip('b', 'video-1', 5, 2)], selectedClipIds: ['a', 'b'] })
+  store.getState().offsetSelectedClips(-3)
+  assert.equal(get('a').startTime, 0)
+  assert.equal(get('b').startTime, 4.5)
+})

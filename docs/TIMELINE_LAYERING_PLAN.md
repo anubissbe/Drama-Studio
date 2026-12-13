@@ -53,6 +53,28 @@ Pure logic in `src/utils/timelineLayers.mjs` (unit tested):
   A drop or move onto the main track inserts instead of layering. If a linked
   partner would collide with another clip, packing is skipped.
 
+## Follow-ups (paste, nudges, preview, palette)
+
+- **Paste** (`pasteClipsAtPlayhead(trackId, time, assets, { placement })`):
+  'free' by default. `resolveGroupLayer` picks one layer for the whole pasted
+  span (first start to last end) so the group keeps its relative timing: the
+  active track when that span is free, else a free or new layer next to it.
+  `placement: 'overwrite'` (Ctrl/Cmd+Shift+V) and the captions track keep the
+  old cut. One undo step, including a created layer.
+- **Nudges**: `offsetSelectedClips(seconds, { overwrite })` backs Move by… and
+  the new Alt+Left/Right one-frame nudge hotkeys (`timeline.nudgeLeft/Right`,
+  rebindable). It commits through `commitLayeredMove`; Ctrl/Cmd held on top
+  (`matchNudgeHotkey`, Ctrl+Enter or Ctrl+click in Move by…) overwrites.
+- **Preview**: asset drops use `previewClipDrop` (same pick as `addClip`
+  'free', magnetic insert, overwrite with Ctrl/Cmd); clip drags use
+  `previewLayeredMove` (same `layerMovedClips` as the commit). An existing
+  target track lights up / gets a dashed outline; a layer that does not exist
+  yet shows as a lime "New layer" strip on the edge of its neighbour
+  (`describeLayerTarget`).
+- **Command palette**: "Add text", "Add shape", "Add adjustment layer"
+  (`timeline.add-*` in `timelineCommands.js`) run the toolbar paths with
+  placement 'overlay' at the playhead.
+
 ## Old projects
 
 No data shape change. `magneticMainTrack` defaults to false. Existing tracks
@@ -62,6 +84,7 @@ have no `autoLayer` flag, so nothing is pruned. Saved clips do not move.
 
 - `src/utils/timelineLayers.test.mjs`: layer picking, track insertion,
   pruning, magnetic packing.
-- `src/utils/timelineLayersStore.test.mjs`: store-level add/move/split/undo.
+- `src/utils/timelineLayersStore.test.mjs`: store-level add/move/split/undo,
+  layered paste, nudges.
 - Packaged app over CDP: add text over a video, check the video is intact and
   the text is on a new layer; undo.

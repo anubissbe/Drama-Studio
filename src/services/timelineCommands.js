@@ -1,6 +1,6 @@
 import {
   ArrowRightLeft, AudioLines, ClipboardPaste, Crosshair, Subtitles, Download, Languages, Layers,
-  Mic2, MoveHorizontal, Music, Pencil, Pipette, ScanLine, Sparkles, Volume2, Waves,
+  Mic2, MoveHorizontal, Music, Pencil, Pipette, ScanLine, Shapes, SlidersHorizontal, Sparkles, Type, Volume2, Waves,
 } from 'lucide-react'
 import { canChainFromClip } from '../utils/frameChaining.mjs'
 import { canLipSyncClip } from '../utils/lipSyncPlan.mjs'
@@ -30,7 +30,39 @@ export function buildTimelineCommands(handlers, context = {}) {
   }
   const liveCaptions = clipType === 'captions' ? clip : captionsClip
 
+  // Text, shapes and adjustment layers go on their own layer above the
+  // picture at the playhead (placement 'overlay'): they never cut a clip.
+  const canAddLayer = () => (handlers.canAddOverlay?.() === false ? 'Leave the compound clip you are editing first.' : true)
+
   return [
+    {
+      id: 'timeline.add-text',
+      title: 'Add text',
+      group: 'Edit',
+      icon: Type,
+      keywords: ['title', 'caption text', 'lower third', 'words on screen', 'text layer', 'overlay'],
+      where: 'Timeline toolbar › Text (T)',
+      run: () => handlers.addTextAtPlayhead(),
+    },
+    {
+      id: 'timeline.add-shape',
+      title: 'Add shape',
+      group: 'Edit',
+      icon: Shapes,
+      keywords: ['rectangle', 'circle', 'solid color', 'box', 'shape layer', 'overlay'],
+      where: 'Timeline toolbar › Shape',
+      run: () => handlers.addShapeAtPlayhead(),
+    },
+    {
+      id: 'timeline.add-adjustment',
+      title: 'Add adjustment layer',
+      group: 'Edit',
+      icon: SlidersHorizontal,
+      keywords: ['color grade', 'grade everything below', 'look', 'filter layer', 'overlay'],
+      where: 'Timeline toolbar › Adjustment layer',
+      available: canAddLayer,
+      run: () => handlers.addAdjustmentAtPlayhead(),
+    },
     {
       id: 'captions.add',
       title: 'Add captions to the timeline…',

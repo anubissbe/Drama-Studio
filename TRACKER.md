@@ -78,7 +78,7 @@ Plan: `docs/PLAN_BROWSER_EXTENSIONS.md`. Code: `extensions/companion`.
 - [ ] Pacing assistant / cut on beats in the editor — M *(roadmap phase 4)*
 - [ ] Rough cut from a script for footage you shot — L *(roadmap phase 5)*
 - [ ] EDL / OpenTimelineIO export — S *(audit #16)*
-- [ ] Timeline layering follow-ups: paste and keyboard nudges still overwrite; drop preview does not yet show the layer a clip will land on; command-palette entries for Add text / Add shape — S *(TIMELINE_LAYERING_PLAN)*
+- [x] Timeline layering follow-ups: paste and keyboard nudges still overwrite; drop preview does not yet show the layer a clip will land on; command-palette entries for Add text / Add shape — S *(TIMELINE_LAYERING_PLAN)* (done 2026-12-13, agent)
 
 ## Projects, product and release
 

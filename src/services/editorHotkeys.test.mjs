@@ -10,6 +10,7 @@ import {
   getEditorHotkeyPresetMatch,
   hotkeyEventToBinding,
   matchEditorHotkey,
+  matchNudgeHotkey,
   mergeEditorHotkeys,
 } from './editorHotkeys.js'
 
@@ -147,4 +148,19 @@ test('physical number-row keys stay stable across keyboard layouts', () => {
   assert.equal(hotkeyEventToBinding(nonUsDigitEvent), '1')
   assert.equal(matchEditorHotkey(nonUsDigitEvent, '1'), true)
   assert.equal(matchEditorHotkey(nonUsDigitEvent, '&'), true)
+})
+
+test('clip nudges default to Alt+Arrow; Ctrl/Cmd on top asks for overwrite', () => {
+  const left = DEFAULT_EDITOR_HOTKEYS[EDITOR_HOTKEY_IDS.NUDGE_LEFT]
+  const right = DEFAULT_EDITOR_HOTKEYS[EDITOR_HOTKEY_IDS.NUDGE_RIGHT]
+  assert.equal(left, 'Alt+ArrowLeft')
+  assert.equal(right, 'Alt+ArrowRight')
+  assert.deepEqual(matchNudgeHotkey(keyboardEvent({ key: 'ArrowLeft', altKey: true }), left), { overwrite: false })
+  assert.deepEqual(matchNudgeHotkey(keyboardEvent({ key: 'ArrowLeft', altKey: true, ctrlKey: true }), left), { overwrite: true })
+  assert.deepEqual(matchNudgeHotkey(keyboardEvent({ key: 'ArrowRight', altKey: true, metaKey: true }), right), { overwrite: true })
+  assert.equal(matchNudgeHotkey(keyboardEvent({ key: 'ArrowLeft' }), left), null, 'plain arrows stay frame steps')
+  assert.equal(matchNudgeHotkey(keyboardEvent({ key: 'ArrowLeft', ctrlKey: true }), left), null)
+  assert.equal(matchNudgeHotkey(keyboardEvent({ key: 'ArrowLeft', altKey: true }), ''), null)
+  // A binding that already uses Ctrl has no overwrite variant.
+  assert.deepEqual(matchNudgeHotkey(keyboardEvent({ key: ',', ctrlKey: true }), 'Ctrl+,'), { overwrite: false })
 })

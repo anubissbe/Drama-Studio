@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { pushRecentCommand, rankCommands } from './commandSearch.mjs'
+import { buildTimelineCommands } from '../services/timelineCommands.js'
 
 const commands = [
   { id: 'go-editor', title: 'Go to Editor', group: 'Go to' },
@@ -40,4 +41,28 @@ test('punctuation and case are ignored', () => {
 test('recent list is unique, newest first, capped', () => {
   assert.deepEqual(pushRecentCommand(['a', 'b', 'c'], 'b'), ['b', 'a', 'c'])
   assert.deepEqual(pushRecentCommand(['a', 'b', 'c'], 'd', 3), ['d', 'a', 'b'])
+})
+
+test('the palette finds Add text, Add shape and Add adjustment layer, placed as overlays', () => {
+  const calls = []
+  const handlers = {
+    addTextAtPlayhead: () => calls.push('text'),
+    addShapeAtPlayhead: () => calls.push('shape'),
+    addAdjustmentAtPlayhead: () => calls.push('adjustment'),
+    canAddOverlay: () => true,
+  }
+  const timeline = buildTimelineCommands(handlers, {})
+  const find = (query) => rankCommands(timeline, query).map((command) => command.id)
+  assert.equal(find('add text')[0], 'timeline.add-text')
+  assert.equal(find('add shape')[0], 'timeline.add-shape')
+  assert.equal(find('adjustment layer')[0], 'timeline.add-adjustment')
+  assert.ok(find('title').includes('timeline.add-text'))
+  for (const id of ['timeline.add-text', 'timeline.add-shape', 'timeline.add-adjustment']) {
+    const command = timeline.find((entry) => entry.id === id)
+    assert.equal(command.available ? command.available() : true, true)
+    command.run()
+  }
+  assert.deepEqual(calls, ['text', 'shape', 'adjustment'])
+  const inCompound = buildTimelineCommands({ ...handlers, canAddOverlay: () => false }, {})
+  assert.match(String(inCompound.find((entry) => entry.id === 'timeline.add-adjustment').available()), /compound/)
 })

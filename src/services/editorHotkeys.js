@@ -22,6 +22,8 @@ export const EDITOR_HOTKEY_IDS = {
   SPLIT_ACTIVE: 'timeline.splitActive',
   SPLIT_ALL: 'timeline.splitAll',
   OPEN_MOVE_BY: 'timeline.openMoveBy',
+  NUDGE_LEFT: 'timeline.nudgeLeft',
+  NUDGE_RIGHT: 'timeline.nudgeRight',
   OPEN_DURATION_BY: 'timeline.openDurationBy',
   ADD_TEXT_CLIP: 'timeline.addTextClip',
   ADD_TRANSITION: 'timeline.addTransition',
@@ -149,6 +151,18 @@ export const EDITOR_HOTKEY_DEFINITIONS = [
     label: 'Open Move By dialog',
     description: 'Precision editing',
     defaultBinding: 'Ctrl+Shift+M',
+  },
+  {
+    id: EDITOR_HOTKEY_IDS.NUDGE_LEFT,
+    label: 'Nudge selected clips one frame earlier',
+    description: 'Precision editing (lands on a free layer; hold Ctrl to overwrite)',
+    defaultBinding: 'Alt+ArrowLeft',
+  },
+  {
+    id: EDITOR_HOTKEY_IDS.NUDGE_RIGHT,
+    label: 'Nudge selected clips one frame later',
+    description: 'Precision editing (lands on a free layer; hold Ctrl to overwrite)',
+    defaultBinding: 'Alt+ArrowRight',
   },
   {
     id: EDITOR_HOTKEY_IDS.OPEN_DURATION_BY,
@@ -357,6 +371,21 @@ export function matchEditorHotkey(event, binding) {
     pressedAlt === requiresAlt &&
     pressedShift === requiresShift
   )
+}
+
+/**
+ * Match a nudge hotkey. Holding Ctrl/Cmd on top of a binding that does not
+ * use it still matches and asks for overwrite (the clip then cuts what it
+ * lands on instead of taking a free layer).
+ * Returns { overwrite } or null.
+ */
+export function matchNudgeHotkey(event, binding) {
+  if (!event) return null
+  if (matchEditorHotkey(event, binding)) return { overwrite: false }
+  if (!(event.ctrlKey || event.metaKey)) return null
+  if (normalizeEditorHotkeyBinding(binding).split('+').includes('Ctrl')) return null
+  const stripped = { key: event.key, code: event.code, altKey: event.altKey, shiftKey: event.shiftKey, ctrlKey: false, metaKey: false }
+  return matchEditorHotkey(stripped, binding) ? { overwrite: true } : null
 }
 
 export function hotkeyEventToBinding(event) {
