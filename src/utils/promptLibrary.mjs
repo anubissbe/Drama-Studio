@@ -265,6 +265,76 @@ export function suggestionsForBlank(key, { castNames = [] } = {}) {
   return []
 }
 
+/**
+ * Start values for a prompt's blanks from what the opening field already
+ * knows (e.g. the shot's character and location). Keys are matched like
+ * fillBlanks() does; only blanks the prompt actually has are returned.
+ */
+export function presetBlankValues(blanks = [], presets = {}) {
+  const lookup = new Map()
+  for (const [name, value] of Object.entries(presets || {})) {
+    const clean = String(value ?? '').trim()
+    if (clean) lookup.set(blankKey(name), clean)
+  }
+  const values = {}
+  for (const blank of blanks || []) {
+    const value = lookup.get(blank?.key)
+    if (value) values[blank.key] = value
+  }
+  return values
+}
+
+/**
+ * Blank presets for Short Film fields: the film's title, premise, cast and
+ * locations, narrowed to one shot's character and location when a shot is
+ * given (shot.characterSlug / shot.locationSlug, as in the Short Film shot plan).
+ */
+export function shortFilmBlankValues({ draft = {}, characters = [], locations = [], shot = null } = {}) {
+  const cast = (characters || []).filter((entry) => cleanText(entry?.name))
+  const places = (locations || []).filter((entry) => cleanText(entry?.name))
+  const shotCharacter = shot?.characterSlug ? cast.find((entry) => entry.slug === shot.characterSlug) : null
+  const shotLocation = shot?.locationSlug ? places.find((entry) => entry.slug === shot.locationSlug) : null
+  const main = shotCharacter || (shot ? null : cast[0]) || null
+  const other = main ? cast.find((entry) => entry !== main) : null
+  const place = shotLocation || (shot ? null : places[0]) || null
+  const values = {
+    title: cleanText(draft?.title),
+    'series title': cleanText(draft?.title),
+    premise: cleanText(draft?.premise),
+    story: cleanText(draft?.premise),
+    topic: cleanText(draft?.premise),
+    characters: cast.map((entry) => cleanText(entry.name)).join(', '),
+  }
+  const seconds = Number(draft?.runtimeSeconds)
+  if (Number.isFinite(seconds) && seconds > 0) values.length = String(Math.max(1, Math.round(seconds / 60)))
+  if (main) {
+    for (const key of ['character', 'main character', 'hero', 'lead', 'subject']) values[key] = cleanText(main.name)
+    if (cleanText(main.visualNotes)) values.look = cleanText(main.visualNotes)
+  }
+  if (other) values['other character'] = cleanText(other.name)
+  if (place) values.location = cleanText(place.name)
+  if (shot) {
+    if (!values.subject && cleanText(shot.title)) values.subject = cleanText(shot.title)
+    if (cleanText(shot.scene)) values['scene description'] = cleanText(shot.scene)
+  }
+  return Object.fromEntries(Object.entries(values).filter(([, value]) => value))
+}
+
+/**
+ * Blank presets for a Music Video shot: its scene label and lyric moment.
+ * The shot label is not used as {subject}: it is the same director-script
+ * label as the scene (or "Shot 2"), not who or what is on screen.
+ */
+export function musicVideoShotBlankValues(shot = {}, scene = {}) {
+  const values = {
+    scene: cleanText(scene?.label),
+    'scene description': cleanText(scene?.label),
+    lyric: cleanText(shot?.scriptLyricMoment),
+    lyrics: cleanText(shot?.scriptLyricMoment),
+  }
+  return Object.fromEntries(Object.entries(values).filter(([, value]) => value))
+}
+
 const starter = (id, category, title, text, tags = []) => ({ id: `starter:${id}`, title, text, category, tags, source: 'starter', createdAt: 0, updatedAt: 0 })
 
 /** Built-in starter prompts, in plain words. Ids are stable: favorites point at them. */

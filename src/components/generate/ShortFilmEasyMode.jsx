@@ -37,6 +37,8 @@ import { useI18n } from '../../i18n/I18nContext'
 import { useMatureContent } from '../../hooks/useMatureContent'
 import { applyDirectorTemplate, directorTemplatesForContent } from '../../utils/directorTemplates.mjs'
 import PackTemplatePicker from './PackTemplatePicker'
+import PromptLibraryButtons from '../promptLibrary/PromptLibraryButtons'
+import { shortFilmBlankValues } from '../../utils/promptLibrary.mjs'
 
 const DRAFT_STORAGE_KEY = 'comfystudio-short-film-easy-mode-draft-v1'
 
@@ -668,6 +670,11 @@ export default function ShortFilmEasyMode({
     () => buildLlmBrief({ draft, characters, locations }),
     [characters, draft, locations]
   )
+  const filmBlankValues = useMemo(
+    () => shortFilmBlankValues({ draft, characters, locations }),
+    [characters, draft, locations]
+  )
+  const castNameList = useMemo(() => characters.map((entry) => entry.name).filter(Boolean), [characters])
   const voiceJobByDialogueId = useMemo(() => {
     const map = new Map()
     for (const job of generationQueue || []) {
@@ -1162,7 +1169,10 @@ export default function ShortFilmEasyMode({
             className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-sm text-sf-text-primary outline-none focus:border-sf-accent"
           />
           <div className="mt-3">
-            <FieldLabel>Premise</FieldLabel>
+            <div className="flex items-center justify-between gap-2">
+              <FieldLabel>Premise</FieldLabel>
+              <PromptLibraryButtons value={draft.premise} onChange={(text) => updateDraft({ premise: text })} category="idea" fieldLabel="Premise" testId="shortfilm-premise-library" blankValues={filmBlankValues} castNames={castNameList} />
+            </div>
             <textarea
               value={draft.premise}
               onChange={(event) => updateDraft({ premise: event.target.value })}
@@ -1173,7 +1183,10 @@ export default function ShortFilmEasyMode({
         </div>
 
         <div className="rounded-xl border border-sf-dark-700 bg-sf-dark-900/80 p-4">
-          <FieldLabel>Creative direction</FieldLabel>
+          <div className="flex items-center justify-between gap-2">
+            <FieldLabel>Creative direction</FieldLabel>
+            <PromptLibraryButtons value={draft.creativeDirection} onChange={(text) => updateDraft({ creativeDirection: text })} category="style" fieldLabel="Creative direction" testId="shortfilm-direction-library" blankValues={filmBlankValues} castNames={castNameList} />
+          </div>
           <textarea
             value={draft.creativeDirection}
             onChange={(event) => updateDraft({ creativeDirection: event.target.value })}
@@ -1315,7 +1328,10 @@ export default function ShortFilmEasyMode({
                 </div>
               </div>
               <div className="mt-3">
-                <FieldLabel>Visual notes</FieldLabel>
+                <div className="flex items-center justify-between gap-2">
+                  <FieldLabel>Visual notes</FieldLabel>
+                  <PromptLibraryButtons value={character.visualNotes} onChange={(text) => updateCharacter(character.id, { visualNotes: text })} category="character" fieldLabel="Visual notes" testId="shortfilm-character-library" blankValues={shortFilmBlankValues({ draft, characters: [character, ...characters.filter((entry) => entry !== character)], locations })} castNames={castNameList} />
+                </div>
                 <textarea
                   value={character.visualNotes}
                   onChange={(event) => updateCharacter(character.id, { visualNotes: event.target.value })}
@@ -1427,7 +1443,10 @@ export default function ShortFilmEasyMode({
                 </button>
               </div>
               <div className="mt-3">
-                <FieldLabel>Continuity description</FieldLabel>
+                <div className="flex items-center justify-between gap-2">
+                  <FieldLabel>Continuity description</FieldLabel>
+                  <PromptLibraryButtons value={location.description} onChange={(text) => updateLocation(location.id, { description: text })} category="style" fieldLabel="Continuity description" testId="shortfilm-location-library" blankValues={{ ...filmBlankValues, location: location.name }} castNames={castNameList} />
+                </div>
                 <textarea
                   value={location.description}
                   onChange={(event) => updateLocation(location.id, { description: event.target.value })}
@@ -1533,6 +1552,9 @@ export default function ShortFilmEasyMode({
             </div>
           </div>
           {scriptImportStatus && <p role="status" className="mt-2 text-xs text-sf-text-secondary">{scriptImportStatus}</p>}
+          <div className="mt-2 flex justify-end">
+            <PromptLibraryButtons value={draft.screenplay} onChange={(text) => updateDraft({ screenplay: text })} category="outline" fieldLabel="Screenplay" testId="shortfilm-screenplay-library" blankValues={filmBlankValues} castNames={castNameList} />
+          </div>
           <textarea
             value={draft.screenplay}
             onChange={(event) => updateDraft({ screenplay: event.target.value })}
@@ -1871,24 +1893,30 @@ export default function ShortFilmEasyMode({
                     </label>
                   </div>
                   <div className="mt-3 grid gap-3 lg:grid-cols-2">
-                    <label className="block">
-                      <FieldLabel>Keyframe prompt</FieldLabel>
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <FieldLabel>Keyframe prompt</FieldLabel>
+                        <PromptLibraryButtons value={shot.keyframe || ''} onChange={(text) => updateShotPlanShot(shot.id, { keyframe: text })} category="shot" fieldLabel="Keyframe prompt" testId="shortfilm-keyframe-library" blankValues={shortFilmBlankValues({ draft, characters, locations, shot })} castNames={castNameList} />
+                      </div>
                       <textarea
                         value={shot.keyframe || ''}
                         onChange={(event) => updateShotPlanShot(shot.id, { keyframe: event.target.value })}
                         rows={5}
                         className="mt-1 w-full resize-y rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs leading-relaxed text-sf-text-primary outline-none focus:border-sf-accent"
                       />
-                    </label>
-                    <label className="block">
-                      <FieldLabel>Motion prompt</FieldLabel>
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <FieldLabel>Motion prompt</FieldLabel>
+                        <PromptLibraryButtons value={shot.motion || ''} onChange={(text) => updateShotPlanShot(shot.id, { motion: text })} category="shot" fieldLabel="Motion prompt" testId="shortfilm-motion-library" blankValues={shortFilmBlankValues({ draft, characters, locations, shot })} castNames={castNameList} />
+                      </div>
                       <textarea
                         value={shot.motion || ''}
                         onChange={(event) => updateShotPlanShot(shot.id, { motion: event.target.value })}
                         rows={5}
                         className="mt-1 w-full resize-y rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs leading-relaxed text-sf-text-primary outline-none focus:border-sf-accent"
                       />
-                    </label>
+                    </div>
                   </div>
                 </div>
               )}

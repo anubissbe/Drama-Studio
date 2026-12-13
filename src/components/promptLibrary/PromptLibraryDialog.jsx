@@ -12,6 +12,7 @@ import {
   PROMPT_CATEGORIES,
   extractBlanks,
   fillBlanks,
+  presetBlankValues,
   searchPrompts,
   suggestionsForBlank,
 } from '../../utils/promptLibrary.mjs'
@@ -46,7 +47,12 @@ export default function PromptLibraryDialog() {
   const storeError = usePromptLibraryStore((state) => state.error)
   const { savePrompt, deletePrompt, toggleFavorite, markUsed } = usePromptLibraryStore.getState()
   const rawCast = useProjectStore((state) => state.currentProject?.cast)
-  const castNames = useMemo(() => normalizeCastData(rawCast).members.map((member) => member.name), [rawCast])
+  const requestCastNames = request?.castNames
+  const castNames = useMemo(() => {
+    const names = [...(Array.isArray(requestCastNames) ? requestCastNames : []), ...normalizeCastData(rawCast).members.map((member) => member.name)]
+    const seen = new Set()
+    return names.map((name) => String(name || '').trim()).filter((name) => name && !seen.has(name.toLowerCase()) && seen.add(name.toLowerCase()))
+  }, [rawCast, requestCastNames])
 
   const [view, setView] = useState(() => (request?.category && PROMPT_CATEGORIES.some((item) => item.id === request.category) ? request.category : 'all'))
   const [query, setQuery] = useState(request?.query || '')
@@ -65,7 +71,7 @@ export default function PromptLibraryDialog() {
   const blanks = useMemo(() => extractBlanks(selected?.text), [selected?.text])
   const filled = useMemo(() => fillBlanks(selected?.text || '', values), [selected?.text, values])
 
-  useEffect(() => { setValues({}); setConfirmDelete(false) }, [selected?.id])
+  useEffect(() => { setValues(presetBlankValues(extractBlanks(selected?.text), request?.blankValues)); setConfirmDelete(false) }, [selected?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!notice) return undefined; const timer = setTimeout(() => setNotice(''), Math.max(2200, notice.length * 60)); return () => clearTimeout(timer) }, [notice])
   useEffect(() => {
     const focusTarget = editing ? titleRef.current : searchRef.current

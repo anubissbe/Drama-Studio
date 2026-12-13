@@ -21,7 +21,7 @@ Effort: **S** = days, **M** = 1–2 weeks, **L** = a month or more. Last updated
 
 ## AI and generation
 
-- [ ] Prompt library inside Short Film / Director shot prompts — S *(pack shot lists, scripts and prompts in Short Film: merged 2026-10-17; **Open in…** an AI site: done)*
+- [x] Prompt library inside Short Film / Director shot prompts — S *(pack shot lists, scripts and prompts in Short Film: merged 2026-10-17; **Open in…** an AI site: done)* (done 2026-12-13, agent)
 - [ ] **Long Shot builder** (long videos from chained shots, cost estimate up front) — M *(cloud plan §5)*
 - [ ] Object removal / video inpainting — M *(audit #14)*
 - [ ] Workflow grouping by goal ("product ad", "talking head", "music video shot") — S–M *(roadmap phase 3)*

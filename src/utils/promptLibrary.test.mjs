@@ -5,11 +5,14 @@ import {
   extractBlanks,
   fillBlanks,
   isPackPromptFile,
+  musicVideoShotBlankValues,
   normalizeMyPrompt,
   packFileToPrompt,
   parseLibraryFile,
+  presetBlankValues,
   searchPrompts,
   serializeLibraryFile,
+  shortFilmBlankValues,
   suggestionsForBlank,
   titleFromText,
 } from './promptLibrary.mjs'
@@ -128,4 +131,62 @@ test('suggestionsForBlank offers cast names for character blanks only', () => {
   assert.deepEqual(suggestionsForBlank('character', { castNames: ['Mara', 'Leo'] }), ['Mara', 'Leo'])
   assert.deepEqual(suggestionsForBlank('other character', { castNames: ['Mara'] }), ['Mara'])
   assert.deepEqual(suggestionsForBlank('location', { castNames: ['Mara'] }), [])
+})
+
+const FILM_CAST = [
+  { id: 'c1', slug: 'james', name: 'James', visualNotes: 'Early 30s, denim jacket.' },
+  { id: 'c2', slug: 'mara', name: 'Mara', visualNotes: 'Late 20s, black raincoat.' },
+]
+const FILM_PLACES = [
+  { id: 'l1', slug: 'room_12', name: 'Room 12', description: 'Motel room.' },
+  { id: 'l2', slug: 'hallway', name: 'Second floor hallway', description: '' },
+]
+
+test('presetBlankValues keeps only the blanks a prompt has, matched like fillBlanks', () => {
+  const blanks = extractBlanks('Close-up of {Character} in {time_of_day} light at {location}.')
+  const values = presetBlankValues(blanks, { character: 'Mara', 'Location': '  Room 12 ', mood: 'tense', 'time of day': '' })
+  assert.deepEqual(values, { character: 'Mara', location: 'Room 12' })
+  assert.deepEqual(presetBlankValues(blanks, null), {})
+})
+
+test('shortFilmBlankValues fills a shot template from the Short Film shot object', () => {
+  const shot = { id: 's3', scene: 'INT. ROOM 12 - NIGHT', title: 'Mara at the window', type: 'close-up', characterSlug: 'mara', locationSlug: 'room_12' }
+  const values = shortFilmBlankValues({ draft: { title: 'Vacancy', premise: 'A motel guest knows too much.', runtimeSeconds: 90 }, characters: FILM_CAST, locations: FILM_PLACES, shot })
+  assert.equal(values.character, 'Mara')
+  assert.equal(values['other character'], 'James')
+  assert.equal(values.location, 'Room 12')
+  assert.equal(values.look, 'Late 20s, black raincoat.')
+  assert.equal(values.characters, 'James, Mara')
+  assert.equal(values.length, '2')
+  const twoShot = STARTER_PROMPTS.find((item) => item.id === 'starter:shot-two-shot')
+  const filled = fillBlanks(twoShot.text, presetBlankValues(extractBlanks(twoShot.text), values))
+  assert.match(filled.text, /^Medium two-shot of Mara and James facing each other in Room 12,/)
+  assert.deepEqual(filled.missing, [])
+})
+
+test('shortFilmBlankValues leaves character and location empty when the shot has none', () => {
+  const values = shortFilmBlankValues({ draft: {}, characters: FILM_CAST, locations: FILM_PLACES, shot: { id: 's1', title: 'Rain on the sign', scene: 'EXT. MOTEL' } })
+  assert.equal(values.character, undefined)
+  assert.equal(values.location, undefined)
+  assert.equal(values.subject, 'Rain on the sign')
+  assert.equal(values['scene description'], 'EXT. MOTEL')
+})
+
+test('shortFilmBlankValues without a shot uses the first cast member and location', () => {
+  const values = shortFilmBlankValues({ draft: { premise: 'A storm traps two strangers.' }, characters: FILM_CAST, locations: FILM_PLACES })
+  assert.equal(values.character, 'James')
+  assert.equal(values.location, 'Room 12')
+  assert.equal(values.premise, 'A storm traps two strangers.')
+  assert.equal(values.topic, 'A storm traps two strangers.')
+  assert.deepEqual(shortFilmBlankValues(), {})
+})
+
+test('musicVideoShotBlankValues uses the scene label and lyric moment', () => {
+  assert.deepEqual(musicVideoShotBlankValues({ scriptLyricMoment: 'You paint your eyelids', scriptShotLabel: 'Shot 2' }, { label: 'Rooftop at dusk' }), {
+    scene: 'Rooftop at dusk',
+    'scene description': 'Rooftop at dusk',
+    lyric: 'You paint your eyelids',
+    lyrics: 'You paint your eyelids',
+  })
+  assert.deepEqual(musicVideoShotBlankValues(), {})
 })

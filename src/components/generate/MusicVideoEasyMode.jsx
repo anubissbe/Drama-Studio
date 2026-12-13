@@ -33,6 +33,8 @@ import {
 } from '../../config/generateWorkspaceConfig'
 import { BUILTIN_WORKFLOW_PATHS } from '../../config/workflowRegistry'
 import CustomWorkflowSlotCard from './CustomWorkflowSlotCard'
+import PromptLibraryButtons from '../promptLibrary/PromptLibraryButtons'
+import { musicVideoShotBlankValues } from '../../utils/promptLibrary.mjs'
 
 const DRAFT_STORAGE_KEY = 'comfystudio-music-video-easy-mode-draft-v1'
 const DRAFT_PROJECT_STORAGE_PREFIX = `${DRAFT_STORAGE_KEY}:project:`
@@ -3160,7 +3162,17 @@ export default function MusicVideoEasyMode({
                 </div>
               ) : (
                 <div className="mt-3 text-xs text-sf-text-secondary">
-                  <span className="text-[10px] uppercase tracking-wider text-sf-text-muted">Keyframe prompt</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] uppercase tracking-wider text-sf-text-muted">Keyframe prompt</span>
+                    <PromptLibraryButtons
+                      value={selectedShotRow.shot.imageBeat || selectedShotRow.shot.beat || ''}
+                      onChange={(text) => handleYoloShotImageBeatChange?.(selectedShotRow.scene.id, selectedShotRow.shot.id, text)}
+                      category="shot"
+                      fieldLabel="Keyframe prompt"
+                      testId="musicvideo-keyframe-library"
+                      blankValues={musicVideoShotBlankValues(selectedShotRow.shot, selectedShotRow.scene)}
+                    />
+                  </div>
                   <textarea
                     value={selectedShotRow.shot.imageBeat || selectedShotRow.shot.beat || ''}
                     onChange={(event) => handleYoloShotImageBeatChange?.(selectedShotRow.scene.id, selectedShotRow.shot.id, event.target.value)}
@@ -3509,8 +3521,18 @@ export default function MusicVideoEasyMode({
                       </div>
                     ) : (
                       <>
-                        <label className="block text-xs text-sf-text-secondary">
-                          <span className="text-[10px] uppercase tracking-wider text-sf-text-muted">Edit shot motion prompt</span>
+                        <div className="text-xs text-sf-text-secondary">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] uppercase tracking-wider text-sf-text-muted">Edit shot motion prompt</span>
+                            <PromptLibraryButtons
+                              value={selectedShotRow.shot.videoBeat || selectedShotRow.shot.beat || selectedShotRow.shot.shotPrompt || ''}
+                              onChange={(text) => handleYoloShotVideoBeatChange?.(selectedShotRow.scene.id, selectedShotRow.shot.id, text)}
+                              category="shot"
+                              fieldLabel="Motion prompt"
+                              testId="musicvideo-motion-library"
+                              blankValues={musicVideoShotBlankValues(selectedShotRow.shot, selectedShotRow.scene)}
+                            />
+                          </div>
                           <textarea
                             value={selectedShotRow.shot.videoBeat || selectedShotRow.shot.beat || selectedShotRow.shot.shotPrompt || ''}
                             onChange={(event) => handleYoloShotVideoBeatChange?.(selectedShotRow.scene.id, selectedShotRow.shot.id, event.target.value)}
@@ -3518,7 +3540,7 @@ export default function MusicVideoEasyMode({
                             className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs leading-5 text-sf-text-primary outline-none focus:border-sf-accent"
                             placeholder="Describe the motion/action for this one video rerun..."
                           />
-                        </label>
+                        </div>
                         <p className="mt-1 text-[10px] leading-4 text-sf-text-muted">
                           This changes the selected shot's video prompt for new renders only. It does not rewrite the original director script.
                         </p>

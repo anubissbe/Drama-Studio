@@ -9,8 +9,10 @@ import { useI18n } from '../../i18n/I18nContext'
  *   onChange   (text) => void, sets the field
  *   category   the library section to open on, e.g. 'shot', 'negative', 'music'
  *   fieldLabel shown in the library title ("Prompt library for: Prompt")
+ *   blankValues optional start values for {blanks}, e.g. { character: 'Mara' }
+ *   castNames   optional extra names suggested for {character}-style blanks
  */
-export default function PromptLibraryButtons({ value = '', onChange, category = 'shot', fieldLabel = '', className = '', testId = 'prompt-library' }) {
+export default function PromptLibraryButtons({ value = '', onChange, category = 'shot', fieldLabel = '', className = '', testId = 'prompt-library', blankValues = null, castNames = null }) {
   const { t } = useI18n()
   const tr = (key, vars) => t(`promptLibrary.${key}`, vars)
   const text = String(value || '')
@@ -18,6 +20,8 @@ export default function PromptLibraryButtons({ value = '', onChange, category = 
   const openForField = () => openPromptLibrary({
     category,
     fieldLabel,
+    ...(blankValues ? { blankValues } : {}),
+    ...(Array.isArray(castNames) && castNames.length ? { castNames } : {}),
     onUse: (chosen, mode) => {
       if (typeof onChange !== 'function') return
       const current = String(value || '')
