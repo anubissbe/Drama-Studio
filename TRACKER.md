@@ -102,6 +102,7 @@ Plan: `docs/PLAN_BROWSER_EXTENSIONS.md`. Code: `extensions/companion`.
 - [ ] Signing secrets for GitHub releases: Azure Trusted Signing (Windows) and Apple Developer ID + notarization (macOS) — S, owner task
 - [ ] Publish the Mac caption engine: run `whisper-mac-engine.yml` with publish=true, then pin the zip's SHA-256 in `electron/captionWhisper.js` (darwin `sha256`). Until then Mac captions use ComfyUI — S, owner OK needed (creates a public prerelease)
 - [x] State that macOS 13+ is required (Electron 44) in the README, setup guide and Help Center — S (done 2026-12-13, agent)
+- [x] Security hardening plan (fuses, sandbox): `docs/SECURITY_HARDENING_PLAN.md` refreshed, guarded by `tests/securityHardeningPlan.test.cjs` — S (done 2026-12-13, agent)
 - [ ] **In-app feedback service** — S. Send Feedback offers Report a bug (GitHub issues) and copies system info. Deploy the feedback worker (set its endpoint in `src/services/feedback.js`) or set `SUPPORT_EMAIL` in `src/config/projectInfo.js` to turn the form back on. Owner: needs a support address or a worker.
 
 ## Bugs and checks
