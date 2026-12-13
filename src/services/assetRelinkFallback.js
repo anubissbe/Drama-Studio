@@ -128,3 +128,21 @@ export const resolveMovedAssetPath = async (asset, projectPath, exists) => {
   }
   return null
 }
+
+/**
+ * The current-machine path for an asset that only records a project-relative
+ * `path` (no absolutePath), as an archived .zip project does: its location
+ * was unknown when the archive was written. '' when there is nothing to
+ * derive. Callers check the file exists before trusting it.
+ */
+export const deriveProjectRelativeAbsolutePath = (asset = {}, projectPath = '') => {
+  if (String(asset?.absolutePath || '').trim()) return ''
+  const recorded = String(asset?.path || '').trim()
+  if (!recorded || URL_LIKE_PATTERN.test(recorded) || isAbsoluteRecordedPath(recorded)) return ''
+  const segments = splitPathSegments(recorded)
+  if (segments.length === 0 || segments.some((segment) => segment === '..' || segment === '.')) return ''
+  const projectRoot = String(projectPath || '').trim().replace(/[\\/]+$/, '')
+  if (!projectRoot) return ''
+  const sep = projectRoot.includes('\\') ? '\\' : '/'
+  return `${projectRoot}${sep}${segments.join(sep)}`
+}

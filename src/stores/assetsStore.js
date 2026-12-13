@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import { checkCompoundAssetDeletion } from '../services/compoundAssetProtection'
 import { hasUsablePlaybackCache, PLAYBACK_CACHE_VERSION } from '../services/playbackCache'
 import {
+  deriveProjectRelativeAbsolutePath,
   getProjectRelativeAssetPath,
   isAbsoluteRecordedPath,
   resolveMovedAssetPath,
@@ -594,6 +595,14 @@ export const useAssetsStore = create(
                 fromPath: moved.fromPath,
                 toPath: moved.toPath,
               })
+            }
+
+            // An archived .zip project records only project-relative paths
+            // (where it would be unzipped was unknown); resolve them here so
+            // the rest of the app gets the absolutePath it expects.
+            const derivedAbsolutePath = deriveProjectRelativeAbsolutePath(workingAsset, projectPath)
+            if (derivedAbsolutePath && await localFileExists(derivedAbsolutePath)) {
+              workingAsset = { ...workingAsset, absolutePath: derivedAbsolutePath }
             }
 
             // v0.3.22 could persist the repaired absolute path in `path`.

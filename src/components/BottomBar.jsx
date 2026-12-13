@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from 'react'
-import { Settings, LogOut, Save, FolderOpen, Minus, Maximize2, BookOpen, ChevronDown, Search, HelpCircle, Stethoscope, Compass, Sparkles, BookMarked } from 'lucide-react'
+import { Settings, LogOut, Save, FolderOpen, Minus, Maximize2, BookOpen, ChevronDown, Search, HelpCircle, Stethoscope, Compass, Sparkles, BookMarked, Archive } from 'lucide-react'
 import useCommandStore from '../stores/commandStore'
 import useHelpStore from '../stores/helpStore'
 import { openPromptLibrary } from '../stores/promptLibraryStore'
+import { openCurrentProjectArchive } from '../stores/projectArchiveStore'
 import { startGuidedTour } from '../services/guidedTour'
 import useTimelineStore from '../stores/timelineStore'
 import useProjectStore from '../stores/projectStore'
@@ -258,6 +259,16 @@ function BottomBar({ onOpenSettings, onOpenGettingStarted, projectName }) {
               <Save className="w-3.5 h-3.5 text-sf-text-muted" />
               {t('bottomBar.saveProject')}
             </button>
+            {typeof window !== 'undefined' && window.electronAPI?.projectArchive && (
+              <button
+                onClick={() => { setMenuOpen(false); openCurrentProjectArchive() }}
+                data-testid="bottom-bar-archive-project"
+                className="w-full flex items-center gap-2 px-3 py-2 text-left text-xs text-sf-text-primary hover:bg-sf-dark-700 transition-colors"
+              >
+                <Archive className="w-3.5 h-3.5 text-sf-text-muted" />
+                {t('projectArchive.command', undefined, 'Archive project…')}
+              </button>
+            )}
           </div>
         )}
       </div>

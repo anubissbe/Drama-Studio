@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import {
   buildMovedAssetPathCandidates,
+  deriveProjectRelativeAbsolutePath,
   getProjectRelativeAssetPath,
   getRecordedAbsolutePath,
   isAbsoluteRecordedPath,
@@ -207,4 +208,23 @@ test('resolveMovedAssetPath tolerates a missing exists function', async () => {
     null
   )
   assert.equal(result, null)
+})
+
+test('deriveProjectRelativeAbsolutePath resolves archived project-relative paths', () => {
+  assert.equal(
+    deriveProjectRelativeAbsolutePath({ path: 'Media/External/take #1 100%.mp4' }, 'D:\\Unzipped\\My Film\\'),
+    'D:\\Unzipped\\My Film\\Media\\External\\take #1 100%.mp4'
+  )
+  assert.equal(
+    deriveProjectRelativeAbsolutePath({ path: 'assets/video/a.mp4' }, '/home/me/My Film'),
+    '/home/me/My Film/assets/video/a.mp4'
+  )
+  // Only when nothing absolute is recorded, and never outside the project.
+  assert.equal(deriveProjectRelativeAbsolutePath({ path: 'assets/a.mp4', absolutePath: '/x/a.mp4' }, '/p'), '')
+  assert.equal(deriveProjectRelativeAbsolutePath({ path: '/abs/a.mp4' }, '/p'), '')
+  assert.equal(deriveProjectRelativeAbsolutePath({ path: 'C:\\abs\\a.mp4' }, '/p'), '')
+  assert.equal(deriveProjectRelativeAbsolutePath({ path: '../outside.mp4' }, '/p'), '')
+  assert.equal(deriveProjectRelativeAbsolutePath({ path: 'https://example.com/a.mp4' }, '/p'), '')
+  assert.equal(deriveProjectRelativeAbsolutePath({ path: 'assets/a.mp4' }, ''), '')
+  assert.equal(deriveProjectRelativeAbsolutePath({}, '/p'), '')
 })

@@ -1,5 +1,5 @@
 import {
-  BookMarked, BookOpen, Bug, Clapperboard, Compass, Download, FolderOpen, HelpCircle, Lightbulb, MessageSquare,
+  Archive, BookMarked, BookOpen, Bug, Clapperboard, Compass, Download, FolderOpen, HelpCircle, Lightbulb, MessageSquare,
   Music2, Package, PlayCircle, Save, Settings, SlidersHorizontal, Sparkles, Stethoscope, Users, Video, Wand2,
 } from 'lucide-react'
 import { openPromptLibrary } from '../stores/promptLibraryStore'
@@ -62,6 +62,7 @@ export function buildAppCommands(handlers, context = {}, t = (_key, _vars, fallb
     { id: 'app.assistant', title: 'Open the AI Assistant', group: 'AI', icon: MessageSquare, keywords: ['chat', 'ai edit', 'agent'], where: 'Top bar › Assistant', run: () => handlers.toggleAssistant() },
     { id: 'app.cast', title: 'Open the Cast Locker', group: 'AI', icon: Users, keywords: ['characters', 'face', 'wardrobe', 'consistent'], where: 'Top bar › Cast', run: () => handlers.openCastLocker() },
     { id: 'app.export-subtitles', title: 'Export with subtitle files…', group: 'Captions', icon: Video, keywords: ['srt', 'vtt', 'subtitles'], where: 'Export › Subtitles', run: () => handlers.setMainTab('export') },
+    { id: 'project.archive', title: t('projectArchive.command', undefined, 'Archive project…'), group: 'Edit', icon: Archive, keywords: ['archive', 'zip', 'backup', 'collect media', 'consolidate', 'move project', 'send project', 'package project'], where: 'Bottom bar › Drama Studio › Archive project…, or a project on the Welcome screen', available: needProject, run: () => handlers.archiveProject() },
     { id: 'app.save', title: 'Save project', group: 'Edit', icon: Save, keywords: ['save'], where: 'Bottom bar › Save', available: needProject, run: () => handlers.saveProject() },
     { id: 'help.center', title: 'Open the Help Center', group: 'Help', icon: HelpCircle, keywords: ['guide', 'how to', 'faq'], shortcut: 'F1', where: 'Top bar › Help', run: () => handlers.openHelp() },
     { id: 'help.whats-new', title: "What's new", group: 'Help', icon: Sparkles, keywords: ['new features', 'changelog', 'latest'], where: 'Help Center home', run: () => handlers.openHelp() },

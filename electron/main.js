@@ -84,6 +84,7 @@ const { createWaveformAccumulator, createWaveformCache } = require('./audioWavef
 const { registerBugReportIpc } = require('./bugReport.cjs')
 const { createPackImporter, registerPackImportIpc } = require('./packImport.cjs')
 const { createProjectSync, registerProjectSyncIpc } = require('./projectSync.cjs')
+const { registerProjectArchiveIpc } = require('./projectArchive.cjs')
 const { registerLipSyncMediaIpc } = require('./lipSyncMedia.cjs')
 const { createApprovalPrompt, createCompanionLink, registerCompanionLinkIpc } = require('./companionLink/index.cjs')
 const { createBrowserJobsMcpBridge } = require('./companionLink/mcpBrowserJobs.cjs')
@@ -4490,6 +4491,9 @@ registerProjectSyncIpc({
   getMainWindow: () => mainWindow,
   sync: createProjectSync({ stateFile: path.join(app.getPath('userData'), 'project-sync-state.json') }),
 })
+// Archive project: one folder or .zip with outside media collected; the
+// original project is only read.
+registerProjectArchiveIpc({ ipcMain, getMainWindow: () => mainWindow })
 // App updates from published GitHub releases: installed in the background for
 // the Windows installer and the AppImage, a "new version" notice otherwise.
 const appUpdater = createAppUpdater({

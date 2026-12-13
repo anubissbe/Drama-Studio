@@ -89,7 +89,7 @@ Plan: `docs/PLAN_BROWSER_EXTENSIONS.md`. Code: `extensions/companion`.
 - [ ] **macOS and Linux releases with a one-time price** — plan in `docs/PLAN_MAC_LINUX_AND_PAYMENTS.md`: Microsoft Store only on Windows; direct sales on macOS and Linux through Stripe with signed license keys (Cloudflare Worker); 14-day trial then read-only, auto-update for direct builds, CI secrets and uploads, real-hardware pass. Paid comes later; free for now (2026-10-17). *(release plan)*
 - [ ] Project templates (save as template, new from template) — M *(roadmap phase 5)*
 - [x] Project backup / sync between PCs — M–L *(audit #18)* (done 2026-12-13, agent)
-- [ ] Archive a project into one folder / zip — S *(audit #19)*
+- [x] Archive a project into one folder / zip — S *(audit #19)* (done 2026-12-13, agent)
 - [x] ~~Help Center content in Japanese — S *(audit #21)*~~ (done: merged from main, PR #2, 2026-10-20)
 - [ ] **Hidden workspaces: Agent, Flow AI, MoGraph** — owner decision. They are built but switched off in the top bar. Options: MoGraph feeds Motion Studio title cards; Flow AI merges into Motion Studio or is removed; Agent stays retired (the Assistant panel replaces it). *(UX map 2026-10-19)*
 - [ ] Review links with client comments — L, needs a cloud service *(audit #22)*

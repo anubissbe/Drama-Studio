@@ -597,6 +597,27 @@ contextBridge.exposeInMainWorld('electronAPI', {
       resolution: resolution ? String(resolution) : null,
     }),
   },
+  /** Archive a project into one folder or .zip; outside media is collected. The original is only read. */
+  projectArchive: {
+    preview: (projectPath, options = {}) => ipcRenderer.invoke('project:archive:preview', String(projectPath || ''), {
+      collectExternal: options?.collectExternal !== false,
+      includeCaches: options?.includeCaches === true,
+    }),
+    start: (request = {}) => ipcRenderer.invoke('project:archive', {
+      projectPath: String(request?.projectPath || ''),
+      destinationDir: String(request?.destinationDir || ''),
+      format: request?.format === 'zip' ? 'zip' : 'folder',
+      collectExternal: request?.collectExternal !== false,
+      includeCaches: request?.includeCaches === true,
+    }),
+    cancel: () => ipcRenderer.invoke('project:archive:cancel'),
+    onProgress: (callback) => {
+      const handler = (_event, progress) => callback(progress)
+      ipcRenderer.on('project:archive:progress', handler)
+      return () => ipcRenderer.removeListener('project:archive:progress', handler)
+    },
+  },
+
   /** Shared packs (.zip / .dspack): main unzips with limits and classifies; items are named by id. Code is never run. */
   packs: {
     choose: () => ipcRenderer.invoke('packs:choose'),

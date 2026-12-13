@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, useEffect, useRef } from 'react'
-import { FolderOpen, Plus, Film, AlertCircle, Loader2, Trash2, KeyRound, CheckCircle2, LayoutGrid, List, Minus, Square, Copy, X, Stethoscope, HelpCircle, Compass, Bug, History } from 'lucide-react'
+import { FolderOpen, Plus, Film, AlertCircle, Loader2, Trash2, KeyRound, CheckCircle2, LayoutGrid, List, Minus, Square, Copy, X, Stethoscope, HelpCircle, Compass, Bug, History, Archive } from 'lucide-react'
 import useProjectStore from '../stores/projectStore'
 import useAssetsStore from '../stores/assetsStore'
 import NewProjectDialog from './NewProjectDialog'
@@ -21,6 +21,7 @@ import { maybeStartFirstRunTour, startGuidedTour } from '../services/guidedTour'
 import HelpCenter from './help/HelpCenter'
 import useHelpStore from '../stores/helpStore'
 import { openBugReport } from '../stores/bugReportStore'
+import { openProjectArchive } from '../stores/projectArchiveStore'
 
 const DiscoverModal = lazy(() => import('./DiscoverModal'))
 
@@ -806,6 +807,16 @@ function WelcomeScreen() {
                     </button>
                     <button
                       type="button"
+                      onClick={(e) => { e.stopPropagation(); openProjectArchive(project) }}
+                      disabled={!desktopMode || !project.path}
+                      className="flex-shrink-0 p-1.5 rounded-md hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
+                      title={desktopMode && project.path ? t('projectArchive.cardTitle', undefined, 'Archive project (one folder or .zip with all media)') : t('projectArchive.cardUnavailable', undefined, 'Archiving requires a local project folder')}
+                      aria-label={t('projectArchive.command', undefined, 'Archive project…')}
+                    >
+                      <Archive className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={(e) => openDeleteProjectDialog(e, project)}
                       className="flex-shrink-0 p-1.5 rounded-md hover:bg-sf-error/80 text-sf-text-muted hover:text-white opacity-0 group-hover:opacity-100 transition-opacity"
                       title="Delete or remove project"
@@ -901,6 +912,16 @@ function WelcomeScreen() {
                         aria-label={t('backups.button', undefined, 'Restore a backup…')}
                       >
                         <History className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); openProjectArchive(project) }}
+                        disabled={!desktopMode || !project.path}
+                        className="p-1 rounded-md bg-sf-dark-900/90 hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary disabled:opacity-30 disabled:cursor-not-allowed"
+                        title={desktopMode && project.path ? t('projectArchive.cardTitle', undefined, 'Archive project (one folder or .zip with all media)') : t('projectArchive.cardUnavailable', undefined, 'Archiving requires a local project folder')}
+                        aria-label={t('projectArchive.command', undefined, 'Archive project…')}
+                      >
+                        <Archive className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"

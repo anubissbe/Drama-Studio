@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- New: Archive project… saves a project and all of its media, including files from outside the project folder, as one .zip or folder that opens on another computer without relinking. Find it on a project card on the Welcome screen, in the Drama Studio menu, or with Ctrl+Shift+P.
 - Music video shots no longer break silently when the bundled workflow is re-exported from ComfyUI: nodes are found by name, and a missing node now gives a clear error instead of a broken render.
 - Restore a project from its automatic backups (Welcome screen › Restore a backup…), and move projects between PCs through a sync folder such as OneDrive or Dropbox (Settings › Projects & Storage), which asks before overwriting anything.
 - New Chroma Key effect (Effects › Keying): remove a green or blue screen with an eyedropper, tolerance, edge softness, spill suppression and a matte view, all keyframeable.

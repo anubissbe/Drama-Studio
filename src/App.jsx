@@ -35,6 +35,8 @@ import BrowserCaptureNotices from './components/BrowserCaptureNotices'
 import UpdateNotice from './components/UpdateNotice'
 import SaveErrorNotice from './components/SaveErrorNotice'
 import BugReportDialog from './components/BugReportDialog'
+import ProjectArchiveDialog from './components/ProjectArchiveDialog'
+import { openCurrentProjectArchive } from './stores/projectArchiveStore'
 import AiSitesDialog from './components/browserJobs/AiSitesDialog'
 import CompanionInstallDialog from './components/browserJobs/CompanionInstallDialog'
 import { openAiSites } from './stores/browserJobsStore'
@@ -698,6 +700,7 @@ function App() {
     openSettings: (section) => openSettingsModal(section),
     saveProject: () => saveProject(),
     openPackImport: () => requestPackImport(),
+    archiveProject: () => openCurrentProjectArchive(),
   }
   useEffect(() => registerCommandProvider('app', (context) => buildAppCommands(appCommandHandlersRef.current, context, t)), [t])
 
@@ -722,6 +725,7 @@ function App() {
         <BrowserCaptureNotices />
         <UpdateNotice />
         <BugReportDialog />
+        <ProjectArchiveDialog />
       </>
     )
   }
@@ -1276,6 +1280,7 @@ function App() {
       <UpdateNotice />
       <SaveErrorNotice />
       <BugReportDialog />
+      <ProjectArchiveDialog />
       <AiSitesDialog onOpenSettings={openSettingsModal} />
       <CompanionInstallDialog onOpenSettings={openSettingsModal} />
       <PromptLibraryHost />
