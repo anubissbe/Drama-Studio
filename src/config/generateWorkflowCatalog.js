@@ -4,6 +4,7 @@ import {
   CUSTOM_GENERATE_VIDEO_WORKFLOW_ID,
 } from './generateWorkspaceConfig'
 import { getImportedManifestById, getImportedManifestByWorkflowId } from './importedWorkflowRegistry'
+import { withWorkflowGoals } from './workflowGoals.mjs'
 import {
   QWEN3_TTS_DEFAULT_PRESET,
   QWEN3_TTS_LANGUAGES,
@@ -363,6 +364,8 @@ const utilityFields = Object.freeze([
 // `mature: true` marks the local generators people run with their own CivitAI
 // checkpoints and LoRAs. The browser badges them 18+ only while the app-wide
 // mature-content setting is on; nothing is hidden when it is off.
+// Every entry also gets a `goals` array (product ad, talking head, ...) from
+// the mapping in ./workflowGoals.mjs, which drives the "By goal" view.
 export const GENERATE_WORKFLOW_CATALOG = Object.freeze([
   {
     id: 'ltx23-i2v',
@@ -1235,7 +1238,7 @@ export const GENERATE_WORKFLOW_CATALOG = Object.freeze([
     runnable: false,
     tags: ['music video', 'create', 'lyrics', 'cloud'],
   },
-])
+].map(withWorkflowGoals))
 
 export function getWorkflowManifestByWorkflowId(workflowId) {
   return GENERATE_WORKFLOW_CATALOG.find((workflow) => workflow.workflowId === workflowId)

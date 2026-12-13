@@ -66,6 +66,7 @@
     "starter-pack:package": "npm run starter-pack:build && node ./scripts/package-workflow-starter-pack.mjs",
     "test:asset-relink-fallback": "node --test ./src/services/assetRelinkFallback.test.js",
     "test:comfy-partner-auth": "node --test ./src/services/comfyPartnerAuth.test.mjs ./src/utils/comfyCredits.test.mjs",
+    "test:workflow-goals": "node --test ./src/config/workflowGoals.test.mjs",
     "test:comfy-workflows": "node --test ./src/utils/comfyWorkflowFolder.test.mjs",
     "test:mature-content": "node --test ./src/services/matureContent.test.mjs ./src/utils/motion/motion.test.mjs ./src/utils/ideaPad.test.mjs",
     "test:comfy-cloud": "node --test ./tests/comfyCloud.test.cjs ./tests/settingsKeyShield.test.cjs ./src/utils/comfyCloudRun.test.mjs",

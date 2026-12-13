@@ -5,6 +5,7 @@ import {
   GENERATE_WORKFLOW_FILTERS,
   GENERATE_WORKFLOW_ROUTES,
 } from '../../config/generateWorkflowCatalog'
+import { getWorkflowGoalSearchText, getWorkflowGoals, groupWorkflowsByGoal } from '../../config/workflowGoals.mjs'
 import { useComfyTemplateCatalog } from '../../hooks/useComfyTemplateCatalog'
 import { useCustomWorkflowLibrary } from '../../hooks/useCustomWorkflowLibrary'
 import {
@@ -42,7 +43,19 @@ const CUSTOM_WORKFLOW_FILTERS = Object.freeze([
   { id: 'video', label: 'Video' },
 ])
 
-function matchesWorkflow(workflow, query, filterId) {
+// Featured can be read by technical type (the filter chips' categories) or
+// by what the creator wants to make. Goal view shows a workflow under every
+// goal it serves; the type chips keep filtering in both views.
+const FEATURED_VIEW_OPTIONS = Object.freeze([
+  { id: 'type', label: 'By type' },
+  { id: 'goal', label: 'By goal' },
+])
+// Kept for the session so opening a workflow and coming back keeps the view.
+let lastFeaturedView = 'type'
+
+// translateGoal(id) gives the goal label in the UI language, so a search in
+// Japanese finds goals too; the English labels always match as well.
+function matchesWorkflow(workflow, query, filterId, translateGoal = null) {
   if (filterId !== 'all' && workflow.category !== filterId) return false
   if (!query) return true
 
@@ -52,6 +65,8 @@ function matchesWorkflow(workflow, query, filterId) {
     workflow.description,
     workflow.provider,
     workflow.category,
+    getWorkflowGoalSearchText(workflow),
+    ...(translateGoal ? getWorkflowGoals(workflow).map(translateGoal) : []),
     ...(workflow.tags || []),
   ].join(' ').toLowerCase()
 
@@ -116,6 +131,9 @@ export default function WorkflowBrowser({
   onSelectWorkflow,
   onSelectTemplate,
   selectedTemplateName = '',
+  // { goalId, nonce } from a guided entry point: open goal view at that goal.
+  goalRequest = null,
+  onGoalRequestHandled,
 }) {
   const { t } = useI18n()
   const [query, setQuery] = useState('')
@@ -128,6 +146,13 @@ export default function WorkflowBrowser({
   const isCustomRoute = !isCreateLauncher && route === GENERATE_WORKFLOW_ROUTES.custom
   const isFeaturedRoute = !isCreateLauncher && route === 'featured'
   const [featuredSource, setFeaturedSource] = useState('all')
+  const [featuredView, setFeaturedViewState] = useState(lastFeaturedView)
+  const setFeaturedView = useCallback((view) => {
+    lastFeaturedView = view
+    setFeaturedViewState(view)
+  }, [])
+  const [focusedGoalId, setFocusedGoalId] = useState('')
+  const isGoalView = isFeaturedRoute && featuredView === 'goal'
   const templateCatalog = useComfyTemplateCatalog(isTemplatesRoute)
   const customLibrary = useCustomWorkflowLibrary(isCustomRoute)
   const [openingLibraryId, setOpeningLibraryId] = useState(null)
@@ -333,29 +358,52 @@ export default function WorkflowBrowser({
     setFilterId('all')
   }, [filterId, routeFilters])
 
+  useEffect(() => {
+    if (!goalRequest?.goalId) return
+    setFeaturedView('goal')
+    setFocusedGoalId(goalRequest.goalId)
+    setFilterId('all')
+    setFeaturedSource('all')
+    setQuery('')
+    onGoalRequestHandled?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one request per nonce
+  }, [goalRequest?.nonce])
+
   const normalizedQuery = isCreateLauncher ? '' : query.trim().toLowerCase()
   const activeFilterId = isCreateLauncher || !routeFilters.some((filter) => filter.id === filterId)
     ? 'all'
     : filterId
+
+  const translateGoal = useCallback((goalId) => t(`generate.browser.goals.${goalId}`, {}, ''), [t])
 
   const filteredWorkflows = useMemo(() => (
     isTemplatesRoute
       ? []
       : workflows.filter((workflow) => (
         (!isFeaturedRoute || featuredSource === 'all' || workflow.route === featuredSource)
-        && matchesWorkflow(workflow, normalizedQuery, activeFilterId)
+        && matchesWorkflow(workflow, normalizedQuery, activeFilterId, translateGoal)
       ))
-  ), [activeFilterId, isTemplatesRoute, isFeaturedRoute, featuredSource, normalizedQuery, workflows])
+  ), [activeFilterId, isTemplatesRoute, isFeaturedRoute, featuredSource, normalizedQuery, workflows, translateGoal])
 
   const groupedWorkflows = useMemo(() => {
+    if (isGoalView) {
+      return groupWorkflowsByGoal(filteredWorkflows)
+        .filter((group) => !focusedGoalId || group.goal.id === focusedGoalId)
+        .map((group) => [group.goal.id, group.workflows, translateGoal(group.goal.id) || group.goal.label])
+    }
     const groups = new Map()
     filteredWorkflows.forEach((workflow) => {
       const key = workflow.category || 'utility'
       if (!groups.has(key)) groups.set(key, [])
       groups.get(key).push(workflow)
     })
-    return Array.from(groups.entries())
-  }, [filteredWorkflows])
+    return Array.from(groups.entries()).map(([key, items]) => [key, items, GENERATE_WORKFLOW_CATEGORY_LABELS[key] || key])
+  }, [filteredWorkflows, focusedGoalId, isGoalView, translateGoal])
+
+  // With one goal in focus the count is that goal's workflows, not the tab's.
+  const shownWorkflowCount = isGoalView && focusedGoalId
+    ? new Set(groupedWorkflows.flatMap(([, items]) => items)).size
+    : filteredWorkflows.length
 
   const filteredTemplates = useMemo(() => (
     isTemplatesRoute
@@ -422,6 +470,42 @@ export default function WorkflowBrowser({
               className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-800 py-2 pl-9 pr-3 text-xs text-sf-text-primary outline-none transition-colors placeholder:text-sf-text-muted focus:border-sf-accent"
             />
           </div>
+        </div>
+      )}
+
+      {isFeaturedRoute && (
+        <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="workflow-browser-view">
+          <div className="flex items-center gap-1 rounded-lg border border-sf-dark-700 bg-sf-dark-800 p-0.5">
+            {FEATURED_VIEW_OPTIONS.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                data-testid={`workflow-browser-view-${option.id}`}
+                aria-pressed={featuredView === option.id}
+                onClick={() => {
+                  setFeaturedView(option.id)
+                  setFocusedGoalId('')
+                }}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  featuredView === option.id
+                    ? 'bg-sf-dark-600 text-sf-text-primary'
+                    : 'text-sf-text-muted hover:text-sf-text-primary'
+                }`}
+              >
+                {t(`generate.browser.view.${option.id}`, {}, option.label)}
+              </button>
+            ))}
+          </div>
+          {isGoalView && focusedGoalId && (
+            <button
+              type="button"
+              data-testid="workflow-browser-all-goals"
+              onClick={() => setFocusedGoalId('')}
+              className="rounded border border-sf-dark-600 px-2 py-1 text-[11px] text-sf-text-secondary transition-colors hover:border-sf-dark-400 hover:text-sf-text-primary"
+            >
+              {t('generate.browser.showAllGoals', {}, 'Show all goals')}
+            </button>
+          )}
         </div>
       )}
 
@@ -509,7 +593,7 @@ export default function WorkflowBrowser({
                 : `Showing ${filteredTemplates.length} of ${templateCatalog.templates.length} ComfyUI templates`)
               : isCustomRoute
               ? `Showing ${customLibrary.workflows.length} saved workflow${customLibrary.workflows.length === 1 ? '' : 's'}`
-              : t('generate.browser.showingWorkflows', { count: filteredWorkflows.length, tab: t(`generate.browser.tabs.${route}`) })}
+              : t('generate.browser.showingWorkflows', { count: shownWorkflowCount, tab: t(`generate.browser.tabs.${route}`) })}
         </span>
         {!isCreateLauncher && !isTemplatesRoute && isCivitaiBrowserAvailable() && (
           <button
@@ -864,10 +948,13 @@ export default function WorkflowBrowser({
               No workflows match that search yet.
             </div>
           )
-        ) : groupedWorkflows.map(([categoryId, items]) => (
-          <section key={categoryId} className="space-y-2">
+        ) : groupedWorkflows.map(([groupId, items, groupLabel]) => (
+          <section key={groupId} className="space-y-2" data-testid={isGoalView ? `workflow-goal-${groupId}` : undefined}>
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-sf-text-muted">
-              {GENERATE_WORKFLOW_CATEGORY_LABELS[categoryId] || categoryId}
+              {groupLabel}
+              {isGoalView && (
+                <span className="ml-1.5 normal-case tracking-normal text-sf-text-muted/70">({items.length})</span>
+              )}
             </h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {items.map((workflow) => (

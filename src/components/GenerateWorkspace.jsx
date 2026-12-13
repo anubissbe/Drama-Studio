@@ -3,7 +3,7 @@ import {
   Sparkles, Video, Image as ImageIcon, Music, RefreshCw, Loader2,
   ChevronLeft, ChevronRight, Play, Pause, Upload, X, Film, Search,
   FolderOpen, Wand2, Volume2, Mic, Clock, Settings, Terminal, ChevronDown, ChevronUp, PenLine, KeyRound,
-  Copy, Globe,
+  Copy, Globe, LayoutGrid,
 } from 'lucide-react'
 import { openAiSites } from '../stores/browserJobsStore'
 import { jsPDF } from 'jspdf'
@@ -96,6 +96,7 @@ import {
   getWorkflowManifestByWorkflowId,
   isWorkflowFieldVisible,
 } from '../config/generateWorkflowCatalog'
+import { OPEN_WORKFLOW_GOAL_EVENT, getGuidedEntryGoal, isWorkflowGoalId } from '../config/workflowGoals.mjs'
 import {
   buildQwen3TtsVoiceWorkflow,
   getQwen3TtsRequestError,
@@ -3519,6 +3520,24 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     return () => window.removeEventListener('drama-studio-open-my-workflows', handler)
   }, [])
 
+  // Guided entry points (Short Film, Ads, Music Video) › "Browse ... workflows":
+  // Generate › Featured, grouped by goal, at that goal.
+  const [workflowGoalRequest, setWorkflowGoalRequest] = useState(null)
+  const clearWorkflowGoalRequest = useCallback(() => setWorkflowGoalRequest(null), [])
+  useEffect(() => {
+    const handler = (event) => {
+      const goalId = String(event?.detail?.goalId || '')
+      if (!isWorkflowGoalId(goalId)) return
+      setGenerationMode('single')
+      setWorkflowDetailOpen(false)
+      setSelectedComfyTemplate(null)
+      setWorkflowRoute('featured')
+      setWorkflowGoalRequest({ goalId, nonce: Date.now() })
+    }
+    window.addEventListener(OPEN_WORKFLOW_GOAL_EVENT, handler)
+    return () => window.removeEventListener(OPEN_WORKFLOW_GOAL_EVENT, handler)
+  }, [])
+
   // Input asset (store ID, will resolve to object)
   const [selectedAssetId, setSelectedAssetId] = useState(persistedState?.selectedAssetId || null)
   const [selectedAsset, setSelectedAsset] = useState(null)
@@ -4825,6 +4844,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     && yoloCreationType === 'ad'
     && selectedWorkflowManifest?.id === 'ugc-ad-creator'
   const ActiveAdEasyComponent = isUgcAdCreator ? UGCAdCreator : isBusinessAdCreator ? BusinessAdCreator : AdEasyMode
+  const guidedEntryGoal = generationMode === 'yolo' ? getGuidedEntryGoal(selectedWorkflowManifest?.id) : null
   // Active-target plan for music mode: null id → master, otherwise the alt
   // slot's own plan[]. Defined inline here (instead of reusing the richer
   // yoloMusicActiveAltScript memo below) to avoid a declaration-order
@@ -17372,6 +17392,8 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                       onSelectWorkflow={handleWorkflowManifestSelect}
                       onSelectTemplate={setSelectedComfyTemplate}
                       selectedTemplateName={selectedComfyTemplate?.name || ''}
+                      goalRequest={workflowGoalRequest}
+                      onGoalRequestHandled={clearWorkflowGoalRequest}
                     />
                   )
                 ) : (
@@ -17807,14 +17829,28 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                   />
                 ) : (
                   <>
-                    <button
-                      type="button"
-                      onClick={() => setWorkflowDetailOpen(false)}
-                      className="sticky top-0 z-20 inline-flex items-center gap-2 self-start rounded-lg border border-sf-dark-700 bg-sf-dark-950/90 px-3 py-1.5 text-xs text-sf-text-secondary shadow-sm backdrop-blur transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
-                    >
-                      <ChevronLeft className="h-3.5 w-3.5" />
-                      Back to create workflows
-                    </button>
+                    <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 self-start">
+                      <button
+                        type="button"
+                        onClick={() => setWorkflowDetailOpen(false)}
+                        className="inline-flex items-center gap-2 rounded-lg border border-sf-dark-700 bg-sf-dark-950/90 px-3 py-1.5 text-xs text-sf-text-secondary shadow-sm backdrop-blur transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                        Back to create workflows
+                      </button>
+                      {guidedEntryGoal && (
+                        <button
+                          type="button"
+                          data-testid="guided-entry-goal-link"
+                          onClick={() => window.dispatchEvent(new CustomEvent(OPEN_WORKFLOW_GOAL_EVENT, { detail: { goalId: guidedEntryGoal.id } }))}
+                          title={t('generate.browser.goalLinkHint', {}, 'Open Generate grouped by goal, at the single-shot workflows for this')}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-sf-dark-700 bg-sf-dark-950/90 px-3 py-1.5 text-xs text-sf-text-secondary shadow-sm backdrop-blur transition-colors hover:border-sf-accent/60 hover:text-sf-text-primary"
+                        >
+                          <LayoutGrid className="h-3.5 w-3.5" />
+                          {t('generate.browser.goalLink', { goal: t(`generate.browser.goals.${guidedEntryGoal.id}`, {}, guidedEntryGoal.label).toLowerCase() }, `Browse ${guidedEntryGoal.label.toLowerCase()} workflows`)}
+                        </button>
+                      )}
+                    </div>
 
                 {(isAdEasyMode || isBusinessAdCreator || isUgcAdCreator) ? (
                   <ActiveAdEasyComponent
