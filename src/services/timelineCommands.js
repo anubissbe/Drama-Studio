@@ -1,6 +1,6 @@
 import {
   ArrowRightLeft, AudioLines, ClipboardPaste, Eraser, Crosshair, Subtitles, Download, Languages, Layers,
-  Mic2, MoveHorizontal, Music, Pencil, Pipette, ScanLine, Shapes, SlidersHorizontal, Sparkles, Type, Volume2, Waves,
+  Mic2, MoveHorizontal, Music, Pencil, Pipette, ScanLine, Scissors, Shapes, SlidersHorizontal, Sparkles, Type, Volume2, Waves,
 } from 'lucide-react'
 import { canChainFromClip } from '../utils/frameChaining.mjs'
 import { canLipSyncClip } from '../utils/lipSyncPlan.mjs'
@@ -10,7 +10,7 @@ import { canRemoveObjectFromClip } from '../utils/objectRemovalWorkflow.mjs'
 // Commands shown in the clip's "AI" menu on the timeline and in the AI row of
 // the Inspector's quick actions.
 export const CLIP_AI_COMMAND_IDS = Object.freeze([
-  'clip.continue-last-frame', 'clip.lip-sync', 'clip.foley', 'clip.remove-object', 'clip.smart-replace', 'captions.translate', 'captions.dub', 'clip.detect-beats',
+  'clip.continue-last-frame', 'clip.lip-sync', 'clip.foley', 'clip.remove-object', 'clip.smart-replace', 'clip.remove-fillers', 'captions.translate', 'captions.dub', 'clip.detect-beats',
 ])
 
 const VISUAL_CLIP_TYPES = ['video', 'image', 'audio', 'text', 'shape', 'adjustment', 'captions']
@@ -202,6 +202,21 @@ export function buildTimelineCommands(handlers, context = {}) {
         return eligibility?.ok ? true : (eligibility?.reason || 'This clip cannot be replaced.')
       },
       run: () => handlers.openSmartReplace(clip.id),
+    },
+    {
+      id: 'clip.remove-fillers',
+      title: 'Remove fillers and silences…',
+      group: 'Edit',
+      icon: Scissors,
+      keywords: ['um', 'uh', 'filler words', 'pauses', 'dead air', 'silence', 'tighten dialogue', 'jump cut'],
+      where: 'AI tools on a dialogue clip',
+      clipTypes: ['video', 'audio'],
+      available: () => {
+        const ready = needClip(['video', 'audio'], 'a dialogue video or audio clip')
+        if (ready !== true) return ready
+        return clip.assetId ? true : 'This clip has no media to check.'
+      },
+      run: () => handlers.openRemoveFillers(clip.id),
     },
     {
       id: 'clip.detect-beats',

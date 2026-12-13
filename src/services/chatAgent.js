@@ -37,7 +37,7 @@ How edits work:
 // Curated tool sets keep small local models focused (and their context small).
 export const CORE_TOOL_NAMES = [
   'get_project', 'get_timeline', 'find_timeline_items', 'analyze_timeline', 'inspect_clip', 'get_assets',
-  'tighten_track_gaps', 'move_clips', 'trim_clips', 'delete_clips', 'split_clip', 'set_clips_enabled',
+  'tighten_track_gaps', 'remove_fillers', 'move_clips', 'trim_clips', 'delete_clips', 'split_clip', 'set_clips_enabled',
   'set_clip_audio', 'set_track_mix_role', 'auto_duck_music', 'add_timeline_markers', 'add_text_clip', 'add_transition', 'undo', 'redo',
   'create_project_checkpoint', 'get_music_video_plan', 'update_music_video_shot',
   'regenerate_music_video_keyframe', 'queue_prompt_generation_batch', 'get_generation_queue_status',

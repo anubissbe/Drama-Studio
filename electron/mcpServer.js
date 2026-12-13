@@ -9582,6 +9582,26 @@ function createToolDefinitions() {
       },
     },
     {
+      name: 'remove_fillers',
+      description: 'Preview or cut filler words ("um", "uh"; from caption word timing) and silences (audio level via FFmpeg silencedetect, or gaps between caption words) out of ONE dialogue video/audio clip. Linked sound is cut in sync, later clips on those tracks close up, and live captions are re-timed. Keeps a small handle of air around speech. Preview returns numbered ranges; apply with the same arguments, optionally rangeIds to cut only some. Filler words need captions on the timeline first. Defaults to previewOnly. Undoable in Drama Studio as one step.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          clipId: { type: 'string', description: 'Dialogue clip ID. Defaults to the single selected clip. Use find_timeline_items if unsure.' },
+          removeFillers: { type: 'boolean', description: 'Find filler words. Defaults to true.' },
+          removeSilences: { type: 'boolean', description: 'Find silences. Defaults to true.' },
+          language: { type: 'string', enum: ['en', 'ja'], description: 'Default filler list to use. Defaults to "en".' },
+          fillerWords: { type: 'array', items: { type: 'string' }, description: 'Custom filler words/phrases instead of the default list, e.g. ["um", "uh", "you know"].' },
+          silenceSource: { type: 'string', enum: ['audio', 'words'], description: '"audio" (FFmpeg level, default) or "words" (gaps between caption words).' },
+          thresholdDb: { type: 'number', description: 'Audio quieter than this counts as silence. Defaults to -40.' },
+          minSilenceSeconds: { type: 'number', description: 'Only silences longer than this are cut. Defaults to 0.6.' },
+          handleSeconds: { type: 'number', description: 'Air kept next to speech. Defaults to 0.08.' },
+          rangeIds: { type: 'array', items: { type: 'string' }, description: 'Apply only these range IDs from the preview (e.g. ["r1", "r3"]).' },
+          previewOnly: { type: 'boolean', description: 'When true, returns the ranges without changing the timeline. Defaults to true.' },
+        },
+      },
+    },
+    {
       name: 'set_track_mix_role',
       description: 'Preview or set an audio track\'s mix role: "dialogue", "bgm" (music), "sfx", or "none". auto_duck_music ducks every BGM clip under every Dialogue track. Defaults to previewOnly. Undoable.',
       inputSchema: {
@@ -11553,6 +11573,8 @@ class ComfyStudioMcpServer {
         return this.moveClips(snapshot, args)
       case 'tighten_track_gaps':
         return this.runRendererActionTool('tighten_track_gaps', args, { bridgeName: 'MCP clip edit bridge', suggestedTool: 'tighten_track_gaps', defaultPreviewOnly: true })
+      case 'remove_fillers':
+        return this.runRendererActionTool('remove_fillers', args, { bridgeName: 'MCP clip edit bridge', suggestedTool: 'remove_fillers', defaultPreviewOnly: true })
       case 'set_track_mix_role':
         return this.runRendererActionTool('set_track_mix_role', args, { bridgeName: 'MCP audio mastering bridge', suggestedTool: 'set_track_mix_role', defaultPreviewOnly: true })
       case 'auto_duck_music':

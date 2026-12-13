@@ -21,6 +21,7 @@ import { createSlideEditSession, planSlideEdit, buildSlideEditPreviewFeedback } 
 import { createRippleTrimSession, planRippleTrim, buildRippleTrimPreviewFeedback } from '../utils/rippleTrim.mjs'
 import { planCloseTimelineGap } from '../utils/closeTimelineGap.mjs'
 import { planTightenTrackGaps } from '../utils/tightenTrackGaps.mjs'
+import { planRangeCuts } from '../utils/transcriptCut.mjs'
 import { persist } from 'zustand/middleware'
 import { TRANSITION_DEFAULT_SETTINGS, FRAME_RATE } from '../constants/transitions'
 import { buildTextAnimationPresetKeyframes, TEXT_ANIMATION_KEYFRAME_PROPERTIES } from '../utils/textAnimationPresets'
@@ -3096,6 +3097,31 @@ export const useTimelineStore = create(
     set({ clips: plan.clips, transitions: plan.transitions, selectedGap: null, history: history.slice(-MAX_HISTORY_SIZE),
       historyIndex: -1, historyLastChangedAt: Date.now() })
     const { clips, transitions, ...summary } = plan
+    return summary
+  },
+
+  /**
+   * Cut time ranges (timeline seconds) out of one clip and its linked
+   * partners, rippling later clips on those tracks and re-timing captions, in
+   * a single undoable step. Shared by filler/silence removal and transcript
+   * editing. Always re-plans from current state.
+   */
+  cutClipRanges: ({ clipId, ranges } = {}) => {
+    const state = get()
+    const plan = planRangeCuts({ clips: state.clips, tracks: state.tracks, transitions: state.transitions,
+      clipId, ranges, fps: state.timelineFps || 24, clipCounter: getNextClipCounter(state.clips, state.clipCounter || 1) })
+    if (!plan.ok || !plan.changed) return plan
+    let snapshot
+    try { snapshot = createHistorySnapshot(state) } catch { return { ok: false, changed: false, reason: 'Could not create an undo checkpoint.' } }
+    const history = state.historyIndex >= 0 ? state.history.slice(0, state.historyIndex + 1) : [...state.history]
+    if (!history.length || !areHistorySnapshotsEqual(history[history.length - 1], snapshot)) history.push(snapshot)
+    set({ clips: plan.clips, transitions: plan.transitions, clipCounter: Math.max(state.clipCounter || 1, plan.clipCounter),
+      selectedClipIds: plan.pieceIds.filter((id) => plan.clips.some((clip) => clip.id === id && clip.trackId === plan.clip.trackId)),
+      selectedTransitionId: null, selectedGap: null, history: history.slice(-MAX_HISTORY_SIZE),
+      historyIndex: -1, historyLastChangedAt: Date.now() })
+    const summary = { ...plan }
+    delete summary.clips
+    delete summary.transitions
     return summary
   },
 

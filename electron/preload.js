@@ -429,6 +429,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   /** Sync by sound: offsets + confidence for clips against a reference (no audio crosses IPC). */
   syncAudioBySound: (request) => ipcRenderer.invoke('media:syncAudioBySound', request),
+  /** Find silent spans in one clip's local source range with FFmpeg silencedetect. */
+  detectSilence: (request) => ipcRenderer.invoke('media:detectSilence', request),
 
   /**
    * Trim a short audio segment with FFmpeg and return a temporary WAV path.

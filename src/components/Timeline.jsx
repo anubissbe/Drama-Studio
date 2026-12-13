@@ -38,6 +38,7 @@ import { canRemoveObjectFromClip } from '../utils/objectRemovalWorkflow.mjs'
 import ObjectRemovalDialog from './ObjectRemovalDialog'
 import TranslateCaptionsDialog from './TranslateCaptionsDialog'
 import DubbingWizard from './dubbing/DubbingWizard'
+import FillerRemovalDialog from './FillerRemovalDialog'
 import { saveSubtitlesWithDialog } from '../services/subtitleService'
 import { registerCommandProvider } from '../stores/commandStore'
 import { buildTimelineCommands } from '../services/timelineCommands'
@@ -751,6 +752,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
   const [objectRemovalClipId, setObjectRemovalClipId] = useState(null)
   const [translateCaptionsClipId, setTranslateCaptionsClipId] = useState(null)
   const [dubbingClipId, setDubbingClipId] = useState(null)
+  const [fillerRemovalClipId, setFillerRemovalClipId] = useState(null)
   const [compoundClipSession, setCompoundClipSession] = useState(null)
   const [uncompoundSession, setUncompoundSession] = useState(null)
   const [compoundNavigationError, setCompoundNavigationError] = useState('')
@@ -6432,6 +6434,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
     openTranslateCaptions: (clipId) => setTranslateCaptionsClipId(clipId),
     // Translation and timing work without ComfyUI; the wizard asks for it before voicing.
     openDubbing: (clipId) => setDubbingClipId(clipId),
+    openRemoveFillers: (clipId) => setFillerRemovalClipId(clipId),
     saveSubtitleFile,
     editCaptions: (clip) => handleEditCaptionsFromClip(clip),
     addCaptions: () => handleOpenTimelineCaptions(),
@@ -9141,6 +9144,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
       {objectRemovalClipId && <ObjectRemovalDialog clipId={objectRemovalClipId} onClose={() => setObjectRemovalClipId(null)} />}
       {translateCaptionsClipId && <TranslateCaptionsDialog clipId={translateCaptionsClipId} onClose={() => setTranslateCaptionsClipId(null)} />}
       {dubbingClipId && <DubbingWizard clipId={dubbingClipId} onClose={() => setDubbingClipId(null)} />}
+      {fillerRemovalClipId && <FillerRemovalDialog clipId={fillerRemovalClipId} onClose={() => setFillerRemovalClipId(null)} />}
       {compoundClipSession && <CompoundClipDialog session={compoundClipSession} onClose={closeCompoundCreate} />}
       {uncompoundSession && <UncompoundDialog session={uncompoundSession} onClose={closeUncompound} />}
       {trimState && trimPreview?.feedback && <TrimEdgePreview feedback={trimPreview.feedback} anchor={trimPreview.anchor} fps={timecodeFps} />}

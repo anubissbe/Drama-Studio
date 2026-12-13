@@ -13,6 +13,8 @@ import { clampTrackPan, clampTrackVolume } from '../utils/audioTrackAudibility'
 import { normalizeAudioInserts } from '../utils/audioInserts'
 import { buildAudioClipSplitState } from '../utils/audioClipSplit'
 import { planTightenTrackGaps, resolveTimelineTrack } from '../utils/tightenTrackGaps.mjs'
+import { planRangeCuts } from '../utils/transcriptCut.mjs'
+import { findFillerRanges } from './fillerRemoval'
 import { getProjectAssetReferences } from '../utils/projectAssetReferences.mjs'
 import { pickClipLayer } from '../utils/timelineLayers.mjs'
 import {
@@ -3791,6 +3793,49 @@ function handleSetTrackMixRole(payload = {}) {
   if (!result.ok) return { success: false, action: 'set_track_mix_role', message: result.reason }
   return { success: true, action: 'set_track_mix_role', undoable: result.changed, changed: result.changed, role,
     message: result.changed ? `Set "${resolved.track.name || resolved.track.id}" to ${role || 'no role'}.` : 'No change.' }
+}
+
+async function handleRemoveFillers(payload = {}) {
+  const state = useTimelineStore.getState()
+  const clipId = payload.clipId || (state.selectedClipIds?.length === 1 ? state.selectedClipIds[0] : null)
+  if (!clipId) return { success: false, action: 'remove_fillers', message: 'Provide clipId (a dialogue video or audio clip). Use find_timeline_items to look it up.' }
+  const options = {
+    language: payload.language === 'ja' ? 'ja' : 'en',
+    fillers: Array.isArray(payload.fillerWords) && payload.fillerWords.length ? payload.fillerWords.map(String) : undefined,
+    removeFillers: payload.removeFillers !== false,
+    removeSilences: payload.removeSilences !== false,
+    silenceSource: payload.silenceSource === 'words' ? 'words' : 'audio',
+    thresholdDb: payload.thresholdDb,
+    minSilenceSeconds: payload.minSilenceSeconds,
+    handleSeconds: payload.handleSeconds,
+  }
+  let found
+  try {
+    found = await findFillerRanges(clipId, options)
+  } catch (error) {
+    return { success: false, action: 'remove_fillers', message: error?.message || 'Could not check the clip.' }
+  }
+  if (!found.ok) return { success: false, action: 'remove_fillers', message: found.reason }
+  const wanted = Array.isArray(payload.rangeIds) && payload.rangeIds.length ? new Set(payload.rangeIds.map(String)) : null
+  const ranges = wanted ? found.ranges.filter((range) => wanted.has(range.id)) : found.ranges
+  const describe = {
+    clip: found.clip, rangeCount: ranges.length, notes: found.notes,
+    removedSeconds: Number(ranges.reduce((sum, range) => sum + range.duration, 0).toFixed(3)),
+    ranges: ranges.slice(0, 200),
+  }
+  if (!ranges.length) return { success: true, action: 'remove_fillers', changed: false, message: ['Nothing to cut with these settings.', ...(found.notes || [])].join(' '), ...describe }
+  const fresh = useTimelineStore.getState()
+  const plan = planRangeCuts({ clips: fresh.clips || [], tracks: fresh.tracks || [], transitions: fresh.transitions || [],
+    clipId, ranges, fps: Number(fresh.timelineFps) || 24 })
+  if (!plan.ok) return { success: false, action: 'remove_fillers', code: plan.code, message: plan.reason, ...describe }
+  if (payload.previewOnly !== false) {
+    return { previewOnly: true, action: 'remove_fillers', ...describe,
+      message: `Would cut ${ranges.length} part${ranges.length === 1 ? '' : 's'} (${plan.removedSeconds.toFixed(2)}s) of fillers/silences from "${found.clip.name || clipId}". Linked sound and captions follow; later clips on those tracks close up. Pass rangeIds to cut only some.` }
+  }
+  const result = useTimelineStore.getState().cutClipRanges({ clipId, ranges })
+  if (!result.ok) return { success: false, action: 'remove_fillers', code: result.code, message: result.reason }
+  return { success: true, action: 'remove_fillers', undoable: true, ...describe, removedSeconds: result.removedSeconds,
+    message: `Cut ${result.removedRanges.length} part${result.removedRanges.length === 1 ? '' : 's'} (${result.removedSeconds.toFixed(2)}s) from "${found.clip.name || clipId}". Undo restores the clip.` }
 }
 
 async function handleAutoDuckMusic(payload = {}) {
@@ -9176,6 +9221,8 @@ async function handleMcpAction(request = {}) {
       return handleSetTrackMixRole(request.payload || {})
     case 'auto_duck_music':
       return handleAutoDuckMusic(request.payload || {})
+    case 'remove_fillers':
+      return handleRemoveFillers(request.payload || {})
     case 'conform_draft_clips':
       return handleConformDraftClips(request.payload || {})
     case 'trim_clips':
