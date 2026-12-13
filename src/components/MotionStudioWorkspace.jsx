@@ -7,6 +7,9 @@ import { getChatBackendConfig, resolveChatTarget } from '../services/chatBackend
 import { writeEditPlan, writePlan } from '../services/motion/motionOrchestrator'
 import { useMatureContent } from '../hooks/useMatureContent'
 import { applyMotionSteps } from '../services/motion/motionApply'
+import useComfySetupStore, { ensureComfyFor } from '../stores/comfySetupStore'
+import { openAiSites } from '../stores/browserJobsStore'
+import MotionStoryboard from './MotionStoryboard'
 import {
   RECIPE_BY_ID,
   ROLES,
@@ -92,6 +95,28 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
   const save = (changes) => {
     const next = productions.map((item) => (item.id === activeId ? { ...item, ...changes, updatedAt: nowIso() } : item))
     setMotionData?.({ version: 1, productions: next })
+  }
+  const assetsById = useMemo(() => new Map(mediaAssets.map((asset) => [asset.id, asset])), [mediaAssets])
+  // Storyboard hand edits: one pure helper per change, then the same save
+  // path as the AI plan. Any change has to be approved again.
+  const editScenes = (fn) => {
+    if (!plan) return
+    try {
+      save({ plan: keep(fn(plan)), planApproved: false })
+      setError('')
+    } catch (err) {
+      setError(err?.message || String(err))
+    }
+  }
+  // A missing shot: AI Sites in the browser when there is no ComfyUI and the
+  // Companion is there, otherwise Generate (behind the ComfyUI guard).
+  const makeInGenerate = (need) => {
+    if (useComfySetupStore.getState().cloudOnly && window.electronAPI?.companionLink) {
+      openAiSites({ prompt: need, kind: 'video' })
+      return
+    }
+    if (!ensureComfyFor(tr('storyboard.generateFeature', undefined, 'AI generation'))) return
+    window.dispatchEvent(new CustomEvent('comfystudio-open-generate-tab', { detail: { source: 'motion-studio', prompt: need } }))
   }
   const run = async (label, fn) => {
     setBusy(label); setError('')
@@ -288,23 +313,11 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
                 ) : (
                   <>
                     <div><h3 className="text-sm font-semibold">{plan.title}</h3>{plan.logline && <p className="text-xs text-sf-text-secondary">{plan.logline}</p>}</div>
-                    <ol className="grid gap-2 sm:grid-cols-2">
-                      {plan.scenes.map((scene, index) => (
-                        <li key={scene.id} className="rounded-lg border border-sf-dark-700 bg-sf-dark-900 p-3 text-xs">
-                          <div className="flex items-baseline justify-between gap-2"><span className="font-semibold">{index + 1}. {scene.title}</span><span className="font-mono text-[10px] text-sf-text-muted">{fmt(scene.seconds)}</span></div>
-                          {scene.purpose && <p className="mt-1 text-sf-text-secondary">{scene.purpose}</p>}
-                          {scene.overlay && <p className="mt-1 text-[11px] text-sf-text-muted">“{scene.overlay}”</p>}
-                          <div className="mt-2 flex flex-wrap gap-1">
-                            {scene.shots.map((shot, i) => shot.ref
-                              ? <span key={i} className="rounded bg-sf-dark-700 px-1.5 py-0.5 text-[10px]">{inventory.find((item) => item.ref === shot.ref)?.name || shot.ref}</span>
-                              : <span key={i} className="rounded border border-amber-500/40 px-1.5 py-0.5 text-[10px] text-amber-200" title={tr('missingShot', undefined, 'Missing shot: make it in Generate or film it')}>{tr('needs', undefined, 'Needs')}: {shot.need}</span>)}
-                          </div>
-                        </li>
-                      ))}
-                    </ol>
+                    <p className="text-[11px] text-sf-text-muted">{tr('storyboard.help', undefined, 'Swap, reorder (drag or arrows) or remove shots, and set each scene\'s length and text. Changes here need approving again.')}</p>
+                    <MotionStoryboard plan={plan} inventory={inventory} assetsById={assetsById} tr={tr} onEdit={editScenes} onMakeInGenerate={makeInGenerate} disabled={Boolean(busy)} />
                     <div className="flex flex-wrap justify-end gap-2">
                       <button type="button" className={quiet} onClick={doWritePlan} disabled={Boolean(busy) || !hasModel}>{tr('rewritePlan', undefined, 'Write again')}</button>
-                      <button type="button" className={primary} onClick={() => save({ planApproved: true, stage: 'edit' })} data-testid="motion-approve-plan"><Check className="h-3.5 w-3.5" />{tr('approvePlan', undefined, 'Approve plan')}</button>
+                      <button type="button" className={primary} onClick={() => save({ planApproved: true, stage: 'edit' })} disabled={Boolean(busy) || !plan.scenes.length} data-testid="motion-approve-plan"><Check className="h-3.5 w-3.5" />{tr('approvePlan', undefined, 'Approve plan')}</button>
                     </div>
                   </>
                 )}

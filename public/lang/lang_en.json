@@ -2508,6 +2508,23 @@
     "planEmpty": "No plan yet. The AI writes scenes from your brief and elements; you approve them before anything is built.",
     "missingShot": "Missing shot: make it in Generate or film it",
     "needs": "Needs",
+    "storyboard": {
+      "help": "Swap, reorder (drag or arrows) or remove shots, and set each scene's length and text. Changes here need approving again.",
+      "seconds": "Seconds",
+      "overlay": "Text on screen",
+      "overlayPlaceholder": "No text",
+      "moveEarlier": "Move earlier",
+      "moveLater": "Move later",
+      "swap": "Swap shot",
+      "useElement": "Use an element",
+      "remove": "Remove shot",
+      "makeInGenerate": "Make it in Generate",
+      "generateFeature": "AI generation",
+      "pickTitle": "Pick a video or image for shot {{n}}",
+      "cancel": "Cancel",
+      "titleOnly": "Title card only",
+      "noScenes": "Every scene was removed. Write the plan again or use Quick assemble."
+    },
     "writeEdit": "Build the edit with AI",
     "editEmpty": "No edit yet. Build it with AI from the approved plan, or quick assemble without AI.",
     "sum": {

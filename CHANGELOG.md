@@ -8,6 +8,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 - The Help Center no longer lists automatic app updates as a planned feature, because they already ship.
 - Music Video keyframes are now built from each shot's own reference prompt, with performer, framing and song-style cues, and no longer carry ad and product wording.
+- Motion Studio's plan is now a storyboard with a thumbnail for each shot. Before you approve it you can swap, reorder or remove shots, change each scene's length and text, or jump to Generate to make a missing shot.
 
 ## [0.6.22] - 2026-12-08
 
