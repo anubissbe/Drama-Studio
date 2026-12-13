@@ -1,9 +1,11 @@
 import { lazy, Suspense, useState, useEffect, useRef } from 'react'
-import { FolderOpen, Plus, Film, AlertCircle, Loader2, Trash2, KeyRound, CheckCircle2, LayoutGrid, List, Minus, Square, Copy, X, Stethoscope, HelpCircle, Compass, Bug, History, Archive } from 'lucide-react'
+import { FolderOpen, Plus, Film, AlertCircle, Loader2, Trash2, KeyRound, CheckCircle2, LayoutGrid, List, Minus, Square, Copy, X, Stethoscope, HelpCircle, Compass, Bug, History, Archive, LayoutTemplate } from 'lucide-react'
 import useProjectStore from '../stores/projectStore'
 import useAssetsStore from '../stores/assetsStore'
 import NewProjectDialog from './NewProjectDialog'
 import ProjectBackupsDialog from './ProjectBackupsDialog'
+import SaveProjectTemplateDialog from './SaveProjectTemplateDialog'
+import { openSaveProjectTemplate } from '../stores/projectTemplateStore'
 import ComfyLauncherChip from './ComfyLauncherChip'
 import CreditsChip from './CreditsChip'
 import GettingStartedModal from './GettingStartedModal'
@@ -228,6 +230,12 @@ function WelcomeScreen() {
   const openBackupsDialog = (event, project) => {
     event.stopPropagation()
     if (canRestoreBackup(project)) setBackupsProject(project)
+  }
+
+  const handleSaveAsTemplate = (event, project) => {
+    event.stopPropagation()
+    if (!project?.path) return
+    openSaveProjectTemplate(project)
   }
 
   const openDeleteProjectDialog = (event, project) => {
@@ -817,6 +825,17 @@ function WelcomeScreen() {
                     </button>
                     <button
                       type="button"
+                      onClick={(e) => handleSaveAsTemplate(e, project)}
+                      disabled={!desktopMode || !project.path}
+                      className="flex-shrink-0 p-1.5 rounded-md hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
+                      title={t('projectTemplates.saveAsTemplate', undefined, 'Save as template')}
+                      aria-label={t('projectTemplates.saveAsTemplate', undefined, 'Save as template')}
+                      data-testid="welcome-save-as-template"
+                    >
+                      <LayoutTemplate className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={(e) => openDeleteProjectDialog(e, project)}
                       className="flex-shrink-0 p-1.5 rounded-md hover:bg-sf-error/80 text-sf-text-muted hover:text-white opacity-0 group-hover:opacity-100 transition-opacity"
                       title="Delete or remove project"
@@ -925,6 +944,16 @@ function WelcomeScreen() {
                       </button>
                       <button
                         type="button"
+                        onClick={(e) => handleSaveAsTemplate(e, project)}
+                        disabled={!desktopMode || !project.path}
+                        className="p-1 rounded-md bg-sf-dark-900/90 hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary disabled:opacity-30 disabled:cursor-not-allowed"
+                        title={t('projectTemplates.saveAsTemplate', undefined, 'Save as template')}
+                        aria-label={t('projectTemplates.saveAsTemplate', undefined, 'Save as template')}
+                      >
+                        <LayoutTemplate className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={(e) => openDeleteProjectDialog(e, project)}
                         className="p-1 rounded-md bg-sf-dark-900/90 hover:bg-sf-error/80 text-sf-text-muted hover:text-white"
                         title="Delete or remove project"
@@ -961,6 +990,8 @@ function WelcomeScreen() {
         isOpen={showNewProjectDialog}
         onClose={() => setShowNewProjectDialog(false)}
       />
+
+      <SaveProjectTemplateDialog />
 
       {/* Getting Started Modal */}
       <GettingStartedModal

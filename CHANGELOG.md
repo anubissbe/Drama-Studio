@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- New: save any project as a template (Drama Studio menu, Ctrl+Shift+P, or the project card on the welcome screen) and pick it under "Start from" in New Project. Media stays out unless you tick "Include media used in the project".
 - In the CivitAI browser, a model version's example images now show the prompt they were made with: "Use prompt" saves it to your prompt library, and "Import workflow" adds the image's ComfyUI workflow to your local workflows.
 - New "Detect shots…" on videos in the media bin and on timeline clips: finds the cuts in your footage, then adds a marker at each one or splits the clip at every shot in one Undo.
 - Generate › Local workflows now have an "Advanced: models" section: swap the bundled checkpoint, diffusion model, LoRA or text encoder for any file in your ComfyUI folder, such as one installed from CivitAI.

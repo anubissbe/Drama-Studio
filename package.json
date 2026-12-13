@@ -137,6 +137,7 @@
     "test:project-save": "node --test ./src/stores/projectSave.test.mjs ./tests/saveBeforeClose.test.cjs ./tests/mcpCheckpointRestore.test.mjs ./tests/projectSync.test.mjs",
     "test:project-sync": "node --test ./tests/projectSync.test.mjs",
     "test:project-archive": "node --test ./tests/projectArchive.test.cjs ./src/utils/projectArchive.test.mjs ./src/services/assetRelinkFallback.test.js",
+    "test:project-templates": "node --test ./tests/projectTemplates.test.mjs",
     "test:comfy-upload": "node --test ./tests/comfyUpload.test.cjs",
     "test:bug-report": "node --test ./tests/bugReport.test.cjs",
     "test:app-updater": "node --test ./tests/appUpdater.test.cjs",

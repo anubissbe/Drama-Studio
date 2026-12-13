@@ -1,5 +1,5 @@
 import {
-  Archive, BookMarked, BookOpen, Bug, Clapperboard, Compass, Download, FolderOpen, HelpCircle, Lightbulb, MessageSquare,
+  Archive, BookMarked, BookOpen, Bug, Clapperboard, Compass, Download, FolderOpen, HelpCircle, LayoutTemplate, Lightbulb, MessageSquare,
   Music2, Package, PlayCircle, Save, Settings, SlidersHorizontal, Sparkles, Stethoscope, Users, Video, Wand2,
 } from 'lucide-react'
 import { openPromptLibrary } from '../stores/promptLibraryStore'
@@ -64,6 +64,7 @@ export function buildAppCommands(handlers, context = {}, t = (_key, _vars, fallb
     { id: 'app.export-subtitles', title: 'Export with subtitle files…', group: 'Captions', icon: Video, keywords: ['srt', 'vtt', 'subtitles'], where: 'Export › Subtitles', run: () => handlers.setMainTab('export') },
     { id: 'project.archive', title: t('projectArchive.command', undefined, 'Archive project…'), group: 'Edit', icon: Archive, keywords: ['archive', 'zip', 'backup', 'collect media', 'consolidate', 'move project', 'send project', 'package project'], where: 'Bottom bar › Drama Studio › Archive project…, or a project on the Welcome screen', available: needProject, run: () => handlers.archiveProject() },
     { id: 'app.save', title: 'Save project', group: 'Edit', icon: Save, keywords: ['save'], where: 'Bottom bar › Save', available: needProject, run: () => handlers.saveProject() },
+    { id: 'project.save-template', title: t('projectTemplates.command', undefined, 'Save project as template…'), group: 'Edit', icon: LayoutTemplate, keywords: ['template', 'reuse', 'preset project', 'starter', 'new from template'], where: 'Bottom bar › Drama Studio › Save project as template', available: needProject, run: () => handlers.saveProjectAsTemplate() },
     { id: 'help.center', title: 'Open the Help Center', group: 'Help', icon: HelpCircle, keywords: ['guide', 'how to', 'faq'], shortcut: 'F1', where: 'Top bar › Help', run: () => handlers.openHelp() },
     { id: 'help.whats-new', title: "What's new", group: 'Help', icon: Sparkles, keywords: ['new features', 'changelog', 'latest'], where: 'Help Center home', run: () => handlers.openHelp() },
     { id: 'help.setup-doctor', title: 'Check my setup (Setup Doctor)', group: 'Help', icon: Stethoscope, keywords: ['missing', 'gpu', 'vram', 'requirements', 'local or cloud'], where: 'Welcome screen, or Help › Check my setup', run: () => handlers.openGettingStarted() },

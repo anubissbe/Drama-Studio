@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect } from 'react'
-import { Settings, LogOut, Save, FolderOpen, Minus, Maximize2, BookOpen, ChevronDown, Search, HelpCircle, Stethoscope, Compass, Sparkles, BookMarked, Archive } from 'lucide-react'
+import { Settings, LogOut, Save, FolderOpen, Minus, Maximize2, BookOpen, ChevronDown, Search, HelpCircle, Stethoscope, Compass, Sparkles, BookMarked, Archive, LayoutTemplate } from 'lucide-react'
 import useCommandStore from '../stores/commandStore'
 import useHelpStore from '../stores/helpStore'
 import { openPromptLibrary } from '../stores/promptLibraryStore'
 import { openCurrentProjectArchive } from '../stores/projectArchiveStore'
+import { openSaveProjectTemplate } from '../stores/projectTemplateStore'
 import { startGuidedTour } from '../services/guidedTour'
 import useTimelineStore from '../stores/timelineStore'
 import useProjectStore from '../stores/projectStore'
@@ -269,6 +270,14 @@ function BottomBar({ onOpenSettings, onOpenGettingStarted, projectName }) {
                 {t('projectArchive.command', undefined, 'Archive project…')}
               </button>
             )}
+            <button
+              onClick={() => { setMenuOpen(false); openSaveProjectTemplate(null) }}
+              data-testid="bottom-bar-save-template"
+              className="w-full flex items-center gap-2 px-3 py-2 text-left text-xs text-sf-text-primary hover:bg-sf-dark-700 transition-colors"
+            >
+              <LayoutTemplate className="w-3.5 h-3.5 text-sf-text-muted" />
+              {t('projectTemplates.command', undefined, 'Save project as template…')}
+            </button>
           </div>
         )}
       </div>

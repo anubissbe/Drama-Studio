@@ -37,6 +37,8 @@ import SaveErrorNotice from './components/SaveErrorNotice'
 import BugReportDialog from './components/BugReportDialog'
 import ProjectArchiveDialog from './components/ProjectArchiveDialog'
 import { openCurrentProjectArchive } from './stores/projectArchiveStore'
+import SaveProjectTemplateDialog from './components/SaveProjectTemplateDialog'
+import { openSaveProjectTemplate } from './stores/projectTemplateStore'
 import AiSitesDialog from './components/browserJobs/AiSitesDialog'
 import CompanionInstallDialog from './components/browserJobs/CompanionInstallDialog'
 import { openAiSites } from './stores/browserJobsStore'
@@ -712,6 +714,7 @@ function App() {
     startTour: () => startGuidedTour({ t, force: true }),
     openSettings: (section) => openSettingsModal(section),
     saveProject: () => saveProject(),
+    saveProjectAsTemplate: () => openSaveProjectTemplate(null),
     openPackImport: () => requestPackImport(),
     archiveProject: () => openCurrentProjectArchive(),
   }
@@ -1309,6 +1312,7 @@ function App() {
       <SaveErrorNotice />
       <BugReportDialog />
       <ProjectArchiveDialog />
+      <SaveProjectTemplateDialog />
       <AiSitesDialog onOpenSettings={openSettingsModal} />
       <CompanionInstallDialog onOpenSettings={openSettingsModal} />
       <PromptLibraryHost />

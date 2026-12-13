@@ -15,6 +15,10 @@ import {
   verifyPermission,
   removeStoredDirectoryHandle,
 } from '../services/fileSystem'
+import {
+  saveProjectFolderAsTemplate,
+  createProjectFromTemplate as createProjectFolderFromTemplate,
+} from '../services/projectTemplates'
 import { useTimelineStore } from './timelineStore'
 import { useAssetsStore } from './assetsStore'
 import { captureAndSaveProjectThumbnail } from '../utils/projectThumbnail'
@@ -616,6 +620,54 @@ export const useProjectStore = create(
         } catch (err) {
           console.error('Error duplicating project:', err)
           set({ isLoading: false, error: err?.message || 'Could not duplicate project.' })
+          return null
+        }
+      },
+
+      /**
+       * Save a project as a reusable template under <userData>/project-templates.
+       * With no `project`, the open project is saved first and used.
+       * @param {{ project?: object|null, name: string, description?: string, includeMedia?: boolean, appVersion?: string }} options
+       * @returns {Promise<object>} the template metadata; throws with a readable message on failure
+       */
+      saveProjectAsTemplate: async ({ project = null, name, description = '', includeMedia = false, appVersion = '' } = {}) => {
+        if (!isElectron()) throw new Error('Project templates are only available in the desktop app.')
+        const state = get()
+        let sourcePath = project?.path || null
+        if (!project) {
+          if (!state.currentProject || typeof state.currentProjectHandle !== 'string') {
+            throw new Error('Open a project first.')
+          }
+          if (!finishCompoundFocus()) throw new Error('Close the open compound clip first.')
+          const saved = await get().saveProject({}, { thumbnail: includeMedia })
+          if (!saved) throw new Error(get().saveError || 'The project could not be saved first.')
+          sourcePath = state.currentProjectHandle
+        } else if (!sourcePath && state.defaultProjectsHandle && project?.name) {
+          sourcePath = await globalThis.window.electronAPI.pathJoin(state.defaultProjectsHandle, project.name)
+        }
+        if (!sourcePath) throw new Error('This project does not have a folder path available.')
+        return saveProjectFolderAsTemplate(sourcePath, { name, description, includeMedia, appVersion })
+      },
+
+      /**
+       * Create a project in the projects folder from a saved template and open it.
+       * @param {{ templateId: string, name: string }} options
+       * @returns {Promise<object|null>} the opened project data, or null on failure
+       */
+      createProjectFromTemplate: async ({ templateId, name }) => {
+        if (!finishCompoundFocus()) return null
+        const state = get()
+        if (!state.defaultProjectsHandle || typeof state.defaultProjectsHandle !== 'string') {
+          set({ error: 'No projects location set. Please select a projects folder first.' })
+          return null
+        }
+        set({ isLoading: true, error: null })
+        try {
+          const created = await createProjectFolderFromTemplate(templateId, state.defaultProjectsHandle, name)
+          return await get().openProject(created.path)
+        } catch (err) {
+          globalThis.console?.error('Error creating project from template:', err)
+          set({ isLoading: false, error: err?.message || 'Could not create the project from this template.' })
           return null
         }
       },

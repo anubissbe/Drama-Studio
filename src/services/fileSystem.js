@@ -133,7 +133,7 @@ const remapDuplicatedProjectPath = (value, sourceRoot, targetRoot) => {
   return value.includes('\\') ? remapped.replace(/\//g, '\\') : remapped
 }
 
-const remapDuplicatedProjectPaths = (value, sourceRoot, targetRoot) => {
+export const remapDuplicatedProjectPaths = (value, sourceRoot, targetRoot) => {
   if (typeof value === 'string') return remapDuplicatedProjectPath(value, sourceRoot, targetRoot)
   if (Array.isArray(value)) {
     return value.map((item) => remapDuplicatedProjectPaths(item, sourceRoot, targetRoot))

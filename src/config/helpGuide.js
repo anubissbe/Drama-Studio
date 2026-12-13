@@ -386,6 +386,27 @@ export const HELP_ARTICLES = [
     related: ['missing-media', 'where-files-are-saved'],
   },
   {
+    id: 'project-templates',
+    category: 'files',
+    title: 'Start new projects from a template',
+    summary: 'Save a project\'s setup once, then start every new project from it.',
+    questions: ['save project as template', 'new project from template', 'reuse my project setup', 'project template', 'starter project', 'same settings every time', 'delete a template'],
+    keywords: ['template', 'templates', 'starter', 'reuse', 'preset', 'new project', 'save as template', 'start from'],
+    body: [
+      { type: 'p', text: 'A **project template** keeps the setup of a project so you do not build it again: timelines, tracks, titles, shapes, adjustment layers, looks and LUTs, captions style, resolution and frame rate, Idea Pad and Cast.' },
+      { type: 'steps', items: [
+        'Open the project and choose **Save project as template…** in the **Drama Studio** menu at the bottom right, or press **Ctrl+Shift+P** and search for it. On the welcome screen, hover a project and click the template button.',
+        'Give the template a name and, if you like, a short description.',
+        'Leave **Include media used in the project** off to save only the setup. Turn it on to copy the videos, photos and audio you imported into the project as well.',
+        'To use it, click **New Project**, pick the template under **Start from**, type a name and click **Create Project**.',
+      ] },
+      { type: 'note', text: 'Without media, video, photo and audio clips are left out and leave gaps on their tracks, and captions keep their style but not their text, so a template never carries your footage by accident. Your new project is a separate copy: changing it does not change the template.' },
+      { type: 'tip', text: 'Rename or delete a template in the New Project window: hover it and use the pencil or trash button. Templates are stored in Drama Studio\'s app data folder, not in your projects folder.' },
+      { type: 'action', action: 'command:project.save-template', label: 'Save this project as a template' },
+    ],
+    related: ['first-project', 'move-project', 'where-files-are-saved'],
+  },
+  {
     id: 'autosave-recovery',
     category: 'files',
     title: 'Autosave and getting work back',
