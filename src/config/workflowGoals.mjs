@@ -14,7 +14,7 @@ export const WORKFLOW_GOALS = Object.freeze([
   Object.freeze({ id: 'character-portrait', label: 'Character portrait', description: 'Stills and angle sheets of a character.' }),
   Object.freeze({ id: 'b-roll', label: 'B-roll', description: 'Establishing shots, cutaways and atmosphere.' }),
   Object.freeze({ id: 'voice-and-dialogue', label: 'Voice and dialogue', description: 'Speech, narration and lip-sync.' }),
-  Object.freeze({ id: 'sound-and-music', label: 'Sound and music', description: 'Songs, score and underscore beds.' }),
+  Object.freeze({ id: 'sound-and-music', label: 'Sound and music', description: 'Songs, score, underscore beds and sound effects.' }),
   Object.freeze({ id: 'fix-and-upscale', label: 'Fix and upscale', description: 'Edit, clean up, smooth or upscale what you have.' }),
 ])
 
@@ -70,6 +70,8 @@ export const BUNDLED_WORKFLOW_GOALS = Object.freeze({
   'yue2-song': MUSIC,
   'stable-audio-underscore': MUSIC,
   'minimax-music3-cloud': MUSIC,
+  'foley-mmaudio': MUSIC,
+  'object-removal': ['fix-and-upscale'],
   'sync-lipsync': ['talking-head', 'voice-and-dialogue'],
   'custom-image-workflow': ['character-portrait'],
   'custom-video-workflow': ['b-roll'],

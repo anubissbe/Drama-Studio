@@ -18,6 +18,7 @@ export default [
     ignores: [
       'dist/**', 'build/**', 'release/**', 'node_modules/**', 'public/**',
       'extensions/**', 'infra/**', 'docs/**', 'electron/comfyui-injected/**',
+      '.claude/**',
     ],
   },
   js.configs.recommended,

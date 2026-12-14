@@ -1,0 +1,25 @@
+name: Lint
+# ESLint errors block the pull request; warnings stay advisory (npm run lint shows them).
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  lint:
+    name: ESLint (errors only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        # Lint needs no native builds or the Electron binary.
+        run: npm ci --ignore-scripts
+      - run: npm run lint:errors

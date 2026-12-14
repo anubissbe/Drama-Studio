@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url'
 import { buildSync } from 'esbuild'
 
 const require = createRequire(import.meta.url)
+// zustand persist reads the global localStorage, which Node only provides with --localstorage-file.
+if (!globalThis.localStorage) Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null, setItem() {}, removeItem() {} }, configurable: true, writable: true })
 const code = buildSync({
   stdin: { contents: `import assets from './src/stores/assetsStore'; import project from './src/stores/projectStore'; import timeline from './src/stores/timelineStore'; export { assets, project, timeline };`, resolveDir: fileURLToPath(new URL('../../', import.meta.url)) },
   bundle: true, write: false, format: 'cjs', platform: 'node', logLevel: 'silent', external: ['react', 'zustand', 'zustand/*'],

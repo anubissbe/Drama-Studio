@@ -1132,6 +1132,8 @@
           "zoomOut": "Zoom out timeline",
           "zoomIn": "Zoom in timeline",
           "openMoveBy": "Open Move By dialog",
+          "nudgeLeft": "Nudge selected clips one frame earlier",
+          "nudgeRight": "Nudge selected clips one frame later",
           "openDurationBy": "Open Duration By dialog",
           "addTextClip": "Add text clip at playhead",
           "addTransition": "Add transition between selected clips",
