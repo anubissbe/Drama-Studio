@@ -96,7 +96,7 @@ import { isTrustedComfyBridgeOrigin } from '../utils/comfyBridgeOrigin.mjs'
 import { getLocalComfyHttpBaseSync } from '../services/localComfyConnection'
 import { checkWorkflowDependencies, buildMissingDependencyClipboardText } from '../services/workflowDependencies'
 import { openApiWorkflowInComfyUi, openBundledWorkflowInComfyUi } from '../services/workflowSetupManager'
-import { applyStoredModelOverrides } from '../services/workflowModelOverrides'
+import { WORKFLOW_MODEL_OVERRIDES_CHANGED_EVENT, applyStoredModelOverrides } from '../services/workflowModelOverrides'
 import { useWorkflowSetupFlow } from '../hooks/useWorkflowSetupFlow'
 import { useI18n } from '../i18n/I18nContext'
 import Hint from './ui/Hint'
@@ -111,10 +111,12 @@ import {
 } from '../services/comfyLauncher'
 import {
   GENERATE_WORKFLOW_CATALOG,
+  GENERATE_WORKFLOW_ROUTES,
   getWorkflowManifestByWorkflowId,
   isWorkflowFieldVisible,
 } from '../config/generateWorkflowCatalog'
 import { OPEN_WORKFLOW_GOAL_EVENT, getGuidedEntryGoal, isWorkflowGoalId } from '../config/workflowGoals.mjs'
+import { manifestVisibleOnRoute } from '../utils/workflowRouteVisibility.mjs'
 import {
   buildQwen3TtsVoiceWorkflow,
   getQwen3TtsRequestError,
@@ -3179,6 +3181,9 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     return manifestRoute === 'local' || manifestRoute === 'cloud' ? 'featured' : manifestRoute
   })
   const [workflowDetailOpen, setWorkflowDetailOpen] = useState(false)
+  // Generate › Direct runs from its own panel with the person's provider key;
+  // the local queue button and the ComfyUI dependency check do not apply.
+  const directRouteActive = generationMode === 'single' && !workflowDetailOpen && workflowRoute === GENERATE_WORKFLOW_ROUTES.direct
   const [selectedComfyTemplate, setSelectedComfyTemplate] = useState(null)
   const [importedWorkflowsVersion, setImportedWorkflowsVersion] = useState(0)
   const [latestWorkflowPreview, setLatestWorkflowPreview] = useState(null)
@@ -4166,12 +4171,9 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
             : workflow.route === workflowRoute)
     ))
     if (activeWorkflowBrowserMode !== 'generate') return curated
+    // Imports are also listed under My Workflows (manifestVisibleOnRoute).
     const imported = getImportedManifests().filter((manifest) => (
-      !manifest.hidden
-        && manifest.mode === 'generate'
-        && (workflowRoute === 'featured'
-          ? (manifest.route === 'local' || manifest.route === 'cloud')
-          : manifest.route === workflowRoute)
+      manifest.mode === 'generate' && manifestVisibleOnRoute(manifest, workflowRoute)
     ))
     return [...curated, ...imported]
     // eslint-disable-next-line react-hooks/exhaustive-deps -- importedWorkflowsVersion invalidates the registry lookup
@@ -4417,7 +4419,12 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
   useEffect(() => {
     const handler = () => { void runWorkflowDependencyCheck() }
     window.addEventListener(COMFY_PARTNER_KEY_CHANGED_EVENT, handler)
-    return () => window.removeEventListener(COMFY_PARTNER_KEY_CHANGED_EVENT, handler)
+    // A model slot override changes which files the workflow needs.
+    window.addEventListener(WORKFLOW_MODEL_OVERRIDES_CHANGED_EVENT, handler)
+    return () => {
+      window.removeEventListener(COMFY_PARTNER_KEY_CHANGED_EVENT, handler)
+      window.removeEventListener(WORKFLOW_MODEL_OVERRIDES_CHANGED_EVENT, handler)
+    }
   }, [runWorkflowDependencyCheck])
 
   const workflowSetupFlow = useWorkflowSetupFlow({
@@ -20389,6 +20396,11 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
           </div>
           <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
           <div className="shrink-0 p-4 border-b border-sf-dark-700">
+            {directRouteActive ? (
+              <p className="rounded-lg border border-sf-dark-600 bg-sf-dark-800/60 p-2.5 text-[11px] text-sf-text-secondary" data-testid="direct-queue-note">
+                {t('generate.direct.sidebarNote', undefined, 'Direct runs from the panel on the left with your own provider key. No ComfyUI needed. Follow its jobs in the generation monitor.')}
+              </p>
+            ) : (
             <button
               onClick={handleGenerate}
               disabled={isGenerateDisabled}
@@ -20406,6 +20418,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     ? 'generate.queue.image'
                     : 'generate.queue.video')}
             </button>
+            )}
             <div className="mt-2 flex gap-2">
               {generationQueue.some(j => j.status === 'paused') && (
                 <button
@@ -20430,7 +20443,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
               </button>
             </div>
 
-            {generationMode === 'single' && (
+            {generationMode === 'single' && !directRouteActive && (
               <div className="mt-3 rounded-lg border border-sf-dark-600 bg-sf-dark-800/60 p-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-[10px] uppercase tracking-wider text-sf-text-muted">{t('generate.dependencies.title')}</div>
@@ -20579,11 +20592,11 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
               </div>
             )}
 
-            {!isConnected && (
+            {!isConnected && !directRouteActive && (
               <div className="mt-2 text-[10px] text-sf-error text-center">{t('generate.dependencies.notRunning')}</div>
             )}
 
-            {generationMode === 'single' && currentWorkflow?.needsImage && !selectedAsset && !frameForAI && (
+            {generationMode === 'single' && !directRouteActive && currentWorkflow?.needsImage && !selectedAsset && !frameForAI && (
               <div className="mt-2 text-[10px] text-yellow-500 text-center">{t('generate.assets.selectInput')}</div>
             )}
             {generationMode === 'yolo' && yoloQueueVariants.length === 0 && (

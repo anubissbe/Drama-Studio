@@ -97,9 +97,10 @@ function TitleBar({
   }
   
   return (
-    <div className="h-10 bg-linear-to-b from-sf-dark-900/70 to-sf-dark-950 shadow-[inset_0_-1px_0_rgb(var(--sf-dark-800))] flex items-center justify-between px-4 drag-region relative">
-      {/* Left - logo, then the app mode tabs */}
-      <div className="flex h-full min-w-0 items-center">
+    <div className="h-10 bg-linear-to-b from-sf-dark-900/70 to-sf-dark-950 shadow-[inset_0_-1px_0_rgb(var(--sf-dark-800))] flex items-center justify-between gap-3 px-4 drag-region relative">
+      {/* Left - logo, then the app mode tabs. It gives way (clipped, never
+          drawn under the right-hand buttons) when the window is narrow. */}
+      <div className="flex h-full min-w-0 items-center overflow-x-clip" data-testid="title-bar-left">
       <div className="mr-4 flex shrink-0 items-center gap-2" data-tour="app-logo" title="Drama Studio™">
         <img
           src={`${import.meta.env.BASE_URL}brand/drama-studio-mark-64.png`}
@@ -157,7 +158,7 @@ function TitleBar({
       </div>
       
       {/* Right - Launcher chip + Window Controls (Windows style) */}
-      <div className="no-drag flex items-center">
+      <div className="no-drag flex shrink-0 items-center" data-testid="title-bar-right">
         {activeTab === 'editor' && onEditorLayoutChange && (
           <div className="mr-2 flex items-center gap-0.5 rounded-md bg-sf-dark-800/80 p-0.5 ring-1 ring-inset ring-sf-dark-600/70">
             {EDITOR_LAYOUTS.map(({ id, Icon, label }) => (
@@ -185,8 +186,8 @@ function TitleBar({
           className="mr-2 inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium transition-colors bg-sf-dark-800/80 text-sf-text-secondary ring-1 ring-inset ring-sf-dark-600/70 hover:bg-sf-dark-700 hover:text-sf-text-primary hover:ring-sf-dark-500"
         >
           <Search className="h-3.5 w-3.5" />
-          <span className="hidden xl:inline">{t('commandPalette.button', undefined, 'Search')}</span>
-          <span className="hidden font-mono text-[9.5px] text-sf-text-muted 2xl:inline">Ctrl⇧P</span>
+          <span className="hidden min-[1700px]:inline">{t('commandPalette.button', undefined, 'Search')}</span>
+          <span className="hidden font-mono text-[9.5px] text-sf-text-muted min-[1920px]:inline">Ctrl⇧P</span>
         </button>
         <button
           type="button"
@@ -207,7 +208,7 @@ function TitleBar({
           className="mr-2 inline-flex h-6 items-center gap-1 rounded-md px-2 text-[11px] font-medium transition-colors bg-sf-dark-800/80 text-sf-text-secondary ring-1 ring-inset ring-sf-dark-600/70 hover:bg-sf-dark-700 hover:text-sf-text-primary hover:ring-sf-dark-500"
         >
           <Bug className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden 2xl:inline">{t('bugReport.button', undefined, 'Report a bug')}</span>
+          <span className="hidden min-[1920px]:inline">{t('bugReport.button', undefined, 'Report a bug')}</span>
         </button>
         {onToggleAssistant && (
           <button

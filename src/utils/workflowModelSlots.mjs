@@ -203,3 +203,46 @@ export function updateModelOverrideStore(store, workflowId, slotKey, filename) {
   const next = { ...current, [id]: nextOverrides }
   return normalizeModelOverrideStore(next)
 }
+
+// The slot kind a loader input belongs to, or '' when it is not a swappable slot.
+export function modelSlotKindFor(classType, inputKey) {
+  const slotInputs = SLOT_INPUTS_BY_CLASS[String(classType || '').trim()]
+  return (slotInputs && slotInputs[String(inputKey || '').trim()]) || ''
+}
+
+// Rewrites a dependency pack's required models for the creator's slot
+// overrides: a required file whose slot is overridden is replaced by the
+// chosen file (in that slot's model folder), so the dependency check asks for
+// what will actually be queued instead of the bundled default it replaced.
+// Entries are { classType, inputKey, filename, targetSubdir, ... }; two
+// overridden entries that collapse onto the same chosen file are kept once.
+export function applyModelSlotOverridesToRequirements(requiredModels, overrides) {
+  const list = Array.isArray(requiredModels) ? requiredModels : []
+  const normalized = normalizeModelSlotOverrides(overrides)
+  if (Object.keys(normalized).length === 0) return list
+  const seen = new Set()
+  const out = []
+  for (const model of list) {
+    let next = model
+    const kind = modelSlotKindFor(model?.classType, model?.inputKey)
+    const filename = String(model?.filename || '').trim()
+    if (kind && filename) {
+      const override = normalized[makeModelSlotKey(kind, filename)]
+      if (override && override !== filename) {
+        next = {
+          ...model,
+          filename: override,
+          targetSubdir: MODEL_SLOT_FOLDERS[kind] || model.targetSubdir || '',
+          overrides: filename,
+        }
+      }
+    }
+    if (next !== model) {
+      const dedupeKey = `${next.classType}|${next.inputKey}|${String(next.filename).toLowerCase()}`
+      if (seen.has(dedupeKey)) continue
+      seen.add(dedupeKey)
+    }
+    out.push(next)
+  }
+  return out
+}

@@ -298,7 +298,7 @@ export function normalizeCivitaiModel(raw = {}) {
       thumbsUpCount: clampInt(raw.stats?.thumbsUpCount, 0, 0, Number.MAX_SAFE_INTEGER),
       commentCount: clampInt(raw.stats?.commentCount, 0, 0, Number.MAX_SAFE_INTEGER),
     },
-    allowCommercialUse: toArray(raw.allowCommercialUse).map((entry) => cleanString(entry, 40)).filter(Boolean),
+    allowCommercialUse: normalizeCivitaiCommercialUseField(raw.allowCommercialUse),
     allowNoCredit: raw.allowNoCredit === true,
     versions,
   }
@@ -339,6 +339,8 @@ export function civitaiNsfwLevel(model = {}) {
 /**
  * CivitAI's `allowCommercialUse` values (an array on current models, a single
  * string on older payloads). Anything but `None` permits some commercial use.
+ * Current models send an empty array, not `['None']`, when the creator
+ * unticked every commercial permission.
  */
 export const CIVITAI_COMMERCIAL_USE_VALUES = Object.freeze(['None', 'Image', 'RentCivit', 'Rent', 'Sell'])
 
@@ -349,12 +351,23 @@ export const CIVITAI_COMMERCIAL_USE_VALUES = Object.freeze(['None', 'Image', 'Re
  * is `unknown`, never "allowed": the badge must not promise more than CivitAI.
  */
 export function civitaiCommercialUse(model = {}) {
-  const values = toArray(model?.allowCommercialUse)
-    .map((entry) => cleanString(entry, 40))
-    .filter(Boolean)
-  if (!values.length) return { status: 'unknown', uses: [] }
+  const values = normalizeCivitaiCommercialUseField(model?.allowCommercialUse)
+  // Absent: CivitAI said nothing. Present but empty: no commercial use at all.
+  if (values === null) return { status: 'unknown', uses: [] }
   const uses = [...new Set(values.filter((value) => value.toLowerCase() !== 'none'))]
   return { status: uses.length ? 'allowed' : 'not-allowed', uses }
+}
+
+/**
+ * The `allowCommercialUse` field as a clean list, or `null` when the payload
+ * does not carry it (so "said nothing" stays apart from "allows nothing").
+ */
+export function normalizeCivitaiCommercialUseField(value) {
+  if (Array.isArray(value)) {
+    return value.map((entry) => cleanString(entry, 40)).filter(Boolean).slice(0, 10)
+  }
+  const single = typeof value === 'string' ? cleanString(value, 40) : ''
+  return single ? [single] : null
 }
 
 /** Cards are blurred/badged while the NSFW toggle is off (§7). */
@@ -478,6 +491,14 @@ export const CIVITAI_SIZE_TOLERANCE_BYTES = 1024
 /** At most this many same-size files are hashed for one CivitAI file. */
 export const CIVITAI_MAX_HASH_CANDIDATES = 8
 
+/**
+ * A same-name, same-size file up to this size is hashed before it counts as
+ * installed when CivitAI publishes a SHA-256 (embeddings, most LoRAs: cheap,
+ * and cached). Bigger files (checkpoints, video models) keep the name + size
+ * pre-check, so opening a 20 GB model never reads 20 GB.
+ */
+export const CIVITAI_NAME_SIZE_HASH_LIMIT_BYTES = 512 * 1024 * 1024
+
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
 
 export function normalizeCivitaiSha256(value) {
@@ -500,13 +521,16 @@ export function civitaiSizesMatch(expectedBytes, actualBytes) {
  * produces); `entries` are `{ name, path, size, sha256? }` for the files on
  * disk, `sha256` filled in once main has hashed them. The answer is one of:
  *  - `installed`: same SHA-256, or the same name with the same size (the cheap
- *    pre-check — no hashing), or the same name when CivitAI gives no size;
+ *    pre-check — no hashing — for files over `nameSizeHashLimit` or without
+ *    a published hash), or the same name when CivitAI gives no size;
  *  - `hash-needed`: not decided yet, `hashCandidates` are same-size files whose
  *    hash is still unknown (only a same-size file can have the same hash);
  *  - `missing`: nothing matches. `nameTaken` flags a different file that
  *    already uses this name, which the installer would refuse to overwrite.
  */
-export function matchCivitaiInstalledFile(file = {}, entries = []) {
+export function matchCivitaiInstalledFile(file = {}, entries = [], {
+  nameSizeHashLimit = CIVITAI_NAME_SIZE_HASH_LIMIT_BYTES,
+} = {}) {
   const list = toArray(entries).filter((entry) => entry && typeof entry === 'object' && entry.name)
   const wantedName = safeCivitaiFilename(file.filename || file.name, '').toLowerCase()
   const wantedSha = normalizeCivitaiSha256(file.sha256)
@@ -521,7 +545,12 @@ export function matchCivitaiInstalledFile(file = {}, entries = []) {
   if (byName) {
     const entrySha = normalizeCivitaiSha256(byName.sha256)
     const shaDiffers = Boolean(wantedSha && entrySha && entrySha !== wantedSha)
-    if (!shaDiffers && (!wantedSize || civitaiSizesMatch(wantedSize, byName.size))) {
+    const sizeMatches = !wantedSize || civitaiSizesMatch(wantedSize, byName.size)
+    // A small file with the right name and size can still be the wrong file
+    // (a corrupt or unrelated download); hash it first when CivitAI says what
+    // the hash should be.
+    const mustHash = Boolean(wantedSha && !entrySha && wantedSize && sizeMatches && wantedSize <= nameSizeHashLimit)
+    if (!shaDiffers && sizeMatches && !mustHash) {
       return {
         state: 'installed',
         installed: true,
@@ -532,13 +561,15 @@ export function matchCivitaiInstalledFile(file = {}, entries = []) {
       }
     }
   }
-  const nameTaken = Boolean(byName)
-
   const hashCandidates = wantedSha && wantedSize
     ? list
       .filter((entry) => !normalizeCivitaiSha256(entry.sha256) && civitaiSizesMatch(wantedSize, entry.size))
+      // The same-name file first, so it is always among the hashed ones.
+      .sort((a, b) => Number(b === byName) - Number(a === byName))
       .slice(0, CIVITAI_MAX_HASH_CANDIDATES)
     : []
+  // Until a same-name, same-size file is hashed it is not known to be different.
+  const nameTaken = Boolean(byName) && !hashCandidates.includes(byName)
   if (hashCandidates.length) {
     return { state: 'hash-needed', installed: false, matchedBy: '', entry: null, nameTaken, hashCandidates }
   }

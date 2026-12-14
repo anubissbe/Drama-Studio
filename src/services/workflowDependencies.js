@@ -2,6 +2,7 @@ import jsonata from 'jsonata'
 import { comfyui } from './comfyui'
 import { getWorkflowDependencyPack } from '../config/workflowDependencyPacks'
 import { BUILTIN_WORKFLOW_PATHS } from '../config/workflowRegistry'
+import { applyStoredModelOverridesToRequirements } from './workflowModelOverrides'
 
 const COMFY_CREDITS_PER_USD = 211
 
@@ -468,7 +469,9 @@ export async function checkWorkflowDependencies(workflowId, options = {}) {
   const missingModels = []
   const unresolvedModels = []
 
-  for (const model of pack.requiredModels || []) {
+  // Creator model slot overrides (Advanced: models) replace bundled defaults.
+  const requiredModels = applyStoredModelOverridesToRequirements(workflowId, pack.requiredModels || [])
+  for (const model of requiredModels) {
     const classType = String(model.classType || '').trim()
     const inputKey = String(model.inputKey || '').trim()
     const filename = String(model.filename || '').trim()

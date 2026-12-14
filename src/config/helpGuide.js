@@ -81,11 +81,11 @@ export const HELP_ARTICLES = [
     id: 'comfyui-required',
     category: 'start',
     title: 'Why do I need ComfyUI?',
-    summary: 'ComfyUI is the engine that runs every AI model, local and cloud.',
+    summary: 'ComfyUI is the engine that runs the AI workflows, local and Comfy Cloud. Generate › Direct is the one exception.',
     questions: ['what is comfyui', 'can i skip comfyui', 'why is the app blocked', 'comfyui setup screen', 'use without comfyui', 'no gpu', 'cloud only'],
     keywords: ['comfyui', 'engine', 'setup gate', 'install', 'required'],
     body: [
-      { type: 'p', text: 'Every AI job in Drama Studio goes through ComfyUI, even the cloud ones. Cloud models are reached through ComfyUI using your Comfy.org key, and the results come back the same way. That is why the app offers to install or connect ComfyUI first.' },
+      { type: 'p', text: 'Most AI jobs in Drama Studio go through ComfyUI: the bundled workflows run on your own ComfyUI, and Comfy Cloud models are reached through ComfyUI with your Comfy.org key. That is why the app offers to install or connect ComfyUI first. The exception is **Generate › Direct**: it sends a prompt straight to fal.ai or the Gemini API with your own key (Settings › Cloud providers), with no ComfyUI at all.' },
       { type: 'p', text: '**You can skip it.** Choose **Continue without ComfyUI** on the setup screen to edit, caption, translate and export without it. When you open something that needs ComfyUI (Generate, music, lip-sync, masks, upscaling), Drama Studio explains why and offers **Set up ComfyUI**, which opens the setup screen over your project without closing it.' },
       { type: 'p', text: 'You will rarely need to open ComfyUI yourself. Drama Studio can start it, stop it and restart it for you (the ComfyUI chip at the top right shows if it is running).' },
       { type: 'list', items: [

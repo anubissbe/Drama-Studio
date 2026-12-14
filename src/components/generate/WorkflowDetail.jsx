@@ -118,7 +118,9 @@ export default function WorkflowDetail({
   return (
     <div className="space-y-3">
       {typeof onBack === 'function' && (
-        <div className="sticky top-3 z-20">
+        // An opaque strip pinned to the scroll edge: the form scrolls under
+        // it instead of a floating button covering helper text.
+        <div className="sticky top-0 z-20 bg-sf-dark-950 py-2" data-testid="workflow-detail-back-bar">
           <button
             type="button"
             onClick={onBack}

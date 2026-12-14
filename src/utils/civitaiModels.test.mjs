@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import {
   CIVITAI_FALLBACK_BASE_MODELS,
   CIVITAI_MAX_HASH_CANDIDATES,
+  CIVITAI_NAME_SIZE_HASH_LIMIT_BYTES,
   civitaiSizesMatch,
   matchCivitaiInstalledFile,
   normalizeCivitaiSha256,
@@ -295,10 +296,12 @@ test('installed detection: same SHA-256 wins, whatever the file is called', () =
 })
 
 test('installed detection: same name and size is the cheap pre-check', () => {
-  const file = { filename: 'Motion.safetensors', sizeBytes: 204800 * 1024, sha256: 'a'.repeat(64) }
-  const match = matchCivitaiInstalledFile(file, [{ name: 'motion.safetensors', path: '/m/motion.safetensors', size: 204800 * 1024 + 300 }])
+  const big = 2048 * 1024 * 1024
+  const file = { filename: 'Motion.safetensors', sizeBytes: big, sha256: 'a'.repeat(64) }
+  const match = matchCivitaiInstalledFile(file, [{ name: 'motion.safetensors', path: '/m/motion.safetensors', size: big + 300 }])
   assert.equal(match.state, 'installed')
   assert.equal(match.matchedBy, 'name-size')
+  assert.ok(big > CIVITAI_NAME_SIZE_HASH_LIMIT_BYTES)
   assert.ok(civitaiSizesMatch(1000, 1500))
   assert.ok(!civitaiSizesMatch(1000, 5000))
   assert.ok(!civitaiSizesMatch(0, 0), 'an unknown size never matches')
@@ -323,6 +326,27 @@ test('installed detection: a same-name file of another size is not the file', ()
   )
   assert.equal(hashed.installed, false, 'a known different hash beats name + size')
   assert.equal(hashed.nameTaken, true)
+})
+
+// E2E civitai-byok r1: a different small file with the right name and size
+// counted as installed, so it could never be replaced from the app.
+test('installed detection: a small same-name, same-size file is hashed first', () => {
+  const file = { filename: 'easynegative.pt', sizeBytes: 25323, sha256: '6'.repeat(64) }
+  const onDisk = { name: 'easynegative.pt', path: '/e/easynegative.pt', size: 25323 }
+  const first = matchCivitaiInstalledFile(file, [onDisk])
+  assert.equal(first.state, 'hash-needed')
+  assert.equal(first.installed, false)
+  assert.deepEqual(first.hashCandidates, [onDisk])
+  assert.equal(first.nameTaken, false, 'not known to differ until hashed')
+
+  const wrong = matchCivitaiInstalledFile(file, [{ ...onDisk, sha256: 'd'.repeat(64) }])
+  assert.equal(wrong.installed, false)
+  assert.equal(wrong.nameTaken, true)
+  const right = matchCivitaiInstalledFile(file, [{ ...onDisk, sha256: '6'.repeat(64) }])
+  assert.equal(right.installed, true)
+  assert.equal(right.matchedBy, 'sha256')
+  // No published hash: name + size still decides.
+  assert.equal(matchCivitaiInstalledFile({ filename: 'easynegative.pt', sizeBytes: 25323 }, [onDisk]).matchedBy, 'name-size')
 })
 
 test('installed detection: only same-size files with an unknown hash are hashed', () => {
@@ -356,7 +380,11 @@ test('the license badge reads allowCommercialUse without promising more than Civ
   assert.deepEqual(civitaiCommercialUse({ allowCommercialUse: 'Sell' }), { status: 'allowed', uses: ['Sell'] })
   assert.deepEqual(civitaiCommercialUse({ allowCommercialUse: 'None' }), { status: 'not-allowed', uses: [] })
   assert.deepEqual(civitaiCommercialUse({}), { status: 'unknown', uses: [] })
-  assert.deepEqual(civitaiCommercialUse({ allowCommercialUse: [] }), { status: 'unknown', uses: [] })
+  // E2E civitai-byok r1: current CivitAI sends [] (model 58390), not 'None',
+  // when every commercial permission is unticked.
+  assert.deepEqual(civitaiCommercialUse({ allowCommercialUse: [] }), { status: 'not-allowed', uses: [] })
+  assert.equal(civitaiCommercialUse(normalizeCivitaiModel({ id: 58390, allowCommercialUse: [] })).status, 'not-allowed')
+  assert.equal(civitaiCommercialUse(normalizeCivitaiModel({ id: 2 })).status, 'unknown')
   assert.deepEqual(civitaiCommercialUse(null), { status: 'unknown', uses: [] })
   // Through the normalizer, as the cards receive it.
   assert.equal(civitaiCommercialUse(normalizeCivitaiModel({ id: 1, allowCommercialUse: ['None'] })).status, 'not-allowed')

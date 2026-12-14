@@ -8,10 +8,14 @@ import {
   saveDirectProviderKey,
   testDirectProviderKey,
 } from '../../services/directGeneration'
-import { formatUsd } from '../../utils/directGeneration.mjs'
+import { PROVIDER_KEYS_CHANGED_EVENT, formatUsd, savedKeyCheckNotice } from '../../utils/directGeneration.mjs'
 
 const INPUT_CLASS = 'w-full rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary placeholder-sf-text-muted focus:border-sf-accent focus:outline-hidden'
 const BUTTON_CLASS = 'rounded-sm bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600 disabled:opacity-60'
+function announceKeysChanged() {
+  window.dispatchEvent(new CustomEvent(PROVIDER_KEYS_CHANGED_EVENT))
+}
+
 const PRIMARY_BUTTON_CLASS = 'rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-accent-on transition-colors hover:bg-sf-accent-hover disabled:opacity-60'
 
 function ProviderCard({ provider, encryptionAvailable, onChanged }) {
@@ -27,7 +31,7 @@ function ProviderCard({ provider, encryptionAvailable, onChanged }) {
     try {
       const result = await action()
       if (result?.ok === false) setMessage({ tone: 'error', text: result.message || t('settings.providers.failed', undefined, 'That did not work.') })
-      else if (result?.message) setMessage({ tone: 'ok', text: result.message })
+      else if (result?.message) setMessage({ tone: result.tone || 'ok', text: result.message })
       await onChanged()
     } catch (error) {
       setMessage({ tone: 'error', text: error?.message || String(error) })
@@ -39,7 +43,12 @@ function ProviderCard({ provider, encryptionAvailable, onChanged }) {
   const save = () => run('save', async () => {
     await saveDirectProviderKey(provider.id, keyInput)
     setKeyInput('')
-    return { ok: true, message: t('settings.providers.saved', undefined, 'Key saved on this computer.') }
+    announceKeysChanged()
+    // Check the stored key right away, so a wrong key is caught here.
+    const check = await testDirectProviderKey(provider.id)
+    if (check?.balance != null) setBalance(check.balance)
+    const notice = savedKeyCheckNotice(check)
+    return { ok: true, tone: notice.tone, message: notice.text }
   })
 
   const test = () => run('test', async () => {
@@ -50,6 +59,7 @@ function ProviderCard({ provider, encryptionAvailable, onChanged }) {
 
   const remove = () => run('remove', async () => {
     await forgetDirectProviderKey(provider.id)
+    announceKeysChanged()
     setBalance(null)
     return { ok: true, message: t('settings.providers.removed', undefined, 'Key removed.') }
   })

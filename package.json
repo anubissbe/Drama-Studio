@@ -80,7 +80,7 @@
     "test:music-video-shot-workflow": "node --test ./src/services/musicVideoShotWorkflow.test.mjs",
     "test:mature-content": "node --test ./src/services/matureContent.test.mjs ./src/utils/motion/motion.test.mjs ./src/utils/ideaPad.test.mjs",
     "test:comfy-cloud": "node --test ./tests/comfyCloud.test.cjs ./tests/settingsKeyShield.test.cjs ./src/utils/comfyCloudRun.test.mjs ./src/utils/importedWorkflowCloud.test.mjs",
-    "test:providers": "node --test ./tests/providerGateway.test.cjs ./tests/providerFal.test.cjs ./tests/providerGemini.test.cjs ./tests/directGenerationMcp.test.cjs ./src/utils/directGeneration.test.mjs ./tests/settingsKeyShield.test.cjs",
+    "test:providers": "node --test ./tests/providerGateway.test.cjs ./tests/providerFal.test.cjs ./tests/providerGemini.test.cjs ./tests/directGenerationMcp.test.cjs ./src/utils/directGeneration.test.mjs ./tests/settingsKeyShield.test.cjs ./tests/byokFindabilityLayout.test.mjs",
     "test:civitai": "node --test ./src/utils/civitaiModels.test.mjs ./src/utils/civitaiImageMeta.test.mjs ./src/utils/civitaiFavorites.test.mjs ./tests/civitaiBrowser.test.mjs ./tests/civitaiMcp.test.cjs ./tests/civitaiInstalled.test.cjs ./src/utils/workflowModelSlots.test.mjs ./tests/modelFolderListing.test.cjs",
     "test:workflow-model-slots": "node --test ./src/utils/workflowModelSlots.test.mjs ./tests/modelFolderListing.test.cjs",
     "test:captions": "node --test ./tests/captionMixFilter.test.cjs ./tests/audioMixEligibility.test.mjs ./tests/captionWhisperSilences.test.cjs ./src/utils/captionModelTiers.test.mjs ./src/services/captionWordTiming.test.js",

@@ -41,11 +41,11 @@ export default {
   },
   'comfyui-required': {
     title: 'なぜ ComfyUI が必要なの？',
-    summary: 'ComfyUI は、ローカルでもクラウドでも、すべての AI モデルを動かすエンジンです。',
+    summary: 'ComfyUI は、ローカルでも Comfy Cloud でも、AI ワークフローを動かすエンジンです。生成 › Direct だけは例外です。',
     questions: ['ComfyUI とは', 'ComfyUI を使わずに済む', 'アプリが進めない', 'ComfyUI の設定画面', 'ComfyUI なしで使う', 'GPU がない', 'クラウドだけ'],
     keywords: ['ComfyUI', 'エンジン', 'セットアップ', 'クラウドのみ'],
     body: [
-      { type: 'p', text: 'Drama Studio の AI の作業は、クラウドのものも含めて、すべて ComfyUI を通ります。クラウドのモデルには Comfy.org のキーを使って ComfyUI 経由でつながり、結果も同じ道を通って戻ってきます。そのため、アプリは最初に ComfyUI のインストールか接続を案内します。' },
+      { type: 'p', text: 'Drama Studio の AI の作業の多くは ComfyUI を通ります。同梱のワークフローは自分の ComfyUI で動き、Comfy Cloud のモデルには Comfy.org のキーを使って ComfyUI 経由でつながります。そのため、アプリは最初に ComfyUI のインストールか接続を案内します。例外は **生成 › Direct** です。自分のキー（設定 › クラウドプロバイダー）でプロンプトを fal.ai や Gemini API に直接送るので、ComfyUI はまったく要りません。' },
       { type: 'p', text: '**あとからでもかまいません。** 設定画面で **ComfyUIなしで続ける** を選べば、ComfyUI なしで編集、字幕、翻訳、書き出しができます。ComfyUI が必要なもの（生成、音楽、リップシンク、マスク、アップスケール）を開くと、Drama Studio が理由を説明して **ComfyUI を設定** を表示します。プロジェクトを閉じずに、その上に設定画面が開きます。' },
       { type: 'p', text: 'ComfyUI を自分で開く必要はほとんどありません。Drama Studio が起動、停止、再起動をしてくれます（右上の ComfyUI チップで動いているかどうかがわかります）。' },
       { type: 'list', items: [

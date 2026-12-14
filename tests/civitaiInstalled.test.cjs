@@ -23,9 +23,10 @@ test.after(() => {
 const sha256 = (buffer) => crypto.createHash('sha256').update(buffer).digest('hex')
 
 /** A checker whose hashing is counted, so tests can see what was hashed. */
-const countingChecker = () => {
+const countingChecker = (options = {}) => {
   const hashed = []
   const checker = createCivitaiInstalledChecker({
+    ...options,
     hashFile: async (filePath) => {
       hashed.push(path.basename(filePath))
       return sha256(fs.readFileSync(filePath))
@@ -53,11 +54,12 @@ test('a renamed copy is found by SHA-256, and only same-size files are hashed', 
   assert.deepEqual(hashed, ['my-renamed-lora.safetensors'], 'the small file and the .part download are never hashed')
 })
 
-test('same name and size answers without hashing anything', async () => {
+test('same name and size of a big file answers without hashing anything', async () => {
   const dir = tempDir()
   const content = Buffer.from('checkpoint'.repeat(300))
   fs.writeFileSync(path.join(dir, 'model.safetensors'), content)
-  const { checker, hashed } = countingChecker()
+  // Stands in for a multi-GB checkpoint: over the hash limit.
+  const { checker, hashed } = countingChecker({ nameSizeHashLimit: 100 })
   const [answer] = await checker.checkFiles({
     folder: dir,
     files: [{ fileId: 1, filename: 'model.safetensors', sizeBytes: content.length, sha256: 'f'.repeat(64) }],
@@ -153,4 +155,30 @@ test('the real SHA-256 stream hashes fixture files', async () => {
   })
   assert.equal(answer.installed, true)
   assert.equal(answer.matchedBy, 'sha256')
+})
+
+// E2E civitai-byok r1: a random file named easynegative.pt with EasyNegative's
+// exact byte size counted as installed, and Install was disabled.
+test('a small same-name, same-size file is hashed before it counts as installed', async () => {
+  const dir = tempDir()
+  const real = crypto.randomBytes(25323)
+  const fake = crypto.randomBytes(25323)
+  fs.writeFileSync(path.join(dir, 'easynegative.pt'), fake)
+  const { checker, hashed } = countingChecker()
+  const [answer] = await checker.checkFiles({
+    folder: dir,
+    files: [{ fileId: 9208, filename: 'easynegative.pt', sizeBytes: real.length, sha256: sha256(real) }],
+  })
+  assert.equal(answer.installed, false)
+  assert.equal(answer.nameTaken, true)
+  assert.deepEqual(hashed, ['easynegative.pt'])
+
+  fs.writeFileSync(path.join(dir, 'easynegative.pt'), real)
+  // Same size, possibly the same mtime tick: a new checker, so no cached hash.
+  const [again] = await countingChecker().checker.checkFiles({
+    folder: dir,
+    files: [{ fileId: 9208, filename: 'easynegative.pt', sizeBytes: real.length, sha256: sha256(real) }],
+  })
+  assert.equal(again.installed, true)
+  assert.equal(again.matchedBy, 'sha256')
 })

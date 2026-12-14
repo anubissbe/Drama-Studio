@@ -6,6 +6,7 @@ import { BUILTIN_WORKFLOW_PATHS } from '../config/workflowRegistry'
 import {
   MODEL_SLOT_FOLDERS,
   applyModelSlotOverrides,
+  applyModelSlotOverridesToRequirements,
   findModelSlots,
   normalizeModelOverrideStore,
   updateModelOverrideStore,
@@ -99,4 +100,11 @@ export async function listModelFilesForSlots(slots) {
 export function applyStoredModelOverrides(workflowId, workflow) {
   if (!BUILTIN_WORKFLOW_PATHS[workflowId]) return { workflow, applied: [] }
   return applyModelSlotOverrides(workflow, getWorkflowModelOverrides(workflowId))
+}
+
+// The dependency check asks for the files that will actually be queued: an
+// overridden slot needs the chosen file, not the bundled default it replaced.
+export function applyStoredModelOverridesToRequirements(workflowId, requiredModels) {
+  if (!BUILTIN_WORKFLOW_PATHS[workflowId]) return requiredModels || []
+  return applyModelSlotOverridesToRequirements(requiredModels, getWorkflowModelOverrides(workflowId))
 }

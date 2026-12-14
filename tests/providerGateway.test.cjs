@@ -120,6 +120,15 @@ test('run without a stored key says where to add one', async () => {
   )
 })
 
+// E2E civitai-byok r1: "Add your Google Gemini API API key ...".
+test('a missing Gemini key names the provider once', async () => {
+  const gateway = createProviderGateway({ fetchImpl: async () => { throw new Error('no network') }, ...memorySettings(), safeStorage: fakeSafeStorage() })
+  await assert.rejects(
+    gateway.run({ providerId: 'gemini', modelId: 'veo-3.0-fast-generate-001', prompt: 'p', durationSeconds: 8, confirmedCostUsd: 5 }, { outputDir: tempDir() }),
+    (error) => error.code === 'PROVIDER_NO_KEY' && error.message === 'Add your Google Gemini API key in Settings › Cloud providers first.',
+  )
+})
+
 test('run submits, polls, downloads and writes a provenance sidecar', async () => {
   const { gateway, calls, events } = await gatewayWithKeys(falRoutes())
   const outputDir = tempDir()

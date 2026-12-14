@@ -5,8 +5,9 @@
  *
  * Lists the folder an install would use (and its subfolders, two levels down,
  * because people sort LoRAs into folders), then applies the shared rules in
- * src/utils/civitaiModels.mjs: same name and size counts without hashing, and
- * otherwise only files of the same size are hashed. Hashes are cached by
+ * src/utils/civitaiModels.mjs: same name and size counts without hashing for
+ * big files (small ones are hashed first when CivitAI publishes a SHA-256),
+ * and otherwise only files of the same size are hashed. Hashes are cached by
  * path + mtime + size, so reopening a model costs one directory listing.
  *
  * The renderer never hashes: it asks over `civitai:installed` and gets back
@@ -43,6 +44,7 @@ const streamSha256 = (filePath) => new Promise((resolve, reject) => {
  * @param {number} [deps.maxDepth]
  * @param {number} [deps.maxEntries]
  * @param {number} [deps.cacheLimit]
+ * @param {number} [deps.nameSizeHashLimit] same-name, same-size files up to this size are hashed
  */
 function createCivitaiInstalledChecker({
   fs = fsPromises,
@@ -50,6 +52,7 @@ function createCivitaiInstalledChecker({
   maxDepth = DEFAULT_MAX_DEPTH,
   maxEntries = DEFAULT_MAX_ENTRIES,
   cacheLimit = DEFAULT_CACHE_LIMIT,
+  nameSizeHashLimit = undefined,
 } = {}) {
   // key → Promise<string>; a Map keeps insertion order, so the oldest goes first.
   const hashCache = new Map()
@@ -123,7 +126,8 @@ function createCivitaiInstalledChecker({
     const entries = await listFolder(root)
     const results = []
     for (const file of wanted) {
-      let match = helpers.matchCivitaiInstalledFile(file, entries)
+      const matchOptions = nameSizeHashLimit === undefined ? {} : { nameSizeHashLimit }
+      let match = helpers.matchCivitaiInstalledFile(file, entries, matchOptions)
       if (match.state === 'hash-needed') {
         for (const candidate of match.hashCandidates) {
           try {
@@ -132,7 +136,7 @@ function createCivitaiInstalledChecker({
             candidate.sha256 = 'unreadable'
           }
         }
-        match = helpers.matchCivitaiInstalledFile(file, entries)
+        match = helpers.matchCivitaiInstalledFile(file, entries, matchOptions)
       }
       results.push({
         fileId: Number(file?.fileId) || 0,

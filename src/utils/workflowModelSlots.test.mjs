@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
   applyModelSlotOverrides,
+  applyModelSlotOverridesToRequirements,
   compatibleModelFiles,
   findModelSlots,
   normalizeModelOverrideStore,
@@ -138,4 +139,50 @@ test('override store sets, clears and normalizes per workflow', () => {
   assert.deepEqual(store, { 'ltx23-i2v': { 'unet:c.safetensors': 'd.safetensors' } })
   assert.deepEqual(normalizeModelOverrideStore('garbage'), {})
   assert.deepEqual(normalizeModelOverrideStore([1, 2]), {})
+})
+
+// E2E civitai-byok r1: overrides only reached the queued graph, so the
+// dependency check still demanded the bundled defaults they replaced.
+test('overridden slots no longer require their bundled default file', () => {
+  const required = [
+    { classType: 'CLIPLoader', inputKey: 'clip_name', filename: 'umt5_xxl_fp8_e4m3fn_scaled.safetensors', targetSubdir: 'text_encoders' },
+    { classType: 'VAELoader', inputKey: 'vae_name', filename: 'wan_2.1_vae.safetensors', targetSubdir: 'vae' },
+    { classType: 'LoraLoaderModelOnly', inputKey: 'lora_name', filename: 'wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors', targetSubdir: 'loras' },
+    { classType: 'LoraLoaderModelOnly', inputKey: 'lora_name', filename: 'wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors', targetSubdir: 'loras' },
+  ]
+  // The slot keys the Advanced: models panel stores come from the bundled graph.
+  const slots = findModelSlots(loadBundled('video_wan2_2_14B_t2v.json'))
+  const clipSlot = slots.find((slot) => slot.defaultValue === required[0].filename)
+  const loraSlot = slots.find((slot) => slot.defaultValue === required[2].filename)
+  assert.ok(clipSlot && loraSlot)
+  const overrides = {
+    [clipSlot.key]: 'fake-te.safetensors',
+    [loraSlot.key]: 'fake-detail-lora.safetensors',
+  }
+  const result = applyModelSlotOverridesToRequirements(required, overrides)
+  const names = result.map((entry) => entry.filename)
+  assert.deepEqual(names, [
+    'fake-te.safetensors',
+    'wan_2.1_vae.safetensors',
+    'fake-detail-lora.safetensors',
+    'wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors',
+  ])
+  assert.equal(result[0].targetSubdir, 'text_encoders')
+  assert.equal(result[2].overrides, required[2].filename)
+  // No overrides: the pack list is returned as is.
+  assert.equal(applyModelSlotOverridesToRequirements(required, {}), required)
+  // Both LoRA slots swapped to the same file need it once.
+  const lowKey = slots.find((slot) => slot.defaultValue === required[3].filename).key
+  const both = applyModelSlotOverridesToRequirements(required, {
+    [loraSlot.key]: 'mine.safetensors',
+    [lowKey]: 'mine.safetensors',
+  })
+  assert.equal(both.filter((entry) => entry.filename === 'mine.safetensors').length, 1)
+})
+
+test('the dependency check reads the stored model overrides', () => {
+  const source = readFileSync(new URL('../services/workflowDependencies.js', import.meta.url), 'utf8')
+  assert.match(source, /applyStoredModelOverridesToRequirements\(workflowId, pack\.requiredModels/)
+  const generate = readFileSync(new URL('../components/GenerateWorkspace.jsx', import.meta.url), 'utf8')
+  assert.match(generate, /addEventListener\(WORKFLOW_MODEL_OVERRIDES_CHANGED_EVENT/)
 })

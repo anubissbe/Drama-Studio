@@ -20,9 +20,13 @@ const TABS = [
 const SETTINGS = [
   ['storage', 'Projects & Storage', ['autosave', 'projects folder']],
   ['stock', 'Stock media', ['pexels key', 'unsplash', 'pixabay']],
+  ['content', 'Content', ['mature', 'nsfw', '18+', 'adult content']],
+  ['civitai', 'CivitAI', ['civitai token', 'api token', 'loras', 'checkpoints', 'model downloads']],
+  ['providers', 'Cloud providers', ['fal.ai', 'fal key', 'gemini', 'google', 'veo', 'nano banana', 'api key', 'direct', 'byok', 'your own key']],
   ['sfx', 'Sound effects library', ['sfx catalog']],
   ['connection', 'ComfyUI Connection', ['comfy.org api key', 'cloud key', 'address', 'port']],
   ['agents', 'Agents (MCP)', ['assistant model', 'ollama', 'lm studio', 'claude', 'openai', 'codex']],
+  ['browser', 'Browser', ['companion', 'chrome extension', 'ai sites', 'browser jobs']],
   ['launcher', 'ComfyUI Launcher', ['start comfyui', 'logs']],
   ['paths', 'File Paths', ['output folder', 'workflows folder']],
   ['workflow-setup', 'Workflow Setup', ['missing models', 'nodes', 'dependencies', 'install']],
@@ -31,6 +35,7 @@ const SETTINGS = [
   ['notifications', 'Notifications', ['sound when done']],
   ['hotkeys', 'Hotkeys', ['keyboard shortcuts', 'premiere', 'resolve', 'final cut']],
   ['project', 'New Project Defaults', ['resolution', 'frame rate']],
+  ['updates', 'Updates', ['update', 'new version', 'check for updates']],
   ['feedback', 'Send Feedback', ['bug', 'idea']],
 ]
 

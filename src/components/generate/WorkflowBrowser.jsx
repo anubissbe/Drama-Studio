@@ -434,12 +434,20 @@ export default function WorkflowBrowser({
     }
     const groups = new Map()
     filteredWorkflows.forEach((workflow) => {
-      const key = workflow.category || 'utility'
+      // My Workflows keeps imports together under their own heading.
+      const key = isCustomRoute && workflow.imported ? 'imported' : (workflow.category || 'utility')
       if (!groups.has(key)) groups.set(key, [])
       groups.get(key).push(workflow)
     })
-    return Array.from(groups.entries()).map(([key, items]) => [key, items, GENERATE_WORKFLOW_CATEGORY_LABELS[key] || key])
-  }, [filteredWorkflows, focusedGoalId, isGoalView, translateGoal])
+    return Array.from(groups.entries()).map(([key, items]) => [
+      key,
+      items,
+      key === 'imported' && isCustomRoute
+        ? t('generate.browser.importedGroup', undefined, 'Imported workflows')
+        : GENERATE_WORKFLOW_CATEGORY_LABELS[key] || key,
+    ])
+  }, [filteredWorkflows, focusedGoalId, isCustomRoute, isGoalView, t, translateGoal])
+  const importedOnCustomCount = isCustomRoute ? filteredWorkflows.filter((workflow) => workflow.imported).length : 0
 
   // With one goal in focus the count is that goal's workflows, not the tab's.
   const shownWorkflowCount = isGoalView && focusedGoalId
@@ -646,7 +654,7 @@ export default function WorkflowBrowser({
                 ? 'Loading the ComfyUI template catalog...'
                 : `Showing ${filteredTemplates.length} of ${templateCatalog.templates.length} ComfyUI templates`)
               : isCustomRoute
-              ? `Showing ${customLibrary.workflows.length} saved workflow${customLibrary.workflows.length === 1 ? '' : 's'}`
+              ? `Showing ${customLibrary.workflows.length} saved workflow${customLibrary.workflows.length === 1 ? '' : 's'}${importedOnCustomCount ? ` and ${importedOnCustomCount} imported` : ''}`
               : t('generate.browser.showingWorkflows', { count: shownWorkflowCount, tab: t(`generate.browser.tabs.${route}`) })}
         </span>
         {!isCreateLauncher && !isTemplatesRoute && isCivitaiBrowserAvailable() && (

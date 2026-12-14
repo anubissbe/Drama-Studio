@@ -200,6 +200,17 @@ function createCivitaiBrowser({
       }
     }
     if (!response.ok) {
+      // A bare "Unauthorized" tells a creator nothing, and Try again cannot
+      // fix it: say it is the token, as Test token does.
+      if (response.status === 401 || response.status === 403) {
+        throw httpError(
+          'CIVITAI_TOKEN_REJECTED',
+          token
+            ? 'CivitAI rejected your token. Check it in Settings › CivitAI.'
+            : 'CivitAI needs an API token for this. Save one in Settings › CivitAI.',
+          response.status,
+        )
+      }
       const error = helpers.readCivitaiError(payload, response.status)
       throw httpError(error?.name, error?.message || `CivitAI refused the request (HTTP ${response.status}).`, response.status)
     }
@@ -506,6 +517,33 @@ function createCivitaiBrowser({
   }
 
   /**
+   * True when the file already at `targetPath` is the CivitAI file: same
+   * SHA-256 when CivitAI publishes one (big files: same size, as the
+   * installed check does), otherwise the same size, or just the name when
+   * CivitAI gives no size.
+   */
+  const existingTargetIsThisFile = async (helpers, task, targetPath) => {
+    let stat = null
+    try {
+      stat = await fs.stat(targetPath)
+    } catch {
+      return false
+    }
+    if (!stat.isFile()) return false
+    const entry = { name: task.filename, path: targetPath, size: stat.size }
+    let match = helpers.matchCivitaiInstalledFile(task, [entry])
+    if (match.state === 'hash-needed') {
+      try {
+        entry.sha256 = await hashFile(targetPath)
+      } catch {
+        return false
+      }
+      match = helpers.matchCivitaiInstalledFile(task, [entry])
+    }
+    return match.installed === true
+  }
+
+  /**
    * Install one model's files: `{ comfyRootPath, tasks: [descriptor] }`.
    * Targets come from the injected folder resolver, i.e. the same
    * extra_model_paths-aware logic workflow setup uses.
@@ -555,6 +593,14 @@ function createCivitaiBrowser({
           }
 
           if (fsSync.existsSync(targetPath)) {
+            // Never overwrite the user's file, and never call a different
+            // file with the same name "already installed".
+            if (!(await existingTargetIsThisFile(helpers, normalizedTask, targetPath))) {
+              throw new Error(
+                `A different file named ${filename} is already in ${folder}. Nothing was downloaded and that file was left alone. `
+                + 'Rename or move it and install again, or use "Install into a folder you pick".',
+              )
+            }
             reportProgress({
               stage: 'download', status: 'complete', level: 'success', currentLabel, currentTaskIndex, totalTasks,
               completedTasks: currentTaskIndex, taskPercent: 100, overallPercent: overallPercent(currentTaskIndex, totalTasks, 100),

@@ -12,6 +12,9 @@ export const DIRECT_ROUTE_ID = 'direct'
 /** window event: { detail: { section } } opens Settings on that section (App.jsx). */
 export const OPEN_SETTINGS_EVENT = 'drama-studio-open-settings'
 
+/** window event: a provider key was saved or removed (Settings › Cloud providers). */
+export const PROVIDER_KEYS_CHANGED_EVENT = 'drama-studio-provider-keys-changed'
+
 /** Progress phase from main -> generation monitor status. */
 const PHASE_TO_STATUS = Object.freeze({
   submitting: 'uploading',
@@ -79,6 +82,40 @@ export function formatUsd(usd) {
   return `$${value.toFixed(2)}`
 }
 
+/**
+ * A price estimate in running text: "about $0.25", or "under $0.01" (never
+ * "about under $0.01").
+ */
+export function formatUsdEstimate(usd) {
+  const text = formatUsd(usd)
+  return text.startsWith('under ') ? text : `about ${text}`
+}
+
+/**
+ * "fal.ai API key", "Google Gemini API key": a provider whose name already
+ * ends in "API" does not get a second one. Mirrors electron/providerGateway.cjs.
+ */
+export function providerKeyName(label) {
+  const name = String(label || '').trim() || 'provider'
+  return /\bAPI$/i.test(name) ? `${name} key` : `${name} API key`
+}
+
+/**
+ * What Settings › Cloud providers says after Save, which checks the key with
+ * the same cheap probe as Test: a wrong key is caught here, not at Generate.
+ * `result` is testDirectProviderKey's `{ ok, message }`.
+ */
+export function savedKeyCheckNotice(result) {
+  const detail = String(result?.message || '').trim()
+  if (result?.ok === true) {
+    return { tone: 'ok', text: detail && detail !== 'The key works.' ? `Key saved and checked. ${detail}` : 'Key saved and checked: it works.' }
+  }
+  return {
+    tone: 'error',
+    text: `Key saved, but the check failed${detail ? `: ${detail}` : '.'} Paste the right key, or use Test once the provider answers again.`,
+  }
+}
+
 /** Sensible starting values for a model's fields. */
 export function defaultsForModel(model) {
   const durations = Array.isArray(model?.durations) ? model.durations : []
@@ -118,7 +155,7 @@ export function parseModelKey(key) {
  */
 export function directRunBlocker({ model, hasKey, prompt, hasImage, estimate }) {
   if (!model) return 'Choose a model.'
-  if (!hasKey) return `Add your ${model.providerLabel || 'provider'} API key in Settings › Cloud providers.`
+  if (!hasKey) return `Add your ${providerKeyName(model.providerLabel)} in Settings › Cloud providers.`
   if (!String(prompt || '').trim()) return 'Write a prompt.'
   if (model.needsImage && !hasImage) return 'Choose a reference image.'
   if (!estimate || !Number.isFinite(Number(estimate.usd))) return 'Waiting for the price estimate.'

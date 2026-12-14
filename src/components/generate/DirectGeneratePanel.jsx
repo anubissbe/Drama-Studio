@@ -15,8 +15,9 @@ import {
   directGeneratedFolderPath,
   directRunBlocker,
   flattenProviderModels,
-  formatUsd,
+  formatUsdEstimate,
   OPEN_SETTINGS_EVENT,
+  PROVIDER_KEYS_CHANGED_EVENT,
   parseModelKey,
 } from '../../utils/directGeneration.mjs'
 
@@ -71,9 +72,15 @@ export default function DirectGeneratePanel({ onOpenSettings = requestSettingsSe
   useEffect(() => {
     void refreshProviders()
     // Keys are added in Settings; pick them up when the person comes back.
+    // Settings is an in-app dialog (no window focus), so it also announces
+    // every saved or removed key.
     const onFocus = () => { void refreshProviders() }
     window.addEventListener('focus', onFocus)
-    return () => window.removeEventListener('focus', onFocus)
+    window.addEventListener(PROVIDER_KEYS_CHANGED_EVENT, onFocus)
+    return () => {
+      window.removeEventListener('focus', onFocus)
+      window.removeEventListener(PROVIDER_KEYS_CHANGED_EVENT, onFocus)
+    }
   }, [refreshProviders])
 
   const models = useMemo(() => flattenProviderModels(providersState.providers), [providersState.providers])
@@ -267,7 +274,7 @@ export default function DirectGeneratePanel({ onOpenSettings = requestSettingsSe
         <div className="flex items-center gap-2 text-sm text-sf-text-primary">
           <Wallet className="h-4 w-4 text-sf-accent" />
           {estimate
-            ? t('generate.direct.estimate', { price: formatUsd(estimate.usd) }, `Estimated price: about ${formatUsd(estimate.usd)}`)
+            ? t('generate.direct.estimate', { price: formatUsdEstimate(estimate.usd) }, `Estimated price: ${formatUsdEstimate(estimate.usd)}`)
             : t('generate.direct.estimating', undefined, 'Working out the price…')}
         </div>
         {estimate?.breakdown && <p className="mt-0.5 text-[11px] text-sf-text-muted">{estimate.breakdown}. {t('generate.direct.estimateNote', undefined, 'List price; the provider bills the exact amount.')}</p>}
@@ -291,11 +298,11 @@ export default function DirectGeneratePanel({ onOpenSettings = requestSettingsSe
         <div className="space-y-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-3" role="alertdialog" aria-label={t('generate.direct.confirmTitle', undefined, 'Confirm spending')}>
           <p className="flex items-center gap-2 text-sm text-sf-text-primary">
             <AlertTriangle className="h-4 w-4 text-amber-300" />
-            {t('generate.direct.confirm', { price: formatUsd(estimate?.usd), provider: model?.providerLabel }, `This spends about ${formatUsd(estimate?.usd)} on your ${model?.providerLabel} account.`)}
+            {t('generate.direct.confirm', { price: formatUsdEstimate(estimate?.usd), provider: model?.providerLabel }, `This spends ${formatUsdEstimate(estimate?.usd)} on your ${model?.providerLabel} account.`)}
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => { void startRun() }} className="rounded-lg bg-sf-accent px-4 py-2 text-sm font-semibold text-sf-accent-on hover:bg-sf-accent-hover" data-testid="direct-confirm-spend">
-              {t('generate.direct.confirmButton', { price: formatUsd(estimate?.usd) }, `Spend about ${formatUsd(estimate?.usd)} and generate`)}
+              {t('generate.direct.confirmButton', { price: formatUsdEstimate(estimate?.usd) }, `Spend ${formatUsdEstimate(estimate?.usd)} and generate`)}
             </button>
             <button type="button" onClick={() => setConfirming(false)} className="rounded-lg border border-sf-dark-500 px-4 py-2 text-sm text-sf-text-secondary hover:bg-sf-dark-700">
               {t('common.cancel', undefined, 'Cancel')}

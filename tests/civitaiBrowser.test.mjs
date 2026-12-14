@@ -160,6 +160,21 @@ test('account favorites need the token, send favorites=true and are never cached
   assert.equal(calls.length, 2, 'favorites skip the page cache')
 })
 
+// E2E civitai-byok r1: a rejected token showed only "Unauthorized" in the
+// account favorites view.
+test('a rejected token on account favorites says so in plain words', async () => {
+  const settings = memorySettings({ [CIVITAI_SETTING_KEY]: { tokenEnc: Buffer.from('enc:bogus', 'utf8').toString('base64') } })
+  const { browser } = makeBrowser({
+    settings,
+    fetchImpl: async () => jsonResponse({ error: 'Unauthorized' }, { status: 401 }),
+  })
+  await assert.rejects(
+    () => browser.searchModels({ favorites: true }),
+    (error) => error.code === 'CIVITAI_TOKEN_REJECTED'
+      && error.message === 'CivitAI rejected your token. Check it in Settings › CivitAI.',
+  )
+})
+
 test('a CivitAI error body becomes a readable error, not an empty result list', async () => {
   const { browser } = makeBrowser({
     fetchImpl: async () => jsonResponse({ error: { name: 'ZodError', message: 'Invalid sort value' } }, { status: 400 }),
@@ -328,6 +343,50 @@ test('an existing file is skipped, and an in-flight install is refused', async (
   // Skipping is a success, not an error: an installed file must never be
   // reported as a failed download (that used to throw on a stale reference).
   assert.deepEqual(skipped.errors, [])
+})
+
+// E2E civitai-byok r1: a different badhandv4.pt in the folder made Install
+// report "That file is already installed." and do nothing.
+test('a different file with the same name is reported, not skipped as installed', async () => {
+  const targetDir = tempDir()
+  const mine = crypto.randomBytes(5000)
+  fs.writeFileSync(path.join(targetDir, 'badhandv4.pt'), mine)
+  const payload = Buffer.from('e'.repeat(2000))
+  let fetched = 0
+  const { browser } = makeBrowser({
+    targetDir,
+    fetchImpl: async () => {
+      fetched += 1
+      return binaryResponse(payload)
+    },
+  })
+  const result = await browser.installModel({
+    comfyRootPath: 'C:/ComfyUI',
+    tasks: [{ filename: 'badhandv4.pt', civitai: { versionId: 9, fileId: 10 }, sha256: sha256(payload), sizeBytes: payload.length }],
+  })
+  assert.equal(result.results.length, 0)
+  assert.equal(result.errors.length, 1)
+  assert.match(result.errors[0], /different file named badhandv4\.pt/)
+  assert.equal(fetched, 0)
+  assert.deepEqual(fs.readFileSync(path.join(targetDir, 'badhandv4.pt')), mine, 'the user file is untouched')
+
+  // Same name and size but different content (small file): also not this file.
+  const sameSize = crypto.randomBytes(payload.length)
+  fs.writeFileSync(path.join(targetDir, 'badhandv4.pt'), sameSize)
+  const sameSizeResult = await browser.installModel({
+    comfyRootPath: 'C:/ComfyUI',
+    tasks: [{ filename: 'badhandv4.pt', civitai: { versionId: 9, fileId: 10 }, sha256: sha256(payload), sizeBytes: payload.length }],
+  })
+  assert.equal(sameSizeResult.errors.length, 1)
+
+  // The real file is still skipped as installed.
+  fs.writeFileSync(path.join(targetDir, 'badhandv4.pt'), payload)
+  const same = await browser.installModel({
+    comfyRootPath: 'C:/ComfyUI',
+    tasks: [{ filename: 'badhandv4.pt', civitai: { versionId: 9, fileId: 10 }, sha256: sha256(payload), sizeBytes: payload.length }],
+  })
+  assert.deepEqual(same.errors, [])
+  assert.equal(same.results[0].skipped, true)
 })
 
 test('an agent-started install reports the same progress the browser sees', async () => {

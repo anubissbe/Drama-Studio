@@ -35,6 +35,12 @@ const IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp'])
 const ASPECT_RATIOS = new Set(['16:9', '9:16', '1:1'])
 const COST_TOLERANCE_USD = 0.00001
 
+/** "fal.ai API key", "Google Gemini API key" (src/utils/directGeneration.mjs providerKeyName). */
+const providerKeyName = (label) => {
+  const name = String(label || '').trim() || 'provider'
+  return /\bAPI$/i.test(name) ? `${name} key` : `${name} API key`
+}
+
 const EXTENSIONS = Object.freeze({
   'image/png': '.png',
   'image/jpeg': '.jpg',
@@ -183,7 +189,7 @@ function createProviderGateway({
 
   const requireKey = async (adapter) => {
     const key = await readKey(adapter.id)
-    if (!key) throw providerError(CODES.noKey, `Add your ${adapter.label} API key in Settings › Cloud providers first.`)
+    if (!key) throw providerError(CODES.noKey, `Add your ${providerKeyName(adapter.label)} in Settings › Cloud providers first.`)
     return key
   }
 
@@ -220,11 +226,11 @@ function createProviderGateway({
   const saveKey = async (providerId, input = '') => {
     const adapter = getAdapter(providerId)
     const key = String(input || '').trim()
-    if (!key) throw providerError(CODES.invalidInput, `Paste your ${adapter.label} API key first.`)
+    if (!key) throw providerError(CODES.invalidInput, `Paste your ${providerKeyName(adapter.label)} first.`)
     if (!encryptionAvailable()) {
       throw providerError(CODES.failed, 'Unlock your OS keychain to save provider keys; this system cannot encrypt them right now.')
     }
-    if (key.length > 512 || /\s/.test(key)) throw providerError(CODES.invalidInput, `That does not look like a ${adapter.label} API key.`)
+    if (key.length > 512 || /\s/.test(key)) throw providerError(CODES.invalidInput, `That does not look like a ${providerKeyName(adapter.label)}.`)
     const keyEnc = safeStorage.encryptString(key).toString('base64')
     await writeSettings((settings) => ({
       ...settings,
@@ -250,7 +256,7 @@ function createProviderGateway({
   const testKey = async (providerId, input = '') => {
     const adapter = getAdapter(providerId)
     const key = String(input || '').trim() || await readKey(adapter.id)
-    if (!key) return { ok: false, message: `No ${adapter.label} API key is stored.` }
+    if (!key) return { ok: false, message: `No ${providerKeyName(adapter.label)} is stored.` }
     try {
       const result = await adapter.testKey({ key, http })
       return {

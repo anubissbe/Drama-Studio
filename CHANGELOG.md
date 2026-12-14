@@ -14,6 +14,17 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 - Fixed: Remove fillers and silences also takes "um" and "uh" out of the caption text, not only out of the sound, for captions made on this machine.
 - Fixed: Music ducking keeps a finished analysis while Drama Studio finishes background work on newly imported media (playback cache, poster). It still asks you to start again when you change the timeline.
 - Fixed: Captions › Transcription model marks the model it starts on (Fast) as Recommended and Best as "Most accurate", and the model description no longer squeezes into a narrow column next to the picker.
+- Fixed: model swaps in Generate › Advanced: models now count. When you pick your own LoRA, text encoder or model for a slot, the dependency check and the Set up list ask for the file you chose instead of the bundled one it replaces, so you can queue once your file is there.
+- Fixed: CivitAI Install no longer says "That file is already installed." when a different file with the same name is in the folder. It now says nothing was downloaded, your file was left alone, and points to Install into a folder you pick.
+- Fixed: a small CivitAI file (embeddings, most LoRAs) with the right name and size is hashed before it shows as Installed, so a wrong or corrupt file can be replaced. Big checkpoints keep the quick name-and-size check.
+- Fixed: the No commercial use badge shows again. CivitAI now sends an empty list instead of "None" for models that allow no commercial use.
+- Fixed: CivitAI account favorites with a rejected token read "CivitAI rejected your token. Check it in Settings › CivitAI." instead of "Unauthorized".
+- Fixed: Generate › Direct notices keys you add or remove in Settings › Cloud providers right away, instead of offering to spend and then refusing.
+- Fixed: Save in Settings › Cloud providers checks the key, like Test, and says when the provider rejects it.
+- Fixed: Direct price text reads "under $0.01" (not "about under $0.01"), and the Gemini messages say "Google Gemini API key" (not "API API key").
+- Fixed: while Generate › Direct is open, the right column no longer shows the local Queue button, the ComfyUI dependency check or "Select an input asset".
+- Fixed: imported workflows are also listed under Generate › My Workflows; the command palette reaches every Settings page (Content, CivitAI, Cloud providers, Browser and Updates were missing); the "Why do I need ComfyUI?" help mentions Direct.
+- Fixed: the title bar's Search button no longer sits on the Advanced tab in a 1600 px window, and Back to workflows no longer covers the form's helper text.
 - Fixed: the .dspack format guide now lists Higgsfield and invideo (`higgsfield`, `invideo`) among the AI Sites a pack recipe can target, as the importer already accepted.
 - Fixed: Motion Studio's Elements list shows each file's name again; the role dropdown had grown to fill the whole row.
 - Fixed: Motion Studio captions are really placed. When the summary says Captions: Yes, Create timeline now transcribes the new timeline and puts the captions on it (the button reads "Writing captions…" meanwhile). If that fails, the message says why.

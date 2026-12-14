@@ -7,7 +7,7 @@
  * license), enough to draw the Favorites view offline. Opening one still loads
  * the full model from CivitAI.
  */
-import { civitaiNsfwLevel, normalizeCivitaiType, shouldFlagCivitaiCard } from './civitaiModels.mjs'
+import { civitaiNsfwLevel, normalizeCivitaiCommercialUseField, normalizeCivitaiType, shouldFlagCivitaiCard } from './civitaiModels.mjs'
 
 export const CIVITAI_FAVORITES_SETTING_KEY = 'civitaiFavorites'
 export const CIVITAI_FAVORITES_LIMIT = 500
@@ -37,7 +37,7 @@ export function civitaiFavoriteSnapshot(model, { savedAt = Date.now() } = {}) {
     nsfw: model.nsfw === true || civitaiNsfwLevel(model) !== 'None',
     creator: { username: cleanString(model.creator?.username, 100) },
     stats: { downloadCount: count(model.stats?.downloadCount) },
-    allowCommercialUse: toArray(model.allowCommercialUse).map((entry) => cleanString(entry, 40)).filter(Boolean).slice(0, 10),
+    allowCommercialUse: normalizeCivitaiCommercialUseField(model.allowCommercialUse),
     versions: version
       ? [{
           id: positiveId(version.id),
