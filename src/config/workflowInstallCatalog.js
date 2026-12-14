@@ -46,6 +46,7 @@ function createAutoNodePack({
   installDirName,
   docsUrl = repoUrl,
   requirementsStrategy = 'requirements-txt',
+  installScript = '',
   notes = '',
   classTypes = [],
 }) {
@@ -57,6 +58,9 @@ function createAutoNodePack({
     installDirName,
     docsUrl,
     requirementsStrategy,
+    // 'install.py' when the pack sets itself up there (like ComfyUI-Manager
+    // runs it); see electron/nodePackInstallSteps.cjs.
+    installScript,
     notes,
     classTypes: Object.freeze(
       (Array.isArray(classTypes) ? classTypes : [])
@@ -130,6 +134,8 @@ export const CURATED_NODE_PACKS = Object.freeze([
     installDirName: 'TTS-Audio-Suite',
     docsUrl: 'https://github.com/diodiogod/TTS-Audio-Suite',
     requirementsStrategy: 'requirements-txt',
+    // install.py prepares the Shared Runtime the Qwen3 TTS engine runs in.
+    installScript: 'install.py',
     notes: 'Provides Qwen ASR transcription, punctuation/truecase cleanup, and SRT builder nodes used by caption generation and Music Video timed lyrics, plus the Qwen3 TTS text-to-speech and voice cloning nodes.',
     classTypes: [
       'UnifiedASRTranscribeNode',
@@ -140,6 +146,16 @@ export const CURATED_NODE_PACKS = Object.freeze([
       'TextToSRTBuilderNode',
       'SRTAdvancedOptionsNode',
     ],
+  }),
+  createAutoNodePack({
+    id: 'melband-roformer',
+    displayName: 'ComfyUI-MelBandRoFormer',
+    repoUrl: 'https://github.com/kijai/ComfyUI-MelBandRoFormer',
+    installDirName: 'ComfyUI-MelBandRoFormer',
+    docsUrl: 'https://github.com/kijai/ComfyUI-MelBandRoFormer',
+    requirementsStrategy: 'requirements-txt',
+    notes: 'Mel-Band RoFormer vocal separation: Vocal Extract, Studio voice clean-up and the dub background without voices.',
+    classTypes: ['MelBandRoFormerModelLoader', 'MelBandRoFormerSampler'],
   }),
   createAutoNodePack({
     id: 'pysssss-custom-scripts',
@@ -717,6 +733,18 @@ export const MANUAL_NODE_HINTS = Object.freeze({
 })
 
 export const MODEL_INSTALL_RECIPES = Object.freeze({
+  // Mel-Band RoFormer vocal separation. The loader reads models/diffusion_models.
+  [modelKey('diffusion_models', 'MelBandRoformer_fp16.safetensors')]: createModelRecipe({
+    filename: 'MelBandRoformer_fp16.safetensors',
+    targetSubdir: 'diffusion_models',
+    displayName: 'Mel-Band RoFormer (fp16)',
+    downloadUrl: hfResolve('Kijai/MelBandRoFormer_comfy', 'MelBandRoformer_fp16.safetensors'),
+    sourceUrl: hfBlob('Kijai/MelBandRoFormer_comfy', 'MelBandRoformer_fp16.safetensors'),
+    licenseUrl: 'https://github.com/KimberleyJensen/Mel-Band-Roformer-Vocal-Model',
+    sizeBytes: 456479072,
+    sha256: '6119aef379a6c7264e0b37db65ae1e6488b8ca4a00baf56d6d244737b8488226',
+    notes: 'Vocal / instrument separation model used by Vocal Extract, Studio voice clean-up and dubbing.',
+  }),
   // AI sound effects (MMAudio). Sizes and SHA-256 from the Hugging Face LFS
   // metadata of Kijai/MMAudio_safetensors (fp16 set used by the bundled graph).
   [modelKey('mmaudio', 'mmaudio_large_44k_v2_fp16.safetensors')]: createModelRecipe({

@@ -103,6 +103,7 @@ import { canRevealAssetInFileManager, getRevealInFileManagerLabel, revealAssetIn
 import { useI18n } from '../i18n/I18nContext'
 import { quoteCssFontFamily } from '../utils/fontFamily'
 import { getAudioWaveformData } from '../services/audioWaveform'
+import { REVEAL_TIMELINE_TRACK_EVENT, revealTrackScrollTop } from '../utils/timelineTrackReveal.mjs'
 
 const TRANSITION_DEFAULT_DURATION_KEY = 'comfystudio-transition-default-duration-frames'
 const TRANSITION_TYPE_IDS = TRANSITION_TYPES.map(type => type.id)
@@ -3244,6 +3245,30 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
       isMounted = false
       window.removeEventListener(EDITOR_HOTKEYS_CHANGED_EVENT, handleHotkeysChanged)
     }
+  }, [])
+
+  // Bring a just-added track into view (the dubbing wizard's Dub track).
+  const revealTrackGeometryRef = useRef(null)
+  revealTrackGeometryRef.current = { videoTracks, audioTracks, getTrackHeight }
+  useEffect(() => {
+    const handleRevealTrack = (event) => {
+      const trackId = event?.detail?.trackId
+      if (!trackId) return
+      // Wait a frame so the new track is rendered and the scroll height grew.
+      requestAnimationFrame(() => {
+        const content = trackContentRef.current
+        const geometry = revealTrackGeometryRef.current
+        if (!content || !geometry) return
+        const next = revealTrackScrollTop({
+          trackId, ...geometry, scrollTop: content.scrollTop, clientHeight: content.clientHeight,
+        })
+        if (next === null) return
+        content.scrollTop = next
+        if (trackHeadersRef.current) trackHeadersRef.current.scrollTop = content.scrollTop
+      })
+    }
+    window.addEventListener(REVEAL_TIMELINE_TRACK_EVENT, handleRevealTrack)
+    return () => window.removeEventListener(REVEAL_TIMELINE_TRACK_EVENT, handleRevealTrack)
   }, [])
 
   const splitClipAtTime = useCallback((clip, splitPosition, { saveHistory = false } = {}) => {

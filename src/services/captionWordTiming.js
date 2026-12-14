@@ -288,3 +288,31 @@ export function repairSmearedWordTimings(words, {
 
   return utterances.flat()
 }
+
+/**
+ * Make sure no cue starts before the previous one ends. Whisper word timings
+ * overlap a little, and a short last word gets a 0.4 s minimum, so a grouped
+ * cue can run past the next cue's start ("pause." 21.68–22.08 against
+ * 21.95). The caption editor refuses overlapping cues, so they are trimmed
+ * here: the earlier cue ends where the next begins. When that would leave
+ * the earlier cue shorter than minDuration, the next cue starts later instead.
+ */
+export function separateOverlappingCues(cues, { minDuration = 0.2 } = {}) {
+  const round = (value) => Math.round(value * 100) / 100
+  const ordered = (Array.isArray(cues) ? cues : [])
+    .map((cue) => ({ ...cue }))
+    .sort((a, b) => a.start - b.start)
+  for (let index = 0; index < ordered.length - 1; index += 1) {
+    const cue = ordered[index]
+    const next = ordered[index + 1]
+    if (!(cue.end > next.start)) continue
+    if (next.start - cue.start >= minDuration) {
+      cue.end = round(next.start)
+    } else {
+      cue.end = round(Math.max(cue.end, cue.start + minDuration))
+      next.start = cue.end
+      next.end = round(Math.max(next.end, next.start + minDuration))
+    }
+  }
+  return ordered
+}

@@ -5,6 +5,7 @@ import {
   SHORT_FILM_DIALOGUE_VIDEO_WORKFLOW_ID,
 } from './shortFilmConfig'
 import { QWEN3_TTS_WORKFLOW_ID } from '../utils/qwen3TtsVoiceWorkflow.mjs'
+import { ALL_WORKFLOWS } from './workflowRegistry'
 
 export const SHOT_CATEGORIES = {
   Shot: ['Extreme close-up', 'Close-up', 'Medium close-up', 'Medium shot', 'Medium wide', 'Wide shot', 'Extreme wide', 'Over-the-shoulder', 'POV', 'Two-shot', 'Insert shot'],
@@ -450,6 +451,12 @@ const WORKFLOW_HARDWARE = Object.freeze({
     minimumVramGb: 4,
     recommendedVramGb: 8,
   },
+  [QWEN3_TTS_WORKFLOW_ID]: {
+    tierId: 'lite',
+    runtime: 'local',
+    minimumVramGb: 8,
+    recommendedVramGb: 12,
+  },
   'image-edit': {
     tierId: 'standard',
     runtime: 'local',
@@ -654,7 +661,17 @@ const WORKFLOW_HARDWARE = Object.freeze({
 })
 
 export function getWorkflowDisplayLabel(workflowId = '') {
-  return WORKFLOW_DISPLAY_LABELS[workflowId] || String(workflowId || '')
+  const id = String(workflowId || '').trim()
+  // Fall back to the registry label so no card or panel shows a raw id
+  // such as "qwen3-tts".
+  return WORKFLOW_DISPLAY_LABELS[id] || ALL_WORKFLOWS.find((workflow) => workflow.id === id)?.label || id
+}
+
+// Generate's WORKFLOW INFO shows Duration / BPM / Key only for these.
+const MUSIC_SETTINGS_WORKFLOW_IDS = new Set(['music-gen'])
+
+export function workflowUsesMusicSettings(workflowId = '') {
+  return MUSIC_SETTINGS_WORKFLOW_IDS.has(String(workflowId || '').trim())
 }
 
 export function getWorkflowHardwareInfo(workflowId = '') {

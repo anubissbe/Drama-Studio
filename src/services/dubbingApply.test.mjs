@@ -132,3 +132,18 @@ test('a failure half-way restores the timeline and leaves no undo or redo step b
   assert.equal(store.getState().historyIndex, -1)
   assert.equal(store.getState().canRedo(), false, 'no redo into the half-applied dub')
 })
+
+test('after the dub is applied the timeline is asked to scroll the new Dub track into view', () => {
+  setup(store)
+  globalThis.__dubAssets.set('take-1', { id: 'take-1', type: 'audio', name: 'Dub 2', url: 'blob:b', duration: 3 })
+  const revealed = []
+  globalThis.window = new EventTarget()
+  globalThis.window.addEventListener('drama-studio-reveal-timeline-track', (event) => revealed.push(event.detail.trackId))
+  try {
+    const applied = applyDubbingToTimeline({ result, captionsClipId: 'cap', originalClipIds: ['cam-a'] })
+    assert.equal(applied.ok, true, applied.reason)
+    assert.deepEqual(revealed, [applied.trackId])
+  } finally {
+    delete globalThis.window
+  }
+})

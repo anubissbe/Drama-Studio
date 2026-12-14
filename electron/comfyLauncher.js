@@ -178,6 +178,40 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+// ComfyUI-Manager's reboot routes, newest first. Manager restarts the server
+// itself, so this works for a ComfyUI that Drama Studio cannot relaunch
+// (Comfy Desktop, a terminal the user opened).
+const MANAGER_REBOOT_ROUTES = Object.freeze([
+  ['POST', '/api/v2/manager/reboot'],
+  ['GET', '/api/v2/manager/reboot'],
+  ['GET', '/api/manager/reboot'],
+  ['GET', '/manager/reboot'],
+])
+
+function requestManagerReboot(httpBase, method, routePath, timeoutMs = 4000) {
+  return new Promise((resolve) => {
+    const parsed = parseHttpBase(httpBase)
+    const req = http.request(
+      {
+        hostname: parsed.hostname,
+        port: parsed.port,
+        path: routePath,
+        method,
+        timeout: timeoutMs,
+        headers: { 'User-Agent': 'Drama Studio-Launcher/1.0', 'Content-Length': 0 },
+      },
+      (res) => {
+        res.resume()
+        resolve({ ok: res.statusCode >= 200 && res.statusCode < 300, status: res.statusCode || 0 })
+      },
+    )
+    req.on('timeout', () => req.destroy(new Error('timeout')))
+    // The server may drop the connection while it goes down for the reboot.
+    req.on('error', (error) => resolve({ ok: false, status: 0, dropped: /socket hang up|ECONNRESET/i.test(error?.message || '') }))
+    req.end()
+  })
+}
+
 function escapeAppleScriptString(value) {
   return String(value || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"')
 }
@@ -543,8 +577,11 @@ function formatLogFilename(date = new Date()) {
 }
 
 class ComfyLauncher extends EventEmitter {
-  constructor({ logDir, stateFilePath, getHttpBase, getConfig, setConfig, getComfyRootPath }) {
+  constructor({ logDir, stateFilePath, getHttpBase, getConfig, setConfig, getComfyRootPath, softRestartPollMs = 1000, softRestartTimeoutMs = 180_000 }) {
     super()
+    this._softRestartPollMs = softRestartPollMs
+    this._softRestartTimeoutMs = softRestartTimeoutMs
+    this._softRestartPromise = null
     this._state = 'unknown'
     this._child = null
     this._pid = null
@@ -1666,7 +1703,57 @@ class ComfyLauncher extends EventEmitter {
     }
   }
 
+  /**
+   * True when restart() would stop ComfyUI and start it again itself: the
+   * process is one we spawned, or a launcher (script / ComfyUI.app) is set.
+   * An adopted ComfyUI without a launcher (Comfy Desktop, a terminal) is only
+   * restarted softly through ComfyUI-Manager, never stopped.
+   */
+  _canRelaunch(config = safeCloneConfig(this._getConfig?.())) {
+    if (this._child) return true
+    if (config.launcherMode === 'mac-app') return Boolean(String(config.macAppPath || '').trim())
+    return Boolean(String(config.launcherScript || '').trim())
+  }
+
+  async _softRestartViaManager() {
+    const httpBase = this._getHttpBase?.() || ''
+    const manualMessage = 'Drama Studio did not start this ComfyUI and has no launcher for it, so it cannot restart it. Restart ComfyUI yourself (in Comfy Desktop: restart the app), then re-check.'
+    if (!httpBase) return { success: false, error: manualMessage, manualRestart: true }
+    let accepted = false
+    for (const [method, routePath] of MANAGER_REBOOT_ROUTES) {
+      const result = await requestManagerReboot(httpBase, method, routePath)
+      if (result.ok || result.dropped) { accepted = true; break }
+    }
+    if (!accepted) {
+      this._appendLog('system', 'Restart skipped: no launcher is configured and ComfyUI-Manager did not accept a reboot request.')
+      return { success: false, error: manualMessage, manualRestart: true }
+    }
+    this._appendLog('system', 'Restart requested through ComfyUI-Manager (ComfyUI was not started by Drama Studio).')
+    this._pid = null
+    this._ownership = 'none'
+    this._setState('starting', { statusMessage: 'Restarting ComfyUI through ComfyUI-Manager…', error: '' })
+    this._softRestartPromise = this._awaitSoftRestart(httpBase).finally(() => { this._softRestartPromise = null })
+    return { success: true, soft: true }
+  }
+
+  async _awaitSoftRestart(httpBase) {
+    const deadline = nowMs() + this._softRestartTimeoutMs
+    let wentDown = false
+    while (nowMs() < deadline) {
+      await sleep(this._softRestartPollMs)
+      const probe = await probeHttp(httpBase, 1500)
+      if (!probe.ok) { wentDown = true; continue }
+      // Back up (or never went down within a few polls): adopt it again.
+      if (wentDown || nowMs() > deadline - this._softRestartTimeoutMs + 30_000) break
+    }
+    if (this._state !== 'starting') return
+    await this._detectExternal()
+  }
+
   async restart() {
+    if (this._ownership === 'ours' && !this._child && this._pid && !this._canRelaunch()) {
+      return this._softRestartViaManager()
+    }
     if (this._ownership === 'app') {
       const stopResult = await this._stopMacApp({ restarting: true })
       if (!stopResult.success) return stopResult

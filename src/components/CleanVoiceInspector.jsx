@@ -6,6 +6,7 @@ import {
   canCleanVoice, cancelCleanVoice, clearCleanVoiceError, cleanVoiceForClip, getCleanVoiceState, turnOffCleanVoice,
   useCleanVoiceJobs,
 } from '../services/cleanVoice'
+import { mentionsWorkflowSetup, openWorkflowSetup } from '../utils/workflowSetupLink.mjs'
 import { CLEAN_VOICE_DEFAULT_PRESET, CLEAN_VOICE_PRESET_IDS, CLEAN_VOICE_PRESET_LABELS } from '../utils/cleanVoice.mjs'
 
 const STRENGTHS = [...CLEAN_VOICE_PRESET_IDS.map(id => ({ id, label: CLEAN_VOICE_PRESET_LABELS[id] })), { id: 'studio', label: 'Studio' }]
@@ -108,6 +109,12 @@ export default function CleanVoiceInspector({ clip }) {
         </div>
       )}
       {error && <p className="text-[10px] text-sf-error" role="alert">{error}</p>}
+      {error && mentionsWorkflowSetup(error) && (
+        <button type="button" data-testid="clean-voice-open-setup" onClick={() => openWorkflowSetup()}
+          className="rounded-sm border border-sf-dark-600 px-2 py-1 text-[10px] text-sf-text-secondary hover:bg-sf-dark-700 hover:text-sf-text-primary">
+          Open Workflow Setup
+        </button>
+      )}
       {current.targets.length > 0 && clip.type === 'video' && !busy && (
         <p className="text-[10px] text-sf-text-muted">Applies to this clip&apos;s linked audio.</p>
       )}

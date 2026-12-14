@@ -75,7 +75,7 @@ async function runStudioRender({ projectPath, sourcePath, prepared, signal, onPr
   onProgress(2, 'Checking the vocal isolation workflow…')
   const dependencyCheck = await checkWorkflowDependencies(VOCAL_EXTRACT_WORKFLOW_ID)
   if (dependencyCheck?.hasBlockingIssues) {
-    throw new Error('Studio clean-up needs the Mel-Band RoFormer nodes and model. Open Workflow Setup to install them, or use Light, Medium or Strong.')
+    throw new Error('Studio clean-up needs the ComfyUI-MelBandRoFormer nodes and the MelBandRoformer_fp16 model. Open Workflow Setup and use Install missing on Vocal Extract (Mel-Band), or use Light, Medium or Strong.')
   }
   if (signal.aborted) throw new Error('Clean voice cancelled.')
   onProgress(8, 'Sending audio to ComfyUI…')

@@ -6,7 +6,7 @@
 // grouped here, renderer-side, so the rules stay pure and testable.
 
 import { mixTimelineAudioToWav } from './timelineAudioMix'
-import { repairSmearedWordTimings, snapWordsToAudibleSpans, isNonSpeechMarker } from './captionWordTiming'
+import { repairSmearedWordTimings, snapWordsToAudibleSpans, isNonSpeechMarker, separateOverlappingCues } from './captionWordTiming'
 
 // Common picker names → whisper language codes. Anything unrecognized falls
 // back to autodetect, and 2–3 letter codes pass through untouched.
@@ -106,7 +106,8 @@ export function groupWordsIntoCues(words, {
   }
   flush()
 
-  return cues
+  // No overlaps: the caption editor would block "Generate captions" on them.
+  return separateOverlappingCues(cues)
 }
 
 export async function getLocalCaptionEngineStatus() {

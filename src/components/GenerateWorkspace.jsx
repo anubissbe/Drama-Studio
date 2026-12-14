@@ -162,6 +162,7 @@ import {
   getVideoDurationPresets,
   getWorkflowDisplayLabel,
   getWorkflowHardwareInfo,
+  workflowUsesMusicSettings,
   getWorkflowTierMeta,
 } from '../config/generateWorkspaceConfig'
 import {
@@ -20781,7 +20782,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                   {category === 'image' && currentOutputResolution && (imageResolutionControlVisible || seedreamUsesInputResolution) && (
                     <div><span className="text-sf-text-muted">Output size:</span> {currentOutputResolution.width}x{currentOutputResolution.height}</div>
                   )}
-                  {category === 'audio' && (
+                  {category === 'audio' && workflowUsesMusicSettings(currentWorkflow?.id) && (
                     <>
                       <div><span className="text-sf-text-muted">Duration:</span> {musicDuration}s</div>
                       <div><span className="text-sf-text-muted">BPM:</span> {bpm}</div>

@@ -39,6 +39,8 @@ import {
   qwenLanguageFor,
 } from '../utils/dubbingPlan.mjs'
 import { DubbingCanceledError, runDubbingJob } from './dubbingRun.mjs'
+import { audioBufferPeak, isSilentTake } from '../utils/spokenTake.mjs'
+import { requestTimelineTrackReveal } from '../utils/timelineTrackReveal.mjs'
 
 export { DubbingCanceledError }
 
@@ -127,6 +129,23 @@ function dubFolderId(languageLabel) {
   return (existing || store.addFolder({ name })).id
 }
 
+/**
+ * Loudest sample of a downloaded take, or null when it cannot be decoded here
+ * (then the take is kept; only a decoded, silent take stops the dub).
+ */
+async function measureTakePeak(file) {
+  const Ctor = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)
+  if (!Ctor || typeof file?.arrayBuffer !== 'function') return null
+  const context = new Ctor()
+  try {
+    return audioBufferPeak(await context.decodeAudioData(await file.arrayBuffer()))
+  } catch {
+    return null
+  } finally {
+    try { await context.close?.() } catch { /* the peak does not depend on teardown */ }
+  }
+}
+
 async function importTake(projectHandle, file, { name, folderId, dubbing }) {
   const info = await importAsset(projectHandle, file, 'audio')
   const duration = Number(info?.duration)
@@ -173,7 +192,7 @@ async function checkSetup(engines, { instrumental, lipSync }) {
     if (deps?.status === 'error') throw new Error(deps.error ? `Could not reach ComfyUI: ${deps.error}` : 'Could not reach ComfyUI.')
     if (deps?.missingAuth) throw new Error(`${label} needs a Comfy.org API key. Add it in Settings.`)
     if ((deps?.missingNodes || []).length || (deps?.missingModels || []).length) {
-      throw new Error(`${label} is not fully installed in ComfyUI yet. Open it in Generate to install what it needs, then dub again.`)
+      throw new Error(`${label} is not fully installed in ComfyUI yet. Open Workflow Setup and use Install missing on ${label}, then dub again.`)
     }
   }
 }
@@ -181,7 +200,10 @@ async function checkSetup(engines, { instrumental, lipSync }) {
 /** The real runners for runDubbingJob. */
 export function createDubbingDeps({ languageLabel, allowCloudSpend = false, onStatus = () => {} } = {}) {
   const projectHandle = requireProject()
-  const folderId = dubFolderId(languageLabel)
+  // The "Dub (<language>)" folder is made with the first take, so a setup
+  // error or cancel before any line is spoken leaves no empty folder behind.
+  let folder = null
+  const folderId = () => (folder ??= dubFolderId(languageLabel))
   const seed = 1 + Math.floor(Math.random() * 2147483646)
   const getAsset = (id) => useAssetsStore.getState().getAssetById(id)
 
@@ -224,9 +246,11 @@ export function createDubbingDeps({ languageLabel, allowCloudSpend = false, onSt
       }
       const output = await queueAndWaitForAudio(workflow, { signal, label: `Line ${lineIndex + 1}` })
       const file = await comfyui.downloadVideo(output.filename, output.subfolder, output.type)
+      // TTS engines that fail inside ComfyUI can still "succeed" with silence.
+      if (isSilentTake(await measureTakePeak(file)) === true) return { takeId: null, silent: true }
       const asset = await importTake(projectHandle, file, {
         name: `Dub ${String(lineIndex + 1).padStart(3, '0')} · ${line.text.slice(0, 40)}`,
-        folderId,
+        folderId: folderId(),
         dubbing: { kind: 'line', language: language?.code || null, lineIndex, text: line.text, engine: voice.engine },
       })
       return { takeId: asset.id, durationSeconds: Number(asset.duration) }
@@ -245,7 +269,7 @@ export function createDubbingDeps({ languageLabel, allowCloudSpend = false, onSt
       const file = await comfyui.downloadVideo(output.filename, output.subfolder, output.type)
       const asset = await importTake(projectHandle, file, {
         name: `${source.name || 'Original'} (background, no voice)`,
-        folderId,
+        folderId: folderId(),
         dubbing: { kind: 'background', sourceAssetId: assetId },
       })
       return { takeId: asset.id }
@@ -281,7 +305,7 @@ export function createDubbingDeps({ languageLabel, allowCloudSpend = false, onSt
       if (!mixed?.success) throw new Error(mixed?.error || 'Could not mix the dub for lip-sync.')
       const mixAsset = await importTake(projectHandle, mixed.outputPath, {
         name: `${clip.name || 'Shot'} (dub dialogue)`,
-        folderId,
+        folderId: folderId(),
         dubbing: { kind: 'lipsync-dialogue', clipId },
       })
       const result = await runLipSync({
@@ -391,6 +415,8 @@ export function applyDubbingToTimeline({ result, captionsClipId = null, translat
     if (!clipCount) throw new Error('The dub lines could not be placed on the timeline.')
     // Everything above is one undo step back to the checkpoint.
     useTimelineStore.setState({ history: checkpoint, historyIndex: -1, historyLastChangedAt: Date.now() })
+    // The new track is often below the visible tracks: scroll it into view.
+    requestTimelineTrackReveal(dubTrack.id)
     return { ok: true, trackId: dubTrack.id, clipCount, warnings }
   } catch (error) {
     useTimelineStore.setState({ history: checkpoint, historyIndex: -1 })

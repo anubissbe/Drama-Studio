@@ -12,6 +12,8 @@ import {
   listDubSourceVersions, pickSpeakerReference, qwenLanguageFor,
 } from '../../utils/dubbingPlan.mjs'
 import { dubbingSpendsCredits } from '../../services/dubbingRun.mjs'
+import { recallDubTranslation, rememberDubTranslation, translateButtonLabel } from '../../utils/dubbingWizardState.mjs'
+import { mentionsWorkflowSetup, openWorkflowSetup } from '../../utils/workflowSetupLink.mjs'
 
 const ELEVENLABS_VOICES = [
   'Jessica (female, american)', 'Laura (female, american)', 'Sarah (female, american)', 'River (non-binary, american)',
@@ -49,9 +51,13 @@ export default function DubbingWizard({ clipId, onClose }) {
   const translatedVersions = sourceVersions.filter((version) => version.isTranslation)
   const originalCues = versions.find((version) => version.key === ORIGINAL_VERSION_KEY)?.cues || []
 
-  const [languageChoice, setLanguageChoice] = useState(() => translatedVersions[0]?.key || 'translate')
-  const [translateCode, setTranslateCode] = useState(() => SUBTITLE_LANGUAGES.find((item) => item.code !== 'en' && !versions.some((v) => v.key === item.code))?.code || 'es')
-  const [translation, setTranslation] = useState(null) // { code, label, cues, sourceKey }
+  // A translation made earlier in this session (e.g. before a setup error
+  // closed the wizard) is reused while the original captions are unchanged.
+  const [recalledTranslation] = useState(() => recallDubTranslation(clipId, originalCues))
+  const [languageChoice, setLanguageChoice] = useState(() => (recalledTranslation ? 'translate' : translatedVersions[0]?.key || 'translate'))
+  const [translateCode, setTranslateCode] = useState(() => recalledTranslation?.code
+    || SUBTITLE_LANGUAGES.find((item) => item.code !== 'en' && !versions.some((v) => v.key === item.code))?.code || 'es')
+  const [translation, setTranslation] = useState(recalledTranslation) // { code, label, cues, sourceKey }
   const [engine, setEngine] = useState('qwen3')
   const [voiceChoice, setVoiceChoice] = useState({})
   const [background, setBackground] = useState('duck')
@@ -125,10 +131,12 @@ export default function DubbingWizard({ clipId, onClose }) {
     if (!target) return
     const controller = new AbortController()
     abortRef.current = controller
-    setPhase('translating'); setError(''); setStatus(''); setProgress({ done: 0, total: 0 })
+    setPhase('translating'); setError(''); setStatus(''); setProgress({ done: 0, total: originalCues.length })
     try {
       const outcome = await translateCaptionsClip({ clipId, targetLanguage: target, sourceKey: ORIGINAL_VERSION_KEY, signal: controller.signal, onProgress: setProgress })
-      setTranslation({ code: target.code, label: target.label, cues: outcome.cues, sourceKey: outcome.sourceKey })
+      const made = { code: target.code, label: target.label, cues: outcome.cues, sourceKey: outcome.sourceKey }
+      setTranslation(made)
+      rememberDubTranslation(clipId, originalCues, made)
       setStatus(`Translated ${outcome.cues.length} lines into ${target.label}${outcome.model ? ` with ${outcome.model}` : ''}.`)
     } catch (err) {
       setError(controller.signal.aborted ? 'Translation canceled.' : (err?.message || 'Translation failed.'))
@@ -227,7 +235,7 @@ export default function DubbingWizard({ clipId, onClose }) {
                   {languageChoice === 'translate' && translation?.code !== translateCode && (
                     <button type="button" data-testid="dubbing-translate" onClick={translate} disabled={busy}
                       className="rounded-sm border border-sf-dark-600 px-2.5 py-1.5 hover:bg-sf-dark-700 disabled:opacity-40">
-                      {phase === 'translating' ? `Translating… ${percent}%` : 'Translate'}
+                      {translateButtonLabel({ translating: phase === 'translating', done: progress.done, total: progress.total })}
                     </button>
                   )}
                 </div>
@@ -338,6 +346,12 @@ export default function DubbingWizard({ clipId, onClose }) {
               className={`rounded-sm border px-3 py-2 leading-relaxed ${error ? 'border-amber-500/30 bg-amber-500/10 text-amber-200' : 'border-sf-dark-600 text-sf-text-muted'}`}>
               {busy && <Loader2 className="mr-1 inline h-3 w-3 animate-spin" />}{error || status}
             </p>
+          )}
+          {error && mentionsWorkflowSetup(error) && (
+            <button type="button" data-testid="dubbing-open-setup" onClick={() => { openWorkflowSetup(); onClose() }}
+              className="rounded-sm border border-sf-dark-600 px-3 py-1.5 hover:bg-sf-dark-700">
+              Open Workflow Setup
+            </button>
           )}
         </div>
 

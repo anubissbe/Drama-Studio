@@ -62,6 +62,7 @@ const {
   resolveHardwareExportRoute,
 } = require('./hardwareExportFfmpeg')
 const { inspectIsoBmffLayout } = require('./exportSourcePreparation')
+const { planNodePackPythonSteps } = require('./nodePackInstallSteps.cjs')
 const {
   appendVp9AlphaArgs,
   getAlphaExportError,
@@ -1342,20 +1343,15 @@ async function installNodePackTask(task, validation, progressMeta = {}) {
     })
   }
 
-  if (task.requirementsStrategy === 'requirements-txt') {
-    const requirementsPath = path.join(targetDir, 'requirements.txt')
-    if (await pathExists(requirementsPath)) {
-      if (!validation.python?.command) {
-        throw new Error(`Could not find a Python interpreter for ${label}.`)
-      }
-
-      await runCommandStreaming({
-        command: validation.python.command,
-        args: [...(validation.python.baseArgs || []), '-m', 'pip', 'install', '-r', requirementsPath],
-        cwd: targetDir,
-        label: `${label} requirements`,
-      })
-    }
+  const pythonSteps = planNodePackPythonSteps({
+    task,
+    targetDir,
+    python: validation.python,
+    hasRequirements: await pathExists(path.join(targetDir, 'requirements.txt')),
+    hasInstallScript: Boolean(task.installScript) && await pathExists(path.join(targetDir, String(task.installScript))),
+  })
+  for (const step of pythonSteps) {
+    await runCommandStreaming(step)
   }
 
   emitWorkflowSetupProgress({

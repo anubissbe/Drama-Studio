@@ -550,11 +550,11 @@ export async function checkWorkflowDependencies(workflowId, options = {}) {
           resolvedViaFilesystem = true
           continue
         }
-        // Only demote to "missing" when the node schema itself was present
-        // (so we know the file is genuinely needed). If the node schema was
-        // missing we already surface that through missingNodes and don't want
-        // to double-report.
-        if (entry.reason === 'choices-unavailable') {
+        // A file that is verified missing on disk is genuinely needed, also
+        // when its loader node is missing too: list it, so one Install
+        // missing fetches the node pack and its model together (the card no
+        // longer says "0 model" while the model is absent).
+        if (entry.reason === 'choices-unavailable' || entry.reason === 'missing-node') {
           missingModels.push({
             classType: entry.classType,
             inputKey: entry.inputKey,

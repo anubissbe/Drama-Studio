@@ -17,6 +17,7 @@
  */
 
 import { buildDubTrackPlan, listInstrumentalSources, planInstrumentalClips } from '../utils/dubbingPlan.mjs'
+import { silentTakeMessage } from '../utils/spokenTake.mjs'
 
 export class DubbingCanceledError extends Error {
   constructor() {
@@ -50,7 +51,7 @@ export function dubbingSpendsCredits({ voices = {}, lipSyncClipIds = [] } = {}) 
  * @param {(feature: string) => boolean} deps.ensureComfy
  * @param {(engines: string[], options: { instrumental: boolean, lipSync: boolean }) => Promise<void>} deps.checkSetup
  * @param {(args) => Promise<{ referenceAudio, referenceText }>} deps.prepareReference
- * @param {(args) => Promise<{ takeId, durationSeconds }>} deps.speakLine
+ * @param {(args) => Promise<{ takeId, durationSeconds, silent? }>} deps.speakLine  silent: true when the engine returned silence
  * @param {(args) => Promise<{ takeId }>} deps.extractInstrumental
  * @param {(args) => Promise<{ clipId, assetId, sourceInSeconds }>} deps.lipSyncShot
  */
@@ -94,8 +95,12 @@ export async function runDubbingJob(job = {}, deps = {}, { signal, onProgress = 
     check()
     onProgress({ step: 'speak', done: position, total: order.length, message: `Speaking line ${position + 1} of ${order.length}…` })
     const speakerId = speakerOf.get(index) || speakers[0].id
-    const take = await deps.speakLine({ line, lineIndex: index, voice: voiceFor(speakerId), reference: references.get(speakerId) || null, language: job.language, signal })
+    const voice = voiceFor(speakerId)
+    const take = await deps.speakLine({ line, lineIndex: index, voice, reference: references.get(speakerId) || null, language: job.language, signal })
     check()
+    // A silent take means the TTS engine failed inside ComfyUI (which still
+    // reports success). Stop: dubbing the rest would fail the same way.
+    if (take?.silent === true) throw new Error(silentTakeMessage({ engine: voice.engine, lineNumber: index + 1 }))
     takes.push({ lineIndex: index, takeId: take.takeId, durationSeconds: take.durationSeconds })
   }
   onProgress({ step: 'speak', done: order.length, total: order.length, message: 'All lines spoken.' })

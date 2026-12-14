@@ -588,7 +588,8 @@ export const WORKFLOW_DEPENDENCY_PACKS = Object.freeze({
         classType: 'MelBandRoFormerModelLoader',
         inputKey: 'model_name',
         filename: 'MelBandRoformer_fp16.safetensors',
-        targetSubdir: 'audio_checkpoints',
+        // ComfyUI-MelBandRoFormer loads from models/diffusion_models.
+        targetSubdir: 'diffusion_models',
       },
       // LoRAs — Power Lora Loader holds them in its lora_1..lora_4 slots.
       // The dep checker scans by basename, so sub-folder prefixes in the
@@ -635,7 +636,8 @@ export const WORKFLOW_DEPENDENCY_PACKS = Object.freeze({
         classType: 'MelBandRoFormerModelLoader',
         inputKey: 'model_name',
         filename: 'MelBandRoformer_fp16.safetensors',
-        targetSubdir: 'audio_checkpoints',
+        // ComfyUI-MelBandRoFormer loads from models/diffusion_models.
+        targetSubdir: 'diffusion_models',
       },
     ]),
     docsUrl: COMFY_REGISTRY_URL,
