@@ -16,6 +16,7 @@ import {
   getStabilizationClipState,
   normalizeStabilizationSettings,
 } from '../utils/stabilization.mjs'
+import { createSettledCommit } from '../utils/settledCommit.mjs'
 
 const PHASE_LABEL = {
   analyzing: 'Analyzing camera motion',
@@ -30,8 +31,14 @@ export default function StabilizeInspector({ clip }) {
   const handleSeconds = useTimelineStore((state) => getRequiredOpticalFlowHandleSeconds(clip, state.transitions, state.clips))
   const status = getStabilizationClipState(clip, { handleSeconds })
   const reuseAttemptRef = useRef(null)
+  // Arrow keys commit once the user stops pressing them: a commit per keyup
+  // started a rebuild per step and disabled the slider, losing later presses.
+  const smoothingCommitRef = useRef(null)
+  if (!smoothingCommitRef.current) smoothingCommitRef.current = createSettledCommit()
 
   useEffect(() => { setSmoothingDraft(settings.smoothing) }, [clip?.id, settings.smoothing])
+  // Switching clips or closing the Inspector keeps a pending keyboard change.
+  useEffect(() => () => { smoothingCommitRef.current?.flush() }, [clip?.id])
   useEffect(() => { setUiError(null) }, [clip?.id])
 
   // After an undo, a trim within the handles or a project reopen the file for
@@ -56,9 +63,19 @@ export default function StabilizeInspector({ clip }) {
     }
   }
 
-  const commitSmoothing = () => {
-    if (smoothingDraft === settings.smoothing) return
-    void run(() => updateStabilizationSettings(clip.id, { smoothing: smoothingDraft }))
+  const commitSmoothing = (value) => {
+    smoothingCommitRef.current.cancel()
+    if (!Number.isFinite(value) || value === settings.smoothing) return
+    const clipId = clip.id
+    void run(() => updateStabilizationSettings(clipId, { smoothing: value }))
+  }
+  const scheduleSmoothingCommit = (value) => {
+    const clipId = clip.id
+    const current = settings.smoothing
+    smoothingCommitRef.current.schedule(() => {
+      if (!Number.isFinite(value) || value === current) return
+      void run(() => updateStabilizationSettings(clipId, { smoothing: value }))
+    })
   }
 
   const progress = Math.round((status.progress || 0) * 100)
@@ -99,9 +116,9 @@ export default function StabilizeInspector({ clip }) {
               value={smoothingDraft}
               disabled={status.state === 'working'}
               onChange={(event) => setSmoothingDraft(Number(event.target.value))}
-              onPointerUp={commitSmoothing}
-              onKeyUp={commitSmoothing}
-              onBlur={commitSmoothing}
+              onPointerUp={(event) => commitSmoothing(Number(event.currentTarget.value))}
+              onKeyUp={(event) => scheduleSmoothingCommit(Number(event.currentTarget.value))}
+              onBlur={(event) => commitSmoothing(Number(event.currentTarget.value))}
               className="w-full accent-sf-accent disabled:opacity-50"
             />
             <div className="flex justify-between text-[9px] text-sf-text-muted">

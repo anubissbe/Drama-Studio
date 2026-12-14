@@ -559,7 +559,22 @@ function ExportPanel({ active = true }) {
     previousSettingsStorageKeyRef.current = settingsStorageKey
     setSettings(loadSavedExportSettings(settingsStorageKey, defaultSettings))
     setQueue([])
-  }, [defaultSettings, settingsStorageKey])
+    // Another project: its panel starts clean. A finished export's "Export
+    // complete" and "Saved to" belong to the project it rendered; left in
+    // place they read as this project's export being done. An export that is
+    // still running keeps reporting until it ends.
+    if (isExporting) return
+    setExportResult(null)
+    setExportStatus('')
+    setExportError(null)
+    setExportProgress(0)
+    setEtaSeconds(null)
+    setRenderFps(null)
+    setSubtitleMessage(null)
+    setExternalExportNotice(null)
+    setHandoffWarnings([])
+    setLoudnessCheck({ status: 'idle', result: null, error: '' })
+  }, [defaultSettings, settingsStorageKey, isExporting])
 
   useEffect(() => {
     saveExportSettings(settingsStorageKey, settings)

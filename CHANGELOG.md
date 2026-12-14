@@ -6,6 +6,9 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Fixed: the Export panel starts clean in another project. After exporting in one project and opening another, the panel still said "Export complete" and "Saved to" the other project's render; switching projects now clears the previous export's status, result and messages (an export that is still running keeps reporting).
+- Fixed: the Stabilize Smoothing slider takes every arrow-key press. Holding or tapping an arrow key used to start a rebuild on the first key release and lock the slider, so 10 presses moved it 2 steps; the change is now applied once you stop pressing keys (or leave the slider).
+- Fixed: Color › Match to… no longer "fixes" a white-balance difference by rotating every hue. Matching a cool shot to a warm one of the same scene wrote a large Hue value that turned red subjects teal and pink backgrounds salmon; Hue is now only used when the reference really is hue-graded, and the match keeps the subject's colors.
 - Fixed: the .dspack format guide now lists Higgsfield and invideo (`higgsfield`, `invideo`) among the AI Sites a pack recipe can target, as the importer already accepted.
 - Fixed: Motion Studio's Elements list shows each file's name again; the role dropdown had grown to fill the whole row.
 - Fixed: Motion Studio captions are really placed. When the summary says Captions: Yes, Create timeline now transcribes the new timeline and puts the captions on it (the button reads "Writing captions…" meanwhile). If that fails, the message says why.

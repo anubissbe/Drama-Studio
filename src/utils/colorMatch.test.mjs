@@ -99,6 +99,56 @@ test('a warm shot matched to a neutral one loses most of its cast', () => {
   assert.ok(solved.after < solved.before * 0.5)
 })
 
+const meanAbsDiff = (left, right) => {
+  let sum = 0
+  for (let i = 0; i < left.length; i += 1) sum += Math.abs(left[i] - right[i])
+  return sum / left.length
+}
+const gradeFromValues = (values) => ({
+  brightness: values.brightness, contrast: values.contrast, saturation: values.saturation, hue: values.hue,
+  shadows: { offset: values['shadows.offset'] }, highlights: { gain: values['highlights.gain'] },
+})
+
+// E2E video-fx round 1: matching a cool shot to a warm one of the same scene
+// wrote hue +49, which turned the red subject teal and the pink background
+// salmon. The grade controls are channel-neutral, so a white-balance gap must
+// not be "fixed" by rotating every hue.
+// A scene like the E2E fixture: a pink background with a red and a green
+// subject, shaded left to right, plus a white-balance tint added per channel.
+function makeScene({ width = 96, height = 64, tint = [0, 0, 0] } = {}) {
+  const data = new Uint8ClampedArray(width * height * 4)
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const shade = 0.75 + (0.25 * (x / (width - 1)))
+      let rgb = [0.95, 0.62, 0.9]
+      if (Math.hypot(x - 60, y - 32) < 20) rgb = y < 32 ? [0.8, 0.12, 0.05] : [0.3, 0.85, 0.1]
+      else if (Math.hypot(x - 24, y - 34) < 10) rgb = [0.95, 0.55, 0.05]
+      const index = ((y * width) + x) * 4
+      for (let c = 0; c < 3; c += 1) data[index + c] = Math.round(Math.max(0, Math.min(1, (rgb[c] * shade) + tint[c])) * 255)
+      data[index + 3] = 255
+    }
+  }
+  return { data, width, height }
+}
+
+test('a white-balance gap is not matched by rotating every hue', () => {
+  const warm = samplePixels(makeScene({ tint: [0.06, 0.01, -0.06] }))
+  const cool = samplePixels(makeScene({ tint: [-0.06, 0, 0.07] }))
+  const solved = solveColorMatch({ referenceStats: computeColorStats(warm), targetPixels: cool })
+  assert.ok(Math.abs(solved.values.hue) <= 2, `hue ${solved.values.hue}`)
+  const matched = gradePixels(cool, gradeFromValues(solved.values))
+  assert.ok(meanAbsDiff(matched, warm) <= meanAbsDiff(cool, warm) * 1.05,
+    `per-pixel gap ${meanAbsDiff(cool, warm)} -> ${meanAbsDiff(matched, warm)}`)
+})
+
+test('a hue-graded reference is still matched with a hue rotation', () => {
+  const pixels = samplePixels(makeImage({ width: 96, height: 64 }))
+  const reference = gradePixels(pixels, { hue: 40 })
+  const solved = solveColorMatch({ referenceStats: computeColorStats(reference), targetPixels: pixels })
+  assert.ok(Math.abs(solved.values.hue - 40) <= 8, `hue ${solved.values.hue}`)
+  assert.ok(meanAbsDiff(gradePixels(pixels, gradeFromValues(solved.values)), reference) < meanAbsDiff(pixels, reference) * 0.5)
+})
+
 test('strength 0 is identity, strength 1 is the full match, in between blends', () => {
   const base = { brightness: 10, contrast: -5, lut: { lutId: 'look', amount: 50 } }
   const solved = { brightness: 30, contrast: 15, saturation: -40, hue: 0, 'shadows.offset': 0, 'highlights.gain': 0 }

@@ -165,6 +165,8 @@ export function computeColorStats(pixels) {
   let variance = 0
   for (let i = 0; i < count; i += 1) variance += (lightness[i] - lMean) ** 2
   lightness.sort()
+  const aMean = aSum / count
+  const bMean = bSum / count
   return {
     count,
     lMean,
@@ -172,10 +174,69 @@ export function computeColorStats(pixels) {
     l05: percentile(lightness, 0.05),
     l50: percentile(lightness, 0.5),
     l95: percentile(lightness, 0.95),
-    aMean: aSum / count,
-    bMean: bSum / count,
+    aMean,
+    bMean,
     chroma: chromaSum / count,
+    hueHistogram: centeredHueHistogram(pixels, count, aMean, bMean),
   }
+}
+
+// Hue layout of the picture with the overall cast taken out: OKLab a/b of
+// each pixel minus the mean a/b, binned by angle and weighted by that
+// centered chroma. A white-balance cast shifts every pixel by about the same
+// a/b offset, so it barely changes this histogram; a hue rotation turns the
+// whole histogram. Comparing it tells "the reference is hue-graded" (rotate)
+// apart from "the reference is warmer" (do not rotate every color).
+const HUE_BINS = 24
+const HUE_MIN_CHROMA = 0.01
+// How much closer (L1) a rotation must bring the hue layouts before the
+// solver may use the hue control at all.
+const HUE_LAYOUT_MARGIN = 0.1
+function centeredHueHistogram(pixels, count, aMean, bMean) {
+  const bins = new Float64Array(HUE_BINS)
+  let total = 0
+  for (let i = 0; i < count; i += 1) {
+    const [, a, b] = rgbToOklab(pixels[i * 3], pixels[(i * 3) + 1], pixels[(i * 3) + 2])
+    const da = a - aMean
+    const db = b - bMean
+    const weight = Math.hypot(da, db)
+    if (weight < HUE_MIN_CHROMA) continue
+    const position = ((Math.atan2(db, da) / (2 * Math.PI)) + 1) * HUE_BINS
+    const lower = Math.floor(position)
+    const fraction = position - lower
+    bins[lower % HUE_BINS] += weight * (1 - fraction)
+    bins[(lower + 1) % HUE_BINS] += weight * fraction
+    total += weight
+  }
+  if (total <= 0) return null
+  for (let i = 0; i < HUE_BINS; i += 1) bins[i] /= total
+  return bins
+}
+
+/** L1 distance between two centered hue histograms (0 = same layout, 2 = disjoint). */
+export function hueLayoutDistance(stats, reference, shift = 0) {
+  const left = stats?.hueHistogram
+  const right = reference?.hueHistogram
+  if (!left || !right) return 0
+  let sum = 0
+  for (let i = 0; i < left.length; i += 1) sum += Math.abs(left[(i + shift) % left.length] - right[i])
+  return sum
+}
+
+/**
+ * How much a hue rotation could line the target's hue layout up with the
+ * reference's: the drop in hueLayoutDistance from the unrotated layout to the
+ * best whole-bin rotation. About 0 when the two shots already share a hue
+ * layout (a white-balance gap, or the same scene), or when the layout gives
+ * no clue (every hue equally present).
+ */
+export function hueRotationEvidence(stats, reference) {
+  const bins = stats?.hueHistogram?.length || 0
+  if (!bins || !reference?.hueHistogram) return 0
+  const unrotated = hueLayoutDistance(stats, reference, 0)
+  let best = unrotated
+  for (let shift = 1; shift < bins; shift += 1) best = Math.min(best, hueLayoutDistance(stats, reference, shift))
+  return unrotated - best
 }
 
 /** Weighted distance between two stat sets (0 = identical). */
@@ -247,17 +308,25 @@ function nelderMead(evaluate, start, steps, bounds, { maxEvaluations = 360, tole
  * COLOR_MATCH_PATHS keep the target's current values from `baseSettings`.
  * Returns { values: { path: number }, before, after } with values rounded and
  * clamped to the control ranges.
+ *
+ * Hue is special. Every grade control here is channel-neutral, so the only way
+ * the search can move the mean a/b toward a reference with a different
+ * white balance is to rotate every hue in the picture, which recolors the
+ * subject (red turns teal) and makes the shot look less like the reference.
+ * So hue is held, and only searched when the cast-free hue layouts show the
+ * reference is rotated (it really is hue-graded); that rotation is kept only
+ * when it brings the layouts closer.
  */
 export function solveColorMatch({ referenceStats, targetPixels, baseSettings = {}, maxEvaluations = 360 } = {}) {
   if (!referenceStats || !targetPixels?.length) return null
   const base = normalizeAdjustmentSettings(baseSettings)
   const paths = COLOR_MATCH_PATHS
-  const bounds = paths.map((path) => SOLVE_BOUNDS[path])
+  const hueIndex = paths.indexOf('hue')
   const regularization = 2e-5
+  const statsFor = (vector) => computeColorStats(gradePixels(targetPixels, settingsWith(base, paths, vector)))
   const evaluate = (vector) => {
-    const stats = computeColorStats(gradePixels(targetPixels, settingsWith(base, paths, vector)))
     const penalty = vector.reduce((sum, value) => sum + ((value / 100) ** 2), 0)
-    return colorStatsDistance(stats, referenceStats) + (regularization * penalty)
+    return colorStatsDistance(statsFor(vector), referenceStats) + (regularization * penalty)
   }
   const current = paths.map((path) => finiteOr(getAdjustmentValue(base, path), 0))
   const before = colorStatsDistance(computeColorStats(gradePixels(targetPixels, base)), referenceStats)
@@ -265,7 +334,6 @@ export function solveColorMatch({ referenceStats, targetPixels, baseSettings = {
   // Seed from a few closed-form guesses so hue (a periodic control whose sign
   // convention differs from OKLab's) and saturation start in the right basin.
   const sourceStats = computeColorStats(targetPixels)
-  const seeds = [current, paths.map(() => 0)]
   const sourceCast = Math.hypot(sourceStats.aMean, sourceStats.bMean)
   const referenceCast = Math.hypot(referenceStats.aMean, referenceStats.bMean)
   const saturationGuess = sourceStats.chroma > 0.004 ? clamp(((referenceStats.chroma / sourceStats.chroma) - 1) * 100, -100, 80) : 0
@@ -273,21 +341,44 @@ export function solveColorMatch({ referenceStats, targetPixels, baseSettings = {
     ? (((Math.atan2(referenceStats.bMean, referenceStats.aMean) - Math.atan2(sourceStats.bMean, sourceStats.aMean)) * 180) / Math.PI)
     : 0
   const wrappedHue = ((((hueGuess + 180) % 360) + 360) % 360) - 180
-  for (const hue of [0, wrappedHue, -wrappedHue]) {
-    seeds.push(paths.map((path) => (path === 'saturation' ? saturationGuess : path === 'hue' ? hue : 0)))
-  }
-  let start = seeds[0]
-  let startValue = Infinity
-  for (const seed of seeds) {
-    const value = evaluate(seed)
-    if (value < startValue) { start = seed; startValue = value }
+  const guess = (hue) => paths.map((path) => (path === 'saturation' ? saturationGuess : path === 'hue' ? hue : 0))
+
+  // Nelder–Mead over the active controls only; a held control keeps `fixed`.
+  const search = (active, seeds, fixed) => {
+    const indices = paths.map((path, index) => index).filter((index) => active.includes(paths[index]))
+    const expand = (sub) => { const full = [...fixed]; indices.forEach((index, i) => { full[index] = sub[i] }); return full }
+    const reduce = (full) => indices.map((index) => full[index])
+    const objective = (sub) => evaluate(expand(sub))
+    let start = reduce(seeds[0])
+    let startValue = Infinity
+    for (const seed of seeds) {
+      const value = objective(reduce(seed))
+      if (value < startValue) { start = reduce(seed); startValue = value }
+    }
+    const steps = indices.map((index) => INITIAL_STEP[paths[index]])
+    const bounds = indices.map((index) => SOLVE_BOUNDS[paths[index]])
+    const first = nelderMead(objective, start, steps, bounds, { maxEvaluations: Math.ceil(maxEvaluations * 0.6) })
+    // One restart around the best point escapes an early collapsed simplex.
+    const second = nelderMead(objective, first.point, steps.map((step) => step / 3), bounds, { maxEvaluations: Math.floor(maxEvaluations * 0.4) })
+    const best = second.value <= first.value ? second : first
+    return { point: expand(best.point), value: best.value }
   }
 
-  const steps = paths.map((path) => INITIAL_STEP[path])
-  const first = nelderMead(evaluate, start, steps, bounds, { maxEvaluations: Math.ceil(maxEvaluations * 0.6) })
-  // One restart around the best point escapes an early collapsed simplex.
-  const second = nelderMead(evaluate, first.point, steps.map((step) => step / 3), bounds, { maxEvaluations: Math.floor(maxEvaluations * 0.4) })
-  const best = second.value <= first.value ? second : first
+  const held = search(
+    paths.filter((path) => path !== 'hue'),
+    [current, current.map((value, index) => (index === hueIndex ? value : 0)), guess(current[hueIndex])],
+    current,
+  )
+  let best = held
+  // Only search hue when the hue layouts themselves say the reference is
+  // rotated, and keep the rotation only when it brings the layouts closer.
+  if (hueRotationEvidence(statsFor(current), referenceStats) > HUE_LAYOUT_MARGIN) {
+    const free = search(paths, [current, paths.map(() => 0), ...[0, wrappedHue, -wrappedHue].map(guess)], current)
+    if (free.value < held.value
+      && hueLayoutDistance(statsFor(free.point), referenceStats) < hueLayoutDistance(statsFor(held.point), referenceStats)) {
+      best = free
+    }
+  }
   // Keep the current grade when the search found nothing better.
   const solved = best.value < evaluate(current) ? best.point : current
 
@@ -296,7 +387,7 @@ export function solveColorMatch({ referenceStats, targetPixels, baseSettings = {
     const [min, max] = getColorMatchControlRange(path)
     values[path] = clamp(Math.round(solved[index]), min, max)
   })
-  const after = colorStatsDistance(computeColorStats(gradePixels(targetPixels, settingsWith(base, paths, paths.map((path) => values[path])))), referenceStats)
+  const after = colorStatsDistance(statsFor(paths.map((path) => values[path])), referenceStats)
   return { values, before, after }
 }
 
