@@ -164,3 +164,20 @@ test('clip nudges default to Alt+Arrow; Ctrl/Cmd on top asks for overwrite', () 
   // A binding that already uses Ctrl has no overwrite variant.
   assert.deepEqual(matchNudgeHotkey(keyboardEvent({ key: ',', ctrlKey: true }), 'Ctrl+,'), { overwrite: false })
 })
+
+test('every hotkey has a category with a label in each language file', async () => {
+  const { EDITOR_HOTKEY_CATEGORIES } = await import('./editorHotkeys.js')
+  const fs = await import('node:fs')
+  const langDir = new URL('../../public/lang/', import.meta.url)
+  const langFiles = fs.readdirSync(langDir).filter(name => /^lang_.+\.json$/.test(name))
+  assert.ok(langFiles.length > 0)
+  for (const definition of EDITOR_HOTKEY_DEFINITIONS) {
+    assert.ok(EDITOR_HOTKEY_CATEGORIES?.includes(definition.category), `${definition.id} has category ${definition.category}`)
+  }
+  for (const file of langFiles) {
+    const labels = JSON.parse(fs.readFileSync(new URL(file, langDir), 'utf8')).settings?.hotkeys?.categories || {}
+    for (const category of EDITOR_HOTKEY_CATEGORIES) {
+      assert.equal(typeof labels[category], 'string', `${file} labels settings.hotkeys.categories.${category}`)
+    }
+  }
+})

@@ -163,3 +163,10 @@ test('every default palette shade used in the renderer is pinned to its Tailwind
   }
   assert.deepEqual([...missing], [], 'pin these shades in the second @theme block of src/index.css')
 })
+
+test('hover: utilities apply on :hover without a (hover: hover) media query, as in Tailwind 3', () => {
+  const css = build(['hover:bg-sf-dark-700', 'group-hover:text-sf-accent'])
+  assert.doesNotMatch(css, /@media \(hover: hover\)/)
+  assert.equal(ruleBody(css, '.hover\\:bg-sf-dark-700:hover'), 'background-color: rgb(var(--sf-dark-700));')
+  assert.match(css, /:where\(\.group\):hover \.group-hover\\:text-sf-accent/)
+})

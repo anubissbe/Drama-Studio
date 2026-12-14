@@ -82,16 +82,6 @@ const OUTPUT_DIRECTORY_SETTING_KEY = 'outputDirectory'
 const WORKFLOWS_DIRECTORY_SETTING_KEY = 'workflowsDirectory'
 const OUTPUT_DIRECTORY_PLACEHOLDER = 'C:\\Users\\...\\Drama Studio\\outputs'
 const WORKFLOWS_DIRECTORY_PLACEHOLDER = 'C:\\Users\\...\\ComfyUI\\workflow_API'
-const HOTKEY_CATEGORY_KEY = {
-  'Timeline selection': 'selection',
-  'Timeline editing': 'editing',
-  'Timeline clip state': 'clipState',
-  'Timeline navigation': 'navigation',
-  'Precision editing': 'precision',
-  'Timeline text': 'text',
-  'Timeline transitions': 'transitions',
-  'Timeline linking': 'linking',
-}
 
 const SETTINGS_SECTIONS = [
   {
@@ -1707,7 +1697,7 @@ function GeneralTab({ initialSection = null }) {
               >
                 <div className="min-w-0">
                   <div className="text-sm text-sf-text-primary">{t(`settings.hotkeys.actions.${definition.id}`)}</div>
-                  <div className="text-[10px] text-sf-text-muted">{t(`settings.hotkeys.categories.${HOTKEY_CATEGORY_KEY[definition.description]}`)}</div>
+                  <div className="text-[10px] text-sf-text-muted">{t(`settings.hotkeys.categories.${definition.category}`)}</div>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">

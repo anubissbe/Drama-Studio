@@ -6438,6 +6438,17 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
 
   // Command palette + Inspector quick actions for everything that otherwise
   // lives in this timeline's clip menu and toolbar overflow.
+  // Every way into Generate Music goes through here: music generation is a
+  // ComfyUI workflow, so cloud-only users get the "needs ComfyUI" dialog.
+  const openMusicPopover = (anchorRect) => {
+    if (!ensureComfyFor('Music generation')) return
+    setMusicPopoverAnchor(anchorRect || null)
+    setIsMusicPopoverOpen(true)
+  }
+  const toggleMusicPopover = (anchorRect) => {
+    if (isMusicPopoverOpen) setIsMusicPopoverOpen(false)
+    else openMusicPopover(anchorRect)
+  }
   const commandHandlersRef = useRef(null)
   commandHandlersRef.current = {
     openTranslateCaptions: (clipId) => setTranslateCaptionsClipId(clipId),
@@ -6487,7 +6498,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
         })
         .catch(error => setTimelineNotice({ tone: 'error', text: error?.message || 'Clean voice failed.' }))
     },
-    openMusicPopover: () => { if (!ensureComfyFor('Music generation')) return; setMusicPopoverAnchor(null); setIsMusicPopoverOpen(true) },
+    openMusicPopover: () => openMusicPopover(null),
     openMaskPicker: (clipId) => { selectClip(clipId); requestMaskPicker(clipId, { openPicker: true }) },
     openCompoundCreate,
     canCreateCompound: () => !compoundEditContext,
@@ -6591,14 +6602,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
               {showToolbarLabels && 'Captions'}
             </button>
             <button
-              onClick={(event) => {
-                if (isMusicPopoverOpen) {
-                  setIsMusicPopoverOpen(false)
-                } else {
-                  setMusicPopoverAnchor(event.currentTarget.getBoundingClientRect())
-                  setIsMusicPopoverOpen(true)
-                }
-              }}
+              onClick={(event) => toggleMusicPopover(event.currentTarget.getBoundingClientRect())}
               className={toolbarToggleClass(isMusicPopoverOpen)}
               title={t('timelineEditor.tooltips.generateMusic')}
             >
@@ -7061,14 +7065,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
           <div className="h-5 bg-sf-dark-800 border-b border-sf-dark-700 flex items-center px-2">
             <span className="text-[9px] text-sf-text-muted uppercase tracking-wider">Audio</span>
             <button
-              onClick={(event) => {
-                if (isMusicPopoverOpen) {
-                  setIsMusicPopoverOpen(false)
-                } else {
-                  setMusicPopoverAnchor(event.currentTarget.getBoundingClientRect())
-                  setIsMusicPopoverOpen(true)
-                }
-              }}
+              onClick={(event) => toggleMusicPopover(event.currentTarget.getBoundingClientRect())}
               className="ml-auto p-0.5 hover:bg-sf-dark-700 rounded-sm"
               title="Generate music with ACE-Step"
             >

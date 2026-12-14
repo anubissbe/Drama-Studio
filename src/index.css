@@ -6,6 +6,11 @@
 @source '../index.html';
 @source './**/*.{js,ts,jsx,tsx}';
 
+/* Tailwind 4 wraps hover: in @media (hover: hover). Chromium reports no hover
+   pointer on touch, pen and some no-mouse or remote setups, which hid every
+   hover state there. Keep the Tailwind 3 behavior: hover: applies on :hover. */
+@custom-variant hover (&:hover);
+
 /* =============================================
    Tailwind CSS 4 theme (CSS-first config; replaces tailwind.config.js).
    The sf-* utilities (bg-sf-dark-800, text-sf-accent, ...) read the

@@ -30,6 +30,7 @@ import {
 } from './services/localComfyConnection'
 import { startComfyLauncherEventBridge } from './services/comfyLauncherEventBridge'
 import { startComfyAutoImport } from './services/comfyAutoImport'
+import { shouldRunComfyAutoImport } from './utils/comfyAutoImportPolicy.mjs'
 import { startBrowserCaptures } from './services/browserCaptures'
 import BrowserCaptureNotices from './components/BrowserCaptureNotices'
 import UpdateNotice from './components/UpdateNotice'
@@ -314,12 +315,14 @@ function App() {
 
   // Auto-import outputs from custom workflows run while the embedded
   // ComfyUI tab is active. Managed Generate jobs use their own import path.
+  // Cloud-only users chose not to use ComfyUI, so nothing polls it then.
   useEffect(() => {
+    if (!shouldRunComfyAutoImport({ cloudOnly: comfyCloudOnly })) return undefined
     const stop = startComfyAutoImport({
       shouldImportUnmanagedPrompt: () => mainTabRef.current === 'comfyui',
     })
     return () => { try { stop?.() } catch (_) { /* ignore */ } }
-  }, [])
+  }, [comfyCloudOnly])
 
   // Pictures and videos sent from the browser with "Send to Drama Studio".
   useEffect(() => startBrowserCaptures(), [])

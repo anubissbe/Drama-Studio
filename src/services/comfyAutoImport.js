@@ -35,6 +35,7 @@ import useProjectStore from '../stores/projectStore'
 import { isPromptHandledByApp } from './comfyPromptGuard'
 import { classifyBatchOutputs } from './comfyWorkflowGraph'
 import { IMPORTED_COMFY_ASSET_FOLDERS } from '../config/generateWorkspaceConfig'
+import { shouldRetryHistoryBaseline } from '../utils/comfyAutoImportPolicy.mjs'
 
 export const AUTO_IMPORT_SETTING_KEY = 'comfystudio-auto-import-comfy-outputs'
 const SEQUENCE_MIN_FRAMES = 8
@@ -946,7 +947,9 @@ export function startComfyAutoImport(options = {}) {
   if (started) return stopComfyAutoImport
   started = true
   runtimeOptions = options && typeof options === 'object' ? options : {}
-  void initializeHistoryBaseline()
+  if (shouldRetryHistoryBaseline({ baselineInitialized: historyBaselineInitialized, canObserve: canObserveUnmanagedPrompts({ event: 'start' }) })) {
+    void initializeHistoryBaseline()
+  }
   try {
     comfyui.checkConnection?.().then((connected) => {
       if (connected && !comfyui.isWebSocketConnected?.()) {
@@ -1003,8 +1006,11 @@ export function startComfyAutoImport(options = {}) {
   try { comfyui.on('complete', onExecuting) } catch (_) { /* ignore */ }
 
   const activeTabPoll = setInterval(() => {
-    if (!historyBaselineInitialized) void initializeHistoryBaseline()
-    if (canObserveUnmanagedPrompts({ event: 'active_tab_poll' })) scheduleScan()
+    const canObserve = canObserveUnmanagedPrompts({ event: 'active_tab_poll' })
+    if (shouldRetryHistoryBaseline({ baselineInitialized: historyBaselineInitialized, canObserve })) {
+      void initializeHistoryBaseline()
+    }
+    if (canObserve) scheduleScan()
   }, ACTIVE_TAB_POLL_MS)
 
   detachers.push(
