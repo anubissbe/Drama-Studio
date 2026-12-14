@@ -1,8 +1,9 @@
 import { normalizeAudioClipGainDb, MIN_AUDIO_CLIP_GAIN_DB, MAX_AUDIO_CLIP_GAIN_DB } from './audioClipGain.js'
-import { COLOR_ADJUSTMENT_KEYS, TONAL_ADJUSTMENT_GROUP_KEYS, getAdjustmentValue, normalizeAdjustmentSettings } from './adjustments.js'
+import { COLOR_ADJUSTMENT_KEYS, TONAL_ADJUSTMENT_GROUP_KEYS, WHITE_BALANCE_KEYS, getAdjustmentValue, normalizeAdjustmentSettings } from './adjustments.js'
 
+// White balance (temperature/tint) is global only; the tonal groups do not carry it.
 export const MULTI_CLIP_COLOR_FIELDS = ['', ...TONAL_ADJUSTMENT_GROUP_KEYS].flatMap(group => (
-  COLOR_ADJUSTMENT_KEYS.map(key => {
+  (group ? COLOR_ADJUSTMENT_KEYS : [...WHITE_BALANCE_KEYS, ...COLOR_ADJUSTMENT_KEYS]).map(key => {
     const path = group ? `${group}.${key}` : key
     return { id: `color.${path}`, path, label: `${group || 'Global'} ${key}`, group: 'color', initial: 0, min: key === 'hue' ? -180 : -100, max: key === 'hue' ? 180 : 100, unit: key === 'hue' ? '°' : '%' }
   })

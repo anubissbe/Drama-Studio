@@ -194,6 +194,8 @@ export const KEYFRAMEABLE_PROPERTIES = [
   { id: 'gamma', label: 'Gamma', group: 'adjustments', unit: '' },
   { id: 'offset', label: 'Offset', group: 'adjustments', unit: '' },
   { id: 'hue', label: 'Hue', group: 'adjustments', unit: 'deg' },
+  { id: 'temperature', label: 'Temperature', group: 'adjustments', unit: '' },
+  { id: 'tint', label: 'Tint', group: 'adjustments', unit: '' },
   ...TONAL_ADJUSTMENT_GROUP_KEYS.flatMap((groupKey) => [
     { id: `${groupKey}.brightness`, label: `${groupKey.charAt(0).toUpperCase() + groupKey.slice(1)} Exposure`, group: 'adjustments', unit: '' },
     { id: `${groupKey}.contrast`, label: `${groupKey.charAt(0).toUpperCase() + groupKey.slice(1)} Contrast`, group: 'adjustments', unit: '' },

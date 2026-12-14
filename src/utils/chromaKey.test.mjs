@@ -153,6 +153,25 @@ test('Chroma Key is a registered GLSL effect in the Keying group', () => {
   assert.deepEqual(definition.presets.map((preset) => preset.id), ['green', 'blue'])
 })
 
+// E2E video-fx round 2 asked for the Green Screen preset to be #00B140. The
+// key is a distance in the CbCr plane, so the saturated #00FF00 / #0000FF
+// keys with 40% tolerance already cover real chroma green (#00B140) and
+// chroma blue (#0047BB), while a #00B140 key would sit so close to neutral
+// that grey keys out at the same tolerance. Keep the saturated keys.
+test('the Green/Blue Screen presets key real chroma screens and keep neutrals', () => {
+  const definition = effectsModule.getEffectTypeDefinition('glslChromaKey')
+  const preset = (id) => getChromaKeyUniforms({ ...CHROMA_KEY_DEFAULTS, ...definition.presets.find((entry) => entry.id === id).settings })
+  assert.equal(computeChromaKeyPixel(rgb(0x00, 0xb1, 0x40), preset('green')).a, 0)
+  assert.equal(computeChromaKeyPixel(rgb(0x00, 0x47, 0xbb), preset('blue')).a, 0)
+  for (const id of ['green', 'blue']) {
+    for (const color of [rgb(128, 128, 128), rgb(224, 172, 140), rgb(255, 255, 255)]) {
+      assert.equal(computeChromaKeyPixel(color, preset(id)).a, 1, `${id}: ${color.join(',')}`)
+    }
+  }
+  const chromaGreenKey = getChromaKeyUniforms({ ...CHROMA_KEY_DEFAULTS, ...hexToChromaKeyColor('#00b140') })
+  assert.ok(computeChromaKeyPixel(rgb(128, 128, 128), chromaGreenKey).a < 1, 'a #00B140 key at 40% eats grey')
+})
+
 test('normalization fills defaults and clamps chroma key settings', () => {
   const normalized = effectsModule.normalizeEffectSettings({
     id: 'fx', type: 'glslChromaKey', settings: { keyBlue: 400, similarity: -5, showMatte: 'yes' },

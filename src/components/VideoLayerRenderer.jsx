@@ -25,7 +25,7 @@ import {
   getAdjustmentSvgFilterStages,
   getTonalMaskTableValues,
   hasAdjustmentEffect,
-  hasTonalAdjustmentEffect,
+  needsAdjustmentSvgFilter,
   normalizeAdjustmentSettings,
   scaleAdjustmentSettings,
   TONAL_ADJUSTMENT_GROUP_KEYS,
@@ -65,6 +65,14 @@ function buildSvgAdjustmentStageNodes(stages, inputName, prefix) {
           <feFuncR type="linear" slope={stage.slope} intercept={stage.intercept} />
           <feFuncG type="linear" slope={stage.slope} intercept={stage.intercept} />
           <feFuncB type="linear" slope={stage.slope} intercept={stage.intercept} />
+        </feComponentTransfer>
+      )
+    } else if (stage.type === 'channelGain') {
+      nodes.push(
+        <feComponentTransfer in={currentInput} result={resultName} key={resultName}>
+          <feFuncR type="linear" slope={stage.slopes[0]} intercept={0} />
+          <feFuncG type="linear" slope={stage.slopes[1]} intercept={0} />
+          <feFuncB type="linear" slope={stage.slopes[2]} intercept={0} />
         </feComponentTransfer>
       )
     } else if (stage.type === 'saturate') {
@@ -1824,7 +1832,7 @@ const VideoLayer = memo(function VideoLayer({
     normalizeAdjustmentSettings(getAnimatedAdjustmentSettings(clip, clipTime) || clip?.adjustments || {})
   ), [clip, clipTime])
   const hasTonalAdjustments = useMemo(
-    () => hasTonalAdjustmentEffect(adjustmentSettings),
+    () => needsAdjustmentSvgFilter(adjustmentSettings),
     [adjustmentSettings]
   )
   const adjustmentFilterId = useMemo(
@@ -2066,7 +2074,7 @@ const ImageLayer = memo(function ImageLayer({
     normalizeAdjustmentSettings(getAnimatedAdjustmentSettings(clip, clipTime) || clip?.adjustments || {})
   ), [clip, clipTime])
   const hasTonalAdjustments = useMemo(
-    () => hasTonalAdjustmentEffect(adjustmentSettings),
+    () => needsAdjustmentSvgFilter(adjustmentSettings),
     [adjustmentSettings]
   )
   const adjustmentFilterId = useMemo(
@@ -2216,7 +2224,7 @@ const TextLayer = memo(function TextLayer({
     normalizeAdjustmentSettings(getAnimatedAdjustmentSettings(clip, clipTime) || clip?.adjustments || {})
   ), [clip, clipTime])
   const hasTonalAdjustments = useMemo(
-    () => hasTonalAdjustmentEffect(adjustmentSettings),
+    () => needsAdjustmentSvgFilter(adjustmentSettings),
     [adjustmentSettings]
   )
   const adjustmentFilterId = useMemo(
@@ -2388,7 +2396,7 @@ const ShapeLayer = memo(function ShapeLayer({
     normalizeAdjustmentSettings(getAnimatedAdjustmentSettings(clip, clipTime) || clip?.adjustments || {})
   ), [clip, clipTime])
   const hasTonalAdjustments = useMemo(
-    () => hasTonalAdjustmentEffect(adjustmentSettings),
+    () => needsAdjustmentSvgFilter(adjustmentSettings),
     [adjustmentSettings]
   )
   const adjustmentFilterId = useMemo(
@@ -2643,7 +2651,7 @@ const AdjustmentWrapper = memo(function AdjustmentWrapper({ clip, playheadPositi
   }, [adjustmentSettings, effectsTransform, clip])
 
   const hasTonalAdjustments = useMemo(
-    () => hasTonalAdjustmentEffect(scaledAdjustmentSettings),
+    () => needsAdjustmentSvgFilter(scaledAdjustmentSettings),
     [scaledAdjustmentSettings]
   )
   const adjustmentFilterId = useMemo(

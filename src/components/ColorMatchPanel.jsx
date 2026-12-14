@@ -64,7 +64,7 @@ export default function ColorMatchPanel() {
         tone: 'ok',
         text: count
           ? `Matched ${count} clip${count === 1 ? '' : 's'} to “${reference.name || 'reference'}”. Undo to revert.${skipped}`
-          : `Already a close match — nothing changed.${skipped}`,
+          : `No closer match found — nothing changed.${skipped}`,
       })
     } catch (error) {
       setMessage({ tone: 'error', text: error?.message || 'Color match failed.' })
@@ -137,7 +137,7 @@ export default function ColorMatchPanel() {
         {busy ? 'Matching…' : `Match ${targets.length} clip${targets.length === 1 ? '' : 's'}`}
       </button>
       <p className="text-[10px] text-sf-text-muted">
-        Sets level, contrast, saturation, hue, lift and highlight gain. LUTs and other settings stay as they are.
+        Sets white balance (temperature and tint), level, contrast, saturation, hue, lift and highlight gain. LUTs and other settings stay as they are.
       </p>
       {message && (
         <p className={`text-[10px] ${message.tone === 'error' ? 'text-sf-error' : 'text-sf-text-secondary'}`} role="status">{message.text}</p>

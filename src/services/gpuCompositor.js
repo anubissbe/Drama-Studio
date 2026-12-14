@@ -35,6 +35,7 @@ import {
   createLut3DTexture,
   resolveLutForSettings,
 } from '../utils/adjustmentsGpu'
+import { getWhiteBalanceGains, hasWhiteBalanceEffect } from '../utils/adjustments'
 import {
   VELOCITY_BLUR_VERTEX_SOURCE,
   VELOCITY_BLUR_FRAGMENT_SOURCE,
@@ -111,6 +112,7 @@ uniform float u_gain;
 uniform float u_gamma;
 uniform float u_offset;
 uniform float u_hue;
+uniform vec3 u_whiteBalance;
 in vec2 v_uv;
 out vec4 outColor;
 ${ADJUSTMENT_STAGES_GLSL}
@@ -122,7 +124,7 @@ void main() {
     rgb /= alpha;
   }
   if (u_applyColor) {
-    rgb = applyGroupStages(rgb, float[7](u_brightness, u_contrast, u_saturation, u_gain, u_gamma, u_offset, u_hue));
+    rgb = applyGroupStages(applyWhiteBalance(rgb, u_whiteBalance), float[7](u_brightness, u_contrast, u_saturation, u_gain, u_gamma, u_offset, u_hue));
   }
   outColor = vec4(rgb * alpha, alpha) * u_alpha;
 }
@@ -554,7 +556,7 @@ const getUniforms = (gl, program, names) => {
   return uniforms
 }
 
-const COLOR_UNIFORM_NAMES = ['u_brightness', 'u_contrast', 'u_saturation', 'u_gain', 'u_gamma', 'u_offset', 'u_hue']
+const COLOR_UNIFORM_NAMES = ['u_brightness', 'u_contrast', 'u_saturation', 'u_gain', 'u_gamma', 'u_offset', 'u_hue', 'u_whiteBalance']
 
 const parseCssColor = (color) => {
   if (typeof color !== 'string') return [0, 0, 0]
@@ -585,6 +587,7 @@ const hasColorStages = (settings) => {
     || (settings.gamma || 0) !== 0
     || (settings.offset || 0) !== 0
     || (settings.hue || 0) !== 0
+    || hasWhiteBalanceEffect(settings)
 }
 
 export const createGpuCompositor = ({ width, height, transparent = false } = {}) => {
@@ -646,7 +649,7 @@ export const createGpuCompositor = ({ width, height, transparent = false } = {})
     layer: getUniforms(gl, programs.layer, [
       'u_resolution', 'u_texture', 'u_alpha', 'u_inputPremultiplied', 'u_applyColor', ...COLOR_UNIFORM_NAMES,
     ]),
-    colorPass: getUniforms(gl, programs.colorPass, ['u_texture', 'u_lut', 'u_lutSize', 'u_lutAmount', 'u_global', 'u_shadows', 'u_midtones', 'u_highlights', 'u_groupActive']),
+    colorPass: getUniforms(gl, programs.colorPass, ['u_texture', 'u_lut', 'u_lutSize', 'u_lutAmount', 'u_whiteBalance', 'u_global', 'u_shadows', 'u_midtones', 'u_highlights', 'u_groupActive']),
     blit: getUniforms(gl, programs.blit, ['u_texture', 'u_opacity']),
     fill: getUniforms(gl, programs.fill, ['u_color']),
     blur: getUniforms(gl, programs.blur, ['u_texture', 'u_direction', 'u_sigma', 'u_taps']),
@@ -783,10 +786,12 @@ export const createGpuCompositor = ({ width, height, transparent = false } = {})
     gl.uniform1f(programUniforms.u_gamma, Number(settings?.gamma) || 0)
     gl.uniform1f(programUniforms.u_offset, Number(settings?.offset) || 0)
     gl.uniform1f(programUniforms.u_hue, Number(settings?.hue) || 0)
+    gl.uniform3fv(programUniforms.u_whiteBalance, getWhiteBalanceGains(settings) || [1, 1, 1])
   }
 
   const setColorPassUniforms = (settings) => {
     const values = buildAdjustmentUniformValues(settings)
+    gl.uniform3fv(uniforms.colorPass.u_whiteBalance, values.whiteBalance)
     gl.uniform1fv(uniforms.colorPass.u_global, values.global)
     gl.uniform1fv(uniforms.colorPass.u_shadows, values.shadows)
     gl.uniform1fv(uniforms.colorPass.u_midtones, values.midtones)

@@ -1,4 +1,4 @@
-import { COLOR_ADJUSTMENT_KEYS, TONAL_ADJUSTMENT_GROUP_KEYS, DEFAULT_TONAL_ADJUSTMENT_GROUP, DEFAULT_ADJUSTMENT_SETTINGS } from './adjustments'
+import { COLOR_ADJUSTMENT_KEYS, TONAL_ADJUSTMENT_GROUP_KEYS, DEFAULT_TONAL_ADJUSTMENT_GROUP, DEFAULT_ADJUSTMENT_SETTINGS, WHITE_BALANCE_KEYS } from './adjustments'
 import { getAnimatedAdjustmentSettings } from './keyframes'
 
 // Per-group bypass (clip.bypass = { mask?, color?, effects? }): Resolve-style
@@ -30,7 +30,7 @@ export function getRenderAdjustments(clip, clipTime) {
   if (!colorOff && !effectsOff) return raw
   const next = { ...raw }
   if (colorOff) {
-    for (const key of COLOR_ADJUSTMENT_KEYS) next[key] = DEFAULT_ADJUSTMENT_SETTINGS[key]
+    for (const key of [...COLOR_ADJUSTMENT_KEYS, ...WHITE_BALANCE_KEYS]) next[key] = DEFAULT_ADJUSTMENT_SETTINGS[key]
     for (const groupKey of TONAL_ADJUSTMENT_GROUP_KEYS) next[groupKey] = { ...DEFAULT_TONAL_ADJUSTMENT_GROUP }
     next.lut = null
   }

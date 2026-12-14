@@ -156,7 +156,12 @@ const ADJUSTMENT_CONTROL_DEFINITIONS = [
   { key: 'offset', label: 'Offset', min: -100, max: 100, step: 1, resetTitle: 'Double-click to reset to 0', formatValue: (value) => `${Math.round(value)}` },
   { key: 'hue', label: 'Hue', min: -180, max: 180, step: 1, resetTitle: 'Double-click to reset to 0deg', formatValue: (value) => `${Math.round(value)}deg` },
 ]
-const GLOBAL_COLOR_CONTROLS = [...ADJUSTMENT_CONTROL_DEFINITIONS]
+// White balance is global only (the tonal groups do not carry it).
+const GLOBAL_COLOR_CONTROLS = [
+  { key: 'temperature', label: 'Temperature', min: -100, max: 100, step: 1, resetTitle: 'Double-click to reset to 0 (warmer to the right)', formatValue: (value) => `${Math.round(value)}` },
+  { key: 'tint', label: 'Tint', min: -100, max: 100, step: 1, resetTitle: 'Double-click to reset to 0 (magenta to the right)', formatValue: (value) => `${Math.round(value)}` },
+  ...ADJUSTMENT_CONTROL_DEFINITIONS,
+]
 const ADJUSTMENT_BLUR_CONTROL = {
   key: 'blur',
   label: 'Blur',

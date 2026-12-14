@@ -2,8 +2,9 @@
 //
 // The match never invents a new color model: it measures a downsampled frame
 // of the reference (as graded) and of each target (as shot), then searches the
-// grade controls the Inspector already has — global level, contrast,
-// saturation and hue, plus lift (shadows offset) and highlight gain — until the
+// grade controls the Inspector already has — white balance (temperature and
+// tint), global level, contrast, saturation and hue, plus lift (shadows
+// offset) and highlight gain — until the
 // target's statistics in OKLab (a perceptual space) line up with the
 // reference. The result is written back as ordinary, editable color values.
 //
@@ -14,14 +15,18 @@
 import {
   TONAL_ADJUSTMENT_GROUP_KEYS,
   applyAdjustmentGroupToRgb,
+  applyWhiteBalanceToRgb,
   getAdjustmentValue,
   getTonalWeight,
   hasAdjustmentGroupEffect,
+  hasWhiteBalanceEffect,
   normalizeAdjustmentSettings,
 } from './adjustments.js'
 
 /** The grade controls a match writes. Everything else on the clip is kept. */
 export const COLOR_MATCH_PATHS = Object.freeze([
+  'temperature',
+  'tint',
   'brightness',
   'contrast',
   'saturation',
@@ -37,6 +42,8 @@ export const COLOR_MATCH_CLIP_TYPES = Object.freeze(['video', 'image'])
 // searches, so a match never lands on a crushed or blown-out extreme.
 const CONTROL_RANGE = Object.freeze({ hue: [-180, 180], default: [-100, 100] })
 const SOLVE_BOUNDS = Object.freeze({
+  temperature: [-80, 80],
+  tint: [-60, 60],
   brightness: [-60, 60],
   contrast: [-60, 60],
   saturation: [-100, 80],
@@ -45,7 +52,7 @@ const SOLVE_BOUNDS = Object.freeze({
   'highlights.gain': [-50, 50],
 })
 const INITIAL_STEP = Object.freeze({
-  brightness: 12, contrast: 15, saturation: 20, hue: 25, 'shadows.offset': 8, 'highlights.gain': 10,
+  temperature: 12, tint: 10, brightness: 12, contrast: 15, saturation: 20, hue: 25, 'shadows.offset': 8, 'highlights.gain': 10,
 })
 
 export const getColorMatchControlRange = (path) => (
@@ -90,12 +97,14 @@ export function samplePixels(image, { maxSamples = COLOR_MATCH_MAX_SAMPLES } = {
  */
 export function gradePixels(pixels, settings = {}) {
   const normalized = normalizeAdjustmentSettings(settings)
+  const balanceOn = hasWhiteBalanceEffect(normalized)
   const globalOn = hasAdjustmentGroupEffect(normalized)
   const tonal = TONAL_ADJUSTMENT_GROUP_KEYS.filter((key) => hasAdjustmentGroupEffect(normalized[key]))
   const out = new Float32Array(pixels.length)
   for (let i = 0; i < pixels.length; i += 3) {
     const original = [pixels[i], pixels[i + 1], pixels[i + 2]]
-    const graded = globalOn ? applyAdjustmentGroupToRgb(original, normalized) : original
+    const balanced = balanceOn ? applyWhiteBalanceToRgb(original, normalized) : original
+    const graded = globalOn ? applyAdjustmentGroupToRgb(balanced, normalized) : balanced
     let r = graded[0]
     let g = graded[1]
     let b = graded[2]
@@ -153,7 +162,11 @@ export function computeColorStats(pixels) {
   let aSum = 0
   let bSum = 0
   let chromaSum = 0
+  const rgbSum = [0, 0, 0]
   for (let i = 0; i < count; i += 1) {
+    rgbSum[0] += pixels[i * 3]
+    rgbSum[1] += pixels[(i * 3) + 1]
+    rgbSum[2] += pixels[(i * 3) + 2]
     const [L, a, b] = rgbToOklab(pixels[i * 3], pixels[(i * 3) + 1], pixels[(i * 3) + 2])
     lightness[i] = L
     lSum += L
@@ -177,6 +190,7 @@ export function computeColorStats(pixels) {
     aMean,
     bMean,
     chroma: chromaSum / count,
+    rgbMean: rgbSum.map((sum) => sum / count),
     hueHistogram: centeredHueHistogram(pixels, count, aMean, bMean),
   }
 }
@@ -192,6 +206,9 @@ const HUE_MIN_CHROMA = 0.01
 // How much closer (L1) a rotation must bring the hue layouts before the
 // solver may use the hue control at all.
 const HUE_LAYOUT_MARGIN = 0.1
+// Weight of the hue-layout distance in the hue (rotation) search. Small next
+// to a real stats gap, decisive when the stats are already matched.
+const HUE_LAYOUT_WEIGHT = 1e-3
 function centeredHueHistogram(pixels, count, aMean, bMean) {
   const bins = new Float64Array(HUE_BINS)
   let total = 0
@@ -231,12 +248,22 @@ export function hueLayoutDistance(stats, reference, shift = 0) {
  * no clue (every hue equally present).
  */
 export function hueRotationEvidence(stats, reference) {
+  return bestHueLayoutShift(stats, reference).evidence
+}
+
+/** Best whole-bin rotation of the hue layout, in degrees (-180..180), and its evidence. */
+export function bestHueLayoutShift(stats, reference) {
   const bins = stats?.hueHistogram?.length || 0
-  if (!bins || !reference?.hueHistogram) return 0
+  if (!bins || !reference?.hueHistogram) return { degrees: 0, evidence: 0 }
   const unrotated = hueLayoutDistance(stats, reference, 0)
   let best = unrotated
-  for (let shift = 1; shift < bins; shift += 1) best = Math.min(best, hueLayoutDistance(stats, reference, shift))
-  return unrotated - best
+  let bestShift = 0
+  for (let shift = 1; shift < bins; shift += 1) {
+    const distance = hueLayoutDistance(stats, reference, shift)
+    if (distance < best) { best = distance; bestShift = shift }
+  }
+  const degrees = ((bestShift * 360) / bins)
+  return { degrees: degrees > 180 ? degrees - 360 : degrees, evidence: unrotated - best }
 }
 
 /** Weighted distance between two stat sets (0 = identical). */
@@ -302,6 +329,24 @@ function nelderMead(evaluate, start, steps, bounds, { maxEvaluations = 360, tole
   return { point: simplex[best], value: values[best], evaluations }
 }
 
+// Closed-form white-balance seed: the temperature/tint whose channel gains
+// (getWhiteBalanceGains) turn the source's mean R:B and G:(R+B)/2 ratios into
+// the reference's. Clamped to the solve box.
+function guessWhiteBalance(sourceMean, referenceMean) {
+  const safe = (value) => Math.max(1e-4, finiteOr(value, 0))
+  if (!sourceMean || !referenceMean) return { temperature: 0, tint: 0 }
+  const [sr, sg, sb] = sourceMean.map(safe)
+  const [rr, rg, rb] = referenceMean.map(safe)
+  const redBlue = (rr / rb) / (sr / sb)
+  const temperature = ((redBlue - 1) / (0.3 * (redBlue + 1))) * 100
+  const green = (rg / ((rr + rb) / 2)) / (sg / ((sr + sb) / 2))
+  const tint = ((1 - green) / (0.2 + (0.1 * green))) * 100
+  return {
+    temperature: clamp(Number.isFinite(temperature) ? temperature : 0, ...SOLVE_BOUNDS.temperature),
+    tint: clamp(Number.isFinite(tint) ? tint : 0, ...SOLVE_BOUNDS.tint),
+  }
+}
+
 /**
  * Solve the grade that makes `targetPixels` (ungraded source samples) look like
  * `referenceStats` (stats of the reference as graded). Controls outside
@@ -309,9 +354,13 @@ function nelderMead(evaluate, start, steps, bounds, { maxEvaluations = 360, tole
  * Returns { values: { path: number }, before, after } with values rounded and
  * clamped to the control ranges.
  *
- * Hue is special. Every grade control here is channel-neutral, so the only way
- * the search can move the mean a/b toward a reference with a different
- * white balance is to rotate every hue in the picture, which recolors the
+ * A white-balance gap (one shot warmer or cooler than the other) is matched
+ * with temperature and tint: per-channel gains that move the mean a/b
+ * without touching the hue layout. Without them the channel-neutral
+ * controls can only lift or rotate, which pushes the cast the wrong way
+ * (E2E video-fx rounds 1 and 2).
+ *
+ * Hue is special. Rotating every hue to move the mean a/b recolors the
  * subject (red turns teal) and makes the shot look less like the reference.
  * So hue is held, and only searched when the cast-free hue layouts show the
  * reference is rotated (it really is hue-graded); that rotation is kept only
@@ -324,9 +373,14 @@ export function solveColorMatch({ referenceStats, targetPixels, baseSettings = {
   const hueIndex = paths.indexOf('hue')
   const regularization = 2e-5
   const statsFor = (vector) => computeColorStats(gradePixels(targetPixels, settingsWith(base, paths, vector)))
-  const evaluate = (vector) => {
+  // `layoutWeight` > 0 also scores the hue layout: once the layouts say the
+  // reference is hue-rotated, mean statistics alone cannot tell a rotation
+  // from a white-balance shift (white balance can null the mean cast too).
+  const evaluate = (vector, layoutWeight = 0) => {
     const penalty = vector.reduce((sum, value) => sum + ((value / 100) ** 2), 0)
-    return colorStatsDistance(statsFor(vector), referenceStats) + (regularization * penalty)
+    const stats = statsFor(vector)
+    const layout = layoutWeight > 0 ? layoutWeight * hueLayoutDistance(stats, referenceStats) : 0
+    return colorStatsDistance(stats, referenceStats) + (regularization * penalty) + layout
   }
   const current = paths.map((path) => finiteOr(getAdjustmentValue(base, path), 0))
   const before = colorStatsDistance(computeColorStats(gradePixels(targetPixels, base)), referenceStats)
@@ -341,14 +395,17 @@ export function solveColorMatch({ referenceStats, targetPixels, baseSettings = {
     ? (((Math.atan2(referenceStats.bMean, referenceStats.aMean) - Math.atan2(sourceStats.bMean, sourceStats.aMean)) * 180) / Math.PI)
     : 0
   const wrappedHue = ((((hueGuess + 180) % 360) + 360) % 360) - 180
-  const guess = (hue) => paths.map((path) => (path === 'saturation' ? saturationGuess : path === 'hue' ? hue : 0))
+  const { temperature: temperatureGuess, tint: tintGuess } = guessWhiteBalance(sourceStats.rgbMean, referenceStats.rgbMean)
+  const guessFor = { saturation: saturationGuess, temperature: temperatureGuess, tint: tintGuess }
+  const guess = (hue) => paths.map((path) => (path === 'hue' ? hue : (guessFor[path] ?? 0)))
+  const balanceOnly = paths.map((path) => (path === 'temperature' ? temperatureGuess : path === 'tint' ? tintGuess : 0))
 
   // Nelder–Mead over the active controls only; a held control keeps `fixed`.
-  const search = (active, seeds, fixed) => {
+  const search = (active, seeds, fixed, layoutWeight = 0) => {
     const indices = paths.map((path, index) => index).filter((index) => active.includes(paths[index]))
     const expand = (sub) => { const full = [...fixed]; indices.forEach((index, i) => { full[index] = sub[i] }); return full }
     const reduce = (full) => indices.map((index) => full[index])
-    const objective = (sub) => evaluate(expand(sub))
+    const objective = (sub) => evaluate(expand(sub), layoutWeight)
     let start = reduce(seeds[0])
     let startValue = Infinity
     for (const seed of seeds) {
@@ -366,17 +423,26 @@ export function solveColorMatch({ referenceStats, targetPixels, baseSettings = {
 
   const held = search(
     paths.filter((path) => path !== 'hue'),
-    [current, current.map((value, index) => (index === hueIndex ? value : 0)), guess(current[hueIndex])],
+    [
+      current,
+      current.map((value, index) => (index === hueIndex ? value : 0)),
+      guess(current[hueIndex]),
+      balanceOnly.map((value, index) => (index === hueIndex ? current[hueIndex] : value)),
+    ],
     current,
   )
   let best = held
   // Only search hue when the hue layouts themselves say the reference is
   // rotated, and keep the rotation only when it brings the layouts closer.
-  if (hueRotationEvidence(statsFor(current), referenceStats) > HUE_LAYOUT_MARGIN) {
-    const free = search(paths, [current, paths.map(() => 0), ...[0, wrappedHue, -wrappedHue].map(guess)], current)
-    if (free.value < held.value
+  const layoutShift = bestHueLayoutShift(statsFor(current), referenceStats)
+  if (layoutShift.evidence > HUE_LAYOUT_MARGIN) {
+    // Seed from the cast angle and from the hue-layout rotation (both signs:
+    // the hue control's direction differs from OKLab's angle).
+    const hueSeeds = [0, wrappedHue, -wrappedHue, layoutShift.degrees, -layoutShift.degrees]
+    const free = search(paths, [current, paths.map(() => 0), held.point, ...hueSeeds.map(guess)], current, HUE_LAYOUT_WEIGHT)
+    if (free.value < evaluate(held.point, HUE_LAYOUT_WEIGHT)
       && hueLayoutDistance(statsFor(free.point), referenceStats) < hueLayoutDistance(statsFor(held.point), referenceStats)) {
-      best = free
+      best = { point: free.point, value: evaluate(free.point) }
     }
   }
   // Keep the current grade when the search found nothing better.
@@ -385,7 +451,7 @@ export function solveColorMatch({ referenceStats, targetPixels, baseSettings = {
   const values = {}
   paths.forEach((path, index) => {
     const [min, max] = getColorMatchControlRange(path)
-    values[path] = clamp(Math.round(solved[index]), min, max)
+    values[path] = clamp(Math.round(solved[index]), min, max) || 0
   })
   const after = colorStatsDistance(statsFor(paths.map((path) => values[path])), referenceStats)
   return { values, before, after }
@@ -424,7 +490,17 @@ export function matchClipsToReference({ reference, targets = [], strength = 1, m
   for (const target of targets) {
     const solved = solveColorMatch({ referenceStats, targetPixels: target.pixels, baseSettings: target.settings, maxEvaluations })
     if (!solved) { matches.push({ clipId: target.clipId, ok: false, error: 'No visible pixels to match.', updates: {} }); continue }
-    matches.push({ clipId: target.clipId, ok: true, updates: blendColorMatch(target.settings, solved.values, strength), solved: solved.values, before: solved.before, after: solved.after })
+    // Never write a "match" that leaves the shot no closer to the reference.
+    const improved = solved.after < solved.before
+    matches.push({
+      clipId: target.clipId,
+      ok: true,
+      improved,
+      updates: improved ? blendColorMatch(target.settings, solved.values, strength) : {},
+      solved: solved.values,
+      before: solved.before,
+      after: solved.after,
+    })
   }
   return { ok: true, matches }
 }

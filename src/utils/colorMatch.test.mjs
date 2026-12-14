@@ -15,7 +15,15 @@ import {
   samplePixels,
   solveColorMatch,
 } from './colorMatch.mjs'
-import { applyAdjustmentSettingsToImageData, normalizeAdjustmentSettings } from './adjustments.js'
+import {
+  applyAdjustmentSettingsToImageData,
+  buildCssFilterFromAdjustments,
+  getAdjustmentSvgFilterStages,
+  getWhiteBalanceGains,
+  needsAdjustmentSvgFilter,
+  needsAdvancedColorPass,
+  normalizeAdjustmentSettings,
+} from './adjustments.js'
 
 // A 48x32 test card: a lightness ramp across, a hue sweep down, and a cast
 // applied per channel (cast = [r, g, b] multipliers).
@@ -40,6 +48,16 @@ function makeImage({ width = 48, height = 32, cast = [1, 1, 1], lift = 0 } = {})
 }
 
 const castOf = (stats) => Math.hypot(stats.aMean, stats.bMean)
+const meanAbsDiff = (left, right) => {
+  let sum = 0
+  for (let i = 0; i < left.length; i += 1) sum += Math.abs(left[i] - right[i])
+  return sum / left.length
+}
+const gradeFromValues = (values) => ({
+  temperature: values.temperature ?? 0, tint: values.tint ?? 0,
+  brightness: values.brightness, contrast: values.contrast, saturation: values.saturation, hue: values.hue,
+  shadows: { offset: values['shadows.offset'] }, highlights: { gain: values['highlights.gain'] },
+})
 const withinRanges = (values) => Object.entries(values).every(([path, value]) => {
   const [min, max] = getColorMatchControlRange(path)
   return Number.isFinite(value) && value >= min && value <= max
@@ -88,10 +106,7 @@ test('a warm shot matched to a neutral one loses most of its cast', () => {
   const referenceStats = computeColorStats(neutral)
   const solved = solveColorMatch({ referenceStats, targetPixels: warm })
   const before = computeColorStats(warm)
-  const after = computeColorStats(gradePixels(warm, {
-    brightness: solved.values.brightness, contrast: solved.values.contrast, saturation: solved.values.saturation, hue: solved.values.hue,
-    shadows: { offset: solved.values['shadows.offset'] }, highlights: { gain: solved.values['highlights.gain'] },
-  }))
+  const after = computeColorStats(gradePixels(warm, gradeFromValues(solved.values)))
   const castGapBefore = Math.hypot(before.aMean - referenceStats.aMean, before.bMean - referenceStats.bMean)
   const castGapAfter = Math.hypot(after.aMean - referenceStats.aMean, after.bMean - referenceStats.bMean)
   assert.ok(castGapAfter < castGapBefore * 0.6, `cast gap ${castGapBefore} -> ${castGapAfter}`)
@@ -99,15 +114,6 @@ test('a warm shot matched to a neutral one loses most of its cast', () => {
   assert.ok(solved.after < solved.before * 0.5)
 })
 
-const meanAbsDiff = (left, right) => {
-  let sum = 0
-  for (let i = 0; i < left.length; i += 1) sum += Math.abs(left[i] - right[i])
-  return sum / left.length
-}
-const gradeFromValues = (values) => ({
-  brightness: values.brightness, contrast: values.contrast, saturation: values.saturation, hue: values.hue,
-  shadows: { offset: values['shadows.offset'] }, highlights: { gain: values['highlights.gain'] },
-})
 
 // E2E video-fx round 1: matching a cool shot to a warm one of the same scene
 // wrote hue +49, which turned the red subject teal and the pink background
@@ -139,6 +145,57 @@ test('a white-balance gap is not matched by rotating every hue', () => {
   const matched = gradePixels(cool, gradeFromValues(solved.values))
   assert.ok(meanAbsDiff(matched, warm) <= meanAbsDiff(cool, warm) * 1.05,
     `per-pixel gap ${meanAbsDiff(cool, warm)} -> ${meanAbsDiff(matched, warm)}`)
+})
+
+// E2E video-fx round 2: the same cool-to-warm match (fixture means: warm
+// 166/131/143, cool 150/132/159) only lifted the shadows, which made the
+// blue cast stronger and the per-pixel gap to the reference grow (35 -> 50).
+// With temperature/tint the cast must actually go away.
+test('a cool shot matched to a warm one of the same scene loses its blue cast', () => {
+  const warm = samplePixels(makeScene({ tint: [0.06, 0.01, -0.06] }))
+  const cool = samplePixels(makeScene({ tint: [-0.06, 0, 0.07] }))
+  const solved = solveColorMatch({ referenceStats: computeColorStats(warm), targetPixels: cool })
+  assert.ok(solved.values.temperature > 10, `temperature ${solved.values.temperature}`)
+  assert.ok(Math.abs(solved.values.hue) <= 2, `hue ${solved.values.hue}`)
+  const matched = gradePixels(cool, gradeFromValues(solved.values))
+  const channelGap = (pixels, c) => {
+    let sum = 0
+    for (let i = c; i < pixels.length; i += 3) sum += Math.abs(pixels[i] - warm[i])
+    return sum / (pixels.length / 3)
+  }
+  for (let c = 0; c < 3; c += 1) {
+    assert.ok(channelGap(matched, c) <= channelGap(cool, c) + 0.01, `channel ${c}: ${channelGap(cool, c)} -> ${channelGap(matched, c)}`)
+  }
+  assert.ok(meanAbsDiff(matched, warm) < meanAbsDiff(cool, warm) * 0.6,
+    `per-pixel gap ${meanAbsDiff(cool, warm)} -> ${meanAbsDiff(matched, warm)}`)
+  const [before, after, reference] = [cool, matched, warm].map((pixels) => computeColorStats(pixels).rgbMean)
+  assert.ok(Math.abs(after[2] - reference[2]) < Math.abs(before[2] - reference[2]) * 0.5, `blue mean ${before[2]} -> ${after[2]} (ref ${reference[2]})`)
+  assert.ok(Math.abs(after[0] - reference[0]) < Math.abs(before[0] - reference[0]) * 0.5, `red mean ${before[0]} -> ${after[0]} (ref ${reference[0]})`)
+  assert.ok(solved.after < solved.before * 0.3, `${solved.before} -> ${solved.after}`)
+})
+
+test('white balance is one gain per channel in every renderer model', () => {
+  const pixels = samplePixels(makeImage())
+  const settings = { temperature: 40, tint: -25, contrast: 10, shadows: { offset: 5 } }
+  const graded = gradePixels(pixels, settings)
+  const image = makeImage()
+  const reference = applyAdjustmentSettingsToImageData({ data: Uint8ClampedArray.from(image.data) }, settings).data
+  let worst = 0
+  for (let i = 0, p = 0; i < reference.length; i += 4, p += 3) {
+    for (let c = 0; c < 3; c += 1) worst = Math.max(worst, Math.abs(graded[p + c] - (reference[i + c] / 255)))
+  }
+  assert.ok(worst <= 1 / 255 + 1e-6, `max deviation ${worst}`)
+  const [gr, gg, gb] = getWhiteBalanceGains({ temperature: 40, tint: -25 })
+  assert.ok(gr > 1 && gb < 1 && gg > 1, `${gr} ${gg} ${gb}`)
+  assert.equal(getWhiteBalanceGains({ temperature: 0, tint: 0 }), null)
+  // CSS filters cannot express it, so every renderer must take the advanced path.
+  assert.equal(needsAdvancedColorPass({ temperature: 10 }), true)
+  assert.equal(needsAdjustmentSvgFilter({ tint: -5 }), true)
+  assert.equal(needsAdvancedColorPass({ brightness: 10 }), false)
+  assert.equal(buildCssFilterFromAdjustments({ temperature: 50 }), 'none')
+  const stages = getAdjustmentSvgFilterStages(normalizeAdjustmentSettings({ temperature: 40, tint: -25, brightness: 10 }))
+  assert.equal(stages[0].type, 'channelGain')
+  assert.deepEqual(stages[0].slopes, [gr, gg, gb])
 })
 
 test('a hue-graded reference is still matched with a hue rotation', () => {
@@ -193,6 +250,10 @@ test('multiple targets are matched independently to one reference', () => {
   }
   assert.ok(result.matches[1].solved.brightness > 10, 'the dark shot is brightened')
   assert.equal(result.matches[2].ok, false)
+  // A target that cannot get closer (it already is the reference) writes nothing.
+  const same = matchClipsToReference({ reference: { pixels: reference.pixels, settings: {} }, targets: [{ clipId: 'same', pixels: reference.pixels, settings: {} }] })
+  assert.equal(same.matches[0].improved, false)
+  assert.deepEqual(same.matches[0].updates, {})
   assert.equal(matchClipsToReference({ reference: { pixels: new Float32Array(0) }, targets }).ok, false)
 })
 

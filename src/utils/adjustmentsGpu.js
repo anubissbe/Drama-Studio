@@ -1,5 +1,5 @@
 import { getLoadedLut } from '../services/lutLibrary'
-import { normalizeLutSettings } from './adjustments'
+import { getWhiteBalanceGains, normalizeLutSettings } from './adjustments'
 
 /**
  * GPU color grade shared by the export compositor and the live preview.
@@ -21,6 +21,13 @@ import { normalizeLutSettings } from './adjustments'
 export const ADJUSTMENT_STAGES_GLSL = `
 vec3 linearStage(vec3 c, float slope, float intercept) {
   return clamp(c * slope + intercept, 0.0, 1.0);
+}
+
+// White balance (getWhiteBalanceGains): per-channel gains, applied before
+// the global group. vec3(1.0) is neutral.
+vec3 applyWhiteBalance(vec3 c, vec3 gains) {
+  if (gains == vec3(1.0)) return c;
+  return clamp(c * gains, 0.0, 1.0);
 }
 
 // p: brightness, contrast, saturation, gain, gamma, offset, hue
@@ -93,13 +100,14 @@ uniform float u_shadows[7];
 uniform float u_midtones[7];
 uniform float u_highlights[7];
 uniform float u_groupActive[3];
+uniform vec3 u_whiteBalance;
 in vec2 v_uv;
 out vec4 outColor;
 ${ADJUSTMENT_STAGES_GLSL}
 void main() {
   vec4 texel = texture(u_texture, v_uv);
   vec3 rgb = texel.a > 0.0 ? texel.rgb / texel.a : vec3(0.0);
-  vec3 global = applyGroupStages(rgb, u_global);
+  vec3 global = applyGroupStages(applyWhiteBalance(rgb, u_whiteBalance), u_global);
   vec3 result = global;
   if (u_groupActive[0] + u_groupActive[1] + u_groupActive[2] > 0.0) {
     float lum = dot(global, vec3(0.2126, 0.7152, 0.0722));
@@ -153,6 +161,7 @@ const groupHasEffect = (group) => groupToArray(group).some((value) => value !== 
  */
 export function buildAdjustmentUniformValues(settings = {}) {
   return {
+    whiteBalance: new Float32Array(getWhiteBalanceGains(settings) || [1, 1, 1]),
     global: groupToArray(settings),
     shadows: groupToArray(settings?.shadows),
     midtones: groupToArray(settings?.midtones),
@@ -205,7 +214,7 @@ export function createDummyLut3DTexture(gl) {
   return createLut3DTexture(gl, { size: 1, rgba8: new Uint8Array([0, 0, 0, 255]) })
 }
 
-const UNIFORM_NAMES = ['u_texture', 'u_lut', 'u_lutSize', 'u_lutAmount', 'u_global', 'u_shadows', 'u_midtones', 'u_highlights', 'u_groupActive']
+const UNIFORM_NAMES = ['u_texture', 'u_lut', 'u_lutSize', 'u_lutAmount', 'u_whiteBalance', 'u_global', 'u_shadows', 'u_midtones', 'u_highlights', 'u_groupActive']
 
 function createGradeRenderer(width, height) {
   const canvas = document.createElement('canvas')
@@ -303,6 +312,7 @@ function createGradeRenderer(width, height) {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source)
     gl.uniform1i(uniforms.u_texture, 0)
     const values = buildAdjustmentUniformValues(settings)
+    gl.uniform3fv(uniforms.u_whiteBalance, values.whiteBalance)
     gl.uniform1fv(uniforms.u_global, values.global)
     gl.uniform1fv(uniforms.u_shadows, values.shadows)
     gl.uniform1fv(uniforms.u_midtones, values.midtones)

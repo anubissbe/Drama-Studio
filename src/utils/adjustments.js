@@ -17,7 +17,13 @@ export const COLOR_ADJUSTMENT_KEYS = Object.freeze([
   'hue',
 ])
 
-export const GLOBAL_ADJUSTMENT_KEYS = Object.freeze([...COLOR_ADJUSTMENT_KEYS, 'blur'])
+// White balance: per-channel gains applied before every other color stage
+// (balance first, then grade). Global only; the tonal groups do not carry
+// them. They cannot be expressed as a CSS filter, so a clip that uses them
+// always takes the advanced color path (SVG filter / GPU color pass / CPU).
+export const WHITE_BALANCE_KEYS = Object.freeze(['temperature', 'tint'])
+
+export const GLOBAL_ADJUSTMENT_KEYS = Object.freeze([...COLOR_ADJUSTMENT_KEYS, ...WHITE_BALANCE_KEYS, 'blur'])
 export const TONAL_ADJUSTMENT_GROUP_KEYS = Object.freeze(['shadows', 'midtones', 'highlights'])
 export const TONAL_ADJUSTMENT_PROPERTY_IDS = Object.freeze(
   TONAL_ADJUSTMENT_GROUP_KEYS.flatMap((group) => COLOR_ADJUSTMENT_KEYS.map((key) => `${group}.${key}`))
@@ -41,6 +47,8 @@ export const DEFAULT_ADJUSTMENT_SETTINGS = Object.freeze({
   gamma: 0,      // -100..100 (%), stylistic gamma-like curve control
   offset: 0,     // -100..100 (%)
   hue: 0,        // -180..180 (deg)
+  temperature: 0, // -100..100: + warmer (more red, less blue), - cooler
+  tint: 0,       // -100..100: + magenta (less green), - green
   blur: 0,       // 0..50 (px)
   lut: null,     // { lutId, amount 0..100 } — 3D LUT from the app LUT library
   shadows: DEFAULT_TONAL_ADJUSTMENT_GROUP,
@@ -89,6 +97,8 @@ export function normalizeAdjustmentSettings(settings = {}) {
     gamma: clampNumber(settings?.gamma, -100, 100, DEFAULT_ADJUSTMENT_SETTINGS.gamma),
     offset: clampNumber(settings?.offset, -100, 100, DEFAULT_ADJUSTMENT_SETTINGS.offset),
     hue: normalizeHue(settings?.hue, DEFAULT_ADJUSTMENT_SETTINGS.hue),
+    temperature: clampNumber(settings?.temperature, -100, 100, DEFAULT_ADJUSTMENT_SETTINGS.temperature),
+    tint: clampNumber(settings?.tint, -100, 100, DEFAULT_ADJUSTMENT_SETTINGS.tint),
     blur: clampNumber(settings?.blur, 0, 50, DEFAULT_ADJUSTMENT_SETTINGS.blur),
     lut: normalizeLutSettings(settings?.lut),
     shadows: normalizeAdjustmentGroup(settings?.shadows || {}),
@@ -201,6 +211,38 @@ export function hasAdjustmentGroupEffect(settings = {}) {
   return COLOR_ADJUSTMENT_KEYS.some((key) => Number(settings?.[key] || 0) !== 0)
 }
 
+// Channel gains at full strength (temperature/tint = +-100).
+const TEMPERATURE_GAIN = 0.3
+const TINT_GREEN_GAIN = 0.2
+const TINT_RED_BLUE_GAIN = 0.1
+
+/** Per-channel [r, g, b] gains for the white balance, or null when neutral. */
+export function getWhiteBalanceGains(settings = {}) {
+  const temperature = clampNumber(settings?.temperature, -100, 100, 0) / 100
+  const tint = clampNumber(settings?.tint, -100, 100, 0) / 100
+  if (temperature === 0 && tint === 0) return null
+  return [
+    Math.max(0, (1 + (TEMPERATURE_GAIN * temperature)) * (1 + (TINT_RED_BLUE_GAIN * tint))),
+    Math.max(0, 1 - (TINT_GREEN_GAIN * tint)),
+    Math.max(0, (1 - (TEMPERATURE_GAIN * temperature)) * (1 + (TINT_RED_BLUE_GAIN * tint))),
+  ]
+}
+
+export function hasWhiteBalanceEffect(settings = {}) {
+  return getWhiteBalanceGains(settings) !== null
+}
+
+/** White balance stage on one 0..1 RGB triple (identity when neutral). */
+export function applyWhiteBalanceToRgb(rgb = [0, 0, 0], settings = {}) {
+  const gains = getWhiteBalanceGains(settings)
+  if (!gains) return rgb
+  return [
+    clampUnit(rgb[0] * gains[0]),
+    clampUnit(rgb[1] * gains[1]),
+    clampUnit(rgb[2] * gains[2]),
+  ]
+}
+
 export function hasTonalAdjustmentEffect(settings = {}) {
   const normalized = normalizeAdjustmentSettings(settings)
   return TONAL_ADJUSTMENT_GROUP_KEYS.some((groupKey) => hasAdjustmentGroupEffect(normalized[groupKey]))
@@ -214,6 +256,7 @@ export function hasLutEffect(settings = {}) {
 export function hasAdjustmentEffect(settings = {}) {
   const normalized = normalizeAdjustmentSettings(settings)
   return normalized.blur > 0
+    || hasWhiteBalanceEffect(normalized)
     || hasAdjustmentGroupEffect(normalized)
     || hasTonalAdjustmentEffect(normalized)
     || hasLutEffect(normalized)
@@ -225,8 +268,15 @@ export function hasAdjustmentEffect(settings = {}) {
 // full pass carries. The CPU pixel loop keeps using hasTonalAdjustmentEffect
 // directly — it has no LUT stage (no-WebGL2 machines skip LUTs end-to-end,
 // preview and export alike).
+// White balance has no CSS filter equivalent, so it routes here too.
 export function needsAdvancedColorPass(settings = {}) {
-  return hasTonalAdjustmentEffect(settings) || hasLutEffect(settings)
+  return hasTonalAdjustmentEffect(settings) || hasLutEffect(settings) || hasWhiteBalanceEffect(settings)
+}
+
+// The DOM preview grades through an SVG filter instead of a CSS filter when
+// the grade has stages CSS cannot express (tonal groups, white balance).
+export function needsAdjustmentSvgFilter(settings = {}) {
+  return hasTonalAdjustmentEffect(settings) || hasWhiteBalanceEffect(settings)
 }
 
 // True when an adjustment clip's transform would visibly change the layers
@@ -269,7 +319,7 @@ export function scaleAdjustmentSettings(settings = {}, factor = 1) {
     blur: normalized.blur * clampedFactor,
   }
 
-  for (const key of COLOR_ADJUSTMENT_KEYS) {
+  for (const key of [...COLOR_ADJUSTMENT_KEYS, ...WHITE_BALANCE_KEYS]) {
     scaled[key] = normalized[key] * clampedFactor
   }
   for (const groupKey of TONAL_ADJUSTMENT_GROUP_KEYS) {
@@ -288,6 +338,11 @@ export function getAdjustmentSvgFilterStages(settings = {}, { includeBlur = fals
     : normalizeAdjustmentGroup(settings)
   const stages = []
 
+  // White balance is a global-only stage; tonal groups carry no temperature.
+  const whiteBalanceGains = getWhiteBalanceGains(settings)
+  if (whiteBalanceGains) {
+    stages.push({ type: 'channelGain', slopes: whiteBalanceGains })
+  }
   if (normalized.brightness !== 0) {
     stages.push({ type: 'linear', slope: getBrightnessFactor(normalized.brightness), intercept: 0 })
   }
@@ -437,7 +492,7 @@ export function applyAdjustmentSettingsToImageData(imageData, settings = {}) {
       data[index + 2] / 255,
     ]
 
-    const globalAdjusted = applyAdjustmentGroupToRgb(original, normalized)
+    const globalAdjusted = applyAdjustmentGroupToRgb(applyWhiteBalanceToRgb(original, normalized), normalized)
     let finalColor = [...globalAdjusted]
 
     if (tonalEnabled) {
