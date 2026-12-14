@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Fixed: the .dspack format guide now lists Higgsfield and invideo (`higgsfield`, `invideo`) among the AI Sites a pack recipe can target, as the importer already accepted.
 - Fixed: Comfy Cloud results arrive again. A finished Cloud job no longer ends in "Redirect was cancelled": the output is downloaded and imported into the project. If a download still fails, the message names the job so the paid result can be found on comfy.org.
 - Fixed: Run in Comfy Cloud uses what you typed. For a bundled workflow the cloud run now sends your prompt, negative prompt and image size along with the seed, like a local Queue. When a workflow has its prompt or size built in, the result message says so.
 - Fixed: a wrong Comfy Cloud key gets a clear message. A key Cloud rejects now reads "Comfy Cloud rejected that API key. Check it in Settings › ComfyUI Connection." on run, upload and polling, instead of the raw server text.

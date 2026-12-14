@@ -135,7 +135,7 @@
     "test:dubbing": "node --test ./src/utils/dubbingPlan.test.mjs ./src/services/dubbing.test.mjs ./src/services/dubbingApply.test.mjs",
     "test:prompt-library": "node --test ./src/utils/promptLibrary.test.mjs",
     "test:motion-studio": "node --test ./src/utils/motion/motion.test.mjs ./src/utils/motion/storyboard.test.mjs ./src/utils/motion/renderedReview.test.mjs ./src/services/motion/motionOrchestrator.test.mjs ./src/utils/sequenceCardCounts.test.mjs",
-    "test:companion-link": "node --test ./tests/companionLink.test.cjs ./tests/companionLinkJobs.test.cjs ./tests/companionConnector.test.cjs ./src/utils/browserCaptureFolders.test.mjs ./src/utils/browserLinkStatus.test.mjs",
+    "test:companion-link": "node --test ./tests/packagedLaunchEnv.test.cjs ./tests/companionLink.test.cjs ./tests/companionLinkJobs.test.cjs ./tests/companionConnector.test.cjs ./src/utils/browserCaptureFolders.test.mjs ./src/utils/browserLinkStatus.test.mjs",
     "test:auto-reframe": "node --test ./src/utils/reframePath.test.mjs ./src/utils/reframeMaskJob.test.mjs ./src/utils/autoReframeStore.test.mjs ./src/services/timelineCommands.autoReframe.test.mjs ./tests/reframeAnalysis.test.cjs",
     "test:auto-ducking": "node --test ./src/utils/audioMastering.test.mjs ./src/utils/masteringConformStore.test.mjs ./src/utils/audioDucking.test.mjs ./src/services/audioDucking.test.mjs ./tests/audioDuckingNative.test.mjs",
     "test:conform": "node --test ./src/utils/projectConform.test.mjs ./src/utils/masteringConformStore.test.mjs",

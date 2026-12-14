@@ -108,7 +108,7 @@ manifest itself:
 | --- | --- | --- |
 | `id` | yes | Letters, digits, `-` and `_`, up to 64 characters, unique in the pack. |
 | `title` | yes | Up to 120 characters, one line. |
-| `siteId` | yes | One of the AI Sites ids: `google-flow`, `grok-imagine`, `kling`, `runway`, `hailuo`, `luma`, `pika`, `chatgpt-images`, `gemini-images`, `midjourney`, `ideogram`, `leonardo`, `suno` (`JOB_SITES` in `electron/companionLink/jobs.cjs`). |
+| `siteId` | yes | One of the AI Sites ids: `google-flow`, `grok-imagine`, `kling`, `runway`, `hailuo`, `higgsfield`, `invideo`, `luma`, `pika`, `chatgpt-images`, `gemini-images`, `midjourney`, `ideogram`, `leonardo`, `suno` (`JOB_SITES` in `electron/companionLink/jobs.cjs`). |
 | `kind` | no | `image`, `video` or `audio`, and one the site makes. Defaults to the site's first kind. |
 | `aspect` | no | `16:9`, `9:16`, `1:1`, `4:3` or `3:4`. Not allowed for songs. |
 | `promptTemplate` | yes | Up to 4,000 characters. Filled into the prompt box as written. |

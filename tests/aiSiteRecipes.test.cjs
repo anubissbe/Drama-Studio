@@ -128,3 +128,14 @@ test('a list: order kept, bad and duplicate entries dropped with reasons, capped
   assert.equal(capped.rejected.length, 3)
   assert.ok(capped.rejected.every((item) => item.reason === 'too-many'))
 })
+
+test('the .dspack format doc lists every AI Sites id a recipe may use', () => {
+  const fs = require('node:fs')
+  const path = require('node:path')
+  const doc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'DSPACK_FORMAT.md'), 'utf8')
+  const row = doc.split(/\r?\n/).find((line) => line.startsWith('| `siteId` |'))
+  assert.ok(row, 'DSPACK_FORMAT.md has a siteId row')
+  const listed = [...row.matchAll(/`([a-z0-9-]+)`/g)].map((match) => match[1]).filter((id) => id !== 'siteId')
+  const known = JOB_SITES.map((site) => site.id)
+  assert.deepEqual([...listed].sort(), [...known].sort())
+})

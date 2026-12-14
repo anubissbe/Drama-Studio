@@ -1,7 +1,7 @@
 // Packaged-app check for timeline layering, over CDP.
 // node scripts/check-timeline-layers-packaged.mjs <exe> <profileDir> <projectsDir> <video.mp4> <outDir>
 // Starts its own copy with a scratch profile (never the user's), DS_ALLOW_DEVTOOLS=1,
-// DS_SKIP_COMFY_GATE=1 and --remote-debugging-port=9334. Make a test video with
+// DS_SKIP_COMFY_GATE=1, DS_COMPANION_SKIP_REGISTRATION=1 and --remote-debugging-port=9334. Make a test video with
 // ffmpeg-static: -f lavfi -i testsrc=duration=20:size=640x360:rate=24 -pix_fmt yuv420p
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -21,7 +21,7 @@ fs.mkdirSync(projectsDir, { recursive: true })
 fs.mkdirSync(outDir, { recursive: true })
 
 const child = spawn(exe, [`--user-data-dir=${profile}`, `--remote-debugging-port=${PORT}`], {
-  env: { ...process.env, DS_ALLOW_DEVTOOLS: '1', DS_SKIP_COMFY_GATE: '1' }, stdio: 'ignore',
+  env: { ...process.env, DS_ALLOW_DEVTOOLS: '1', DS_SKIP_COMFY_GATE: '1', DS_COMPANION_SKIP_REGISTRATION: '1' }, stdio: 'ignore',
 })
 console.log('started pid', child.pid)
 
