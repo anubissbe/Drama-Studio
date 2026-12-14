@@ -22,7 +22,7 @@ function snapshot() {
       { id: 'clip-1', type: 'video', trackId: 'video-1', startTime: 0, duration: 4, name: 'Shot', enabled: true },
       { id: 'text-1', type: 'text', trackId: 'video-1', startTime: 4, duration: 2, name: 'Title', textProperties: { text: 'Hi' } },
     ],
-    markers: [],
+    markers: [{ id: 'marker-1', time: 2, label: 'keep', color: '#22c55e' }],
   }
   return {
     app: { name: 'Drama Studio' },
@@ -57,6 +57,9 @@ const SWEEP = [
   ['set_clips_enabled', { clipIds: ['clip-1'], enabled: false }],
   ['add_track', { type: 'video' }],
   ['set_clip_label_color', { clipIds: ['clip-1'], color: '#f97316' }],
+  ['set_timeline_marker_properties', { markerIds: ['marker-1'], label: 'renamed' }],
+  ['remove_timeline_markers', { markerIds: ['marker-1'] }],
+  ['duplicate_clip', { clipId: 'clip-1' }],
 ]
 
 test('write tools left without previewOnly only preview, like delete_clips and move_clips', async () => {

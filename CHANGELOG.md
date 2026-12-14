@@ -6,6 +6,9 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Fixed: in cloud-only mode (Continue without ComfyUI) the plan_storyboard preview says that storyboard generation needs ComfyUI and that applying would stop, instead of "Local route: runs on your ComfyUI" and install advice. The preview no longer checks a ComfyUI you chose not to use and shows no setup prompt; applying still does.
+- Fixed: plan_storyboard names a counted group in full in later shots. After "Two kids build a treehouse", "They paint it red" became "Two paint it red" in the shot prompt; it now reads "The two kids paint it red".
+- Fixed: the assistant's duplicate_clip, set_timeline_marker_properties and remove_timeline_markers tools only preview unless the call passes previewOnly false, like the other timeline write tools. Left out, they used to change the timeline straight away.
 - Added: a Sync folder button on the Welcome screen opens Settings › Projects & Storage, so a second PC can get a project from the sync folder before it has any project of its own.
 - Fixed: Settings › Projects & Storage › Sync folder now says what happened when you get a newer version of the project you have open ("Updated … Your previous version is kept as a backup."). The message was lost when the project closed and reopened.
 - Fixed: Send to sync folder › Keep both names the copy it added (for example "From Tpl Media (from DESK)") instead of only saying "Sent to the sync folder."

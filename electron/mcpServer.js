@@ -8624,7 +8624,7 @@ function createToolDefinitions() {
     },
     {
       name: 'remove_timeline_markers',
-      description: 'Remove timeline markers by ID, all markers, marker color, label text, or time range. Undoable in Drama Studio; use previewOnly for safety.',
+      description: 'Remove timeline markers by ID, all markers, marker color, label text, or time range. Undoable in Drama Studio. Previews unless previewOnly is false.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -8655,7 +8655,7 @@ function createToolDefinitions() {
           },
           previewOnly: {
             type: 'boolean',
-            description: 'When true, returns matching markers without removing them.',
+            description: 'When true, returns matching markers without removing them. Defaults to true: pass previewOnly false to apply.',
           },
           limit: {
             type: 'integer',
@@ -8666,7 +8666,7 @@ function createToolDefinitions() {
     },
     {
       name: 'set_timeline_marker_properties',
-      description: 'Rename, recolor, or move existing timeline markers by ID, color, label text, or time range. Undoable in Drama Studio; use previewOnly before changing many review markers.',
+      description: 'Rename, recolor, or move existing timeline markers by ID, color, label text, or time range. Undoable in Drama Studio. Previews unless previewOnly is false.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -8721,7 +8721,7 @@ function createToolDefinitions() {
           },
           previewOnly: {
             type: 'boolean',
-            description: 'When true, returns the proposed marker changes without applying them.',
+            description: 'When true, returns the proposed marker changes without applying them. Defaults to true: pass previewOnly false to apply.',
           },
           limit: {
             type: 'integer',
@@ -10181,7 +10181,7 @@ function createToolDefinitions() {
     },
     {
       name: 'duplicate_clip',
-      description: 'Duplicate an existing timeline clip onto the same or another compatible track, preserving clip style, transform, effects, and keyframes. Useful for layered text/title effects. Undoable in Drama Studio; use previewOnly first.',
+      description: 'Duplicate an existing timeline clip onto the same or another compatible track, preserving clip style, transform, effects, and keyframes. Useful for layered text/title effects. Undoable in Drama Studio. Previews unless previewOnly is false.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -10215,7 +10215,7 @@ function createToolDefinitions() {
           },
           previewOnly: {
             type: 'boolean',
-            description: 'When true, returns the duplicate plan without changing the timeline.',
+            description: 'When true, returns the duplicate plan without changing the timeline. Defaults to true: pass previewOnly false to apply.',
           },
         },
         required: ['clipId'],
@@ -11542,9 +11542,9 @@ class ComfyStudioMcpServer {
       case 'add_timeline_markers':
         return this.addTimelineMarkers(snapshot, withPreviewByDefault(args))
       case 'remove_timeline_markers':
-        return this.removeTimelineMarkers(snapshot, args)
+        return this.removeTimelineMarkers(snapshot, withPreviewByDefault(args))
       case 'set_timeline_marker_properties':
-        return this.setTimelineMarkerProperties(snapshot, args)
+        return this.setTimelineMarkerProperties(snapshot, withPreviewByDefault(args))
       case 'undo':
         return this.runRendererActionTool('undo', args, { bridgeName: 'MCP undo bridge', suggestedTool: 'undo' })
       case 'redo':
@@ -11632,7 +11632,7 @@ class ComfyStudioMcpServer {
       case 'add_adjustment_clip':
         return this.addAdjustmentClip(snapshot, args)
       case 'duplicate_clip':
-        return this.duplicateClip(snapshot, args)
+        return this.duplicateClip(snapshot, withPreviewByDefault(args))
       case 'add_text_clip':
         return this.addTextClip(snapshot, withPreviewByDefault(args))
       case 'update_text_clip':
@@ -13206,6 +13206,21 @@ class ComfyStudioMcpServer {
     return { checked, missing }
   }
 
+  /**
+   * Read-only cloud-only check for the storyboard preview: true when Drama
+   * Studio runs without ComfyUI, so applying would stop at ensure_comfy_for.
+   * Shows no dialog; false when the check cannot run.
+   */
+  async isStoryboardComfyUnavailable() {
+    if (!this.performAction) return false
+    try {
+      const status = await this.performAction({ action: 'ensure_comfy_for', payload: { feature: 'Storyboard generation', checkOnly: true } })
+      return status?.available === false
+    } catch {
+      return false
+    }
+  }
+
   async planStoryboard(snapshot, args = {}) {
     const normalized = storyboardPlanner.normalizeStoryboardRequest(args)
     if (normalized.error) return errorResult(normalized.error)
@@ -13233,14 +13248,21 @@ class ComfyStudioMcpServer {
         batchPlan = null
       }
       const totalJobs = batchPlan?.totalJobs ?? shots.length * request.kinds.length
-      const dependencies = await this.checkStoryboardDependencies(request)
+      // Both routes run through ComfyUI. In cloud-only mode say so up front
+      // (no dialog in a preview) and do not probe a ComfyUI the user opted out of.
+      const comfyRequired = await this.isStoryboardComfyUnavailable()
+      const dependencies = comfyRequired ? { checked: false, missing: [] } : await this.checkStoryboardDependencies(request)
       const missingNote = dependencies.missing.length > 0
         ? ` Before applying, install what the workflows are missing (${describeMissingStoryboardDependencies(dependencies.missing)}) with install_workflow_setup; applying now would stop.`
         : ''
+      const routeNote = comfyRequired
+        ? 'Drama Studio is in cloud-only mode (no ComfyUI set up), and storyboard generation needs ComfyUI on both the local and the cloud route. Applying now would stop and show the ComfyUI setup prompt: tell the user to set up ComfyUI first.'
+        : `${spendNote}${missingNote}`
       return textResult({
         previewOnly: true,
         action: 'plan_storyboard',
-        message: `Storyboard plan only: ${shots.length} shot${shots.length === 1 ? '' : 's'}, ${totalJobs} generation job${totalJobs === 1 ? '' : 's'}. Nothing was queued and nothing was spent. ${spendNote}${missingNote}`,
+        message: `Storyboard plan only: ${shots.length} shot${shots.length === 1 ? '' : 's'}, ${totalJobs} generation job${totalJobs === 1 ? '' : 's'}. Nothing was queued and nothing was spent. ${routeNote}`,
+        ...(comfyRequired ? { comfyRequired: true, cloudOnly: true } : {}),
         ...(dependencies.missing.length > 0 ? {
           missingDependencies: dependencies.missing,
           suggestedSetupCalls: dependencies.missing.map(({ workflowId }) => ({ tool: 'install_workflow_setup', arguments: { workflowId, previewOnly: true } })),

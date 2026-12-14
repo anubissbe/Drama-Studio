@@ -174,7 +174,12 @@ const COMMON_VERBS = new Set([
   'is', 'are', 'was', 'were', 'has', 'have', 'had', 'can', 'will', 'must', 'sat', 'ran', 'saw', 'went', 'took', 'found', 'held',
   'stood', 'made', 'came', 'fell', 'met', 'left', 'got', 'gave', 'sent', 'kept', 'lay', 'rode', 'wrote', 'woke', 'won', 'lost',
 ])
+// A brief that opens with a count ("Two kids build a treehouse") has a plural
+// subject; the noun ends in -s like a verb, so it is read separately.
+const NUMBER_WORDS = new Set(['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'])
+const PLURAL_QUANTIFIERS = new Set(['several', 'some', 'many', 'few', 'both'])
 const SUBJECT_PRONOUN = /\b(he|she|they)\b/i
+const PLURAL_SUBJECT_PRONOUN = /\b(they)\b/i
 const UNRESOLVED_PRONOUN = /\b(he|she|they|it|him|her|them|his|its|their)\b/i
 
 function looksLikeVerb(word) {
@@ -184,10 +189,34 @@ function looksLikeVerb(word) {
   return /(?:[^s]s|ed)$/.test(clean) && !/(?:us|is|ss)$/.test(clean)
 }
 
+function looksLikePluralNoun(word) {
+  return /^[A-Za-z'-]+$/.test(word) && /[^s]s$/i.test(word) && !/(?:us|is|ss)$/i.test(word)
+}
+
+/** "Two kids build a treehouse" → "the two kids"; '' when it is not a counted plural. */
+function leadingPluralSubject(words) {
+  const lead = words[0].toLowerCase()
+  const isNumber = NUMBER_WORDS.has(lead) || /^\d+$/.test(lead)
+  if (!isNumber && !PLURAL_QUANTIFIERS.has(lead)) return ''
+  for (let end = 1; end < Math.min(words.length - 1, 4); end += 1) {
+    const word = words[end]
+    if (PHRASE_BREAKERS.has(word.toLowerCase()) || /[^A-Za-z'-]/.test(word)) return ''
+    if (!looksLikePluralNoun(word)) continue
+    const nounPhrase = words.slice(1, end + 1).join(' ')
+    return isNumber ? `the ${words[0].toLowerCase()} ${nounPhrase}` : `the ${nounPhrase}`
+  }
+  return ''
+}
+
 /** "A lighthouse keeper finds a message" → "the lighthouse keeper"; '' when unsure. */
 function leadingSubject(sentence) {
   const words = String(sentence || '').trim().split(/\s+/).filter(Boolean)
   if (words.length < 2) return ''
+  const lead = words[0].toLowerCase()
+  if (NUMBER_WORDS.has(lead) || PLURAL_QUANTIFIERS.has(lead) || /^\d+$/.test(lead)) {
+    const plural = leadingPluralSubject(words)
+    return plural ? { text: plural, plural: true } : ''
+  }
   const hasDeterminer = LEAD_DETERMINERS.has(words[0].toLowerCase())
   const start = hasDeterminer ? 1 : 0
   for (let end = start + 1; end < Math.min(words.length, start + 5); end += 1) {
@@ -195,7 +224,7 @@ function leadingSubject(sentence) {
     const phrase = words.slice(start, end)
     if (phrase.some((word) => PHRASE_BREAKERS.has(word.toLowerCase()) || /[^A-Za-z'-]/.test(word))) return ''
     if (phrase.length === 1 && SUBJECT_PRONOUN.test(phrase[0])) return ''
-    return hasDeterminer ? `the ${phrase.join(' ')}` : phrase.join(' ')
+    return { text: hasDeterminer ? `the ${phrase.join(' ')}` : phrase.join(' '), plural: false }
   }
   return ''
 }
@@ -216,8 +245,9 @@ function standaloneBeats(beats) {
   return beats.map((raw, index) => {
     let beat = String(raw || '').trim()
     if (index === 0 || !beat) return capitalizeFirst(beat)
-    if (subject && SUBJECT_PRONOUN.test(beat)) {
-      beat = beat.replace(SUBJECT_PRONOUN, (match, _word, offset) => (offset === 0 ? capitalizeFirst(subject) : subject))
+    const pronoun = subject && (subject.plural ? PLURAL_SUBJECT_PRONOUN : SUBJECT_PRONOUN)
+    if (pronoun && pronoun.test(beat)) {
+      beat = beat.replace(pronoun, (match, _word, offset) => (offset === 0 ? capitalizeFirst(subject.text) : subject.text))
     }
     beat = capitalizeFirst(beat)
     if (opening && opening !== raw && UNRESOLVED_PRONOUN.test(beat)) {

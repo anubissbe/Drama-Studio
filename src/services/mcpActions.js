@@ -9407,6 +9407,11 @@ async function handleMcpAction(request = {}) {
     case 'ensure_comfy_for':
       // ComfyUI guard for agent entry points (plan_storyboard). In cloud-only
       // mode this shows the "needs ComfyUI" dialog and reports unavailable.
+      // checkOnly (previews) reports the same answer without the dialog.
+      if (request.payload?.checkOnly === true) {
+        const cloudOnly = Boolean(useComfySetupStore.getState().cloudOnly)
+        return { available: !cloudOnly, cloudOnly }
+      }
       return { available: ensureComfyFor(String(request.payload?.feature || 'This feature')) }
     case 'queue_direct_generation':
       return handleQueueDirectGeneration(request.payload || {})

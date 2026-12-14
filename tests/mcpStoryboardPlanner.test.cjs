@@ -109,8 +109,10 @@ test('plan_storyboard preview returns the shot list and job plan without dispatc
 
   const body = parse(await server.callTool('plan_storyboard', { brief: BRIEF, targetSeconds: 16, aspect: '9:16', shotCount: 4, generate: 'both' }))
 
-  // Only the read-only dependency check (install_workflow_setup preview) reaches the app.
-  assert.deepEqual(calls.map((call) => [call.action, call.payload.workflowId, call.payload.previewOnly]), [
+  // Only read-only checks reach the app: the cloud-only check (no dialog) and
+  // the dependency check (install_workflow_setup preview).
+  assert.deepEqual(calls.map((call) => [call.action, call.payload.workflowId, call.payload.previewOnly ?? call.payload.checkOnly]), [
+    ['ensure_comfy_for', undefined, true],
     ['install_workflow_setup', 'z-image-turbo', true],
     ['install_workflow_setup', 'ltx23-t2v', true],
   ])
@@ -166,6 +168,8 @@ test('cloud storyboards need confirmSpend before anything is queued', async () =
   const preview = parse(await server.callTool('plan_storyboard', { brief: BRIEF, route: 'cloud', shotCount: 3 }))
   assert.match(preview.message, /spends Comfy\.org credits/)
   assert.equal(preview.suggestedApplyCall.arguments.confirmSpend, true)
+  assert.deepEqual(calls, ['ensure_comfy_for']) // the preview's read-only cloud-only check
+  calls.length = 0
 
   const { confirmSpend, ...withoutConfirm } = preview.suggestedApplyCall.arguments
   assert.equal(confirmSpend, true)
@@ -189,6 +193,28 @@ test('cloud-only mode stops the storyboard at the ComfyUI guard', async () => {
   assert.equal(result.isError, true)
   assert.match(result.content[0].text, /needs ComfyUI/)
   assert.deepEqual(calls, ['ensure_comfy_for'])
+})
+
+test('cloud-only mode: the preview says ComfyUI is needed, shows no dialog and probes no ComfyUI', async () => {
+  const calls = []
+  const server = createServer(async (request) => {
+    calls.push([request.action, request.payload?.checkOnly === true])
+    if (request.action === 'ensure_comfy_for') return { available: false, cloudOnly: true }
+    return { success: true, plan: { models: [{ filename: 'z_image_turbo.safetensors' }], hasActionableTasks: true } }
+  })
+  server.updateSnapshot(createSnapshot())
+  for (const route of ['local', 'cloud']) {
+    calls.length = 0
+    const preview = parse(await server.callTool('plan_storyboard', { brief: 'A fox runs through snow.', shotCount: 1, route }))
+    assert.equal(preview.previewOnly, true)
+    assert.equal(preview.comfyRequired, true)
+    assert.match(preview.message, /cloud-only mode/)
+    assert.match(preview.message, /needs ComfyUI/)
+    assert.doesNotMatch(preview.message, /runs on your ComfyUI|install_workflow_setup/)
+    assert.equal(preview.suggestedSetupCalls, undefined)
+    // Only the dialog-free check; no install_workflow_setup probe of a ComfyUI.
+    assert.deepEqual(calls, [['ensure_comfy_for', true]], route)
+  }
 })
 
 test('approved storyboard checkpoints, creates a folder and queues the previewed jobs in shot order', async () => {
@@ -497,4 +523,21 @@ test('every shot prompt stands alone: later beats name their subject and read as
   // Explicit shots with only descriptions get the same treatment.
   const provided = planner.buildStoryboardShotList({ ...request, providedShots: [{ description: 'A fox runs through snow' }, { description: 'He stops at a frozen river' }] })
   assert.match(provided.shots[1].imagePrompt, /The fox stops at a frozen river/)
+})
+
+test('a counted plural subject replaces "they" whole, not with its first word', () => {
+  const { request } = planner.normalizeStoryboardRequest({
+    brief: 'Two kids build a treehouse. They paint it red. A storm hits but it holds.',
+    shotCount: 3,
+  })
+  const { shots } = planner.buildStoryboardShotList(request)
+  assert.match(shots[1].imagePrompt, /^Medium shot\. The two kids paint it red/)
+  assert.match(shots[1].videoPrompt, /The two kids paint it red/)
+  assert.doesNotMatch(shots[1].imagePrompt, /\bTwo paint\b/)
+
+  const few = planner.buildStoryboardShotList({ ...request, providedShots: [{ description: 'Several old friends meet at a bar' }, { description: 'They raise a glass' }] })
+  assert.match(few.shots[1].imagePrompt, /The old friends raise a glass/)
+  // A plural subject never stands in for "he" or "she".
+  const mixed = planner.buildStoryboardShotList({ ...request, providedShots: [{ description: 'Three cats sleep on a sofa' }, { description: 'She wakes them up' }] })
+  assert.doesNotMatch(mixed.shots[1].imagePrompt, /The three cats wakes/)
 })
