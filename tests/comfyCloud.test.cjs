@@ -7,7 +7,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
-const { createComfyCloud } = require('../electron/comfyCloud.cjs')
+const { createComfyCloud, describeJobError } = require('../electron/comfyCloud.cjs')
 
 const jsonResponse = (status, body) => ({
   ok: status >= 200 && status < 300,
@@ -41,11 +41,17 @@ const fakeSafeStorage = {
   decryptString: (buffer) => String(buffer.toString('utf8')).replace(/^enc:/, ''),
 }
 
-const build = (routes, settings = memorySettings()) => {
+const build = (routes, settings = memorySettings(), extra = {}) => {
   const calls = []
   const events = []
   const cloud = createComfyCloud({
+    ...extra,
     fetchImpl: async (url, init = {}) => {
+      // Electron's net.fetch rejects a manual redirect instead of returning it.
+      if (extra.netFetchRejectsManualRedirect && init.redirect === 'manual') {
+        calls.push({ url, method: init.method || 'GET', body: null, headers: init.headers || {}, redirect: init.redirect, rejected: true })
+        throw new Error('Redirect was cancelled')
+      }
       const rawBody = init.body
       const body = typeof rawBody === 'string' ? JSON.parse(rawBody) : (rawBody || null)
       calls.push({ url, method: init.method || 'GET', body, headers: init.headers || {}, redirect: init.redirect })
@@ -256,4 +262,118 @@ test('an upload without a key or without bytes is refused before it reaches Clou
   await assert.rejects(() => cloud.uploadFile({ filename: 'a.png', dataBase64: Buffer.from('x').toString('base64') }), /API key/i)
   await cloud.saveKey('k')
   await assert.rejects(() => cloud.uploadFile({ filename: 'a.png', dataBase64: '' }), (error) => error.code === 'CLOUD_NO_UPLOAD')
+})
+
+// ---- E2E round 1 regressions -------------------------------------------------
+
+const succeededJobRoutes = (jobId, { contentRoute }) => [
+  { match: (url, method) => method === 'POST' && url.endsWith('/api/v2/jobs'), respond: () => jsonResponse(201, { id: jobId, status: 'queued' }) },
+  { match: (url, method) => method === 'GET' && url.includes('/api/v2/jobs/00000000'), respond: () => jsonResponse(404, {}) },
+  {
+    match: (url, method) => method === 'GET' && url.includes(`/api/v2/jobs/${jobId}`),
+    respond: () => jsonResponse(200, {
+      id: jobId,
+      status: 'succeeded',
+      outputs: [{ name: 'still.png', type: 'image', content_type: 'image/png', id: 'asset-9' }],
+    }),
+  },
+  contentRoute,
+  { match: (url) => url.startsWith('https://storage.example/'), respond: () => bytesResponse(200, Buffer.from('IMG')) },
+]
+
+test('an output is downloaded although net.fetch cannot return a manual redirect', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-cloud-out-'))
+  const routes = succeededJobRoutes('job-r1', {
+    contentRoute: { match: (url) => url.includes('/api/v2/assets/asset-9/content'), respond: () => bytesResponse(302, [], 'https://storage.example/signed?sig=1') },
+  })
+  const downloadCalls = []
+  const nodeFetch = async (url, init = {}) => {
+    downloadCalls.push({ url, headers: init.headers || {}, redirect: init.redirect })
+    const route = routes.find((entry) => entry.match(url, init.method || 'GET'))
+    return route.respond(url, init)
+  }
+  const { cloud } = build(routes, memorySettings(), { netFetchRejectsManualRedirect: true, downloadFetchImpl: nodeFetch })
+  await cloud.saveKey('k', { verify: false })
+  const result = await cloud.run({ workflow: apiWorkflow, outputDir: dir })
+  assert.equal(result.outputs.length, 1)
+  assert.equal(fs.readFileSync(result.outputs[0].path, 'utf8'), 'IMG')
+  const signed = downloadCalls.find((call) => call.url.startsWith('https://storage.example/'))
+  assert.equal(signed.headers.Authorization, undefined, 'the signed URL never sees the key')
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
+test('without a manual-redirect fetch the download follows the redirect instead of failing', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ds-cloud-out-'))
+  const routes = succeededJobRoutes('job-r2', {
+    contentRoute: { match: (url) => url.includes('/api/v2/assets/asset-9/content'), respond: () => bytesResponse(200, Buffer.from('FOLLOWED')) },
+  })
+  const { cloud, calls } = build(routes, memorySettings(), { netFetchRejectsManualRedirect: true })
+  await cloud.saveKey('k', { verify: false })
+  const result = await cloud.run({ workflow: apiWorkflow, outputDir: dir })
+  assert.equal(fs.readFileSync(result.outputs[0].path, 'utf8'), 'FOLLOWED')
+  assert.ok(calls.some((call) => call.url.includes('/content') && call.redirect === 'follow'))
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
+test('a failed download names the job so a paid result can be found again', async () => {
+  const routes = succeededJobRoutes('job-r3', {
+    contentRoute: { match: (url) => url.includes('/api/v2/assets/asset-9/content'), respond: () => bytesResponse(500, []) },
+  })
+  const { cloud } = build(routes, memorySettings())
+  await cloud.saveKey('k', { verify: false })
+  await assert.rejects(
+    () => cloud.run({ workflow: apiWorkflow, outputDir: os.tmpdir() }),
+    (error) => error.code === 'CLOUD_DOWNLOAD_FAILED' && /job-r3/.test(error.message) && error.jobId === 'job-r3',
+  )
+})
+
+test('a rejected key reads as the friendly bad-key message on submit, poll, upload and cancel', async () => {
+  const settings = memorySettings({ comfyCloud: { keyEnc: fakeSafeStorage.encryptString('bogus').toString('base64') } })
+  const rawJwtText = "This API accepts `comfyui-` API keys only: JWT bearer authentication is not enabled on this API."
+  for (const status of [401, 403]) {
+    const { cloud } = build([{ match: () => true, respond: () => jsonResponse(status, { message: rawJwtText }) }], settings)
+    const isFriendly = (error) => error.code === 'CLOUD_KEY_REJECTED'
+      && /rejected that API key/.test(error.message)
+      && /Settings › ComfyUI Connection/.test(error.message)
+      && !error.message.includes('JWT')
+    await assert.rejects(() => cloud.submit({ workflow: apiWorkflow }), isFriendly)
+    await assert.rejects(() => cloud.getJob('job-x'), isFriendly)
+    await assert.rejects(() => cloud.cancel('job-x'), isFriendly)
+    await assert.rejects(() => cloud.uploadFile({ filename: 'a.png', dataBase64: Buffer.from('x').toString('base64') }), isFriendly)
+  }
+})
+
+test('a cancelled job is reported as cancelled, not as a failure', async () => {
+  assert.equal(describeJobError({ status: 'canceled', error: null }), 'Comfy Cloud job cancelled.')
+  assert.equal(describeJobError({ status: 'failed', error: null }), 'The job failed.')
+  const routes = [
+    { match: (url, method) => method === 'POST' && url.endsWith('/api/v2/jobs'), respond: () => jsonResponse(201, { id: 'job-c', status: 'queued' }) },
+    { match: (url, method) => method === 'GET' && url.includes('/api/v2/jobs/job-c'), respond: () => jsonResponse(200, { id: 'job-c', status: 'canceled', error: null, outputs: [] }) },
+  ]
+  const { cloud, events } = build(routes, memorySettings())
+  await cloud.saveKey('k', { verify: false })
+  await assert.rejects(
+    () => cloud.run({ workflow: apiWorkflow, outputDir: os.tmpdir() }),
+    (error) => error.code === 'CLOUD_JOB_CANCELED' && error.message === 'Comfy Cloud job cancelled.',
+  )
+  assert.equal(events.at(-1).payload.phase, 'canceled')
+})
+
+test('saving a key checks it: a rejected key is not stored, an unchecked one is stored with a warning', async () => {
+  const rejectedSettings = memorySettings()
+  const rejected = build([{ match: () => true, respond: () => jsonResponse(401, { message: 'unauthorized' }) }], rejectedSettings)
+  await assert.rejects(() => rejected.cloud.saveKey('bogus-e2e-key-0000'), (error) => error.code === 'CLOUD_KEY_REJECTED' && /not saved/.test(error.message))
+  assert.equal(await rejected.cloud.readKey(), '', 'a rejected key is not stored')
+
+  const good = build([{ match: () => true, respond: () => jsonResponse(404, {}) }], memorySettings())
+  const saved = await good.cloud.saveKey('comfyui-good')
+  assert.equal(saved.hasKey, true)
+  assert.equal(saved.verification.checked, true)
+  assert.equal(good.calls.length, 1, 'one cheap GET, like Test key')
+
+  const offline = build([{ match: () => true, respond: () => { throw new Error('getaddrinfo ENOTFOUND') } }], memorySettings())
+  const unchecked = await offline.cloud.saveKey('comfyui-maybe')
+  assert.equal(unchecked.hasKey, true)
+  assert.equal(unchecked.verification.checked, false)
+  assert.match(unchecked.verification.message, /ENOTFOUND/)
 })

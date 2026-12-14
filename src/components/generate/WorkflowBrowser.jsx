@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Cloud, ImagePlus, LayoutGrid, Loader2, Package, Pencil, RefreshCw, Search, Sparkles, Tag, Trash2 } from 'lucide-react'
+import { Cloud, ImagePlus, LayoutGrid, Loader2, Package, Pencil, RefreshCw, Search, Sparkles, Tag, Trash2, X } from 'lucide-react'
 import {
   GENERATE_WORKFLOW_CATEGORY_LABELS,
   GENERATE_WORKFLOW_FILTERS,
@@ -23,11 +23,13 @@ import { importComfyUiWorkflow, listComfyUiWorkflows } from '../../services/comf
 import { useMatureContent } from '../../hooks/useMatureContent'
 import { isCivitaiBrowserAvailable, requestCivitaiBrowser } from '../../services/civitai'
 import {
+  cancelComfyCloudJob,
   isComfyCloudAvailable,
   isImportedWorkflowCloudReady,
   readComfyCloudSettings,
   runImportedWorkflowInCloud,
 } from '../../services/comfyCloud'
+import { cloudRunStateFromError, cloudRunStateFromProgress } from '../../utils/comfyCloudRun.mjs'
 import { IMPORTED_WORKFLOWS_CHANGED_EVENT, loadImportedWorkflowsFromDisk } from '../../config/importedWorkflowRegistry'
 import { comfyFolderItemWorkflowId } from '../../utils/importedWorkflowCloud.mjs'
 import { importAsset } from '../../services/fileSystem'
@@ -177,7 +179,7 @@ export default function WorkflowBrowser({
   // restart: the registry reloads imports from disk.
   const cloudLaneAvailable = isComfyCloudAvailable()
   const [cloudState, setCloudState] = useState({ hasKey: false })
-  const [cloudRun, setCloudRun] = useState({ busy: false, workflowId: '', phase: '', message: '', error: '', outputs: [] })
+  const [cloudRun, setCloudRun] = useState({ busy: false, workflowId: '', phase: '', jobId: '', canceling: false, message: '', error: '', outputs: [] })
   const [, setImportedWorkflowsVersion] = useState(0)
   const [importingComfyWorkflow, setImportingComfyWorkflow] = useState('')
   const [comfyImportMessage, setComfyImportMessage] = useState('')
@@ -249,12 +251,11 @@ export default function WorkflowBrowser({
   /** Run an imported graph on cloud.comfy.org and keep the outputs. */
   const handleRunInCloud = async (target) => {
     if (!target?.workflowId || cloudRun.busy) return
-    setCloudRun({ busy: true, workflowId: target.workflowId, phase: 'submitting', message: '', error: '', outputs: [] })
+    setCloudRun({ busy: true, workflowId: target.workflowId, phase: 'submitting', jobId: '', canceling: false, message: '', error: '', outputs: [] })
     try {
       const result = await runImportedWorkflowInCloud(target.workflowId, {
         onProgress: (event) => {
-          const status = String(event?.status || event?.phase || '').trim()
-          if (status) setCloudRun((current) => ({ ...current, phase: status }))
+          setCloudRun((current) => cloudRunStateFromProgress(current, event))
         },
       })
       const handle = useProjectStore.getState().currentProjectHandle
@@ -278,6 +279,8 @@ export default function WorkflowBrowser({
         busy: false,
         workflowId: target.workflowId,
         phase: 'succeeded',
+        jobId: '',
+        canceling: false,
         message: result.outputs.length
           ? `Comfy Cloud finished "${target.title}". ${added.length} output${added.length === 1 ? '' : 's'}: ${added.join(', ')}`
           : `Comfy Cloud finished "${target.title}" without a media output.`,
@@ -285,7 +288,18 @@ export default function WorkflowBrowser({
         outputs: result.outputs,
       })
     } catch (error) {
-      setCloudRun({ busy: false, workflowId: target.workflowId, phase: 'failed', message: '', error: error?.message || String(error), outputs: [] })
+      setCloudRun({ ...cloudRunStateFromError(error), workflowId: target.workflowId, outputs: [] })
+    }
+  }
+
+  /** Stop the running cloud job; the run then ends as "Comfy Cloud job cancelled." */
+  const handleCancelCloudRun = async () => {
+    if (!cloudRun.busy || !cloudRun.jobId || cloudRun.canceling) return
+    setCloudRun((current) => ({ ...current, canceling: true }))
+    try {
+      await cancelComfyCloudJob(cloudRun.jobId)
+    } catch (error) {
+      setCloudRun((current) => ({ ...current, canceling: false, error: error?.message || String(error) }))
     }
   }
 
@@ -778,8 +792,26 @@ export default function WorkflowBrowser({
                     {t('generate.browser.cloudNoKey', undefined, 'To run this in Comfy Cloud instead, add a Comfy Cloud API key in Settings › ComfyUI Connection.')}
                   </p>
                 )}
-                {cloudRun.busy && cloudRun.phase && (
-                  <p className="mt-1 text-[10px] text-sf-text-muted" role="status">{cloudRun.phase}</p>
+                {cloudRun.busy && (cloudRun.phase || cloudRun.jobId) && (
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    {cloudRun.phase && (
+                      <span className="text-[10px] text-sf-text-muted" role="status">{cloudRun.phase}</span>
+                    )}
+                    {cloudRun.jobId && (
+                      <button
+                        type="button"
+                        data-testid="comfy-cloud-cancel"
+                        onClick={() => { void handleCancelCloudRun() }}
+                        disabled={cloudRun.canceling}
+                        className="inline-flex items-center gap-1 rounded border border-sf-dark-500 px-2 py-1 text-[11px] text-sf-text-secondary transition-colors hover:border-sf-error/60 hover:text-sf-text-primary disabled:opacity-50"
+                      >
+                        <X className="h-3 w-3" />
+                        {cloudRun.canceling
+                          ? t('generate.browser.cloudCanceling', undefined, 'Cancelling…')
+                          : t('generate.browser.cloudCancel', undefined, 'Cancel cloud job')}
+                      </button>
+                    )}
+                  </div>
                 )}
                 {cloudRun.error && <p className="mt-1 text-[10px] text-sf-error" role="alert">{cloudRun.error}</p>}
                 {cloudRun.message && <p className="mt-1 text-[10px] text-emerald-300/90" role="status">{cloudRun.message}</p>}

@@ -6099,6 +6099,9 @@ const civitaiInstalled = createCivitaiInstalledChecker()
 // outputs under userData. The API key stays in this process.
 const comfyCloud = createComfyCloud({
   fetchImpl: (url, init) => net.fetch(url, init),
+  // net.fetch rejects redirect: 'manual' ("Redirect was cancelled"); Node's
+  // fetch returns the 3xx so the signed storage URL is fetched without the key.
+  downloadFetchImpl: (url, init) => globalThis.fetch(url, init),
   readSettings: () => readSettingsRaw(),
   writeSettings: (updater) => writeSettingsRaw(updater),
   safeStorage,

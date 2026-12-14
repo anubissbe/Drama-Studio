@@ -7,6 +7,7 @@ import {
   saveComfyCloudKey,
   testComfyCloudKey,
 } from '../../services/comfyCloud'
+import { describeCloudKeySave } from '../../utils/comfyCloudRun.mjs'
 
 const INPUT_CLASS = 'w-full rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary placeholder-sf-text-muted focus:border-sf-accent focus:outline-hidden'
 const BUTTON_CLASS = 'rounded-sm bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600 disabled:opacity-60'
@@ -36,7 +37,7 @@ export default function ComfyCloudSettings() {
     try {
       const result = await action()
       if (result?.ok === false) setMessage({ tone: 'error', text: result.message || t('settings.cloud.failed', undefined, 'That did not work.') })
-      else if (result?.message) setMessage({ tone: 'ok', text: result.message })
+      else if (result?.message) setMessage({ tone: result.tone || 'ok', text: result.message })
       await refresh()
     } catch (error) {
       setMessage({ tone: 'error', text: error?.message || String(error) })
@@ -48,9 +49,10 @@ export default function ComfyCloudSettings() {
   const save = () => run('save', async () => {
     const key = keyInput.trim()
     if (!key) return { ok: false, message: t('settings.cloud.emptyKey', undefined, 'Paste a Comfy Cloud API key first.') }
-    await saveComfyCloudKey(key)
+    // Main checks the key with one cheap GET first and refuses one Cloud rejects.
+    const saved = describeCloudKeySave(await saveComfyCloudKey(key))
     setKeyInput('')
-    return { ok: true, message: t('settings.cloud.saved', undefined, 'Key saved on this computer.') }
+    return { ok: true, tone: saved.tone, message: saved.message }
   })
 
   const test = () => run('test', async () => {
@@ -113,7 +115,7 @@ export default function ComfyCloudSettings() {
         </p>
       )}
       {message.text && (
-        <p role={message.tone === 'error' ? 'alert' : 'status'} className={`text-[11px] ${message.tone === 'error' ? 'text-red-300' : 'text-sf-text-secondary'}`}>
+        <p role={message.tone === 'error' ? 'alert' : 'status'} className={`text-[11px] ${message.tone === 'error' ? 'text-red-300' : message.tone === 'warning' ? 'text-amber-200' : 'text-sf-text-secondary'}`}>
           {message.text}
         </p>
       )}

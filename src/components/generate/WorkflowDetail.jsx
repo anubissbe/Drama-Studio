@@ -15,6 +15,7 @@ import {
   Loader2,
   RefreshCw,
   Sparkles,
+  X,
 } from 'lucide-react'
 import WorkflowFieldRenderer from './WorkflowFieldRenderer'
 import WorkflowModelSlots from './WorkflowModelSlots'
@@ -484,6 +485,18 @@ export default function WorkflowDetail({
             </button>
             {values?.cloudRun?.busy && values?.cloudRun?.phase && (
               <div className="mt-1 text-center text-[10px] text-sf-text-muted" role="status">{values.cloudRun.phase}</div>
+            )}
+            {values?.cloudRun?.busy && values?.cloudRun?.jobId && actions.onCancelCloudRun && (
+              <button
+                type="button"
+                onClick={() => { void actions.onCancelCloudRun() }}
+                disabled={Boolean(values?.cloudRun?.canceling)}
+                className="mt-1.5 flex w-full items-center justify-center gap-2 rounded-lg border border-sf-dark-500 px-4 py-1.5 text-xs font-medium text-sf-text-secondary transition-colors hover:border-sf-error/60 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-60"
+                data-testid="comfy-cloud-cancel"
+              >
+                <X className="h-3.5 w-3.5" />
+                {values?.cloudRun?.canceling ? 'Cancelling…' : 'Cancel cloud job'}
+              </button>
             )}
             {values?.cloudRun?.error && (
               <div className="mt-1.5 rounded-lg border border-sf-error/30 bg-sf-error/10 p-2 text-[11px] text-sf-error" role="alert">{values.cloudRun.error}</div>

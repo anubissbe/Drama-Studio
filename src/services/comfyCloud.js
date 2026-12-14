@@ -59,6 +59,17 @@ export async function testComfyCloudKey(key = '') {
   }
 }
 
+/** Ask Comfy Cloud to stop a running job. The run then ends as "cancelled". */
+export async function cancelComfyCloudJob(jobId) {
+  const id = String(jobId || '').trim()
+  if (!id) throw new Error('There is no Comfy Cloud job to cancel yet.')
+  const bridge = api()
+  if (!bridge?.cancel) throw new Error('Comfy Cloud is only available in the desktop app.')
+  const result = unwrap(await bridge.cancel(id), 'Could not cancel the Comfy Cloud job.')
+  if (result.ok === false) throw new Error(`Comfy Cloud did not accept the cancel (${result.status || 'no answer'}).`)
+  return result
+}
+
 export function subscribeComfyCloudProgress(callback) {
   const unsubscribe = api()?.onProgress?.(callback)
   return typeof unsubscribe === 'function' ? unsubscribe : () => {}
@@ -159,19 +170,36 @@ export async function readBundledWorkflowGraph(workflowId) {
 }
 
 /**
- * Run a bundled workflow on Comfy Cloud: its own API graph, the user's seed,
- * and the reference image uploaded first when the graph loads one.
+ * Run a bundled workflow on Comfy Cloud: its own API graph with the creator's
+ * prompt, negative prompt, output size and seed, and the reference image
+ * uploaded first when the graph loads one.
  * prepareGraph(graph) may return a patched copy (prompt, length) first.
  */
-export async function runBundledWorkflowInCloud(workflowId, { imageFile = null, seed = null, onProgress, prepareGraph = null } = {}) {
+export async function runBundledWorkflowInCloud(workflowId, {
+  imageFile = null,
+  seed = null,
+  prompt = '',
+  negativePrompt = '',
+  width = null,
+  height = null,
+  onProgress,
+  prepareGraph = null,
+} = {}) {
   const bundled = await readBundledWorkflowGraph(workflowId)
   if (!bundled) throw new Error('That workflow only runs in a local ComfyUI; it has no bundled graph.')
   // Optional: the same prompt/length patching a local run applies (Long Shot
-  // sends one prompt per segment). The image pointer and seed are set after.
+  // sends one prompt per segment). The creator inputs and image are set after.
   const graph = typeof prepareGraph === 'function' ? await prepareGraph(bundled) : bundled
 
   const upload = imageFile ? await uploadFileToComfyCloud(imageFile) : null
-  const patched = applyCloudRunInputs(graph, { imageReference: upload?.reference || '', seed })
+  const patched = applyCloudRunInputs(graph, {
+    imageReference: upload?.reference || '',
+    seed,
+    prompt,
+    negativePrompt,
+    width,
+    height,
+  })
   if (!upload && patched.imageNodes > 0) {
     throw new Error('This workflow needs a reference image before Comfy Cloud can run it.')
   }

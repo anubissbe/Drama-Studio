@@ -50,13 +50,18 @@ key the same spot explains where to add one.
 workflows Drama Studio ships: open one, and **Run in Comfy Cloud** sits under
 Queue once a Cloud key is stored. The app reads the bundled API graph
 (`public/workflows/…`), uploads the reference image to Cloud first (Cloud
-validates `LoadImage` values against the files it stored), sets the seeds the
-user picked, and submits. Prompts and model names stay exactly as the workflow
-defines them, except in **Long Shot** (Generate › Video), which passes a
+validates `LoadImage` values against the files it stored), applies the
+creator's prompt (with tags), negative prompt, output size and seed the way a
+local Queue does, and submits. Model names stay exactly as the workflow defines
+them; when a graph has no prompt or size input, the finished message says the
+creator's value was not sent. **Long Shot** (Generate › Video) passes a
 `prepareGraph` step to `runBundledWorkflowInCloud` so each chained segment gets
 its own prompt and length through the same `modify*Workflow` patcher a local
 run uses. The planner and runner are `src/utils/longShotPlan.mjs` and
-`src/utils/longShotRunner.mjs` (`npm run test:long-shot`). `src/utils/comfyCloudRun.mjs` holds that graph patching, and
+`src/utils/longShotRunner.mjs` (`npm run test:long-shot`). A **Cancel cloud
+job** button stops a running job (`comfy-cloud:cancel`), and a cancelled job
+reads "Comfy Cloud job cancelled." `src/utils/comfyCloudRun.mjs` holds that
+graph patching, and
 `src/services/comfyCloud.js` (`runBundledWorkflowInCloud`) drives it. The
 button works without a local ComfyUI: it needs a key and a Cloud plan, not a
 GPU on this machine.
@@ -91,6 +96,13 @@ lands where every other generation lands. Progress is pushed over
   `extra_data.api_key_comfy_org` when it posts `/prompt` to the ComfyUI on this
   computer (loopback only). An old plain `comfyApiKeyComfyOrg` value is
   encrypted and removed on first start.
+- **Downloads use Node's fetch for the redirect step.** Electron's `net.fetch`
+  rejects `redirect: 'manual'` with "Redirect was cancelled", so `main.js`
+  passes `downloadFetchImpl` (Node's built-in fetch, which returns the 3xx);
+  if that is missing the download follows the redirect instead.
+- **Keys.** Save checks the key with the Test key GET and refuses one Cloud
+  rejects (401/403). A 401/403 on submit, poll, upload, cancel or download reads
+  as the friendly bad-key message.
 
 ## Verification
 

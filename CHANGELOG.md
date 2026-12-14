@@ -6,6 +6,11 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Fixed: Comfy Cloud results arrive again. A finished Cloud job no longer ends in "Redirect was cancelled": the output is downloaded and imported into the project. If a download still fails, the message names the job so the paid result can be found on comfy.org.
+- Fixed: Run in Comfy Cloud uses what you typed. For a bundled workflow the cloud run now sends your prompt, negative prompt and image size along with the seed, like a local Queue. When a workflow has its prompt or size built in, the result message says so.
+- Fixed: a wrong Comfy Cloud key gets a clear message. A key Cloud rejects now reads "Comfy Cloud rejected that API key. Check it in Settings › ComfyUI Connection." on run, upload and polling, instead of the raw server text.
+- Fixed: saving a Comfy Cloud key checks it. Save makes the same quick check as Test key, refuses a key Cloud rejects, and warns when the key could not be checked.
+- New: Cancel a running Comfy Cloud job. While a cloud job runs, Cancel cloud job stops it, and a cancelled job reads "Comfy Cloud job cancelled." instead of "The job failed."
 - Security: your Comfy.org API key (for paid API nodes) is now stored encrypted, like the Comfy Cloud and CivitAI keys, and the app window can no longer read it back. A key saved by an older version is encrypted automatically on first start and keeps working.
 - Fixed: the two timeline nudge keys (Alt+Left and Alt+Right) now have names in Settings › Hotkeys, in English and Japanese.
 - Fixed: AI sound effects (foley) and object removal now show under their goal (Sound and music; Fix and upscale) in Generate's By goal view instead of Other workflows.

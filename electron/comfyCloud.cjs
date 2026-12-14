@@ -23,6 +23,9 @@ const TERMINAL_STATUSES = new Set(['succeeded', 'failed', 'canceled', 'expired']
 const POLL_INTERVAL_MS = 2500
 const DEFAULT_TIMEOUT_MS = 30 * 60 * 1000
 
+const KEY_REJECTED_MESSAGE = 'Comfy Cloud rejected that API key. Check it in Settings › ComfyUI Connection.'
+const JOB_CANCELED_MESSAGE = 'Comfy Cloud job cancelled.'
+
 const cloudError = (code, message, status) => {
   const error = new Error(message)
   error.code = code
@@ -32,8 +35,11 @@ const cloudError = (code, message, status) => {
 
 /** `failed`/`expired` carry their reason in `job.error`; flatten it for the UI. */
 function describeJobError(job) {
+  const status = String(job?.status || '')
+  // A cancel is the creator's own choice, not a failure.
+  if (status === 'canceled' || status === 'cancelled') return JOB_CANCELED_MESSAGE
   const detail = job?.error
-  if (!detail) return 'The job failed.'
+  if (!detail) return status === 'expired' ? 'The Comfy Cloud job expired before it finished.' : 'The job failed.'
   if (typeof detail === 'string') return detail
   const parts = [detail.message, detail.code, detail.node_id ? `node ${detail.node_id}` : '']
     .map((part) => String(part || '').trim())
@@ -44,6 +50,9 @@ function describeJobError(job) {
 /**
  * @param {object} deps
  * @param {(url: string, init?: object) => Promise<any>} deps.fetchImpl Electron `net.fetch`
+ * @param {(url: string, init?: object) => Promise<any>} [deps.downloadFetchImpl] a fetch that returns
+ *   a 3xx as-is for `redirect: 'manual'` (Node's built-in fetch). Electron's `net.fetch` rejects a
+ *   manual redirect with "Redirect was cancelled", so output downloads cannot use it for that step.
  * @param {() => Promise<object>} deps.readSettings
  * @param {(updater: (settings: object) => object) => Promise<void>} deps.writeSettings
  * @param {object} deps.safeStorage Electron `safeStorage`
@@ -52,6 +61,7 @@ function describeJobError(job) {
  */
 function createComfyCloud({
   fetchImpl,
+  downloadFetchImpl = null,
   readSettings,
   writeSettings,
   safeStorage,
@@ -95,13 +105,26 @@ function createComfyCloud({
     return { hasKey: Boolean(stored.keyEnc), encryptionAvailable: encryptionAvailable(), baseUrl }
   }
 
-  const saveKey = async (input = '') => {
+  /**
+   * Store the key. Unless `verify` is false it is checked first with the same
+   * cheap GET as Test key: a key Cloud rejects is not stored, and a key that
+   * could not be checked (offline, Cloud down) is stored with a warning.
+   */
+  const saveKey = async (input = '', { verify = true } = {}) => {
     const key = String(input || '').trim()
     if (!key) return describeSettings()
     if (!encryptionAvailable()) {
       throw cloudError('CLOUD_NO_ENCRYPTION', 'This system cannot encrypt saved keys, so a Comfy Cloud API key cannot be stored here.')
     }
     if (key.length > 500 || /\s/.test(key)) throw cloudError('CLOUD_BAD_KEY', 'That does not look like a Comfy Cloud API key.')
+    let verification = null
+    if (verify) {
+      const result = await testKey(key)
+      if (result.status === 401 || result.status === 403) {
+        throw cloudError('CLOUD_KEY_REJECTED', 'Comfy Cloud rejected that API key, so it was not saved.', result.status)
+      }
+      verification = { checked: result.ok === true, message: result.message || '' }
+    }
     await writeSettings((settings) => ({
       ...settings,
       [COMFY_CLOUD_SETTING_KEY]: {
@@ -109,7 +132,8 @@ function createComfyCloud({
         keyEnc: safeStorage.encryptString(key).toString('base64'),
       },
     }))
-    return describeSettings()
+    const described = await describeSettings()
+    return verification ? { ...described, verification } : described
   }
 
   const forgetKey = async () => {
@@ -121,14 +145,14 @@ function createComfyCloud({
     return describeSettings()
   }
 
-  const request = async (pathname, { method = 'GET', key = '', body = null, redirect = 'follow', timeoutMs = 60000 } = {}) => {
+  const request = async (pathname, { method = 'GET', key = '', body = null, redirect = 'follow', timeoutMs = 60000, fetcher = fetchImpl } = {}) => {
     const headers = { Accept: 'application/json' }
     if (key) headers.Authorization = `Bearer ${key}`
     if (body !== null) headers['Content-Type'] = 'application/json'
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), timeoutMs)
     try {
-      return await fetchImpl(`${baseUrl}${pathname}`, {
+      return await fetcher(`${baseUrl}${pathname}`, {
         method,
         headers,
         body: body === null ? undefined : JSON.stringify(body),
@@ -155,6 +179,13 @@ function createComfyCloud({
       }
     } catch {
       return ''
+    }
+  }
+
+  /** 401/403 on any authenticated route means the stored key is wrong. */
+  const throwIfKeyRejected = (response) => {
+    if (response?.status === 401 || response?.status === 403) {
+      throw cloudError('CLOUD_KEY_REJECTED', KEY_REJECTED_MESSAGE, response.status)
     }
   }
 
@@ -197,6 +228,7 @@ function createComfyCloud({
     if (extraData && typeof extraData === 'object') payload.extra_data = extraData
     const headers = { 'Content-Type': 'application/json' }
     const response = await request('/api/v2/jobs', { method: 'POST', key, body: payload })
+    throwIfKeyRejected(response)
     if (response.status === 402) {
       throw cloudError('CLOUD_NO_CREDITS', 'Comfy Cloud says this workspace has no credits left for that job.')
     }
@@ -217,6 +249,7 @@ function createComfyCloud({
     if (!id) throw cloudError('CLOUD_NO_JOB', 'Which job?')
     const key = await requireKey()
     const response = await request(`/api/v2/jobs/${encodeURIComponent(id)}`, { key })
+    throwIfKeyRejected(response)
     if (!response.ok) {
       const detail = await readErrorBody(response)
       throw cloudError('CLOUD_JOB_FAILED', detail || `Comfy Cloud answered ${response.status}.`, response.status)
@@ -229,6 +262,7 @@ function createComfyCloud({
     if (!id) throw cloudError('CLOUD_NO_JOB', 'Which job?')
     const key = await requireKey()
     const response = await request(`/api/v2/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST', key, body: {} })
+    throwIfKeyRejected(response)
     return { ok: response.ok, status: response.status }
   }
 
@@ -242,12 +276,24 @@ function createComfyCloud({
     if (!assetId) throw cloudError('CLOUD_NO_ASSET', 'That output has no asset id.')
     if (!dir) throw cloudError('CLOUD_NO_DIR', 'Where should the output go?')
     const key = await requireKey()
-    const response = await request(`/api/v2/assets/${encodeURIComponent(assetId)}/content`, { key, redirect: 'manual', timeoutMs: 120000 })
+    const contentPath = `/api/v2/assets/${encodeURIComponent(assetId)}/content`
+    const manualFetch = downloadFetchImpl || fetchImpl
+    let response = null
+    try {
+      response = await request(contentPath, { key, redirect: 'manual', timeoutMs: 120000, fetcher: manualFetch })
+    } catch (error) {
+      // Electron's net.fetch cannot hand back a manual redirect ("Redirect was
+      // cancelled"). Follow it instead: Chromium drops Authorization on the
+      // cross-origin hop to the signed storage URL, as the fetch spec requires.
+      if (!/redirect/i.test(String(error?.message || ''))) throw error
+      response = await request(contentPath, { key, redirect: 'follow', timeoutMs: 120000 })
+    }
+    throwIfKeyRejected(response)
     let bytesResponse = response
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers?.get?.('location') || ''
       if (!location) throw cloudError('CLOUD_DOWNLOAD_FAILED', 'Comfy Cloud did not return a download link.')
-      bytesResponse = await fetchImpl(location, { redirect: 'follow' })
+      bytesResponse = await manualFetch(location, { redirect: 'follow' })
     }
     if (!bytesResponse.ok) {
       throw cloudError('CLOUD_DOWNLOAD_FAILED', `Downloading ${name} failed (${bytesResponse.status}).`, bytesResponse.status)
@@ -283,6 +329,7 @@ function createComfyCloud({
     } catch (error) {
       throw cloudError('CLOUD_UPLOAD_FAILED', `Uploading ${name} to Comfy Cloud failed: ${error?.message || error}`)
     }
+    throwIfKeyRejected(response)
     if (!response.ok) {
       const detail = await readErrorBody(response)
       throw cloudError('CLOUD_UPLOAD_FAILED', detail || `Comfy Cloud refused ${name} (${response.status}).`, response.status)
@@ -330,13 +377,29 @@ function createComfyCloud({
         ...meta,
       })
     }
-    if (String(current?.status) !== 'succeeded') {
+    const finalStatus = String(current?.status || '')
+    if (finalStatus === 'canceled' || finalStatus === 'cancelled') {
+      emit('comfyCloud:progress', { phase: 'canceled', jobId, status: 'canceled', ...meta })
+      throw cloudError('CLOUD_JOB_CANCELED', JOB_CANCELED_MESSAGE, 0)
+    }
+    if (finalStatus !== 'succeeded') {
       throw cloudError('CLOUD_JOB_UNSUCCESSFUL', describeJobError(current), 0)
     }
     const outputs = []
     for (const output of Array.isArray(current?.outputs) ? current.outputs : []) {
       if (!['image', 'video', 'audio'].includes(String(output?.type || ''))) continue
-      outputs.push(await downloadOutput({ output, dir: outputDir }))
+      try {
+        outputs.push(await downloadOutput({ output, dir: outputDir }))
+      } catch (error) {
+        // The job ran and was paid for: name it so the result can be found again.
+        const failure = cloudError(
+          'CLOUD_DOWNLOAD_FAILED',
+          `Comfy Cloud finished the job, but downloading ${output?.name || 'its output'} failed: ${error?.message || error} (job ${jobId}).`,
+          error?.status,
+        )
+        failure.jobId = jobId
+        throw failure
+      }
     }
     emit('comfyCloud:progress', { phase: 'done', jobId, status: 'succeeded', outputCount: outputs.length, ...meta })
     return { jobId, outputs, job: current }
@@ -360,6 +423,8 @@ function createComfyCloud({
 module.exports = {
   CLOUD_BASE_URL,
   COMFY_CLOUD_SETTING_KEY,
+  JOB_CANCELED_MESSAGE,
+  KEY_REJECTED_MESSAGE,
   createComfyCloud,
   describeJobError,
 }

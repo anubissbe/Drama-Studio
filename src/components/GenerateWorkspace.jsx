@@ -52,12 +52,14 @@ import useTimelineStore from '../stores/timelineStore'
 import useGenerationMonitorStore from '../stores/generationMonitorStore'
 import { useFrameForAIStore } from '../stores/frameForAIStore'
 import {
+  cancelComfyCloudJob,
   isComfyCloudAvailable,
   isImportedWorkflowCloudReady,
   readComfyCloudSettings,
   runBundledWorkflowInCloud,
   runImportedWorkflowInCloud,
 } from '../services/comfyCloud'
+import { cloudRunStateFromError, cloudRunStateFromProgress, describeCloudRunInputGaps } from '../utils/comfyCloudRun.mjs'
 import { BUILTIN_WORKFLOW_PATHS } from '../config/workflowRegistry'
 import { comfyui, validateCustomKeyframeWorkflow, validateCustomVideoWorkflow } from '../services/comfyui'
 import { convertCustomLibraryWorkflowToApi } from '../services/customWorkflowLibrary'
@@ -3582,7 +3584,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
   const clearFrameForAI = useFrameForAIStore((s) => s.clearFrame)
   // Comfy Cloud is the second place a bundled workflow can run: the same graph,
   // executed on comfy.org, with the reference image uploaded there first.
-  const [cloudRun, setCloudRun] = useState({ busy: false, phase: '', message: '', error: '' })
+  const [cloudRun, setCloudRun] = useState({ busy: false, phase: '', jobId: '', canceling: false, message: '', error: '' })
   const [cloudHasKey, setCloudHasKey] = useState(false)
   const cloudLaneAvailable = isComfyCloudAvailable()
   useEffect(() => {
@@ -13581,7 +13583,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
    * uses, with the user's seed. Outputs are imported like any other generation.
    */
   const handleRunInCloud = useCallback(async () => {
-    const idle = { busy: false, phase: '', message: '', error: '' }
+    const idle = { busy: false, phase: '', jobId: '', canceling: false, message: '', error: '' }
     const fail = (message) => {
       setCloudRun({ ...idle, error: message })
       return { success: false, message }
@@ -13623,11 +13625,18 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     }
 
     const label = selectedWorkflowManifest?.title || currentWorkflow?.label || workflowId
-    setCloudRun({ busy: true, phase: 'starting', message: '', error: '' })
+    setCloudRun({ ...idle, busy: true, phase: 'starting' })
+    // The same creator inputs a local Queue sends: prompt (with tags), the
+    // negative prompt, the chosen output size and the seed.
+    const cloudInputs = {
+      prompt: fullPrompt,
+      negativePrompt,
+      width: currentOutputResolution?.width ?? null,
+      height: currentOutputResolution?.height ?? null,
+    }
     try {
       const onProgress = (event) => {
-        const status = String(event?.status || event?.phase || '').trim()
-        if (status) setCloudRun((current) => ({ ...current, phase: status }))
+        setCloudRun((current) => cloudRunStateFromProgress(current, event))
       }
       const result = importedForCloud
         ? await runImportedWorkflowInCloud(workflowId, {
@@ -13640,7 +13649,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
           },
           onProgress,
         })
-        : await runBundledWorkflowInCloud(workflowId, { imageFile, seed, onProgress })
+        : await runBundledWorkflowInCloud(workflowId, { imageFile, seed, ...cloudInputs, onProgress })
 
       const added = []
       for (const output of result.outputs) {
@@ -13659,16 +13668,21 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
         }
       }
 
-      const message = result.outputs.length
+      const finished = result.outputs.length
         ? `Comfy Cloud finished "${label}". ${added.length} output${added.length === 1 ? '' : 's'}: ${added.join(', ')}`
         : `Comfy Cloud finished "${label}" without a media output.`
-      setCloudRun({ busy: false, phase: 'succeeded', message, error: '' })
+      // Imported workflows apply their own bindings; only a bundled graph
+      // reports which creator inputs it had no slot for.
+      const gapNote = result.patched ? describeCloudRunInputGaps(result.patched, cloudInputs) : ''
+      const message = gapNote ? `${finished} ${gapNote}` : finished
+      setCloudRun({ ...idle, phase: 'succeeded', message })
       addComfyLog('ok', `Comfy Cloud finished ${label}`)
       return { success: true, message }
     } catch (error) {
-      const message = error?.message || String(error)
-      setCloudRun({ busy: false, phase: 'failed', message: '', error: message })
-      addComfyLog('error', `Comfy Cloud: ${message}`)
+      const next = cloudRunStateFromError(error)
+      setCloudRun(next)
+      const message = next.error || next.message
+      addComfyLog(next.error ? 'error' : 'status', `Comfy Cloud: ${message}`)
       return { success: false, message }
     }
   }, [
@@ -13676,10 +13690,13 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     addComfyLog,
     cloudHasKey,
     cloudLaneAvailable,
+    currentOutputResolution?.height,
+    currentOutputResolution?.width,
     currentProjectHandle,
     currentWorkflow?.label,
     currentWorkflow?.needsImage,
     frameForAI,
+    fullPrompt,
     importAsset,
     negativePrompt,
     prompt,
@@ -13689,6 +13706,19 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     templateParameterValues,
     workflowId,
   ])
+
+  /** Stop the running cloud job; the run then ends as "Comfy Cloud job cancelled." */
+  const handleCancelCloudRun = useCallback(async () => {
+    const jobId = cloudRun.jobId
+    if (!cloudRun.busy || !jobId || cloudRun.canceling) return
+    setCloudRun((current) => ({ ...current, canceling: true }))
+    try {
+      await cancelComfyCloudJob(jobId)
+      addComfyLog('status', `Comfy Cloud: cancel requested for job ${jobId}`)
+    } catch (error) {
+      setCloudRun((current) => ({ ...current, canceling: false, error: error?.message || String(error) }))
+    }
+  }, [addComfyLog, cloudRun.busy, cloudRun.canceling, cloudRun.jobId])
 
   const handleGenerate = () => {
     if (!isConnected && !allowQueueWhileWaiting) {
@@ -17272,6 +17302,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
   const workflowDetailActions = {
     onGenerate: handleGenerate,
     onRunInCloud: cloudLaneAvailable ? handleRunInCloud : null,
+    onCancelCloudRun: cloudLaneAvailable ? handleCancelCloudRun : null,
     onOpenApiKeyDialog: () => setApiKeyDialogOpen(true),
     onPreviewAssetIndexChange: (nextIndex) => {
       setLatestWorkflowPreview((prev) => {
