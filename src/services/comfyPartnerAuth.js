@@ -6,13 +6,15 @@
  * onboarding modal, settings panel, workflow-setup gallery, and generate
  * workspace all see the same key and the same validation result.
  *
- * Storage strategy (matches prior behaviour so existing users aren't
- * disrupted):
- *   - Primary: electron settings via window.electronAPI.setSetting
- *   - Fallback: localStorage for web preview / dev
+ * Storage strategy:
+ *   - Desktop app: the main process keeps the key as safeStorage ciphertext
+ *     (window.electronAPI.comfyOrg). The window never reads it back; it only
+ *     learns { hasKey }, and main adds the key to `extra_data` when a prompt
+ *     is queued on the local ComfyUI. An older copy in localStorage is handed
+ *     to main once and then removed.
+ *   - Web preview / dev without the bridge: localStorage.
  */
 
-const SETTING_KEY = 'comfyApiKeyComfyOrg'
 const LOCAL_KEY = 'comfystudio-comfy-api-key'
 
 // Deep link to the Comfy.org dashboard. The exact API-keys page may move,
@@ -57,60 +59,131 @@ export const COMFY_PARTNER_KEY_CHANGED_EVENT = 'comfystudio-partner-key-changed'
  */
 export const COMFY_PARTNER_CREDITS_LOW_EVENT = 'comfystudio-partner-credits-low'
 
-export async function getComfyPartnerApiKey() {
+const getComfyOrgBridge = () => {
   try {
-    if (typeof window !== 'undefined' && window?.electronAPI?.getSetting) {
-      const stored = await window.electronAPI.getSetting(SETTING_KEY)
-      const normalized = String(stored || '').trim()
-      if (normalized) return normalized
-    }
-  } catch (_) {
-    // Ignore and fall back to localStorage.
-  }
+    if (typeof window !== 'undefined' && window?.electronAPI?.comfyOrg?.getSettings) return window.electronAPI.comfyOrg
+  } catch (_) { /* no bridge */ }
+  return null
+}
+
+const readLocalKey = () => {
   try {
-    if (typeof localStorage !== 'undefined') {
-      return String(localStorage.getItem(LOCAL_KEY) || '').trim()
-    }
-  } catch (_) {
-    // Ignore storage access errors.
-  }
+    if (typeof localStorage !== 'undefined') return String(localStorage.getItem(LOCAL_KEY) || '').trim()
+  } catch (_) { /* ignore storage access errors */ }
   return ''
 }
 
-export async function saveComfyPartnerApiKey(rawKey) {
-  const normalized = String(rawKey || '').trim()
+const removeLocalKey = () => {
   try {
-    if (typeof window !== 'undefined' && window?.electronAPI?.setSetting) {
-      await window.electronAPI.setSetting(SETTING_KEY, normalized)
-    }
-  } catch (err) {
-    console.error('[comfyPartnerAuth] electron setSetting failed:', err)
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(LOCAL_KEY)
+  } catch (_) { /* ignore storage access errors */ }
+}
+
+let localKeyMigration = null
+
+/**
+ * Older builds also kept a plain copy of the key in localStorage. Hand it to
+ * the main process once (when main has none) and drop the plain copy.
+ */
+function migrateLocalKeyToMain(bridge) {
+  if (!localKeyMigration) {
+    localKeyMigration = (async () => {
+      const legacy = readLocalKey()
+      if (!legacy) return
+      try {
+        const settings = await bridge.getSettings()
+        if (!settings?.hasKey) {
+          const saved = await bridge.saveKey(legacy)
+          if (saved?.success === false) return
+        }
+        removeLocalKey()
+      } catch (_) { /* keep the local copy; try again next start */ }
+    })()
   }
-  try {
-    if (typeof localStorage !== 'undefined') {
-      if (normalized) {
-        localStorage.setItem(LOCAL_KEY, normalized)
-      } else {
-        localStorage.removeItem(LOCAL_KEY)
-      }
+  return localKeyMigration
+}
+
+/** { hasKey, encryptionAvailable }. Never the key itself. */
+export async function getComfyPartnerKeyStatus() {
+  const bridge = getComfyOrgBridge()
+  if (bridge) {
+    try {
+      await migrateLocalKeyToMain(bridge)
+      const settings = await bridge.getSettings()
+      return { hasKey: Boolean(settings?.hasKey), encryptionAvailable: Boolean(settings?.encryptionAvailable) }
+    } catch (_) {
+      return { hasKey: false, encryptionAvailable: false }
     }
-  } catch (err) {
-    console.error('[comfyPartnerAuth] localStorage write failed:', err)
   }
+  return { hasKey: Boolean(readLocalKey()), encryptionAvailable: false }
+}
+
+export async function hasComfyPartnerApiKey() {
+  return (await getComfyPartnerKeyStatus()).hasKey
+}
+
+/**
+ * The raw key, for the web preview only (no main process to hold it). The
+ * desktop app always answers '' here: the key never comes back to the window.
+ */
+export function getComfyPartnerApiKeyForWebPreview() {
+  if (getComfyOrgBridge()) return ''
+  return readLocalKey()
+}
+
+const dispatchKeyChanged = (hasKey) => {
   try {
     if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
       window.dispatchEvent(new CustomEvent(COMFY_PARTNER_KEY_CHANGED_EVENT, {
-        detail: { hasKey: Boolean(normalized) },
+        detail: { hasKey: Boolean(hasKey) },
       }))
     }
   } catch (_) {
     // Ignore dispatch errors.
   }
-  return { success: true, hasKey: Boolean(normalized) }
+}
+
+export async function saveComfyPartnerApiKey(rawKey) {
+  const normalized = String(rawKey || '').trim()
+  const bridge = getComfyOrgBridge()
+  let hasKey = Boolean(normalized)
+  if (bridge) {
+    const result = normalized ? await bridge.saveKey(normalized) : await bridge.forgetKey()
+    if (result?.success === false) {
+      throw new Error(result?.error || 'The Comfy.org API key could not be saved.')
+    }
+    hasKey = Boolean(result?.hasKey)
+    removeLocalKey()
+  } else {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        if (normalized) localStorage.setItem(LOCAL_KEY, normalized)
+        else localStorage.removeItem(LOCAL_KEY)
+      }
+    } catch (err) {
+      console.error('[comfyPartnerAuth] localStorage write failed:', err)
+    }
+  }
+  dispatchKeyChanged(hasKey)
+  return { success: true, hasKey }
 }
 
 export async function clearComfyPartnerApiKey() {
   return saveComfyPartnerApiKey('')
+}
+
+/**
+ * Check the stored key (desktop: in the main process, which holds it).
+ * Same result shape as validateComfyPartnerApiKey.
+ */
+export async function validateStoredComfyPartnerApiKey() {
+  const bridge = getComfyOrgBridge()
+  if (bridge?.testKey) {
+    const result = await bridge.testKey()
+    if (result?.success === false) return { status: 'unknown', message: result?.error || '' }
+    return { status: result?.status || 'unknown', message: result?.message || '' }
+  }
+  return validateComfyPartnerApiKey(readLocalKey())
 }
 
 /**

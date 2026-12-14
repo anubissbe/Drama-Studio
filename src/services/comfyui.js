@@ -9,13 +9,13 @@ import {
   hydrateLocalComfyConnection,
 } from './localComfyConnection'
 import {
+  getComfyPartnerApiKeyForWebPreview,
+  hasComfyPartnerApiKey,
   isInsufficientCreditsError,
   notifyComfyPartnerCreditsLow,
 } from './comfyPartnerAuth'
 import { creditsFromComfyOrgBalancePayload, extractCreditCountFromText } from '../utils/comfyCredits'
 
-const COMFY_ORG_API_KEY_SETTING_KEY = 'comfyApiKeyComfyOrg';
-const COMFY_ORG_API_KEY_LOCAL_KEY = 'comfystudio-comfy-api-key';
 const COMFY_ORG_BALANCE_URL = 'https://api.comfy.org/customers/balance';
 const COMFY_BINARY_EVENT_TYPES = Object.freeze({
   TEXT: 3,
@@ -955,23 +955,11 @@ class ComfyUIService {
   async queuePrompt(workflow) {
     try {
       const resolvedWorkflow = await this.resolveSubfolderModelPaths(workflow)
-      const apiKey = await this.getComfyOrgApiKey();
       const payload = {
         prompt: resolvedWorkflow,
         client_id: this.clientId
       };
-      if (apiKey) {
-        payload.extra_data = {
-          api_key_comfy_org: apiKey
-        };
-      }
-      const response = await fetch(`${this.getHttpBase()}/prompt`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      });
+      const response = await this._postPrompt(payload);
 
       if (!response.ok) {
         // Try to pull a structured body for better error messages. Some
@@ -1068,27 +1056,42 @@ class ComfyUIService {
   }
 
   /**
-   * Resolve optional Comfy account API key for paid API nodes.
+   * POST /prompt. With a Comfy.org key saved in the desktop app, the main
+   * process sends it and adds the key as `extra_data.api_key_comfy_org`
+   * (the window never holds the key). Returns a fetch Response either way.
    */
-  async getComfyOrgApiKey() {
-    try {
-      if (typeof window !== 'undefined' && window?.electronAPI?.getSetting) {
-        const stored = await window.electronAPI.getSetting(COMFY_ORG_API_KEY_SETTING_KEY)
-        const normalized = String(stored || '').trim()
-        if (normalized) return normalized
+  async _postPrompt(payload) {
+    const httpBase = this.getHttpBase()
+    const queueViaMain = typeof window !== 'undefined' ? window?.electronAPI?.comfyOrg?.queuePrompt : null
+    if (typeof queueViaMain === 'function' && await hasComfyPartnerApiKey()) {
+      const result = await queueViaMain({ httpBase, payload })
+      if (!result || result.success === false) {
+        throw new Error(result?.error || 'Failed to queue prompt.')
       }
-    } catch (_) {
-      // Ignore and fall back to localStorage.
+      return new Response(result.body ?? '', {
+        status: Number(result.status) || 500,
+        headers: { 'Content-Type': 'application/json' },
+      })
     }
+    const body = { ...payload }
+    const webKey = getComfyPartnerApiKeyForWebPreview()
+    if (webKey) body.extra_data = { ...(body.extra_data || {}), api_key_comfy_org: webKey }
+    return fetch(`${httpBase}/prompt`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    })
+  }
 
+  /** Whether a Comfy.org account key for paid API nodes is saved. */
+  async hasComfyOrgApiKey() {
     try {
-      if (typeof localStorage !== 'undefined') {
-        return String(localStorage.getItem(COMFY_ORG_API_KEY_LOCAL_KEY) || '').trim()
-      }
+      return await hasComfyPartnerApiKey()
     } catch (_) {
-      // Ignore storage access errors.
+      return false
     }
-    return ''
   }
 
   /**
@@ -1096,7 +1099,39 @@ class ComfyUIService {
    * Returns status + optional numeric credits when exposed by backend/API.
    */
   async getComfyOrgCreditBalance() {
-    const apiKey = await this.getComfyOrgApiKey()
+    const balanceViaMain = typeof window !== 'undefined' ? window?.electronAPI?.comfyOrg?.getBalance : null
+    if (typeof balanceViaMain === 'function') {
+      // Desktop: the main process holds the key and asks Comfy.org.
+      let result = null
+      try {
+        result = await balanceViaMain()
+      } catch (error) {
+        result = { success: false, error: error instanceof Error ? error.message : String(error) }
+      }
+      if (result?.success !== false && result?.hasKey === false) {
+        return { status: 'missing-key', credits: null, source: '', error: 'Comfy Partner API key not configured.', payload: null }
+      }
+      if (result?.ok) {
+        const credits = creditsFromComfyOrgBalancePayload(result.payload)
+        return {
+          status: credits === null ? 'available-no-credit-field' : 'ok',
+          credits,
+          source: COMFY_ORG_BALANCE_URL,
+          error: '',
+          payload: result.payload,
+        }
+      }
+      const code = Number(result?.status)
+      if (code === 401 || code === 403) {
+        return { status: 'auth-failed', credits: null, source: '', error: 'Credit endpoints rejected the current API key.', payload: null }
+      }
+      if (code === 404 || code === 405) {
+        return { status: 'not-supported', credits: null, source: '', error: 'Credit balance endpoint is not exposed.', payload: null }
+      }
+      return { status: 'unavailable', credits: null, source: '', error: result?.error || 'No supported credit endpoint responded.', payload: null }
+    }
+
+    const apiKey = getComfyPartnerApiKeyForWebPreview()
     if (!apiKey) {
       return {
         status: 'missing-key',

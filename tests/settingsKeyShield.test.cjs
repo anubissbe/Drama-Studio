@@ -18,6 +18,7 @@ function loadHandlers(initial) {
   const civitaiKey = require('../electron/civitaiBrowser.cjs').CIVITAI_SETTING_KEY
   const comfyCloudKey = require('../electron/comfyCloud.cjs').COMFY_CLOUD_SETTING_KEY
   const providerKeysKey = require('../electron/providerGateway.cjs').PROVIDER_KEYS_SETTING_KEY
+  const { COMFY_ORG_SETTING_KEY, LEGACY_COMFY_ORG_SETTING_KEY } = require('../electron/comfyOrgKey.cjs')
   let settings = { ...initial }
   const handlers = {}
   vm.runInNewContext(main.slice(start, close), {
@@ -28,6 +29,8 @@ function loadHandlers(initial) {
     CIVITAI_SETTING_KEY: civitaiKey,
     COMFY_CLOUD_SETTING_KEY: comfyCloudKey,
     PROVIDER_KEYS_SETTING_KEY: providerKeysKey,
+    COMFY_ORG_SETTING_KEY,
+    LEGACY_COMFY_ORG_SETTING_KEY,
     Object,
   })
   return { handlers, current: () => settings }
@@ -80,4 +83,18 @@ test('generic settings IPC never exposes or replaces the direct cloud-provider k
   assert.equal((await handlers['settings:set']({}, 'providerKeys', { fal: { keyEnc: 'evil' } })).success, false)
   assert.equal((await handlers['settings:delete']({}, 'providerKeys')).success, false)
   assert.equal(current().providerKeys.fal.keyEnc, 'ZW5j')
+})
+
+test('generic settings IPC never exposes or replaces the Comfy.org partner key', async () => {
+  const { handlers, current } = loadHandlers({ theme: 'dark', comfyOrg: { keyEnc: 'ZW5j' }, comfyApiKeyComfyOrg: 'comfyui-plain' })
+  assert.deepEqual(Object.keys(await handlers['settings:get']({}, undefined)).sort(), ['theme'])
+  assert.equal(await handlers['settings:get']({}, 'comfyOrg'), null)
+  // The legacy plain value (before its migration) is shielded too.
+  assert.equal(await handlers['settings:get']({}, 'comfyApiKeyComfyOrg'), null)
+  assert.equal((await handlers['settings:set']({}, 'comfyOrg', { keyEnc: 'evil' })).success, false)
+  assert.equal((await handlers['settings:set']({}, 'comfyApiKeyComfyOrg', 'comfyui-evil')).success, false)
+  assert.equal((await handlers['settings:delete']({}, 'comfyOrg')).success, false)
+  assert.equal((await handlers['settings:delete']({}, 'comfyApiKeyComfyOrg')).success, false)
+  assert.deepEqual(current().comfyOrg, { keyEnc: 'ZW5j' })
+  assert.equal(current().comfyApiKeyComfyOrg, 'comfyui-plain')
 })

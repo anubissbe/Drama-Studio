@@ -696,6 +696,23 @@ contextBridge.exposeInMainWorld('electronAPI', {
     },
   },
   /**
+   * Comfy.org partner key for paid API nodes in the local ComfyUI. The key
+   * goes in through saveKey and never comes back out (settings answer
+   * { hasKey }); queuePrompt hands main the /prompt payload and main adds the
+   * key as extra_data on its way to the ComfyUI on this computer.
+   */
+  comfyOrg: {
+    getSettings: () => ipcRenderer.invoke('comfy-org:settings:get'),
+    saveKey: (key) => ipcRenderer.invoke('comfy-org:settings:save', String(key || '')),
+    forgetKey: () => ipcRenderer.invoke('comfy-org:key:forget'),
+    testKey: () => ipcRenderer.invoke('comfy-org:key:test'),
+    getBalance: () => ipcRenderer.invoke('comfy-org:balance'),
+    queuePrompt: (payload = {}) => ipcRenderer.invoke('comfy-org:queue-prompt', {
+      httpBase: String(payload?.httpBase || ''),
+      payload: payload?.payload && typeof payload.payload === 'object' ? payload.payload : null,
+    }),
+  },
+  /**
    * Comfy Cloud (comfy.org) execution. The API key goes in through
    * saveCloudKey and never comes back out; running a workflow hands main the
    * API-format graph, and the saved output paths come back when it finishes.

@@ -90,7 +90,7 @@ test('engine limits and request checks', () => {
 // The real checker and registry, bundled with a stubbed ComfyUI client.
 const STUBS = {
   './comfyui': `let key = 'test-key'; const queued = []
-    export const comfyui = { getComfyOrgApiKey: async () => key, getObjectInfo: async () => ({}),
+    export const comfyui = { hasComfyOrgApiKey: async () => Boolean(key), getObjectInfo: async () => ({}),
       queuePrompt: async (wf) => { queued.push(wf); return 'prompt-' + queued.length } }
     export const __setKey = (k) => { key = k }; export const __queued = queued; export default comfyui`,
   './fileSystem': 'export const importAsset = async () => ({}); export const isElectron = () => false',

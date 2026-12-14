@@ -14,19 +14,16 @@ import {
   COMFY_PARTNER_DASHBOARD_URL,
   COMFY_PARTNER_WORKFLOWS,
   clearComfyPartnerApiKey,
-  getComfyPartnerApiKey,
+  hasComfyPartnerApiKey,
   openComfyPartnerDashboard,
   saveComfyPartnerApiKey,
   validateComfyPartnerApiKey,
 } from '../services/comfyPartnerAuth'
 import { useI18n } from '../i18n/I18nContext'
 
-function maskKey(value) {
-  const raw = String(value || '').trim()
-  if (!raw) return ''
-  if (raw.length <= 10) return `${raw.slice(0, 3)}••••${raw.slice(-2)}`
-  return `${raw.slice(0, 6)}••••••${raw.slice(-4)}`
-}
+// The saved key stays in the main process (encrypted); the window only knows
+// that one exists, so the "saved" row shows a fixed mask.
+const SAVED_KEY_MASK = '••••••••••••'
 
 /**
  * Shared modal for adding, replacing, or removing the Comfy.org partner API key.
@@ -43,7 +40,7 @@ export default function ApiKeyDialog({
   subhead,
 }) {
   const { t } = useI18n()
-  const [existingKey, setExistingKey] = useState('')
+  const [hasExisting, setHasExisting] = useState(false)
   const [draftKey, setDraftKey] = useState('')
   const [showKey, setShowKey] = useState(false)
   const [validation, setValidation] = useState({ state: 'idle', message: '' })
@@ -58,9 +55,9 @@ export default function ApiKeyDialog({
     let cancelled = false
     const load = async () => {
       try {
-        const stored = await getComfyPartnerApiKey()
+        const stored = await hasComfyPartnerApiKey()
         if (cancelled) return
-        setExistingKey(stored)
+        setHasExisting(Boolean(stored))
         setDraftKey('')
         setShowKey(false)
         setValidation({ state: 'idle', message: '' })
@@ -176,7 +173,7 @@ export default function ApiKeyDialog({
     setError('')
     try {
       await clearComfyPartnerApiKey()
-      setExistingKey('')
+      setHasExisting(false)
       setDraftKey('')
       setValidation({ state: 'idle', message: '' })
       setSaving(false)
@@ -190,7 +187,6 @@ export default function ApiKeyDialog({
   if (!open) return null
 
   const hasDraft = Boolean(String(draftKey || '').trim())
-  const hasExisting = Boolean(String(existingKey || '').trim())
 
   return (
     <div
@@ -251,7 +247,7 @@ export default function ApiKeyDialog({
                   <div>
                     <div className="text-sm text-sf-text-primary">{t('apiKey.alreadySaved')}</div>
                     <div className="mt-0.5 font-mono text-[11px] text-sf-text-muted">
-                      {maskKey(existingKey)}
+                      {SAVED_KEY_MASK}
                     </div>
                   </div>
                 </div>

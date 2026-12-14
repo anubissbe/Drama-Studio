@@ -28,7 +28,7 @@ import { startGuidedTour } from '../services/guidedTour'
 import {
   COMFY_PARTNER_KEY_CHANGED_EVENT,
   COMFY_PARTNER_WORKFLOWS,
-  getComfyPartnerApiKey,
+  hasComfyPartnerApiKey,
 } from '../services/comfyPartnerAuth'
 import { useI18n } from '../i18n/I18nContext'
 
@@ -210,9 +210,9 @@ export default function GettingStartedModal({
       }
 
       try {
-        const partnerKey = await getComfyPartnerApiKey()
+        const partnerKey = await hasComfyPartnerApiKey()
         if (!cancelled) {
-          setPartnerKeyConfigured(Boolean(String(partnerKey || '').trim()))
+          setPartnerKeyConfigured(Boolean(partnerKey))
         }
       } catch {
         if (!cancelled) {

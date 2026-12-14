@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Security: your Comfy.org API key (for paid API nodes) is now stored encrypted, like the Comfy Cloud and CivitAI keys, and the app window can no longer read it back. A key saved by an older version is encrypted automatically on first start and keeps working.
 - Fixed: the two timeline nudge keys (Alt+Left and Alt+Right) now have names in Settings › Hotkeys, in English and Japanese.
 - Fixed: AI sound effects (foley) and object removal now show under their goal (Sound and music; Fix and upscale) in Generate's By goal view instead of Other workflows.
 - Under the hood: the app is now built with Vite 8 and Tailwind CSS 4. The look and theme colors are unchanged, apart from a few subtle tints that were always meant to show: active toolbar toggles and the audio meter ticks.

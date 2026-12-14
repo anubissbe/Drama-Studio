@@ -29,7 +29,7 @@ import ApiKeyDialog from './ApiKeyDialog'
 import {
   COMFY_PARTNER_KEY_CHANGED_EVENT,
   COMFY_PARTNER_WORKFLOWS,
-  getComfyPartnerApiKey,
+  hasComfyPartnerApiKey,
   openComfyPartnerDashboard,
 } from '../services/comfyPartnerAuth'
 import {
@@ -271,7 +271,7 @@ function GeneralTab({ initialSection = null }) {
   const [showCloudCreditBalance, setShowCloudCreditBalanceState] = useState(() => getShowCloudCreditBalance())
   const [showDiscoverTab, setShowDiscoverTabState] = useState(getShowDiscoverTab)
   const [pexelsApiKey, setPexelsApiKeyLocal] = useState('')
-  const [comfyOrgApiKey, setComfyOrgApiKey] = useState('')
+  const [comfyOrgApiKey, setComfyOrgApiKey] = useState(false)
   const [apiKeyDialogOpen, setApiKeyDialogOpen] = useState(false)
   const [settingsSaved, setSettingsSaved] = useState(false)
   const [activeSection, setActiveSection] = useState(() => resolveInitialSection(initialSection))
@@ -358,10 +358,10 @@ function GeneralTab({ initialSection = null }) {
       }
 
       try {
-        const next = await getComfyPartnerApiKey()
-        setComfyOrgApiKey(next)
+        const next = await hasComfyPartnerApiKey()
+        setComfyOrgApiKey(Boolean(next))
       } catch {
-        setComfyOrgApiKey('')
+        setComfyOrgApiKey(false)
       }
 
       try {
@@ -490,7 +490,7 @@ function GeneralTab({ initialSection = null }) {
   // other surface (Onboarding, Workflow Setup gallery, Generate tab).
   useEffect(() => {
     const handler = () => {
-      getComfyPartnerApiKey().then((value) => setComfyOrgApiKey(value || '')).catch(() => {})
+      hasComfyPartnerApiKey().then((value) => setComfyOrgApiKey(Boolean(value))).catch(() => {})
     }
     window.addEventListener(COMFY_PARTNER_KEY_CHANGED_EVENT, handler)
     return () => window.removeEventListener(COMFY_PARTNER_KEY_CHANGED_EVENT, handler)
@@ -1855,7 +1855,7 @@ function GeneralTab({ initialSection = null }) {
       <ApiKeyDialog
         open={apiKeyDialogOpen}
         onClose={() => setApiKeyDialogOpen(false)}
-        onSaved={(value) => setComfyOrgApiKey(value || '')}
+        onSaved={(value) => setComfyOrgApiKey(Boolean(value))}
       />
 
       <div className="flex shrink-0 items-center justify-between gap-4 border-t border-sf-dark-700 px-5 py-4">

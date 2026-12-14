@@ -84,8 +84,13 @@ lands where every other generation lands. Progress is pushed over
   into the project; Cloud's own URLs expire, so the downloaded files are what
   the project keeps.
 - Cloud's `metadata` labels are refused on Cloud today, so the app sends only
-  the graph (and the Comfy.org key as `extra_data.api_key_comfy_org` when
-  partner nodes need it).
+  the graph.
+- The separate Comfy.org partner key (paid API nodes in a *local* ComfyUI) is
+  stored the same way, as `comfyOrg.keyEnc` (`electron/comfyOrgKey.cjs`). The
+  window only learns `{ hasKey }`; main adds the key as
+  `extra_data.api_key_comfy_org` when it posts `/prompt` to the ComfyUI on this
+  computer (loopback only). An old plain `comfyApiKeyComfyOrg` value is
+  encrypted and removed on first start.
 
 ## Verification
 

@@ -521,8 +521,7 @@ export async function checkWorkflowDependencies(workflowId, options = {}) {
 
   let missingAuth = false
   if (pack.requiresComfyOrgApiKey) {
-    const apiKey = await comfyui.getComfyOrgApiKey()
-    missingAuth = !String(apiKey || '').trim()
+    missingAuth = !(await comfyui.hasComfyOrgApiKey())
   }
 
   // Filesystem fallback: ComfyUI's object_info sometimes can't enumerate the

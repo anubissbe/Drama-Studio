@@ -10,7 +10,7 @@
 import { buildSetupReport } from '../utils/setupDoctorReport'
 import { checkLocalComfyConnection, hydrateLocalComfyConnection } from './localComfyConnection'
 import { getLocalCaptionEngineStatus, installLocalCaptionEngine } from './captionLocalTranscription'
-import { getComfyPartnerApiKey } from './comfyPartnerAuth'
+import { hasComfyPartnerApiKey } from './comfyPartnerAuth'
 import { isCloudOnlyStatus } from '../utils/comfySetupGateFlow.mjs'
 import { getPexelsApiKey } from './pexelsSettings'
 
@@ -35,7 +35,7 @@ export async function gatherSetupFacts({ projectsPath } = {}) {
       const result = await checkLocalComfyConnection({ port: connection.port, timeoutMs: COMFY_TIMEOUT_MS })
       return { ...result, httpBase: result?.httpBase || connection.httpBase }
     }, { ok: false }),
-    settle(() => getComfyPartnerApiKey(), ''),
+    settle(() => hasComfyPartnerApiKey(), false),
     settle(() => getPexelsApiKey(), ''),
     settle(() => api?.comfyBridge?.getStatus?.()),
     settle(() => api?.comfyLauncher?.getConfig?.()),
@@ -48,7 +48,7 @@ export async function gatherSetupFacts({ projectsPath } = {}) {
     native: native || {},
     captionEngine,
     comfy,
-    cloudKeyConfigured: Boolean(String(cloudKey || '').trim()),
+    cloudKeyConfigured: cloudKey === true,
     pexelsConfigured: Boolean(String(pexelsKey || '').trim()),
     bridge: bridgeStatus ? { installed: Boolean(bridgeStatus.installed), state: bridgeStatus.state || null } : null,
     launcher,

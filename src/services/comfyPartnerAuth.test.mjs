@@ -65,3 +65,59 @@ test('an empty key is invalid without a request', async () => {
     stub.restore()
   }
 })
+
+// Desktop bridge: the window only ever learns { hasKey }; an old plain copy in
+// localStorage is handed to the main process once and removed.
+function installBridge({ hasKey = false, local = null } = {}) {
+  const store = new Map(local === null ? [] : [['comfystudio-comfy-api-key', local]])
+  const saved = []
+  let mainHasKey = hasKey
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  }
+  globalThis.window = {
+    dispatchEvent: () => true,
+    electronAPI: {
+      comfyOrg: {
+        getSettings: async () => ({ success: true, hasKey: mainHasKey, encryptionAvailable: true }),
+        saveKey: async (key) => { saved.push(key); mainHasKey = true; return { success: true, hasKey: true } },
+        forgetKey: async () => { mainHasKey = false; return { success: true, hasKey: false } },
+      },
+    },
+  }
+  if (typeof globalThis.CustomEvent === 'undefined') {
+    globalThis.CustomEvent = class CustomEvent { constructor(type, init) { this.type = type; this.detail = init?.detail } }
+  }
+  return { store, saved, restore: () => { delete globalThis.window; delete globalThis.localStorage } }
+}
+
+test('desktop: a legacy localStorage key moves to main once and is removed', async () => {
+  const env = installBridge({ local: 'comfyui-legacy' })
+  try {
+    const auth = await import(`./comfyPartnerAuth.js?bridge=${Date.now()}`)
+    assert.deepEqual(await auth.getComfyPartnerKeyStatus(), { hasKey: true, encryptionAvailable: true })
+    assert.deepEqual(env.saved, ['comfyui-legacy'])
+    assert.equal(env.store.has('comfystudio-comfy-api-key'), false)
+    assert.equal(auth.getComfyPartnerApiKeyForWebPreview(), '')
+    assert.equal(await auth.hasComfyPartnerApiKey(), true)
+    assert.equal(env.saved.length, 1)
+  } finally {
+    env.restore()
+  }
+})
+
+test('desktop: saving goes to main and never to localStorage', async () => {
+  const env = installBridge()
+  try {
+    const auth = await import(`./comfyPartnerAuth.js?save=${Date.now()}`)
+    assert.equal(await auth.hasComfyPartnerApiKey(), false)
+    assert.deepEqual(await auth.saveComfyPartnerApiKey(' comfyui-new '), { success: true, hasKey: true })
+    assert.deepEqual(env.saved, ['comfyui-new'])
+    assert.equal(env.store.size, 0)
+    assert.deepEqual(await auth.clearComfyPartnerApiKey(), { success: true, hasKey: false })
+  } finally {
+    env.restore()
+  }
+})

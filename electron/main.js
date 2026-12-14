@@ -95,6 +95,7 @@ const { loadComfyModelPaths, normalizeModelSearchKey, resolveModelDownloadFolder
 const { listModelFolderFiles } = require('./modelFolderListing.cjs')
 const { CIVITAI_SETTING_KEY, createCivitaiBrowser } = require('./civitaiBrowser.cjs')
 const { COMFY_CLOUD_SETTING_KEY, createComfyCloud } = require('./comfyCloud.cjs')
+const { COMFY_ORG_SETTING_KEY, LEGACY_COMFY_ORG_SETTING_KEY, createComfyOrgKey } = require('./comfyOrgKey.cjs')
 const { PROVIDER_KEYS_SETTING_KEY, createElectronProviderFetch, createProviderGateway, registerProviderIpc } = require('./providerGateway.cjs')
 const { createCivitaiMcpBridge } = require('./civitaiMcp.cjs')
 const { createCivitaiInstalledChecker } = require('./civitaiInstalled.cjs')
@@ -5055,13 +5056,14 @@ ipcMain.handle('fonts:listSystem', async (_event, forceRefresh = false) => (
   listSystemFonts({ forceRefresh: forceRefresh === true })
 ))
 
-// Assistant API keys (and the sound-effects R2 keys, the CivitAI token and the
-// direct cloud-provider keys) live in settings.json but belong to the main process: they are written
+// Assistant API keys (and the sound-effects R2 keys, the CivitAI token, the
+// Comfy Cloud and Comfy.org keys and the direct cloud-provider keys) live in
+// settings.json but belong to the main process: they are written
 // through llm:setApiKey / civitai:settings:save (with their checks) and read by
 // the main process. The generic settings IPC never returns or replaces them.
 const isMainOnlySettingKey = (key) => typeof key === 'string' && (
   key.startsWith('chatApiKey.') || key === 'sfxR2' || key === CIVITAI_SETTING_KEY || key === COMFY_CLOUD_SETTING_KEY
-  || key === PROVIDER_KEYS_SETTING_KEY
+  || key === PROVIDER_KEYS_SETTING_KEY || key === COMFY_ORG_SETTING_KEY || key === LEGACY_COMFY_ORG_SETTING_KEY
 )
 
 ipcMain.handle('settings:get', async (event, key) => {
@@ -6105,6 +6107,16 @@ const comfyCloud = createComfyCloud({
   },
 })
 
+// Comfy.org partner key for paid API nodes in the local ComfyUI. Stored as
+// safeStorage ciphertext; the window only learns whether one is saved, and the
+// key is added to `extra_data` here when a prompt goes to the local ComfyUI.
+const comfyOrgKey = createComfyOrgKey({
+  fetchImpl: (url, init) => net.fetch(url, init),
+  readSettings: () => readSettingsRaw(),
+  writeSettings: (updater) => writeSettingsRaw(updater),
+  safeStorage,
+})
+
 // Direct cloud providers (your own fal.ai / Gemini API keys). Keys, requests,
 // polling and downloads stay in this process; the window gets saved paths and
 // progress only. Works without ComfyUI (cloud-only mode included).
@@ -6181,6 +6193,12 @@ civitaiHandle('civitai:installed', async (payload) => {
   return { available: true, folder, results }
 })
 civitaiHandle('civitai:install', (payload) => civitaiBrowser.installModel(payload && typeof payload === 'object' ? payload : {}))
+comfyCloudHandle('comfy-org:settings:get', () => comfyOrgKey.describeSettings())
+comfyCloudHandle('comfy-org:settings:save', (input) => comfyOrgKey.saveKey(typeof input === 'string' ? input : input?.key))
+comfyCloudHandle('comfy-org:key:forget', () => comfyOrgKey.forgetKey())
+comfyCloudHandle('comfy-org:key:test', () => comfyOrgKey.testKey())
+comfyCloudHandle('comfy-org:balance', () => comfyOrgKey.getBalance())
+comfyCloudHandle('comfy-org:queue-prompt', (input) => comfyOrgKey.queuePrompt(input && typeof input === 'object' ? input : {}))
 comfyCloudHandle('comfy-cloud:settings:get', () => comfyCloud.describeSettings())
 comfyCloudHandle('comfy-cloud:settings:save', (input) => comfyCloud.saveKey(typeof input === 'string' ? input : input?.key))
 comfyCloudHandle('comfy-cloud:key:forget', () => comfyCloud.forgetKey())
@@ -8344,6 +8362,12 @@ app.whenReady().then(async () => {
   installRequestHeaderRewrite()
   try { await assistantKeys.migrate() } catch {
     console.warn('[Assistant] Saved keys could not be encrypted. Unlock your OS keychain before using cloud providers.')
+  }
+  try {
+    const result = await comfyOrgKey.migrate()
+    if (result?.reason === 'no-encryption') console.warn('[Comfy.org] The saved API key stays unencrypted until the OS keychain is available.')
+  } catch (error) {
+    console.warn('[Comfy.org] Saved API key could not be encrypted:', error?.message || error)
   }
   mcpServer = createComfyStudioMcpServer({
     port: DEFAULT_MCP_PORT,

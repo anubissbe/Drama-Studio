@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { Coins, AlertTriangle, Loader2 } from 'lucide-react'
 import {
-  getComfyPartnerApiKey,
+  hasComfyPartnerApiKey,
   COMFY_PARTNER_KEY_CHANGED_EVENT,
   COMFY_PARTNER_CREDITS_LOW_EVENT,
 } from '../services/comfyPartnerAuth'
@@ -72,8 +72,8 @@ function CreditsChip({ className = '', size = 'sm' }) {
         }
       }
 
-      const key = await getComfyPartnerApiKey()
-      if (!key) {
+      const hasKey = await hasComfyPartnerApiKey()
+      if (!hasKey) {
         if (!mountedRef.current) return
         setBalance((prev) => prev.status === 'low' || Number.isFinite(prev.credits)
           ? prev
@@ -109,7 +109,7 @@ function CreditsChip({ className = '', size = 'sm' }) {
     let cancelled = false
 
     const load = async () => {
-      const key = await getComfyPartnerApiKey()
+      const key = await hasComfyPartnerApiKey()
       if (cancelled) return
       setHasKey(Boolean(key))
     }

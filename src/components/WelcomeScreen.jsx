@@ -12,7 +12,7 @@ import GettingStartedModal from './GettingStartedModal'
 import ApiKeyDialog from './ApiKeyDialog'
 import SettingsModal from './SettingsModal'
 import {
-  getComfyPartnerApiKey,
+  hasComfyPartnerApiKey,
   COMFY_PARTNER_KEY_CHANGED_EVENT,
 } from '../services/comfyPartnerAuth'
 import { resolveThumbnailUrl } from '../utils/projectThumbnail'
@@ -111,8 +111,8 @@ function WelcomeScreen() {
     let cancelled = false
     const hydrate = async () => {
       try {
-        const key = await getComfyPartnerApiKey()
-        if (!cancelled) setPartnerKeyConfigured(Boolean(String(key || '').trim()))
+        const key = await hasComfyPartnerApiKey()
+        if (!cancelled) setPartnerKeyConfigured(Boolean(key))
       } catch {
         if (!cancelled) setPartnerKeyConfigured(false)
       }
