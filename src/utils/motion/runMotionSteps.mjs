@@ -29,6 +29,7 @@ export async function runMotionSteps(built, {
   const skipped = []
   const pending = []
   let timelineId = null
+  let timelineName = null
   let checkpointId = null
 
   const need = (map, key, what) => {
@@ -62,10 +63,13 @@ export async function runMotionSteps(built, {
           break
         }
         case 'createTimeline': {
+          // The name the timeline really gets ("… (2)" next to an older build).
+          timelineName = uniqueTimelineName(step.name)
           const result = await run('create_timeline', {
-            name: uniqueTimelineName(step.name), width: step.width, height: step.height, switchToTimeline: true, previewOnly: false,
+            name: timelineName, width: step.width, height: step.height, switchToTimeline: true, previewOnly: false,
           })
           timelineId = result?.timeline?.id || result?.currentTimelineId || null
+          if (result?.timeline?.name) timelineName = String(result.timeline.name)
           break
         }
         case 'useMainTrack': {
@@ -165,5 +169,5 @@ export async function runMotionSteps(built, {
   // finishBuild in services/motion/motionApply.js), not one clip at a time.
   if (timelineId) await finishBuild({ timelineId, checkpointId })
   onProgress({ index: steps.length, total: steps.length, label: 'done' })
-  return { timelineId, checkpointId, clipCount: Object.keys(clips).length, trackCount: Object.keys(tracks).length, skipped, pending }
+  return { timelineId, timelineName, checkpointId, clipCount: Object.keys(clips).length, trackCount: Object.keys(tracks).length, skipped, pending }
 }

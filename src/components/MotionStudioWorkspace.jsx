@@ -32,7 +32,7 @@ import { describeSteps, editPlanToSteps } from '../utils/motion/editPlanToSteps.
 import { reviewEditPlan } from '../utils/motion/review.mjs'
 import { formatTimestamp } from '../utils/motion/renderedReview.mjs'
 import { FIELD_BASE_CLASS, ROLE_SELECT_CLASS } from '../utils/motion/motionUi.mjs'
-import { pickActiveProductionId, removeProduction as removeFromList, restoreProduction, revisionStrategy, watchChatModel } from '../utils/motion/productions.mjs'
+import { cutCheckFor, pickActiveProductionId, removeProduction as removeFromList, restoreProduction, revisionNoteKind, revisionStrategy, watchChatModel } from '../utils/motion/productions.mjs'
 
 const button = 'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40'
 const primary = `${button} bg-sf-accent text-sf-dark-900 hover:brightness-110`
@@ -60,9 +60,17 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
   // Recipes from imported packs (pack.json in the app data folder), checked
   // again on every load; reloaded when Import pack keeps new ones.
   const [packRecipes, setPackRecipes] = useState([])
+  // Until the first load ends, a pack production's recipe is unknown, not
+  // missing: show neither the missing-recipe screen nor its steps yet.
+  const [packsLoaded, setPacksLoaded] = useState(false)
   useEffect(() => {
     let alive = true
-    const reload = () => { loadPackMotionRecipes().then(({ recipes: list }) => { if (alive) setPackRecipes(list) }).catch(() => {}) }
+    const reload = () => {
+      loadPackMotionRecipes()
+        .then(({ recipes: list }) => { if (alive) setPackRecipes(list) })
+        .catch(() => {})
+        .finally(() => { if (alive) setPacksLoaded(true) })
+    }
     reload()
     window.addEventListener(PACK_MOTION_RECIPES_EVENT, reload)
     return () => { alive = false; window.removeEventListener(PACK_MOTION_RECIPES_EVENT, reload) }
@@ -87,7 +95,8 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
   const [progress, setProgress] = useState(null)
   const [model, setModel] = useState({ label: '', model: '' })
   // "Check the finished cut": results live for this session only.
-  const [cutCheck, setCutCheck] = useState({ status: 'idle', productionId: null, findings: [], progress: null, error: '' })
+  // Keyed by production AND timeline: a rebuilt version starts unchecked.
+  const [cutCheck, setCutCheck] = useState({ status: 'idle', productionId: null, timelineId: null, findings: [], progress: null, error: '' })
   const cutCheckAbort = useRef(null)
   // Session-only undo for a deleted production and for a revision.
   const [removedNotice, setRemovedNotice] = useState(null)
@@ -128,7 +137,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
   const keep = (value) => refsToAssetIds(value, inventory)
   const built = useMemo(() => { try { return editPlan?.cuts?.length ? editPlanToSteps(editPlan, { footageSpine: recipe?.spine === 'footage' }) : null } catch { return null } }, [editPlan, recipe?.spine])
   const summary = built ? describeSteps(built) : null
-  const findings = useMemo(() => (editPlan ? reviewEditPlan(editPlan, { brief, recipe }) : []), [editPlan, brief, recipe])
+  const findings = useMemo(() => (editPlan && recipe ? reviewEditPlan(editPlan, { brief, recipe }) : []), [editPlan, brief, recipe])
 
   const save = (changes) => {
     const next = productions.map((item) => (item.id === activeId ? { ...item, ...changes, updatedAt: nowIso() } : item))
@@ -210,7 +219,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
   })
   const doApply = () => run('apply', async () => {
     const result = await applyMotionSteps(built, { onProgress: setProgress })
-    save({ applied: { timelineId: result.timelineId, at: nowIso(), name: built.timelineName }, stage: 'review' })
+    save({ applied: { timelineId: result.timelineId, at: nowIso(), name: result.timelineName || built.timelineName }, stage: 'review' })
     if (result.skipped.length) setError(tr('applySkipped', { list: result.skipped.map((s) => (s.reason ? `${s.op} (${s.reason})` : s.op)).join(', ') }, 'Done. Some optional steps were skipped: {{list}}.'))
   })
   // Tighter / calmer keeps an approved storyboard: the AI rebuilds the edit
@@ -244,7 +253,8 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
     const controller = new AbortController()
     cutCheckAbort.current = controller
     const productionId = production.id
-    setCutCheck({ status: 'running', productionId, findings: [], progress: null, error: '' })
+    const timelineId = production.applied.timelineId || null
+    setCutCheck({ status: 'running', productionId, timelineId, findings: [], progress: null, error: '' })
     try {
       const musicAssetIds = inventory.filter((item) => item.role === 'music').map((item) => item.assetId)
       const result = await runRenderedReview({
@@ -253,10 +263,10 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
         signal: controller.signal,
         onProgress: (progress) => { if (!controller.signal.aborted) setCutCheck((state) => ({ ...state, progress })) },
       })
-      if (!controller.signal.aborted) setCutCheck({ status: 'done', productionId, findings: result.findings, progress: null, error: '' })
+      if (!controller.signal.aborted) setCutCheck({ status: 'done', productionId, timelineId, findings: result.findings, progress: null, error: '' })
     } catch (err) {
-      if (err?.name === 'AbortError' || controller.signal.aborted) setCutCheck({ status: 'idle', productionId, findings: [], progress: null, error: '' })
-      else setCutCheck({ status: 'error', productionId, findings: [], progress: null, error: err?.message || String(err) })
+      if (err?.name === 'AbortError' || controller.signal.aborted) setCutCheck({ status: 'idle', productionId, timelineId, findings: [], progress: null, error: '' })
+      else setCutCheck({ status: 'error', productionId, timelineId, findings: [], progress: null, error: err?.message || String(err) })
     } finally {
       if (cutCheckAbort.current === controller) cutCheckAbort.current = null
     }
@@ -272,7 +282,8 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
     }
     useTimelineStore.getState().setPlayheadPosition?.(seconds, { snap: false })
   }
-  const cutCheckHere = cutCheck.productionId === production?.id ? cutCheck : { status: 'idle', findings: [], progress: null, error: '' }
+  const cutCheckHere = cutCheckFor(cutCheck, production)
+  const reviseNote = revisionNoteKind(production ? revisionStrategy(production, { hasModel }) : 'quick')
 
   if (!hasProject) {
     return <div className="flex flex-1 items-center justify-center text-sm text-sf-text-muted">{tr('noProject', undefined, 'Open a project to use Motion Studio.')}</div>
@@ -317,7 +328,9 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
       </aside>
 
       <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-        {!picking && production && !recipe ? (
+        {!picking && production && !recipe && !packsLoaded ? (
+          <div className="flex items-center justify-center gap-2 px-6 py-12 text-xs text-sf-text-muted" data-testid="motion-loading-recipe"><Loader2 className="h-3.5 w-3.5 animate-spin" />{tr('loadingRecipe', undefined, 'Loading recipes…')}</div>
+        ) : !picking && production && !recipe ? (
           <section className="mx-auto max-w-2xl space-y-3 px-6 py-8" data-testid="motion-missing-recipe">
             <p className="flex items-start gap-2 rounded-md border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-sm text-sf-text-secondary"><Info className="mt-0.5 h-4 w-4 shrink-0 text-sf-accent" />{tr('missingRecipe', undefined, 'This production uses a recipe from a pack that is not installed. Import the pack again to keep working on it, or start a new production.')}</p>
             <button type="button" className={quiet} onClick={() => setPicking(true)}><Plus className="h-3.5 w-3.5" />{tr('newProduction', undefined, 'New production')}</button>
@@ -542,8 +555,10 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className={quiet} onClick={() => doRevise('energetic')} disabled={Boolean(busy)} data-testid="motion-tighter">{tr('tighter', undefined, 'Make it tighter')}</button>
                   <button type="button" className={quiet} onClick={() => doRevise('calm')} disabled={Boolean(busy)} data-testid="motion-calmer">{tr('calmer', undefined, 'Make it calmer')}</button>
-                  <span className="self-center text-[11px] text-sf-text-muted">{revisionStrategy(production, { hasModel }) === 'quick'
+                  <span className="self-center text-[11px] text-sf-text-muted" data-testid="motion-revise-note">{reviseNote === 'quick'
                     ? tr('reviseNoteQuick', undefined, 'Revisions assemble the edit again at the new pace; press Create timeline again to make a new version.')
+                    : reviseNote === 'replace'
+                    ? tr('reviseNoteReplace', undefined, 'No AI model is set, so a revision replaces your storyboard edit with a quick assembly at the new pace. Choose a model in Settings › Agents to keep the storyboard.')
                     : tr('reviseNotePlan', undefined, 'Revisions rebuild the edit from your approved storyboard at the new pace; press Create timeline again to make a new version.')}</span>
                 </div>
               </section>

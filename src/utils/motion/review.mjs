@@ -3,7 +3,10 @@
 
 const fmt = (seconds) => `${Math.round(seconds)} s`
 
-export function reviewEditPlan(plan, { brief = {}, recipe = null } = {}) {
+export function reviewEditPlan(plan, { brief: briefIn = null, recipe = null } = {}) {
+  // null comes in while a pack recipe is still loading (or is not installed):
+  // a default parameter only covers undefined.
+  const brief = briefIn || {}
   const findings = []
   const add = (level, id, text) => findings.push({ level, id, text })
   if (!plan || !plan.cuts?.length) {
@@ -29,7 +32,10 @@ export function reviewEditPlan(plan, { brief = {}, recipe = null } = {}) {
     add('warn', 'music-short', 'The music ends before the video does. Pick a longer track, or trim the end in the editor.')
   }
   if (!plan.music && recipe?.roles?.includes('music') && recipe?.defaults?.music !== false) add('info', 'no-music', 'There is no music. Add a song in Elements, or generate one in Generate › Audio.')
-  if (recipe?.endCard && !String(brief.mustInclude || '').trim()) add('info', 'no-cta', 'There is no call to action. Add one in Brief so the video ends on a clear next step.')
+  // Only a recipe whose call to action is required nags about a missing one;
+  // an optional end card (Social short, Cinematic teaser) is the creator's call.
+  const ctaRequired = recipe?.endCard && !(recipe.questions || []).some((q) => q?.id === 'mustInclude' && q.optional)
+  if (ctaRequired && !String(brief.mustInclude || '').trim()) add('info', 'no-cta', 'There is no call to action. Add one in Brief so the video ends on a clear next step.')
   if (plan.overlays.some((overlay) => overlay.text.length > 60)) add('info', 'long-title', 'A title is long for the screen. Shorter titles read better, especially on phones.')
   if (plan.aspect === '9:16' && plan.overlays.length === 0) add('info', 'no-hook', 'Vertical videos do better with a short title or hook in the first seconds.')
   if (plan.voice.length && !plan.captions) add('info', 'no-captions', 'There is speech but no captions. Most people watch muted: add captions with Timeline toolbar › Captions.')

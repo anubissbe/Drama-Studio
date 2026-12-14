@@ -119,6 +119,28 @@ export function meanLumaFromRgba(data) {
   return sum / pixels / 255
 }
 
+/** A captions overlay: live captions clip, caption render, or anything on a Captions track. */
+export function isCaptionOverlay(clip, track = null) {
+  return Boolean(
+    clip?.type === 'captions'
+    || clip?.overlayKind === 'captions'
+    || clip?.captionScope
+    || clip?.metadata?.captionScope
+    || track?.role === 'captions'
+  )
+}
+
+/**
+ * Does the frame at this time show picture? `activeClips` is
+ * timelineStore.getActiveClipsAtTime()'s [{ clip, track }]. Captions do not
+ * count: over a gap they draw text on black, which would hide the gap from
+ * the black-frame check (Motion Studio puts one captions clip over the whole
+ * cut on every voice-led recipe).
+ */
+export function hasPictureAt(activeClips = []) {
+  return (activeClips || []).some(({ clip, track } = {}) => track?.type === 'video' && !isCaptionOverlay(clip, track))
+}
+
 /** End of the last enabled clip: the length of the finished cut. */
 export function programDurationOf(clips = []) {
   return (clips || []).reduce((max, clip) => (clip && clip.enabled !== false ? Math.max(max, (Number(clip.startTime) || 0) + (Number(clip.duration) || 0)) : max), 0)

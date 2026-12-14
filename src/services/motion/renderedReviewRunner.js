@@ -12,6 +12,7 @@ import { measureIntegratedLoudness } from '../../utils/audioAnalysisDsp.mjs'
 import {
   RENDERED_REVIEW_DEFAULTS,
   dipSpansFromTimeline,
+  hasPictureAt,
   meanLumaFromRgba,
   musicSpansFromTimeline,
   programDurationOf,
@@ -114,9 +115,9 @@ export async function runRenderedReview({ timelineId, musicAssetIds = [], signal
       check()
       report('frames', i, steps)
       const time = Math.min(duration - 0.001, i * stepSeconds + 0.001)
-      const visible = (useTimelineStore.getState().getActiveClipsAtTime?.(time) || []).some(({ track }) => track?.type === 'video')
-      if (!visible) {
-        // Nothing on any video track here: the export shows plain black.
+      if (!hasPictureAt(useTimelineStore.getState().getActiveClipsAtTime?.(time) || [])) {
+        // No picture on any video track here (at most captions over black):
+        // the export shows black.
         luma.push(0)
         continue
       }

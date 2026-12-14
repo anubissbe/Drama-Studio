@@ -7,6 +7,7 @@ import { isElectron, writeGeneratedOverlayToProject } from './fileSystem'
 import { generateCaptionVideoBlob } from '../utils/captionRenderer'
 import { buildKineticStyleWithColors } from '../utils/kineticCaptionRenderer'
 import { CAPTION_PRESETS, DEFAULT_CAPTION_PRESET_ID } from '../config/captionPresets'
+import { fitCuesToDuration } from '../utils/captionCueFit.mjs'
 
 // MCP-driven caption flow. Transcription and overlay rendering both outlive the
 // 60s MCP action bridge timeout, so they run here as background jobs that MCP
@@ -196,7 +197,11 @@ async function runTranscribeCaptionJob(job, { scope, language, sourceAsset, voca
       : await transcribeTimelineAudio({ onProgress, ...hintOption })
 
     const audioDuration = Number(result?.audioDuration) || 0
-    const cues = normalizeCueOrder(result?.cues || [], audioDuration)
+    // Timeline scope: the mix is the whole program, so no cue can run past
+    // it. Whisper's tail sometimes does; generate_captions would then size
+    // the captions clip past the end of the cut (see utils/captionCueFit.mjs).
+    const ordered = normalizeCueOrder(result?.cues || [], audioDuration)
+    const cues = scope === 'timeline' ? fitCuesToDuration(ordered, audioDuration) : ordered
     if (!cues.length) {
       throw new Error('Transcription returned no cues. The audio may be silent or contain no recognizable speech.')
     }

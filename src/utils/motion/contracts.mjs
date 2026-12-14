@@ -27,6 +27,8 @@ const question = (id, label, kind, extra = {}) => ({ id, label, kind, ...extra }
  *                            voice or footage instead of cutting it all
  *   titleAt: 'start'|'end'   where the quick-assembly title goes (default start)
  *   endCard: true            close on a card with the call to action
+ *                            (brief.mustInclude); when that question is
+ *                            optional the card only appears if it is filled
  *   spine: 'footage'         the longest clip is the speaker: quick assembly
  *                            keeps it in one piece (with its own sound)
  *                            instead of cycling it with the other visuals
@@ -82,6 +84,7 @@ export const RECIPES = [
   {
     id: 'social-short',
     title: 'Social short',
+    endCard: true,
     blurb: 'A punchy vertical clip with a hook in the first seconds and bold captions.',
     roles: ['footage', 'image', 'voice', 'music'],
     defaults: { aspect: '9:16', targetSeconds: 30, pace: 'energetic', transition: 'cut', music: true },
@@ -111,6 +114,7 @@ export const RECIPES = [
     title: 'Cinematic teaser',
     blurb: 'A widescreen teaser that builds in energy, with dips to black and the title revealed at the end.',
     titleAt: 'end',
+    endCard: true,
     roles: ['footage', 'image', 'music', 'sfx'],
     defaults: { aspect: '16:9', targetSeconds: 45, pace: 'energetic', transition: 'dip-to-black', music: true },
     questions: [
@@ -728,14 +732,20 @@ export function quickAssemble(inventory, brief = {}, recipe = RECIPES[0]) {
 
   const overlays = []
   const opening = clean(brief.topic, MAX_OVERLAY_CHARS)
+  const callToAction = recipe.endCard && total > 0 ? clean(brief.mustInclude, MAX_OVERLAY_CHARS) : ''
+  const cardSeconds = callToAction ? Math.min(2.5, total) : 0
   if (opening) {
     const seconds = Math.min(3, Math.max(1, total / 4))
-    overlays.push({ text: opening, start: recipe.titleAt === 'end' ? round(Math.max(0, total - seconds)) : 0, seconds: round(seconds), style: 'title' })
+    // A title at the end comes just before the end card (teaser: title, then
+    // the release line), never on top of it.
+    const start = recipe.titleAt === 'end' ? Math.max(0, total - cardSeconds - seconds) : 0
+    overlays.push({ text: opening, start: round(start), seconds: round(Math.min(seconds, Math.max(0.5, total - cardSeconds - start))), style: 'title' })
   }
-  const callToAction = recipe.endCard ? clean(brief.mustInclude, MAX_OVERLAY_CHARS) : ''
-  if (callToAction && total > 0) {
-    const seconds = Math.min(2.5, total)
-    overlays.push({ text: callToAction, start: round(Math.max(0, total - seconds)), seconds: round(seconds), style: 'caption-card' })
+  if (callToAction) {
+    // After an opening title, not on top of it, on a very short cut.
+    const titleEnd = opening && recipe.titleAt !== 'end' ? overlays[0].start + overlays[0].seconds : 0
+    const start = Math.max(titleEnd, total - cardSeconds)
+    if (total - start >= 0.5) overlays.push({ text: callToAction, start: round(start), seconds: round(total - start), style: 'caption-card' })
   }
   return {
     title: opening || recipe.title,

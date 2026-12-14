@@ -40,6 +40,24 @@ export function editSourceOf(production) {
 }
 
 /**
+ * The "Check the finished cut" result that belongs on screen for this
+ * production: only one made on the timeline it points at now. Create timeline
+ * builds a new version (a new timelineId), which starts unchecked.
+ */
+export function cutCheckFor(cutCheck, production) {
+  const idle = { status: 'idle', findings: [], progress: null, error: '' }
+  if (!cutCheck || !production?.id || cutCheck.productionId !== production.id) return idle
+  if ((cutCheck.timelineId || null) !== (production.applied?.timelineId || null)) return idle
+  return cutCheck
+}
+
+/** Which revision note fits revisionStrategy(): 'quick', 'replace' (no model) or 'plan'. */
+export function revisionNoteKind(strategy) {
+  if (strategy === 'confirm') return 'replace'
+  return strategy === 'ai' ? 'plan' : 'quick'
+}
+
+/**
  * How "Make it tighter / calmer" rebuilds the edit:
  *   'quick'   the edit was a quick assembly: assemble again at the new pace
  *   'ai'      the edit follows the approved storyboard: ask the AI again from
