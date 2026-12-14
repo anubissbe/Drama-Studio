@@ -107,6 +107,8 @@ function createCompanionLink({
   // The Store listing's ID; tests pass [] to check a link with no IDs at all.
   releaseExtensionIds = RELEASE_EXTENSION_IDS,
   log: consoleLog = () => {},
+  // Tests pass a stand-in for the pipe server.
+  createServer = createCompanionLinkServer,
 }) {
   const fileLog = createLinkFileLog(userDataDir)
   const log = (message) => { consoleLog(message); fileLog(message) }
@@ -129,7 +131,7 @@ function createCompanionLink({
     },
   })
   const pipePath = companionPipePath({ platform, username: currentUsername(), userDataDir })
-  const server = createCompanionLinkServer({
+  const server = createServer({
     pipePath,
     getSecret: () => readPairingSecret(userDataDir),
     handleRequest: service.handleRequest,
@@ -170,6 +172,15 @@ function createCompanionLink({
     if (env.DS_COMPANION_SKIP_REGISTRATION === '1') {
       registration = { registered: false, reason: 'skipped' }
       log('host registration skipped (DS_COMPANION_SKIP_REGISTRATION=1)')
+      return registration
+    }
+    // Only the window that serves the link pipe may point Chrome and Edge at
+    // its manifest. A second window (EADDRINUSE: another Drama Studio, or a
+    // test copy with its own --user-data-dir) would otherwise take the per-user
+    // HKCU registration away from the window the browser can actually reach.
+    if (serverState.listening !== true && serverState.error !== 'not-started') {
+      registration = { registered: false, reason: 'link-not-listening' }
+      log(`host registration left alone (this window does not serve the link pipe: ${serverState.error || 'not started'})`)
       return registration
     }
     const extensionIds = allowedExtensionIds()
@@ -221,8 +232,8 @@ function createCompanionLink({
       listening: serverState.listening === true,
       serverError: serverState.listening ? null : serverState.error || null,
       registered: registration.registered === true,
-      // When not registered: not-started, preparing, skipped, no-extension-ids,
-      // connector-failed, unsupported-platform or error.
+      // When not registered: not-started, preparing, skipped, link-not-listening,
+      // no-extension-ids, connector-failed, unsupported-platform or error.
       registrationReason: registration.registered === true ? null : registration.reason || 'error',
       browsers: registration.browsers || [],
       portable,

@@ -27,6 +27,9 @@ const question = (id, label, kind, extra = {}) => ({ id, label, kind, ...extra }
  *                            voice or footage instead of cutting it all
  *   titleAt: 'start'|'end'   where the quick-assembly title goes (default start)
  *   endCard: true            close on a card with the call to action
+ *   spine: 'footage'         the longest clip is the speaker: quick assembly
+ *                            keeps it in one piece (with its own sound)
+ *                            instead of cycling it with the other visuals
  *   defaults.captions        false turns captions off even with a voice
  *   defaults.minSeconds/maxSeconds  clamp the asked length
  */
@@ -35,6 +38,7 @@ export const RECIPES = [
     id: 'talking-head',
     title: 'Talking head',
     blurb: 'Your own footage of someone speaking, tightened, with b-roll, titles and captions.',
+    spine: 'footage',
     roles: ['footage', 'image', 'voice', 'music'],
     defaults: { aspect: '16:9', targetSeconds: 60, pace: 'steady', transition: 'cut', music: true },
     questions: [
@@ -194,7 +198,7 @@ export function findRecipe(id, extra = []) {
 export const RECIPE_ID_PATTERN = /^[a-z0-9][a-z0-9-]{1,47}$/
 export const MAX_PACK_RECIPES = 24
 const MAX_RECIPE_JSON_CHARS = 16 * 1024
-const RECIPE_FIELDS = new Set(['id', 'title', 'blurb', 'roles', 'defaults', 'questions', 'director', 'mature', 'lengthFrom', 'highlights', 'titleAt', 'endCard'])
+const RECIPE_FIELDS = new Set(['id', 'title', 'blurb', 'roles', 'defaults', 'questions', 'director', 'mature', 'lengthFrom', 'highlights', 'titleAt', 'endCard', 'spine'])
 const DEFAULT_FIELDS = new Set(['aspect', 'targetSeconds', 'pace', 'transition', 'music', 'captions', 'minSeconds', 'maxSeconds'])
 const QUESTION_FIELDS = new Set(['id', 'label', 'kind', 'placeholder', 'options', 'min', 'max', 'optional'])
 // The brief fields normalizeBrief() reads; a question about anything else would be lost.
@@ -309,6 +313,7 @@ export function validateRecipe(raw, { takenIds = [] } = {}) {
   if (data.highlights !== undefined) { if (Number.isInteger(data.highlights) && data.highlights >= 1 && data.highlights <= 3) flags.highlights = data.highlights; else errors.push('"highlights" must be 1, 2 or 3.') }
   if (data.titleAt !== undefined) { if (data.titleAt === 'start' || data.titleAt === 'end') flags.titleAt = data.titleAt; else errors.push('"titleAt" must be "start" or "end".') }
   if (data.endCard !== undefined) { if (typeof data.endCard === 'boolean') flags.endCard = data.endCard; else errors.push('"endCard" must be true or false.') }
+  if (data.spine !== undefined) { if (data.spine === 'footage') flags.spine = 'footage'; else errors.push('"spine" can only be "footage".') }
 
   if (errors.length) return fail()
   return { ok: true, recipe: { id, title, blurb, ...flags, roles, defaults, questions, director }, errors: [] }
@@ -513,7 +518,8 @@ export function normalizeEditPlan(raw, inventory, brief = {}) {
     music: music ? { ...music, volumeDb: Math.max(-30, Math.min(0, num(raw.music.volumeDb, -14))), fadeInSeconds: 1, fadeOutSeconds: 2, duck: voice.length > 0 } : null,
     voice,
     sfx,
-    captions: Boolean(raw?.captions && voice.length),
+    // Speech comes from a voice track, or from the speaker clip a talking head is built on.
+    captions: Boolean(raw?.captions && (voice.length || (raw?.speakerSpine === true && cuts.some((cut) => cut.kind === 'video')))),
     totalSeconds: round(total),
     issues,
   }
@@ -663,6 +669,20 @@ function assembleHighlights(inventory, visuals, voiceItems, target, shotSeconds,
 }
 
 /**
+ * Speaker spine (talking head): without a transcript there is no way to know
+ * where a cut-away would fit, so the longest clip (the speaker) plays in one
+ * piece from the start, with its own sound. It runs as long as the speech;
+ * only footage far longer than the asked length (over 1.5×) is trimmed to it.
+ * Cutting it into shot-length pieces between stills would chop the speech.
+ */
+function assembleSpeakerSpine(inventory, target) {
+  const spine = longest(inventory.filter((item) => item.role === 'footage' && item.type === 'video' && item.durationSeconds > 0))
+  if (!spine) return null
+  const seconds = target > 0 && spine.durationSeconds > target * 1.5 ? target : spine.durationSeconds
+  return { cuts: [{ ref: spine.ref, in: 0, seconds: round(seconds), transition: 'cut' }], voice: [] }
+}
+
+/**
  * No-AI assembly: every footage and image element in order, trimmed to fit the
  * target length, with music under it and a title. Recipe flags shape it:
  * lengthFrom 'music', highlights, titleAt 'end' and endCard. Always valid
@@ -680,9 +700,14 @@ export function quickAssemble(inventory, brief = {}, recipe = RECIPES[0]) {
   let cuts = []
   let voice = null
   const highlights = recipe.highlights > 0 ? assembleHighlights(inventory, visuals, voiceItems, target, shotSeconds, recipe) : null
+  // A separate voice track is the spine when there is one; otherwise the speaker's own clip.
+  const speaker = !highlights && recipe.spine === 'footage' && voiceItems.length === 0 ? assembleSpeakerSpine(inventory, target) : null
   if (highlights) {
     cuts = highlights.cuts
     voice = highlights.voice
+  } else if (speaker) {
+    cuts = speaker.cuts
+    voice = speaker.voice
   } else {
     if (!(target > 0)) target = voiceItems.reduce((sum, item) => sum + item.durationSeconds, 0) || visuals.length * shotSeconds
     fillVisuals(visuals, target, shotSeconds, recipe.defaults.transition, cuts)
@@ -706,9 +731,11 @@ export function quickAssemble(inventory, brief = {}, recipe = RECIPES[0]) {
     title: opening || recipe.title,
     cuts,
     overlays,
-    music: musicItem ? { ref: musicItem.ref, start: 0, volumeDb: voice.length ? -16 : -8 } : null,
+    // Under a speaker's own sound the music sits low, as under a voice track.
+    music: musicItem ? { ref: musicItem.ref, start: 0, volumeDb: voice.length || speaker ? -16 : -8 } : null,
     voice,
     sfx: [],
-    captions: voice.length > 0 && recipe.defaults.captions !== false,
+    captions: (voice.length > 0 || Boolean(speaker)) && recipe.defaults.captions !== false,
+    ...(speaker ? { speakerSpine: true } : {}),
   }
 }

@@ -3,6 +3,7 @@ import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import useAssetsStore from '../../stores/assetsStore'
 import useProjectStore from '../../stores/projectStore'
 import useTimelineStore from '../../stores/timelineStore'
+import { sequenceCardCounts } from '../../utils/sequenceCardCounts.mjs'
 import { getAbsoluteFileUrl, importAsset, isElectron, writeGeneratedOverlayToProject, deleteProjectFile } from '../../services/fileSystem'
 import { MEDIA_EXTENSIONS, getDroppedMediaFiles, hasDesktopFiles, importMediaFiles } from '../../services/mediaFileImport'
 import parseFcpXml from '../../services/fcpxmlImporter'
@@ -362,6 +363,10 @@ function AssetsPanel({ isActive = true }) {
   const timelineTogglePlay = useTimelineStore((s) => s.togglePlay)
   const removeAudioClipsForAsset = useTimelineStore((s) => s.removeAudioClipsForAsset)
   const clearTimelineSelection = useTimelineStore((s) => s.clearSelection)
+  // The active timeline's card counts what is on it now (utils/sequenceCardCounts.mjs).
+  const liveClipCount = useTimelineStore((s) => (Array.isArray(s.clips) ? s.clips.length : 0))
+  const liveTrackCount = useTimelineStore((s) => (Array.isArray(s.tracks) ? s.tracks.length : 0))
+  const liveInCompound = useTimelineStore((s) => Boolean(s.compoundEditContext))
   
   // Load thumbnail size from localStorage
   useEffect(() => {
@@ -1778,8 +1783,10 @@ function AssetsPanel({ isActive = true }) {
     const isCurrent = timeline.id === currentTimelineId
     const isSelected = timeline.id === selectedSequenceId
     const isEditing = editingType === 'sequence' && editingId === timeline.id
-    const clipCount = Array.isArray(timeline.clips) ? timeline.clips.length : 0
-    const trackCount = Array.isArray(timeline.tracks) ? timeline.tracks.length : 0
+    const { clipCount, trackCount } = sequenceCardCounts(timeline, {
+      isCurrent,
+      live: { clipCount: liveClipCount, trackCount: liveTrackCount, inCompound: liveInCompound },
+    })
     const timelineColor = timeline.color ?? null
 
     return (

@@ -250,3 +250,16 @@ test('mature productions are not approved or applied by agents while mature cont
   const state = await off.motion_get_state({ productionId: production.productionId })
   assert.equal(state.recipeId, 'adult-drama')
 })
+
+test('motion_start preview shows no productionId; the saved production carries the one to use', async () => {
+  const { h, state } = await handlersFor()
+  const args = { recipeId: 'documentary-montage', brief: { topic: 'Rainy city' }, elementRefs: ['clip-a', 'song-d'] }
+  const preview = await h.motion_start(args)
+  assert.equal(preview.previewOnly, true)
+  assert.equal(preview.production.productionId, undefined)
+  assert.deepEqual(preview.suggestedApplyCall, { tool: 'motion_start', arguments: { ...args, previewOnly: false } })
+  const saved = await h.motion_start(preview.suggestedApplyCall.arguments)
+  assert.equal(saved.production.productionId, state.project.motion.productions[0].id)
+  const got = await h.motion_get_state({ productionId: saved.production.productionId })
+  assert.equal(got.productionId, saved.production.productionId)
+})

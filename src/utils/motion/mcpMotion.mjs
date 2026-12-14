@@ -230,10 +230,9 @@ export function createMotionMcpHandlers(deps = {}) {
       plan = checked
     }
 
-    const id = makeId()
     const stamp = now()
     const item = {
-      id,
+      id: '',
       recipeId,
       title: text(payload.title, 80) || recipe.title,
       createdAt: stamp,
@@ -248,7 +247,6 @@ export function createMotionMcpHandlers(deps = {}) {
       applied: null,
     }
     const preview = {
-      productionId: id,
       title: item.title,
       recipeId,
       stage: item.stage,
@@ -260,10 +258,15 @@ export function createMotionMcpHandlers(deps = {}) {
       return {
         previewOnly: true,
         action: 'motion_start',
-        message: 'Preview only: no production was saved. Call again with previewOnly false to save it in Motion Studio.',
+        // No productionId yet: the id is made when the production is saved,
+        // so an id shown here would point at nothing.
+        message: 'Preview only: no production was saved, so there is no productionId yet. Call again with previewOnly false to save it in Motion Studio; that result carries the productionId.',
         production: preview,
+        suggestedApplyCall: { tool: 'motion_start', arguments: { ...payload, previewOnly: false } },
       }
     }
+    const id = makeId()
+    item.id = id
     const list = productions()
     setMotionData({ version: 1, productions: [item, ...list] })
     return {
@@ -272,7 +275,7 @@ export function createMotionMcpHandlers(deps = {}) {
       message: plan
         ? 'Production saved with the plan. Show the scenes to the user, then motion_approve once they agree.'
         : 'Production saved. The user can write the plan with AI in Motion Studio, or you can pass a plan to motion_start, or go straight to motion_apply_edit for a quick no-AI assembly.',
-      production: preview,
+      production: { productionId: id, ...preview },
     }
   }
 

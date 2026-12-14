@@ -371,3 +371,43 @@ test('an installed app allows the Companion Store ID with no setup', async () =>
   const manifest = JSON.parse(fs.readFileSync(path.join(userData, 'companion', registration.MANIFEST_FILE_NAME), 'utf8'))
   assert.deepEqual(manifest.allowed_origins, [`chrome-extension://${registration.RELEASE_EXTENSION_IDS[0]}/`])
 })
+
+test('a window that cannot open the link pipe (EADDRINUSE) leaves the browser registration alone', async () => {
+  const fakeServer = (state) => ({ pipePath: 'fake', start: async () => state, stop: async () => {}, listening: state.listening })
+  const make = (state, registry, userData) => createCompanionLink({
+    userDataDir: userData,
+    appVersion: '0.1.31',
+    execPath: 'C:\\Program Files\\Drama Studio\\Drama Studio.exe',
+    runReg: registry.runReg,
+    requestApproval: async () => false,
+    openExternal: async () => {},
+    env: {},
+    platform: 'win32',
+    createServer: () => fakeServer(state),
+  })
+  // The window that owns the pipe registers Chrome, Edge and Chromium.
+  const registry = fakeRegistry()
+  const owner = make({ listening: true, pipePath: 'fake' }, registry, tempDir())
+  const ownerStatus = await owner.start()
+  owner.stop()
+  assert.equal(ownerStatus.registered, true)
+  const registered = new Map(registry.keys)
+  assert.ok(registered.size > 0)
+
+  // A second window with its own profile gets EADDRINUSE and must not repoint the keys.
+  const secondUserData = tempDir()
+  const second = make({ listening: false, pipePath: 'fake', error: 'EADDRINUSE' }, registry, secondUserData)
+  const status = await second.start()
+  second.stop()
+  assert.equal(status.listening, false)
+  assert.equal(status.serverError, 'EADDRINUSE')
+  assert.equal(status.registered, false)
+  assert.equal(status.registrationReason, 'link-not-listening')
+  assert.deepEqual(new Map(registry.keys), registered)
+  for (const value of registry.keys.values()) assert.ok(!value.startsWith(secondUserData), value)
+  assert.equal(fs.existsSync(path.join(secondUserData, 'companion', registration.LAUNCHER_FILE_NAME)), false)
+  // Settings › Browser in that window cannot repoint them either.
+  const after = await second.addDevelopmentExtensionId(EXT_ID)
+  assert.equal(after.registered, false)
+  assert.deepEqual(new Map(registry.keys), registered)
+})

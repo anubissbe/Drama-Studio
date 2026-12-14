@@ -252,3 +252,21 @@ test('the in-app Assistant offers the tools (preview-gated) on cloud models', as
   const { EXTENDED_TOOL_NAMES } = await import('../src/services/chatAgent.js')
   for (const name of ['list_ai_sites', 'open_ai_site_job', 'get_browser_captures']) assert.ok(EXTENDED_TOOL_NAMES.includes(name), name)
 })
+
+test('another Drama Studio window owns the link pipe: the message names that, not "still getting ready"', async () => {
+  const status = { supported: true, listening: false, serverError: 'EADDRINUSE', registered: false, registrationReason: 'link-not-listening', paired: [] }
+  const link = fakeLink({ status })
+  const listed = await call(server(link), 'list_ai_sites', {})
+  assert.equal(listed.data.companion.state, 'link-not-ready')
+  assert.equal(listed.data.companion.reason, 'link-in-use')
+  assert.match(listed.data.companion.message, /Another Drama Studio window has the browser link/)
+  assert.doesNotMatch(listed.data.companion.message, /still getting/)
+  const opened = await call(server(link, projectSnapshot()), 'open_ai_site_job', { siteId: 'google-flow', prompt: 'A lighthouse at dawn', kind: 'video', previewOnly: false })
+  assert.equal(opened.data.success, false)
+  assert.match(opened.data.message, /Another Drama Studio window/)
+  assert.equal(link.calls.createJob, 0)
+  // A link that is simply not up yet keeps the old wording.
+  const starting = await call(server(fakeLink({ status: { supported: true, listening: true, registered: false, paired: [] } })), 'list_ai_sites', {})
+  assert.equal(starting.data.companion.reason, undefined)
+  assert.match(starting.data.companion.message, /still getting the browser link ready/)
+})

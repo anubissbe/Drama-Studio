@@ -400,3 +400,63 @@ test('saved productions keep a pack recipe id while the pack is missing', () => 
   ] })
   assert.deepEqual(saved.productions.map((item) => [item.recipeId, item.title]), [['noir-recap', 'Motion cut'], ['explainer', 'Explainer']])
 })
+
+test('quick assembly: a talking head keeps the speaker clip whole as the spine, with captions', () => {
+  const recipe = RECIPE_BY_ID['talking-head']
+  const talking = buildInventory([
+    { id: 't-talk', name: 'talking.mp4', type: 'video', duration: 27.9 },
+    { id: 't-still', name: 'still.png', type: 'image' },
+    { id: 't-music', name: 'music_120bpm.wav', type: 'audio', duration: 60 },
+  ])
+  const brief = normalizeBrief({ topic: 'Three tips for shooting on a phone', audience: 'beginners', aspect: '16:9', targetSeconds: 30 }, recipe)
+  const plan = normalizeEditPlan(quickAssemble(talking, brief, recipe), talking, brief)
+  // One continuous piece of speech: no 3 s fragments, no stills between them, nothing cut off.
+  assert.deepEqual(plan.cuts.map((cut) => [cut.assetId, cut.inSeconds, cut.seconds]), [['t-talk', 0, 27.9]])
+  assert.equal(plan.captions, true)
+  assert.ok(plan.music.volumeDb <= -16)
+  const { steps } = editPlanToSteps(plan)
+  assert.ok(steps.some((step) => step.op === 'captions'))
+
+  // A much longer recording is trimmed to the asked length, still in one piece from the start.
+  const long = buildInventory([{ id: 't-long', name: 'talk.mp4', type: 'video', duration: 600 }])
+  const longPlan = normalizeEditPlan(quickAssemble(long, brief, recipe), long, brief)
+  assert.deepEqual(longPlan.cuts.map((cut) => [cut.inSeconds, cut.seconds]), [[0, 30]])
+
+  // With a separate voice-over the voice stays the spine, as before.
+  const withVoice = normalizeEditPlan(quickAssemble(inventory, brief, recipe), inventory, brief)
+  assert.equal(withVoice.voice[0].assetId, 'a-vo')
+
+  // Pack recipes can ask for the same spine; anything else is refused.
+  assert.equal(validateRecipe({ ...PACK_RECIPE, id: 'pack-talk', spine: 'footage' }).recipe.spine, 'footage')
+  assert.match(validateRecipe({ ...PACK_RECIPE, id: 'pack-talk', spine: 'voice' }).errors.join(' '), /spine/)
+})
+
+test('applying a Motion build finishes it as one undo step, only after every step ran', async () => {
+  const { runMotionSteps } = await import('./runMotionSteps.mjs')
+  const plan = normalizeEditPlan(quickAssemble(inventory, { targetSeconds: 20, pace: 'steady' }, RECIPE_BY_ID['documentary-montage']), inventory)
+  const built = editPlanToSteps(plan)
+  const actions = []
+  const finished = []
+  const run = async (action) => {
+    actions.push(action)
+    if (action === 'create_project_checkpoint') return { checkpointId: 'cp-1' }
+    if (action === 'create_timeline') return { timeline: { id: 'tl-new' } }
+    if (action === 'add_track') return { track: { id: `track-${actions.length}` } }
+    if (action === 'add_asset_to_timeline' || action === 'add_text_clip') return { clip: { id: `clip-${actions.length}` } }
+    return { success: true }
+  }
+  const result = await runMotionSteps(built, {
+    run,
+    findMainTrackId: () => 'video-1',
+    finishBuild: (info) => finished.push({ ...info, afterActions: actions.length }),
+  })
+  assert.equal(result.timelineId, 'tl-new')
+  // finishBuild (which drops the per-clip undo entries) runs once, after the last action.
+  assert.deepEqual(finished, [{ timelineId: 'tl-new', checkpointId: 'cp-1', afterActions: actions.length }])
+
+  // A build that fails part-way is not collapsed: the error carries the checkpoint instead.
+  const failed = []
+  const broken = async (action) => (action === 'add_asset_to_timeline' ? {} : run(action))
+  await assert.rejects(runMotionSteps(built, { run: broken, findMainTrackId: () => 'video-1', finishBuild: (info) => failed.push(info) }), /could not be placed/)
+  assert.deepEqual(failed, [])
+})

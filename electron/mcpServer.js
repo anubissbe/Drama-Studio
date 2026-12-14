@@ -386,6 +386,25 @@ function textResult(value) {
   }
 }
 
+function describeMissingStoryboardDependencies(missing) {
+  return missing.map(({ workflowId, models, nodes }) => {
+    const parts = []
+    if (models.length > 0) parts.push(`model${models.length === 1 ? '' : 's'} ${models.join(', ')}`)
+    if (nodes.length > 0) parts.push(`node${nodes.length === 1 ? '' : 's'} ${nodes.join(', ')}`)
+    return `${workflowId}: ${parts.join('; ')}`
+  }).join(' | ')
+}
+
+/**
+ * Write tools preview unless the caller passes previewOnly: false, like
+ * delete_clips, move_clips and create_timeline. The explicit flag is passed
+ * on, so the renderer (which checks previewOnly === true) previews too.
+ */
+function withPreviewByDefault(args) {
+  const source = args && typeof args === 'object' ? args : {}
+  return { ...source, previewOnly: source.previewOnly !== false }
+}
+
 function errorResult(message) {
   return {
     content: [{ type: 'text', text: message || 'Tool failed.' }],
@@ -8516,7 +8535,7 @@ function createToolDefinitions() {
           },
           previewOnly: {
             type: 'boolean',
-            description: 'When true, returns matching clips without changing them.',
+            description: 'When true, returns matching clips without changing them. Defaults to true: pass previewOnly false to apply.',
           },
           limit: {
             type: 'integer',
@@ -8547,7 +8566,7 @@ function createToolDefinitions() {
           },
           previewOnly: {
             type: 'boolean',
-            description: 'When true, returns matching clips and the intended enabled state without changing them.',
+            description: 'When true, returns matching clips and the intended enabled state without changing them. Defaults to true: pass previewOnly false to apply.',
           },
           limit: {
             type: 'integer',
@@ -8594,7 +8613,7 @@ function createToolDefinitions() {
           },
           previewOnly: {
             type: 'boolean',
-            description: 'When true, returns the markers that would be added without changing the timeline.',
+            description: 'When true, returns the markers that would be added without changing the timeline. Defaults to true: pass previewOnly false to apply.',
           },
           limit: {
             type: 'integer',
@@ -9377,7 +9396,7 @@ function createToolDefinitions() {
           },
           previewOnly: {
             type: 'boolean',
-            description: 'When true, returns the track creation plan without changing the timeline.',
+            description: 'When true, returns the track creation plan without changing the timeline. Defaults to true: pass previewOnly false to apply.',
           },
         },
       },
@@ -10285,7 +10304,7 @@ function createToolDefinitions() {
             },
           },
           replaceKeyframes: { type: 'boolean', description: 'When true, replace existing keyframes for properties included in keyframes.' },
-          previewOnly: { type: 'boolean', description: 'When true, returns the creation plan without changing the timeline.' },
+          previewOnly: { type: 'boolean', description: 'When true, returns the creation plan without changing the timeline. Defaults to true: pass previewOnly false to apply.' },
         },
         required: ['text'],
       },
@@ -10386,7 +10405,7 @@ function createToolDefinitions() {
             },
           },
           replaceKeyframes: { type: 'boolean', description: 'When true, replace existing keyframes for properties included in keyframes.' },
-          previewOnly: { type: 'boolean', description: 'When true, returns the planned update without changing the timeline.' },
+          previewOnly: { type: 'boolean', description: 'When true, returns the planned update without changing the timeline. Defaults to true: pass previewOnly false to apply.' },
         },
         required: ['clipId'],
       },
@@ -10475,7 +10494,7 @@ function createToolDefinitions() {
             },
           },
           replaceKeyframes: { type: 'boolean', description: 'When true, replace existing keyframes for properties included in keyframes.' },
-          previewOnly: { type: 'boolean', description: 'When true, returns the creation plan without changing the timeline.' },
+          previewOnly: { type: 'boolean', description: 'When true, returns the creation plan without changing the timeline. Defaults to true: pass previewOnly false to apply.' },
         },
       },
     },
@@ -10576,7 +10595,7 @@ function createToolDefinitions() {
             },
           },
           replaceKeyframes: { type: 'boolean', description: 'When true, replace existing keyframes for properties included in keyframes.' },
-          previewOnly: { type: 'boolean', description: 'When true, returns the planned update without changing the timeline.' },
+          previewOnly: { type: 'boolean', description: 'When true, returns the planned update without changing the timeline. Defaults to true: pass previewOnly false to apply.' },
         },
         required: ['clipId'],
       },
@@ -11350,7 +11369,7 @@ class ComfyStudioMcpServer {
       case 'get_browser_captures':
         return this.runBrowserJobsTool(name, args, snapshot)
       case 'search_stock_media':
-        return this.runRendererActionTool('search_stock_media', args, { bridgeName: 'MCP stock search bridge', suggestedTool: 'search_stock_media' })
+        return this.runRendererActionTool('search_stock_media', args, { bridgeName: 'MCP stock search bridge', suggestedTool: 'search_stock_media', readOnly: true })
       case 'import_stock_media':
         return this.runRendererActionTool('import_stock_media', args, { bridgeName: 'MCP stock import bridge', suggestedTool: 'import_stock_media', defaultPreviewOnly: true })
       case 'get_ai_review_passes':
@@ -11410,11 +11429,11 @@ class ComfyStudioMcpServer {
       case 'install_workflow_setup':
         return this.runRendererActionTool('install_workflow_setup', args, { bridgeName: 'MCP workflow install bridge', suggestedTool: 'install_workflow_setup', defaultPreviewOnly: true })
       case 'get_workflow_install_status':
-        return this.runRendererActionTool('get_workflow_install_status', args, { bridgeName: 'MCP workflow install bridge', suggestedTool: 'get_workflow_install_status' })
+        return this.runRendererActionTool('get_workflow_install_status', args, { bridgeName: 'MCP workflow install bridge', suggestedTool: 'get_workflow_install_status', readOnly: true })
       case 'queue_h3_reference_video':
         return this.queueH3ReferenceVideo(snapshot, args)
       case 'get_generation_queue_status':
-        return this.runRendererActionTool('get_generation_queue_status', args, { bridgeName: 'MCP generation queue status bridge', suggestedTool: 'get_generation_queue_status' })
+        return this.runRendererActionTool('get_generation_queue_status', args, { bridgeName: 'MCP generation queue status bridge', suggestedTool: 'get_generation_queue_status', readOnly: true })
       case 'queue_prompt_generation_batch':
         return this.queuePromptGenerationBatch(snapshot, args)
       case 'plan_storyboard':
@@ -11424,9 +11443,9 @@ class ComfyStudioMcpServer {
       case 'generate_music':
         return this.runRendererActionTool('generate_music', args, { bridgeName: 'MCP music generation bridge', suggestedTool: 'generate_music', defaultPreviewOnly: true })
       case 'get_music_generation_status':
-        return this.runRendererActionTool('get_music_generation_status', args, { bridgeName: 'MCP music status bridge', suggestedTool: 'get_music_generation_status' })
+        return this.runRendererActionTool('get_music_generation_status', args, { bridgeName: 'MCP music status bridge', suggestedTool: 'get_music_generation_status', readOnly: true })
       case 'get_audio_analysis':
-        return this.runRendererActionTool('get_audio_analysis', args, { bridgeName: 'MCP audio analysis bridge', suggestedTool: 'get_audio_analysis' })
+        return this.runRendererActionTool('get_audio_analysis', args, { bridgeName: 'MCP audio analysis bridge', suggestedTool: 'get_audio_analysis', readOnly: true })
       case 'detect_shots':
         return this.runRendererActionTool('detect_shots', args, { bridgeName: 'MCP shot detection bridge', suggestedTool: 'detect_shots', defaultPreviewOnly: true })
       case 'inspect_timeline_range':
@@ -11444,26 +11463,26 @@ class ComfyStudioMcpServer {
       case 'set_clip_audio':
         return this.runRendererActionTool('set_clip_audio', args, { bridgeName: 'MCP clip edit bridge', suggestedTool: 'set_clip_audio', defaultPreviewOnly: true })
       case 'list_recent_projects':
-        return this.runRendererActionTool('list_recent_projects', args, { bridgeName: 'MCP project bridge', suggestedTool: 'list_recent_projects' })
+        return this.runRendererActionTool('list_recent_projects', args, { bridgeName: 'MCP project bridge', suggestedTool: 'list_recent_projects', readOnly: true })
       case 'open_project':
         return this.runRendererActionTool('open_project', args, { bridgeName: 'MCP project bridge', suggestedTool: 'open_project', defaultPreviewOnly: true })
       case 'transcribe_captions':
         return this.runRendererActionTool('transcribe_captions', args, { bridgeName: 'MCP captions bridge', suggestedTool: 'transcribe_captions', defaultPreviewOnly: true })
       case 'get_caption_status':
-        return this.runRendererActionTool('get_caption_status', args, { bridgeName: 'MCP captions bridge', suggestedTool: 'get_caption_status' })
+        return this.runRendererActionTool('get_caption_status', args, { bridgeName: 'MCP captions bridge', suggestedTool: 'get_caption_status', readOnly: true })
       case 'update_caption_cues':
         return this.runRendererActionTool('update_caption_cues', args, { bridgeName: 'MCP captions bridge', suggestedTool: 'update_caption_cues' })
       case 'search_help':
-        return this.runRendererActionTool('search_help', args, { bridgeName: 'MCP help bridge', suggestedTool: 'search_help' })
+        return this.runRendererActionTool('search_help', args, { bridgeName: 'MCP help bridge', suggestedTool: 'search_help', readOnly: true })
       case 'list_prompts':
-        return this.runRendererActionTool('list_prompts', args, { bridgeName: 'MCP prompt library bridge', suggestedTool: 'list_prompts' })
+        return this.runRendererActionTool('list_prompts', args, { bridgeName: 'MCP prompt library bridge', suggestedTool: 'list_prompts', readOnly: true })
       case 'use_prompt':
         return this.runRendererActionTool('use_prompt', args, { bridgeName: 'MCP prompt library bridge', suggestedTool: 'use_prompt' })
       case 'save_prompt':
         return this.runRendererActionTool('save_prompt', args, { bridgeName: 'MCP prompt library bridge', suggestedTool: 'save_prompt', defaultPreviewOnly: true })
       case 'motion_list_recipes':
       case 'motion_get_state':
-        return this.runRendererActionTool(name, args, { bridgeName: 'MCP Motion Studio bridge', suggestedTool: name })
+        return this.runRendererActionTool(name, args, { bridgeName: 'MCP Motion Studio bridge', suggestedTool: name, readOnly: true })
       case 'motion_start':
       case 'motion_approve':
       case 'motion_apply_edit':
@@ -11473,13 +11492,13 @@ class ComfyStudioMcpServer {
       case 'translate_captions':
         return this.runRendererActionTool('translate_captions', args, { bridgeName: 'MCP captions bridge', suggestedTool: 'translate_captions', defaultPreviewOnly: true })
       case 'get_caption_translation':
-        return this.runRendererActionTool('get_caption_translation', args, { bridgeName: 'MCP captions bridge', suggestedTool: 'get_caption_translation' })
+        return this.runRendererActionTool('get_caption_translation', args, { bridgeName: 'MCP captions bridge', suggestedTool: 'get_caption_translation', readOnly: true })
       case 'set_caption_language':
         return this.runRendererActionTool('set_caption_language', args, { bridgeName: 'MCP captions bridge', suggestedTool: 'set_caption_language' })
       case 'generate_captions':
         return this.runRendererActionTool('generate_captions', args, { bridgeName: 'MCP captions bridge', suggestedTool: 'generate_captions', defaultPreviewOnly: true })
       case 'get_music_video_session':
-        return this.runRendererActionTool('get_music_video_session', args, { bridgeName: 'MCP Music Video session bridge', suggestedTool: 'get_music_video_session' })
+        return this.runRendererActionTool('get_music_video_session', args, { bridgeName: 'MCP Music Video session bridge', suggestedTool: 'get_music_video_session', readOnly: true })
       case 'configure_music_video':
       case 'update_music_video_session':
       case 'manage_music_video_cast':
@@ -11507,7 +11526,7 @@ class ComfyStudioMcpServer {
       case 'regenerate_music_video_keyframe':
         return this.runRendererActionTool('regenerate_music_video_keyframe', args, { bridgeName: 'MCP Music Video keyframe bridge', suggestedTool: 'regenerate_music_video_keyframe', defaultPreviewOnly: true })
       case 'get_music_video_plan':
-        return this.runRendererActionTool('get_music_video_plan', args, { bridgeName: 'MCP Music Video plan bridge', suggestedTool: 'get_music_video_plan' })
+        return this.runRendererActionTool('get_music_video_plan', args, { bridgeName: 'MCP Music Video plan bridge', suggestedTool: 'get_music_video_plan', readOnly: true })
       case 'inspect_music_video_video':
         return this.inspectMusicVideoVideoTool(snapshot, args)
       case 'regenerate_music_video_video':
@@ -11517,11 +11536,11 @@ class ComfyStudioMcpServer {
       case 'analyze_music_video_workflow':
         return textResult(analyzeMusicVideoWorkflow(snapshot, args))
       case 'set_clip_label_color':
-        return this.setClipLabelColor(snapshot, args)
+        return this.setClipLabelColor(snapshot, withPreviewByDefault(args))
       case 'set_clips_enabled':
-        return this.setClipsEnabled(snapshot, args)
+        return this.setClipsEnabled(snapshot, withPreviewByDefault(args))
       case 'add_timeline_markers':
-        return this.addTimelineMarkers(snapshot, args)
+        return this.addTimelineMarkers(snapshot, withPreviewByDefault(args))
       case 'remove_timeline_markers':
         return this.removeTimelineMarkers(snapshot, args)
       case 'set_timeline_marker_properties':
@@ -11565,7 +11584,7 @@ class ComfyStudioMcpServer {
       case 'move_unused_assets_to_folder':
         return this.moveUnusedAssetsToFolder(snapshot, args)
       case 'add_track':
-        return this.addTrack(snapshot, args)
+        return this.addTrack(snapshot, withPreviewByDefault(args))
       case 'update_track':
         return this.updateTrack(snapshot, args)
       case 'remove_track':
@@ -11615,13 +11634,13 @@ class ComfyStudioMcpServer {
       case 'duplicate_clip':
         return this.duplicateClip(snapshot, args)
       case 'add_text_clip':
-        return this.addTextClip(snapshot, args)
+        return this.addTextClip(snapshot, withPreviewByDefault(args))
       case 'update_text_clip':
-        return this.updateTextClip(snapshot, args)
+        return this.updateTextClip(snapshot, withPreviewByDefault(args))
       case 'add_shape_clip':
-        return this.addShapeClip(snapshot, args)
+        return this.addShapeClip(snapshot, withPreviewByDefault(args))
       case 'update_shape_clip':
-        return this.updateShapeClip(snapshot, args)
+        return this.updateShapeClip(snapshot, withPreviewByDefault(args))
       case 'list_glsl_effects':
         return this.listGlslEffects(args)
       case 'add_glsl_effect':
@@ -12363,6 +12382,16 @@ class ComfyStudioMcpServer {
 
     try {
       const result = await this.performAction({ action, payload })
+      if (options.readOnly === true) {
+        // A lookup changes nothing: no "applied", no previewOnly flag.
+        return textResult({
+          success: result?.success !== false,
+          readOnly: true,
+          action,
+          message: result?.message || `${suggestedTool} result from Drama Studio. Nothing was changed.`,
+          result,
+        })
+      }
       const previewOnly = result?.previewOnly === true || payload.previewOnly === true
       return textResult({
         success: previewOnly ? undefined : result?.success !== false,
@@ -13092,14 +13121,21 @@ class ComfyStudioMcpServer {
       return errorResult('MCP prompt generation batch bridge is not available. Restart Drama Studio and try again.')
     }
 
-    const result = await this.performAction({
-      action: 'queue_prompt_generation_batch',
-      payload: {
-        ...plan,
-        previewOnly: false,
-        timeoutMs: args.timeoutMs,
-      },
-    })
+    let result = null
+    try {
+      result = await this.performAction({
+        action: 'queue_prompt_generation_batch',
+        payload: {
+          ...plan,
+          previewOnly: false,
+          timeoutMs: args.timeoutMs,
+        },
+      })
+    } catch (error) {
+      // The renderer refused (missing models, ComfyUI offline, bad input):
+      // a normal tool error, not a JSON-RPC protocol failure.
+      return errorResult(`No generation was queued. ${error?.message || String(error)}`.trim())
+    }
 
     return textResult({
       success: true,
@@ -13139,6 +13175,37 @@ class ComfyStudioMcpServer {
     }
   }
 
+  /**
+   * Missing models and node packs for the storyboard's workflows, through the
+   * same read-only plan install_workflow_setup previews. Local route only: the
+   * cloud route runs Comfy API nodes. Best effort: { checked: false } when the
+   * check cannot run (no bridge, ComfyUI offline, a My Workflows id).
+   */
+  async checkStoryboardDependencies(request) {
+    if (request.spendsCredits || !this.performAction) return { checked: false, missing: [] }
+    const workflowIds = [...new Set(request.kinds.map((kind) => (kind === 'video' ? request.videoWorkflowId : request.imageWorkflowId)).filter(Boolean))]
+    const missing = []
+    let checked = false
+    for (const workflowId of workflowIds) {
+      let plan = null
+      try {
+        const preview = await this.performAction({ action: 'install_workflow_setup', payload: { workflowId, previewOnly: true } })
+        plan = preview?.plan || null
+      } catch {
+        plan = null
+      }
+      if (!plan) continue
+      checked = true
+      const names = (list, key) => (Array.isArray(list) ? list.map((item) => (typeof item === 'string' ? item : item?.[key])).filter(Boolean) : [])
+      const models = [...names(plan.models, 'filename'), ...names(plan.manualModels, 'filename')]
+      const nodes = [...names(plan.nodePacks, 'displayName'), ...names(plan.manualNodes, 'classType')]
+      if (models.length > 0 || nodes.length > 0) {
+        missing.push({ workflowId, models, nodes, installable: plan.hasActionableTasks === true })
+      }
+    }
+    return { checked, missing }
+  }
+
   async planStoryboard(snapshot, args = {}) {
     const normalized = storyboardPlanner.normalizeStoryboardRequest(args)
     if (normalized.error) return errorResult(normalized.error)
@@ -13166,10 +13233,18 @@ class ComfyStudioMcpServer {
         batchPlan = null
       }
       const totalJobs = batchPlan?.totalJobs ?? shots.length * request.kinds.length
+      const dependencies = await this.checkStoryboardDependencies(request)
+      const missingNote = dependencies.missing.length > 0
+        ? ` Before applying, install what the workflows are missing (${describeMissingStoryboardDependencies(dependencies.missing)}) with install_workflow_setup; applying now would stop.`
+        : ''
       return textResult({
         previewOnly: true,
         action: 'plan_storyboard',
-        message: `Storyboard plan only: ${shots.length} shot${shots.length === 1 ? '' : 's'}, ${totalJobs} generation job${totalJobs === 1 ? '' : 's'}. Nothing was queued and nothing was spent. ${spendNote}`,
+        message: `Storyboard plan only: ${shots.length} shot${shots.length === 1 ? '' : 's'}, ${totalJobs} generation job${totalJobs === 1 ? '' : 's'}. Nothing was queued and nothing was spent. ${spendNote}${missingNote}`,
+        ...(dependencies.missing.length > 0 ? {
+          missingDependencies: dependencies.missing,
+          suggestedSetupCalls: dependencies.missing.map(({ workflowId }) => ({ tool: 'install_workflow_setup', arguments: { workflowId, previewOnly: true } })),
+        } : {}),
         storyboard: {
           title: request.title,
           brief: request.brief,
@@ -13245,6 +13320,25 @@ class ComfyStudioMcpServer {
       return errorResult('Storyboard generation needs ComfyUI. Drama Studio is in cloud-only mode and is showing the ComfyUI setup prompt; nothing was queued.')
     }
 
+    // Stop before any write when the workflows' models are not installed.
+    const dependencies = await this.checkStoryboardDependencies(request)
+    if (dependencies.missing.length > 0) {
+      return {
+        content: [{
+          type: 'text',
+          text: safeJsonStringify({
+            success: false,
+            action: 'plan_storyboard',
+            message: `Storyboard stopped before any change: the workflows are missing ${describeMissingStoryboardDependencies(dependencies.missing)}. Install them with install_workflow_setup (preview first), then apply the storyboard again. No checkpoint, folder or job was made.`,
+            missingDependencies: dependencies.missing,
+            suggestedSetupCalls: dependencies.missing.map(({ workflowId }) => ({ tool: 'install_workflow_setup', arguments: { workflowId, previewOnly: true } })),
+            steps: [],
+          }),
+        }],
+        isError: true,
+      }
+    }
+
     const steps = []
     if (args.createCheckpointFirst !== false) {
       const checkpoint = await this.callToolForData('create_project_checkpoint', { label: `Before storyboard: ${request.title}`.slice(0, 120), previewOnly: false })
@@ -13261,12 +13355,20 @@ class ComfyStudioMcpServer {
     const queued = await this.callToolForData('queue_prompt_generation_batch', { ...batchArgs, previewOnly: false })
     steps.push({ tool: 'queue_prompt_generation_batch', success: queued.ok })
     if (!queued.ok) {
-      return textResult({
-        success: false,
-        action: 'plan_storyboard',
-        message: `Storyboard folder is ready but the jobs were not queued: ${queued.data?.message || queued.text}`,
-        steps,
-      })
+      return {
+        content: [{
+          type: 'text',
+          text: safeJsonStringify({
+            success: false,
+            action: 'plan_storyboard',
+            message: `The storyboard jobs were not queued: ${queued.data?.message || queued.text} The empty "${folderPath}" asset folder was left in place${steps.some((step) => step.tool === 'create_project_checkpoint') ? '; restore_project_checkpoint with the checkpoint made first undoes it' : ''}.`,
+            folderPath,
+            folderId,
+            steps,
+          }),
+        }],
+        isError: true,
+      }
     }
 
     const queuedJobs = Array.isArray(queued.data?.result?.jobs) ? queued.data.result.jobs : []
@@ -14158,7 +14260,9 @@ class ComfyStudioMcpServer {
     })
 
     return textResult({
-      success: !previewOnly,
+      // A plan is not a failure: success only describes an applied call.
+      success: previewOnly ? undefined : true,
+      previewOnly,
       action: 'create_project',
       message: previewOnly
         ? 'Project creation plan only. No project folder was created.'
@@ -14186,7 +14290,9 @@ class ComfyStudioMcpServer {
     })
 
     return textResult({
-      success: !previewOnly,
+      // A plan is not a failure: success only describes an applied call.
+      success: previewOnly ? undefined : true,
+      previewOnly,
       action: 'duplicate_project',
       message: previewOnly
         ? 'Project duplicate plan only. No project folder was copied.'

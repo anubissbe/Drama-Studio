@@ -4419,7 +4419,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
   }, [])
 
 
-  const validateDependenciesForQueue = useCallback(async (workflowIds, queueLabel) => {
+  const validateDependenciesForQueue = useCallback(async (workflowIds, queueLabel, { onBlocked } = {}) => {
     const normalizedIds = Array.from(new Set(
       (Array.isArray(workflowIds) ? workflowIds : [])
         .map((workflow) => String(workflow || '').trim())
@@ -4442,6 +4442,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
         const summary = blocked.map(summarizeBlockingDependency).join('; ')
         setFormError(`Cannot queue ${queueLabel}. Missing dependencies: ${summary}.`)
         addComfyLog('error', `Blocked ${queueLabel}: ${summary}`)
+        onBlocked?.(summary)
         return false
       }
 
@@ -14795,9 +14796,14 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
         }
 
         const dependencyWorkflowIds = workflowIds.filter((id) => !myWorkflowById.has(id))
-        const depsOk = await validateDependenciesForQueue(dependencyWorkflowIds, 'MCP prompt generation batch')
+        let missingSummary = ''
+        const depsOk = await validateDependenciesForQueue(dependencyWorkflowIds, 'MCP prompt generation batch', {
+          onBlocked: (summary) => { missingSummary = summary },
+        })
         if (!depsOk) {
-          respond({ success: false, error: 'Missing required workflow dependencies for this prompt generation batch.', status })
+          // Name what is missing so an agent can install it (install_workflow_setup).
+          const detail = missingSummary ? `: ${missingSummary}. Install them with install_workflow_setup, then queue again.` : '.'
+          respond({ success: false, error: `Missing required workflow dependencies for this prompt generation batch${detail}`, status })
           return
         }
 

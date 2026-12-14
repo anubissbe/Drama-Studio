@@ -104,12 +104,17 @@ test('shot list keeps story order and builds image and video prompts', () => {
 
 test('plan_storyboard preview returns the shot list and job plan without dispatching anything', async () => {
   const calls = []
-  const server = createServer(async (request) => { calls.push(request.action); return { success: true } })
+  const server = createServer(async (request) => { calls.push(request); return { success: true } })
   server.updateSnapshot(createSnapshot())
 
   const body = parse(await server.callTool('plan_storyboard', { brief: BRIEF, targetSeconds: 16, aspect: '9:16', shotCount: 4, generate: 'both' }))
 
-  assert.deepEqual(calls, [])
+  // Only the read-only dependency check (install_workflow_setup preview) reaches the app.
+  assert.deepEqual(calls.map((call) => [call.action, call.payload.workflowId, call.payload.previewOnly]), [
+    ['install_workflow_setup', 'z-image-turbo', true],
+    ['install_workflow_setup', 'ltx23-t2v', true],
+  ])
+  assert.equal(body.missingDependencies, undefined)
   assert.equal(body.previewOnly, true)
   assert.equal(body.success, undefined)
   assert.equal(body.shots.length, 4)
@@ -179,6 +184,7 @@ test('cloud-only mode stops the storyboard at the ComfyUI guard', async () => {
   })
   server.updateSnapshot(createSnapshot())
   const preview = parse(await server.callTool('plan_storyboard', { brief: BRIEF, shotCount: 2 }))
+  calls.length = 0
   const result = await server.callTool('plan_storyboard', preview.suggestedApplyCall.arguments)
   assert.equal(result.isError, true)
   assert.match(result.content[0].text, /needs ComfyUI/)
@@ -192,6 +198,7 @@ test('approved storyboard checkpoints, creates a folder and queues the previewed
     calls.push(request.action)
     switch (request.action) {
       case 'ensure_comfy_for': return { available: true }
+      case 'install_workflow_setup': return { previewOnly: true, plan: { nodePacks: [], models: [], manualNodes: [], manualModels: [], hasActionableTasks: false } }
       case 'create_project_checkpoint': return { success: true, checkpoint: { id: 'cp-1' } }
       case 'create_asset_folder': return { created: true, folder: { id: 'folder-sb', name: 'Lighthouse' } }
       case 'queue_prompt_generation_batch':
@@ -203,9 +210,10 @@ test('approved storyboard checkpoints, creates a folder and queues the previewed
   server.updateSnapshot(createSnapshot())
 
   const preview = parse(await server.callTool('plan_storyboard', { brief: BRIEF, title: 'Lighthouse', shotCount: 3, generate: 'both' }))
+  calls.length = 0
   const body = parse(await server.callTool('plan_storyboard', preview.suggestedApplyCall.arguments))
 
-  assert.deepEqual(calls, ['ensure_comfy_for', 'create_project_checkpoint', 'create_asset_folder', 'queue_prompt_generation_batch'])
+  assert.deepEqual(calls, ['ensure_comfy_for', 'install_workflow_setup', 'install_workflow_setup', 'create_project_checkpoint', 'create_asset_folder', 'queue_prompt_generation_batch'])
   assert.equal(body.success, true)
   assert.equal(queuedPayload.jobs.length, 6)
   assert.deepEqual(queuedPayload.jobs.map((job) => job.promptIndex), [1, 1, 2, 2, 3, 3])
@@ -403,4 +411,90 @@ test('assemble apply stops if the new timeline never becomes active', async () =
     Date.now = realNow
   }
   assert.ok(!calls.includes('add_assets_to_timeline'))
+})
+
+test('missing workflow models: the preview names them and the apply stops before any checkpoint or folder', async () => {
+  const calls = []
+  const server = createServer(async (request) => {
+    calls.push(request.action)
+    switch (request.action) {
+      case 'ensure_comfy_for': return { available: true }
+      case 'install_workflow_setup':
+        return request.payload.workflowId === 'z-image-turbo'
+          ? { previewOnly: true, plan: { nodePacks: [], models: [{ filename: 'z_image_turbo_bf16.safetensors', targetSubdir: 'diffusion_models' }], manualNodes: [], manualModels: [], hasActionableTasks: true } }
+          : { previewOnly: true, plan: { nodePacks: [], models: [], manualNodes: [], manualModels: [], hasActionableTasks: false } }
+      default: throw new Error(`unexpected ${request.action}`)
+    }
+  })
+  server.updateSnapshot(createSnapshot())
+  const preview = parse(await server.callTool('plan_storyboard', { brief: 'A fox runs through snow.', shotCount: 1 }))
+  assert.match(preview.message, /z_image_turbo_bf16\.safetensors/)
+  assert.match(preview.message, /install_workflow_setup/)
+  assert.deepEqual(preview.missingDependencies.map((item) => item.workflowId), ['z-image-turbo'])
+  assert.deepEqual(preview.suggestedSetupCalls, [{ tool: 'install_workflow_setup', arguments: { workflowId: 'z-image-turbo', previewOnly: true } }])
+
+  calls.length = 0
+  const result = await server.callTool('plan_storyboard', preview.suggestedApplyCall.arguments)
+  assert.equal(result.isError, true)
+  const body = JSON.parse(result.content[0].text)
+  assert.match(body.message, /z_image_turbo_bf16\.safetensors/)
+  assert.deepEqual(body.steps, [])
+  assert.ok(!calls.includes('create_project_checkpoint'))
+  assert.ok(!calls.includes('create_asset_folder'))
+  assert.ok(!calls.includes('queue_prompt_generation_batch'))
+})
+
+test('a refused queue is a normal tool error with the steps done, not a JSON-RPC error', async () => {
+  const server = createServer(async (request) => {
+    switch (request.action) {
+      case 'ensure_comfy_for': return { available: true }
+      case 'install_workflow_setup': throw new Error('Could not check workflow dependencies')
+      case 'create_project_checkpoint': return { success: true, checkpoint: { id: 'cp-1' } }
+      case 'create_asset_folder': return { created: true, folder: { id: 'folder-sb', name: 'Fox' } }
+      case 'queue_prompt_generation_batch': throw new Error('Missing required workflow dependencies for this prompt generation batch: Z Image Turbo (1 model).')
+      default: throw new Error(`unexpected ${request.action}`)
+    }
+  })
+  server.updateSnapshot(createSnapshot())
+  const preview = parse(await server.callTool('plan_storyboard', { brief: 'A fox runs through snow.', shotCount: 1 }))
+  const result = await server.callTool('plan_storyboard', preview.suggestedApplyCall.arguments)
+  assert.equal(result.isError, true)
+  const body = JSON.parse(result.content[0].text)
+  assert.match(body.message, /Z Image Turbo \(1 model\)/)
+  assert.match(body.message, /folder was left in place/)
+  assert.deepEqual(body.steps.map((step) => [step.tool, step.success]), [
+    ['create_project_checkpoint', true],
+    ['create_asset_folder', true],
+    ['queue_prompt_generation_batch', false],
+  ])
+
+  // queue_prompt_generation_batch on its own also answers with a tool error.
+  const direct = await server.callTool('queue_prompt_generation_batch', { jobs: [{ workflowId: 'z-image-turbo', prompt: 'A fox' }], previewOnly: false })
+  assert.equal(direct.isError, true)
+  assert.match(direct.content[0].text, /No generation was queued\. Missing required workflow dependencies/)
+})
+
+test('every shot prompt stands alone: later beats name their subject and read as sentences', () => {
+  const { request } = planner.normalizeStoryboardRequest({
+    brief: 'A lighthouse keeper finds a message in a bottle. She reads it by candlelight. At dawn she rows out to sea.',
+    targetSeconds: 12,
+    shotCount: 3,
+  })
+  const { shots } = planner.buildStoryboardShotList(request)
+  assert.equal(shots.length, 3)
+  for (const shot of shots) {
+    // No "Medium shot of She reads…": a framing is never glued to a capitalised clause.
+    assert.doesNotMatch(shot.imagePrompt, / of [A-Z]/)
+    assert.match(shot.imagePrompt, /lighthouse keeper/)
+    assert.match(shot.videoPrompt, /lighthouse keeper/)
+    assert.doesNotMatch(shot.imagePrompt, /\b(She|she)\b/)
+  }
+  assert.match(shots[1].imagePrompt, /^Medium shot\. The lighthouse keeper reads it by candlelight/)
+  assert.match(shots[2].imagePrompt, /At dawn the lighthouse keeper rows out to sea/)
+  // The shot descriptions keep the user's own words.
+  assert.equal(shots[1].description, 'She reads it by candlelight')
+
+  // Explicit shots with only descriptions get the same treatment.
+  const provided = planner.buildStoryboardShotList({ ...request, providedShots: [{ description: 'A fox runs through snow' }, { description: 'He stops at a frozen river' }] })
+  assert.match(provided.shots[1].imagePrompt, /The fox stops at a frozen river/)
 })

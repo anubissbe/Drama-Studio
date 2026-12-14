@@ -38,15 +38,25 @@ const COMPANION_MESSAGES = Object.freeze({
   ready: '',
 })
 
+// The pipe is taken by another Drama Studio window (linkServer.cjs reports
+// EADDRINUSE): waiting cannot help, so say so (as browserLinkStatus.mjs does).
+const LINK_IN_USE_MESSAGE = 'Another Drama Studio window has the browser link. Close that window, or send the job from it, then try again here.'
+
+function linkInUse(status) {
+  return Boolean(status?.supported) && !status.listening && status.serverError === 'EADDRINUSE'
+}
+
 function describeCompanion(status) {
   const state = companionState(status)
   const paired = Array.isArray(status?.paired) ? status.paired : []
+  const inUse = state === 'link-not-ready' && linkInUse(status)
   return {
     state,
+    ...(inUse ? { reason: 'link-in-use' } : {}),
     ready: state === 'ready',
     connectedBrowsers: paired.map((entry) => entry?.browser || 'Browser'),
     installUrl: state === 'ready' ? undefined : COMPANION_STORE_URL,
-    message: COMPANION_MESSAGES[state] || undefined,
+    message: inUse ? LINK_IN_USE_MESSAGE : COMPANION_MESSAGES[state] || undefined,
   }
 }
 

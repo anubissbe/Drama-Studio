@@ -166,6 +166,67 @@ function splitBriefIntoBeats(brief) {
   return sentences.length > 0 ? sentences : [String(brief || '').trim()].filter(Boolean)
 }
 
+// Each shot's prompt is its own text-to-image job, so a later beat such as
+// "She reads it by candlelight" must name its subject again.
+const LEAD_DETERMINERS = new Set(['a', 'an', 'the', 'one', 'our', 'my', 'his', 'her', 'their', 'this', 'that'])
+const PHRASE_BREAKERS = new Set(['with', 'of', 'in', 'on', 'at', 'and', 'to', 'from', 'by', 'for', 'who', 'that', 'which', 'as', 'into'])
+const COMMON_VERBS = new Set([
+  'is', 'are', 'was', 'were', 'has', 'have', 'had', 'can', 'will', 'must', 'sat', 'ran', 'saw', 'went', 'took', 'found', 'held',
+  'stood', 'made', 'came', 'fell', 'met', 'left', 'got', 'gave', 'sent', 'kept', 'lay', 'rode', 'wrote', 'woke', 'won', 'lost',
+])
+const SUBJECT_PRONOUN = /\b(he|she|they)\b/i
+const UNRESOLVED_PRONOUN = /\b(he|she|they|it|him|her|them|his|its|their)\b/i
+
+function looksLikeVerb(word) {
+  const clean = String(word || '').toLowerCase().replace(/[^a-z']/g, '')
+  if (!clean) return false
+  if (COMMON_VERBS.has(clean)) return true
+  return /(?:[^s]s|ed)$/.test(clean) && !/(?:us|is|ss)$/.test(clean)
+}
+
+/** "A lighthouse keeper finds a message" → "the lighthouse keeper"; '' when unsure. */
+function leadingSubject(sentence) {
+  const words = String(sentence || '').trim().split(/\s+/).filter(Boolean)
+  if (words.length < 2) return ''
+  const hasDeterminer = LEAD_DETERMINERS.has(words[0].toLowerCase())
+  const start = hasDeterminer ? 1 : 0
+  for (let end = start + 1; end < Math.min(words.length, start + 5); end += 1) {
+    if (!looksLikeVerb(words[end])) continue
+    const phrase = words.slice(start, end)
+    if (phrase.some((word) => PHRASE_BREAKERS.has(word.toLowerCase()) || /[^A-Za-z'-]/.test(word))) return ''
+    if (phrase.length === 1 && SUBJECT_PRONOUN.test(phrase[0])) return ''
+    return hasDeterminer ? `the ${phrase.join(' ')}` : phrase.join(' ')
+  }
+  return ''
+}
+
+function capitalizeFirst(text) {
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : text
+}
+
+/**
+ * Make every beat stand alone: "She reads it by candlelight" after "A
+ * lighthouse keeper finds a message in a bottle" becomes "The lighthouse
+ * keeper reads it by candlelight", and a pronoun that is left gets the opening
+ * beat as context.
+ */
+function standaloneBeats(beats) {
+  const opening = String(beats[0] || '').trim()
+  const subject = leadingSubject(opening)
+  return beats.map((raw, index) => {
+    let beat = String(raw || '').trim()
+    if (index === 0 || !beat) return capitalizeFirst(beat)
+    if (subject && SUBJECT_PRONOUN.test(beat)) {
+      beat = beat.replace(SUBJECT_PRONOUN, (match, _word, offset) => (offset === 0 ? capitalizeFirst(subject) : subject))
+    }
+    beat = capitalizeFirst(beat)
+    if (opening && opening !== raw && UNRESOLVED_PRONOUN.test(beat)) {
+      beat = `${beat} (story so far: ${opening.charAt(0).toLowerCase()}${opening.slice(1)})`
+    }
+    return beat
+  })
+}
+
 function pickShotType(index, total) {
   if (total > 2 && index === total - 1) return CLOSING_SHOT
   return SHOT_TYPES[index % SHOT_TYPES.length]
@@ -187,16 +248,18 @@ function buildStoryboardShotList(request) {
 
   if (Array.isArray(request.providedShots) && request.providedShots.length > 0) {
     const shots = []
-    for (let index = 0; index < request.providedShots.length; index += 1) {
-      const entry = request.providedShots[index]
-      const value = entry && typeof entry === 'object' ? entry : { description: entry }
-      const description = cleanText(value.description ?? value.beat ?? value.action, 600)
+    const values = request.providedShots.map((entry) => (entry && typeof entry === 'object' ? entry : { description: entry }))
+    const descriptions = values.map((value) => cleanText(value.description ?? value.beat ?? value.action, 600))
+    const promptBeats = standaloneBeats(descriptions)
+    for (let index = 0; index < values.length; index += 1) {
+      const value = values[index]
+      const description = descriptions[index]
       const type = pickShotType(index, total)
       const imagePrompt = cleanText(value.imagePrompt ?? value.prompt, STORYBOARD_MAX_PROMPT_CHARS)
-        || (description ? `${type.framing} of ${description}.${styleSuffix} Cinematic storyboard frame, ${framingNote}` : '')
+        || (description ? `${type.framing}. ${promptBeats[index]}.${styleSuffix} Cinematic storyboard frame, ${framingNote}`.slice(0, STORYBOARD_MAX_PROMPT_CHARS) : '')
       if (!imagePrompt) return { error: `Shot ${index + 1} needs a description or imagePrompt.` }
       const videoPrompt = cleanText(value.videoPrompt, STORYBOARD_MAX_PROMPT_CHARS)
-        || `${description || imagePrompt}. ${type.camera}.${styleSuffix} Cinematic, ${framingNote}`
+        || `${description ? promptBeats[index] : imagePrompt}. ${type.camera}.${styleSuffix} Cinematic, ${framingNote}`.slice(0, STORYBOARD_MAX_PROMPT_CHARS)
       const seconds = Number(value.durationSeconds)
       const durationSeconds = Number.isFinite(seconds) && seconds > 0 ? roundTenth(Math.min(60, seconds)) : evenSeconds
       shots.push({
@@ -214,17 +277,20 @@ function buildStoryboardShotList(request) {
   }
 
   const beats = splitBriefIntoBeats(request.brief)
+  const promptBeats = standaloneBeats(beats)
   const shots = []
   for (let index = 0; index < total; index += 1) {
     // Spread the beats across the shots so the story order is kept.
-    const beat = beats[Math.min(beats.length - 1, Math.floor((index * beats.length) / total))]
+    const beatIndex = Math.min(beats.length - 1, Math.floor((index * beats.length) / total))
+    const beat = beats[beatIndex]
+    const promptBeat = promptBeats[beatIndex]
     const type = pickShotType(index, total)
     shots.push({
       index: index + 1,
       title: type.framing,
       description: beat,
-      imagePrompt: `${type.framing} of ${beat}.${styleSuffix} Cinematic storyboard frame, ${framingNote}`.slice(0, STORYBOARD_MAX_PROMPT_CHARS),
-      videoPrompt: `${beat}. ${type.framing}, ${type.camera}.${styleSuffix} Cinematic, ${framingNote}`.slice(0, STORYBOARD_MAX_PROMPT_CHARS),
+      imagePrompt: `${type.framing}. ${promptBeat}.${styleSuffix} Cinematic storyboard frame, ${framingNote}`.slice(0, STORYBOARD_MAX_PROMPT_CHARS),
+      videoPrompt: `${promptBeat}. ${type.framing}, ${type.camera}.${styleSuffix} Cinematic, ${framingNote}`.slice(0, STORYBOARD_MAX_PROMPT_CHARS),
       negativePrompt: '',
       durationSeconds: evenSeconds,
       videoDurationSeconds: videoDurationFor(evenSeconds),
