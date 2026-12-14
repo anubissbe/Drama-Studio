@@ -42,7 +42,7 @@ import Hint from './ui/Hint'
 import { exportSettingHintKey, resolutionHintKey } from '../config/beginnerHints'
 import { hasUsableProxy } from '../services/proxyCache'
 import { normalizeTransparentExportSettings, supportsTransparentExport } from '../utils/alphaMedia.mjs'
-import { collectTimelineSubtitleCues, countExcludedCaptionClips, listTimelineCaptionVersions, subtitleBaseNameForVideo } from '../utils/subtitles.mjs'
+import { collectTimelineSubtitleCues, countExcludedCaptionClips, isSubtitleMessageCurrent, listTimelineCaptionVersions, subtitleBaseNameForVideo, subtitleCaptionStateKey } from '../utils/subtitles.mjs'
 import { saveSubtitlesWithDialog, stripSubtitleExtension, writeSubtitleFiles } from '../services/subtitleService'
 
 const EXPORT_SETTINGS_STORAGE_PREFIX = 'comfystudio-export-settings-v1'
@@ -470,6 +470,12 @@ function ExportPanel({ active = true }) {
     return Boolean(settings?.captionTranscriptPath && (settings.captionScope || settings.sourceAssetId))
   }), [clips, assets])
   const hasSubtitleCaptions = liveSubtitleCueCount > 0 || hasBakedCaptionOverlays
+  const subtitleCaptionKey = subtitleCaptionStateKey({
+    cueCount: liveSubtitleCueCount,
+    hidden: excludedCaptionClips.hidden,
+    disabled: excludedCaptionClips.disabled,
+    hasBakedOverlays: hasBakedCaptionOverlays,
+  })
   const settingsStorageKey = useMemo(
     () => getExportSettingsStorageKey(currentProjectHandle, projectName),
     [currentProjectHandle, projectName]
@@ -482,7 +488,10 @@ function ExportPanel({ active = true }) {
   const [loudnessCheck, setLoudnessCheck] = useState({ status: 'idle', result: null, error: '' })
   const [isExporting, setIsExporting] = useState(false)
   const [exportStatus, setExportStatus] = useState('')
-  const [subtitleMessage, setSubtitleMessage] = useState(null) // { kind: 'ok' | 'error', text }
+  const [subtitleMessage, setSubtitleMessage] = useState(null) // { kind: 'ok' | 'error', text, captionKey }
+  // A save message made before the captions changed (e.g. "clip is disabled"
+  // after the creator enabled it again) would contradict the help line.
+  const visibleSubtitleMessage = isSubtitleMessageCurrent(subtitleMessage, subtitleCaptionKey) ? subtitleMessage : null
   const [exportProgress, setExportProgress] = useState(0)
   const [exportError, setExportError] = useState(null)
   const [exportResult, setExportResult] = useState(null)
@@ -524,7 +533,12 @@ function ExportPanel({ active = true }) {
   }
   const [isXmlExporting, setIsXmlExporting] = useState(false)
   const [xmlExportFormat, setXmlExportFormat] = useState('fcpxml')
-  const [handoffWarnings, setHandoffWarnings] = useState([])
+  const [handoffNotes, setHandoffNotes] = useState(null) // { warnings, clips, tracks }
+  // The 'Not carried over' list describes the timeline as it was handed off;
+  // once the timeline is edited it no longer matches, so it is hidden.
+  const handoffWarnings = handoffNotes && handoffNotes.clips === clips && handoffNotes.tracks === tracks
+    ? handoffNotes.warnings
+    : []
   const xmlExportConfig = XML_EXPORT_FORMATS.find((format) => format.id === xmlExportFormat)
     || XML_EXPORT_FORMATS[0]
   const exportStartRef = useRef(null)
@@ -572,7 +586,7 @@ function ExportPanel({ active = true }) {
     setRenderFps(null)
     setSubtitleMessage(null)
     setExternalExportNotice(null)
-    setHandoffWarnings([])
+    setHandoffNotes(null)
     setLoudnessCheck({ status: 'idle', result: null, error: '' })
   }, [defaultSettings, settingsStorageKey, isExporting])
 
@@ -795,9 +809,9 @@ function ExportPanel({ active = true }) {
         // Same base name as the video (`<name>.mp4`), so players pick the sidecar up.
         baseName: subtitleBaseNameForVideo(settings.filename?.trim() || defaultFilename),
       })
-      if (saved) setSubtitleMessage({ kind: 'ok', text: t('export.subtitles.saved', { files: subtitleFileNames(saved.paths) }) })
+      if (saved) setSubtitleMessage({ kind: 'ok', text: t('export.subtitles.saved', { files: subtitleFileNames(saved.paths) }), captionKey: subtitleCaptionKey })
     } catch (error) {
-      setSubtitleMessage({ kind: 'error', text: error?.message || t('export.subtitles.failed') })
+      setSubtitleMessage({ kind: 'error', text: error?.message || t('export.subtitles.failed'), captionKey: subtitleCaptionKey })
     }
   }
 
@@ -1305,6 +1319,9 @@ function ExportPanel({ active = true }) {
     setExportError(null)
     setExportResult(null)
     setExternalExportNotice(null)
+    // A video export replaces the handoff result; its notes would read as
+    // belonging to the video.
+    setHandoffNotes(null)
     setIsExporting(true)
 
     if (shouldRunRtxUpscale) {
@@ -1412,10 +1429,10 @@ function ExportPanel({ active = true }) {
               languages: jobSettings.subtitleLanguages,
               range,
             })
-            setSubtitleMessage({ kind: 'ok', text: t('export.subtitles.saved', { files: subtitleFileNames(savedSubtitles.paths) }) })
+            setSubtitleMessage({ kind: 'ok', text: t('export.subtitles.saved', { files: subtitleFileNames(savedSubtitles.paths) }), captionKey: subtitleCaptionKey })
           } catch (subtitleError) {
             // The video still exports; only the side file is missing.
-            setSubtitleMessage({ kind: 'error', text: subtitleError?.message || t('export.subtitles.failed') })
+            setSubtitleMessage({ kind: 'error', text: subtitleError?.message || t('export.subtitles.failed'), captionKey: subtitleCaptionKey })
           }
         }
         const sourceOutputPath = shouldRunRtxUpscale
@@ -1575,7 +1592,7 @@ function ExportPanel({ active = true }) {
     setEtaSeconds(null)
     setRenderFps(null)
     setExportStatus(`Preparing ${xmlExportConfig.progressLabel}...`)
-    setHandoffWarnings([])
+    setHandoffNotes(null)
 
     try {
       if (!xmlExportConfig.skipsUnsupported && (clips || []).some(clip => clip?.type === 'compound' || clip?.compound || clip?.compoundParentId)) {
@@ -1646,7 +1663,7 @@ function ExportPanel({ active = true }) {
         encoderUsed: xmlExportConfig.progressLabel,
         clipCount: exportableClipCount,
       })
-      setHandoffWarnings(warnings)
+      setHandoffNotes({ warnings, clips, tracks })
       setExportStatus(`${xmlExportConfig.progressLabel} export complete (${exportableClipCount} clips)`)
     } catch (err) {
       setExportError(err?.message || `${xmlExportConfig.progressLabel} export failed`)
@@ -1931,9 +1948,9 @@ function ExportPanel({ active = true }) {
               <button type="button" className="export-action" onClick={() => void handleSaveSubtitlesOnly()} disabled={!hasSubtitleCaptions || previewBusy}>
                 {t('export.subtitles.saveOnly')}
               </button>
-              {subtitleMessage && (
-                <p role={subtitleMessage.kind === 'error' ? 'alert' : 'status'} className={'export-help ' + (subtitleMessage.kind === 'error' ? 'text-sf-warning!' : '')}>
-                  {subtitleMessage.text}
+              {visibleSubtitleMessage && (
+                <p role={visibleSubtitleMessage.kind === 'error' ? 'alert' : 'status'} className={'export-help ' + (visibleSubtitleMessage.kind === 'error' ? 'text-sf-warning!' : '')}>
+                  {visibleSubtitleMessage.text}
                 </p>
               )}
             </div>
@@ -1944,7 +1961,7 @@ function ExportPanel({ active = true }) {
             <div className="space-y-3">
               <ExportField id="export-xml-format" label={t('export.format')}>
                 <select id="export-xml-format" aria-label="Editor handoff format" value={xmlExportFormat} disabled={previewBusy}
-                  onChange={event => { setXmlExportFormat(event.target.value); setHandoffWarnings([]) }}>
+                  onChange={event => { setXmlExportFormat(event.target.value); setHandoffNotes(null) }}>
                   {XML_EXPORT_FORMATS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
                 </select>
               </ExportField>

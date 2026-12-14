@@ -161,6 +161,23 @@ function describeClip(clip) {
 }
 
 /**
+ * "Clip effects are not carried over…" for the given interchange items (the
+ * ones a format actually writes), or '' when none of them has an effect.
+ */
+export function describeClipEffectsWarning(items = []) {
+  const effectNotes = []
+  for (const item of items) {
+    if (!item || item.skipped) continue
+    const labels = getClipEffectLabels(item.clip)
+    if (labels.length > 0) effectNotes.push(`${describeClip(item.clip)}: ${labels.join(', ')}`)
+  }
+  if (effectNotes.length === 0) return ''
+  const shown = effectNotes.slice(0, 3).join('; ') + (effectNotes.length > 3 ? `; and ${effectNotes.length - 3} more` : '')
+  const count = effectNotes.length
+  return `Clip effects are not carried over on ${count} clip${count === 1 ? '' : 's'} (${shown}); the other editor shows ${count === 1 ? 'it' : 'them'} without the effect, so a keyed clip shows its full background.`
+}
+
+/**
  * Normalize a Drama Studio timeline for frame-based interchange.
  *
  * Returns tracks ordered bottom-to-top for video (V1 first) and A1-first for
@@ -170,7 +187,7 @@ function describeClip(clip) {
  * `keepUnsupported` they are still returned as `skipped` entries so OTIO can
  * hold their place with a gap.
  */
-export function collectInterchangeTimeline({ timeline = {}, assets = [], rate }) {
+export function collectInterchangeTimeline({ timeline = {}, assets = [], rate, reportEffects = true }) {
   const warnings = []
   const clips = Array.isArray(timeline.clips) ? timeline.clips : []
   const rawTracks = Array.isArray(timeline.tracks) ? timeline.tracks : []
@@ -269,19 +286,12 @@ export function collectInterchangeTimeline({ timeline = {}, assets = [], rate })
 
   // Clip effects (keying, blurs, looks, ...) have no portable form in EDL or
   // OTIO. Say so per clip: a keyed shot would otherwise arrive as a full
-  // green-screen plate with no hint why.
-  const effectNotes = []
-  for (const list of itemsByTrack.values()) {
-    for (const item of list) {
-      if (item.skipped) continue
-      const labels = getClipEffectLabels(item.clip)
-      if (labels.length > 0) effectNotes.push(`${describeClip(item.clip)}: ${labels.join(', ')}`)
-    }
-  }
-  if (effectNotes.length > 0) {
-    const shown = effectNotes.slice(0, 3).join('; ') + (effectNotes.length > 3 ? `; and ${effectNotes.length - 3} more` : '')
-    const count = effectNotes.length
-    warnings.push(`Clip effects are not carried over on ${count} clip${count === 1 ? '' : 's'} (${shown}); the other editor shows ${count === 1 ? 'it' : 'them'} without the effect, so a keyed clip shows its full background.`)
+  // green-screen plate with no hint why. A format that leaves whole tracks
+  // out (EDL) passes `reportEffects: false` and reports only the clips it
+  // actually writes, via describeClipEffectsWarning.
+  if (reportEffects) {
+    const effectWarning = describeClipEffectsWarning([...itemsByTrack.values()].flat())
+    if (effectWarning) warnings.push(effectWarning)
   }
 
   const transitionTypes = new Set()

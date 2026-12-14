@@ -4,6 +4,7 @@
 // returned `warnings` list instead of being silently dropped.
 import {
   collectInterchangeTimeline,
+  describeClipEffectsWarning,
   framesToTimecode,
   getFileName,
   resolveRate,
@@ -68,7 +69,7 @@ export function buildEdl({
   const tc = (frames) => framesToTimecode(frames, rate, tcOptions)
   const recTc = (frames) => tc(recordOffset + frames)
 
-  const collected = collectInterchangeTimeline({ timeline, assets, rate })
+  const collected = collectInterchangeTimeline({ timeline, assets, rate, reportEffects: false })
   const warnings = [...collected.warnings]
 
   const hasMedia = (entry) => entry.items.some((item) => !item.skipped && item.enabled)
@@ -77,6 +78,17 @@ export function buildEdl({
     ? collected.videoTracks.find((entry) => entry.track.id === videoTrackId) || null
     : (enabledVideo.find(hasMedia) || enabledVideo[0] || null)
   if (videoTrackId && !chosenVideo) warnings.push('The chosen video track was not found; the EDL has no picture events.')
+  // Effects are reported only for clips this EDL writes: a clip on a video
+  // track the EDL leaves out gets the "not in this EDL" note instead, not a
+  // second note saying the other editor shows it without its effect.
+  const exportedItems = [
+    ...(chosenVideo ? chosenVideo.items : []),
+    ...(includeAudio
+      ? collected.audioTracks.filter((entry) => entry.enabled && hasMedia(entry)).slice(0, AUDIO_CHANNELS.length).flatMap((entry) => entry.items)
+      : []),
+  ].filter((item) => !item.skipped && item.enabled)
+  const effectWarning = describeClipEffectsWarning(exportedItems)
+  if (effectWarning) warnings.push(effectWarning)
   for (const entry of enabledVideo) {
     if (entry === chosenVideo || !hasMedia(entry)) continue
     const count = entry.items.filter((item) => !item.skipped && item.enabled).length

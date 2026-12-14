@@ -25,7 +25,7 @@ test('switching projects clears the previous project\'s export outcome', () => {
     'setExportProgress(0)',
     'setSubtitleMessage(null)',
     'setExternalExportNotice(null)',
-    'setHandoffWarnings([])',
+    'setHandoffNotes(null)',
   ]) {
     assert.ok(body.includes(reset), `project switch runs ${reset}`)
   }

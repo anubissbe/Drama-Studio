@@ -161,3 +161,24 @@ test('clip effects such as Chroma Key are listed as not carried over', () => {
   assert.doesNotMatch(note, /Gaussian Blur/, 'disabled effects are not reported')
   assert.doesNotMatch(note, /talking/)
 })
+
+test('a keyed clip on a video track the EDL leaves out gets only the track note', () => {
+  // E2E export r2: greenscreen.mp4 (Chroma Key) on V2 was reported both as
+  // "shown without the effect" and as "V2 is not in this EDL".
+  const project = baseProject()
+  project.timeline.clips = [
+    { id: 'c1', trackId: 'v1', assetId: 'shot-a', type: 'video', name: 'talking.mp4', startTime: 0, duration: 2, trimStart: 0 },
+    {
+      id: 'c2', trackId: 'v2', assetId: 'shot-b', type: 'video', name: 'greenscreen.mp4', startTime: 0, duration: 2, trimStart: 0,
+      effects: [{ id: 'fx1', type: 'glslChromaKey', enabled: true, settings: {} }],
+    },
+  ]
+  const { warnings, edl } = buildEdl(project)
+  assert.doesNotMatch(edl, /BROLL_ST/, 'V2 is not written')
+  assert.ok(warnings.some((warning) => /V2 "Titles" \(1 clip\) is not in this EDL/.test(warning)), JSON.stringify(warnings))
+  assert.ok(!warnings.some((warning) => /effect/i.test(warning)), `no effects note for a clip that is not in the EDL: ${JSON.stringify(warnings)}`)
+
+  // Exporting V2 instead does write the keyed clip, so the note comes back.
+  const v2 = buildEdl({ ...project, videoTrackId: 'v2', includeAudio: false })
+  assert.ok(v2.warnings.some((warning) => /"greenscreen\.mp4": Chroma Key/.test(warning)), JSON.stringify(v2.warnings))
+})

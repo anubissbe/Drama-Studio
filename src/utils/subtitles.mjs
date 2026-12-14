@@ -270,10 +270,28 @@ export function countExcludedCaptionClips({ clips = [], tracks = [] } = {}) {
   for (const clip of clips) {
     if (clip?.type !== 'captions') continue
     if (!getCaptionVersions(clip.captions).versions.some((version) => version.cues.length > 0)) continue
+    // A clip can be both on a hidden track and disabled; count it for each
+    // reason so the message names everything the creator has to undo.
     if (hiddenTracks.has(clip.trackId)) hidden += 1
-    else if (clip.enabled === false) disabled += 1
+    if (clip.enabled === false) disabled += 1
   }
   return { hidden, disabled }
+}
+
+/**
+ * Fingerprint of what the Export tab's Subtitles section can save. A save
+ * message ("Saved …" or "Your captions clip is disabled…") is tagged with the
+ * key it was made under and only shown while the key is unchanged, so it never
+ * contradicts the current help line after the creator fixes (or changes) the
+ * captions on the timeline.
+ */
+export function subtitleCaptionStateKey({ cueCount = 0, hidden = 0, disabled = 0, hasBakedOverlays = false } = {}) {
+  return [Number(cueCount) || 0, Number(hidden) || 0, Number(disabled) || 0, hasBakedOverlays ? 1 : 0].join('|')
+}
+
+/** True when a subtitle save message still describes the current captions. */
+export function isSubtitleMessageCurrent(message, captionKey) {
+  return Boolean(message && message.captionKey === captionKey)
 }
 
 /** Plain-English reason a subtitle save found no cues (for errors outside the i18n UI). */

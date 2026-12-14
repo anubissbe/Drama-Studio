@@ -11,6 +11,8 @@ import {
   chunkCuesForTranslation,
   collectTimelineSubtitleCues,
   countExcludedCaptionClips,
+  isSubtitleMessageCurrent,
+  subtitleCaptionStateKey,
   describeMissingSubtitleCaptions,
   formatSubtitleTimestamp,
   getCaptionVersions,
@@ -194,6 +196,11 @@ test('disabled or hidden captions are reported as excluded, not missing', () => 
   assert.deepEqual(countExcludedCaptionClips({ clips: [{ id: 'c', type: 'captions', trackId: 'cap', enabled: false, captions }], tracks }), { hidden: 0, disabled: 1 })
   assert.deepEqual(countExcludedCaptionClips({ clips: [{ id: 'c', type: 'captions', trackId: 'hid', captions }], tracks }), { hidden: 1, disabled: 0 })
   assert.deepEqual(countExcludedCaptionClips({ clips: [{ id: 'c', type: 'captions', trackId: 'hid', captions: { cues: [] } }], tracks }), { hidden: 0, disabled: 0 }, 'empty captions do not count')
+  // One clip that is both disabled and on a hidden track needs both fixes,
+  // so the message must name both (E2E export r2).
+  const both = countExcludedCaptionClips({ clips: [{ id: 'c', type: 'captions', trackId: 'hid', enabled: false, captions }], tracks })
+  assert.deepEqual(both, { hidden: 1, disabled: 1 })
+  assert.match(describeMissingSubtitleCaptions(both), /hidden track or disabled/)
 
   assert.match(describeMissingSubtitleCaptions({ hidden: 1 }), /hidden track/)
   assert.match(describeMissingSubtitleCaptions({ disabled: 1 }), /disabled/)
@@ -209,4 +216,30 @@ test('disabled or hidden captions are reported as excluded, not missing', () => 
   const english = JSON.parse(readFileSync(new URL('../../public/lang/lang_en.json', import.meta.url), 'utf8'))
   assert.match(english.export.subtitles.captionsHidden, /hidden track/)
   assert.match(english.export.subtitles.captionsDisabled, /disabled/)
+})
+
+test('a subtitle save message is hidden once the captions it describes change', () => {
+  // E2E export r2: "Your captions clip is disabled…" stayed under the
+  // "11 caption lines…" help after the clip was enabled again.
+  const disabledKey = subtitleCaptionStateKey({ cueCount: 0, hidden: 0, disabled: 1 })
+  const enabledKey = subtitleCaptionStateKey({ cueCount: 11, hidden: 0, disabled: 0 })
+  assert.notEqual(disabledKey, enabledKey)
+  const message = { kind: 'error', text: 'Your captions clip is disabled…', captionKey: disabledKey }
+  assert.equal(isSubtitleMessageCurrent(message, disabledKey), true)
+  assert.equal(isSubtitleMessageCurrent(message, enabledKey), false)
+  assert.equal(isSubtitleMessageCurrent(null, enabledKey), false)
+
+  const panel = readFileSync(new URL('../components/ExportPanel.jsx', import.meta.url), 'utf8')
+  // Every message is tagged with the caption state it was made under …
+  const setters = panel.match(/setSubtitleMessage\(\{[^\n]*\}\)/g) || []
+  assert.ok(setters.length >= 4)
+  for (const setter of setters) assert.match(setter, /captionKey: subtitleCaptionKey/)
+  // … and only the still-current one is rendered.
+  assert.match(panel, /\{visibleSubtitleMessage && \(/)
+  assert.doesNotMatch(panel, /\{subtitleMessage && \(/)
+  // The handoff "Not carried over" list belongs to the timeline it was made
+  // from and is cleared when a video export starts.
+  assert.match(panel, /handoffNotes\.clips === clips && handoffNotes\.tracks === tracks/)
+  const runJob = panel.slice(panel.indexOf('const runExportJob'), panel.indexOf('const handleStartExport'))
+  assert.match(runJob, /setHandoffNotes\(null\)/)
 })

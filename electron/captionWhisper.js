@@ -413,6 +413,86 @@ function parseWhisperJson(raw) {
   }
 }
 
+// Collapsed timing: whisper sometimes loses the timestamps of a whole stretch
+// of a 30 s window — every word comes back at one instant (from === to), and
+// the words before it are stretched over the time those words were spoken.
+// Seen with an initial prompt (the vocabulary hint) over speech with music
+// under it: "And, uh, at the end we will export the finished video. Thanks
+// for watching." all at 30.00 s while "Um, this part comes right after a long
+// pause." ran 19.6-30.0 s. No renderer repair can recover times whisper never
+// produced, so the transcription is run again without the prompt and with no
+// carried-over text context, which times that audio correctly.
+const COLLAPSED_RUN_MIN_WORDS = 3
+
+/** Words in runs of >= 3 consecutive zero-length words in whisper's -oj JSON. */
+function countCollapsedWords(raw) {
+  let data = raw
+  if (typeof raw === 'string') {
+    try { data = JSON.parse(raw) } catch { return 0 }
+  }
+  let collapsed = 0
+  let run = 0
+  const closeRun = () => {
+    if (run >= COLLAPSED_RUN_MIN_WORDS) collapsed += run
+    run = 0
+  }
+  for (const entry of Array.isArray(data?.transcription) ? data.transcription : []) {
+    const rawText = String(entry?.text || '')
+    // Only word starts count; punctuation and continuation tokens ("orn" of
+    // "Velorn") neither extend nor break a run.
+    if (!/^\s/.test(rawText) || !/[\p{L}\p{N}]/u.test(rawText)) continue
+    const from = Number(entry?.offsets?.from)
+    const to = Number(entry?.offsets?.to)
+    if (!Number.isFinite(from) || !Number.isFinite(to)) continue
+    if (to <= from) run += 1
+    else closeRun()
+  }
+  closeRun()
+  return collapsed
+}
+
+/**
+ * Run whisper-cli and parse its JSON. When the result has collapsed word
+ * timings, run once more without the vocabulary prompt and with no text
+ * context (-mc 0), and keep whichever result has fewer collapsed words (the
+ * first one on a tie, so the vocabulary hint keeps working when the retry
+ * does not help). `run` and `readFile` are replaceable for tests.
+ */
+async function runWhisperTranscription({
+  binaryPath,
+  baseArgs,
+  outBase,
+  vocabularyHint = '',
+  run = runProcess,
+  readFile = (filePath) => fsp.readFile(filePath, 'utf8'),
+  runOptions = {},
+  onRetry = null,
+}) {
+  const firstArgs = ['-of', outBase, ...baseArgs]
+  if (vocabularyHint) firstArgs.push('--prompt', vocabularyHint)
+  await run(binaryPath, firstArgs, runOptions)
+  const firstRaw = await readFile(`${outBase}.json`)
+  const firstCollapsed = countCollapsedWords(firstRaw)
+  if (firstCollapsed === 0) {
+    return { parsed: parseWhisperJson(firstRaw), collapsedWords: 0, retried: false, outputs: [`${outBase}.json`] }
+  }
+
+  const retryBase = `${outBase}-retry`
+  const outputs = [`${outBase}.json`, `${retryBase}.json`]
+  try {
+    if (typeof onRetry === 'function') onRetry(firstCollapsed)
+    await run(binaryPath, ['-of', retryBase, ...baseArgs, '-mc', '0'], runOptions)
+    const retryRaw = await readFile(`${retryBase}.json`)
+    const retryCollapsed = countCollapsedWords(retryRaw)
+    if (retryCollapsed < firstCollapsed) {
+      return { parsed: parseWhisperJson(retryRaw), collapsedWords: retryCollapsed, retried: true, outputs }
+    }
+  } catch {
+    // The retry is a repair attempt; the first result still stands.
+  }
+  return { parsed: parseWhisperJson(firstRaw), collapsedWords: firstCollapsed, retried: true, outputs }
+}
+
 // download is replaceable for tests.
 function createCaptionWhisperService({ app, ffmpegPath, getMainWindow, download: downloadTo = downloadFile }) {
   let installInFlight = false
@@ -553,7 +633,7 @@ function createCaptionWhisperService({ app, ffmpegPath, getMainWindow, download:
       const silences = await detectWavSilences(ffmpegPath, wavPath)
 
       const outBase = wavPath.replace(/\.wav$/i, '') + '-out'
-      tempPaths.push(`${outBase}.json`)
+      tempPaths.push(`${outBase}.json`, `${outBase}-retry.json`)
 
       const language = String(options.language || 'auto').toLowerCase() || 'auto'
       const threads = Math.max(2, Math.min(8, (os.cpus()?.length || 4) - 2))
@@ -567,39 +647,39 @@ function createCaptionWhisperService({ app, ffmpegPath, getMainWindow, download:
       // --processors. Whisper truncates past ~224 tokens; the cap here is a
       // guard against runaway renderer input, not the real budget.
       const vocabularyHint = String(options.vocabularyHint || '').replace(/\s+/g, ' ').trim().slice(0, 1000)
-      const args = [
+      const baseArgs = [
         '-m', model.path,
         '-f', wavPath,
         '-l', language,
         '-oj',
-        '-of', outBase,
         '-ml', '1',
         '-pp',
         '-np',
         '-t', String(threads),
       ]
-      if (vocabularyHint) {
-        args.push('--prompt', vocabularyHint)
-      }
       if (vadPath) {
         // Generous speech padding so word onsets survive the VAD boundary.
-        args.push('--vad', '--vad-model', vadPath, '--vad-speech-pad-ms', '120')
+        baseArgs.push('--vad', '--vad-model', vadPath, '--vad-speech-pad-ms', '120')
       }
 
       sendProgress({ phase: 'transcribe', message: 'Transcribing…', percent: 0 })
-      await runProcess(status.binaryPath, args, {
-        timeoutMs: TRANSCRIBE_TIMEOUT_MS,
-        cwd: path.dirname(status.binaryPath),
-        onStderrLine: (line) => {
-          const match = line.match(/progress\s*=\s*(\d+)%/i)
-          if (match) {
-            sendProgress({ phase: 'transcribe', message: 'Transcribing…', percent: Math.min(99, Number(match[1])) })
-          }
+      const { parsed } = await runWhisperTranscription({
+        binaryPath: status.binaryPath,
+        baseArgs,
+        outBase,
+        vocabularyHint,
+        runOptions: {
+          timeoutMs: TRANSCRIBE_TIMEOUT_MS,
+          cwd: path.dirname(status.binaryPath),
+          onStderrLine: (line) => {
+            const match = line.match(/progress\s*=\s*(\d+)%/i)
+            if (match) {
+              sendProgress({ phase: 'transcribe', message: 'Transcribing…', percent: Math.min(99, Number(match[1])) })
+            }
+          },
         },
+        onRetry: () => sendProgress({ phase: 'transcribe', message: 'Fixing word timings…', percent: 0 }),
       })
-
-      const rawJson = await fsp.readFile(`${outBase}.json`, 'utf8')
-      const parsed = parseWhisperJson(rawJson)
       sendProgress({ phase: 'done', message: 'Transcription complete.', percent: 100 })
 
       return {
@@ -674,6 +754,8 @@ module.exports = {
   registerCaptionWhisperHandlers,
   createCaptionWhisperService,
   parseWhisperJson,
+  countCollapsedWords,
+  runWhisperTranscription,
   detectWavSilences,
   ENGINE_BINARY_DOWNLOADS,
   WHISPER_MODELS,
