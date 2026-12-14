@@ -9,11 +9,14 @@ import {
   resolveMovedAssetPath,
   resolveProjectCopyAssetPath,
 } from '../services/assetRelinkFallback'
+import { planSpriteResume, stripSessionSpriteFields } from '../utils/assetSpriteState.mjs'
 
 const SPRITE_GENERATION_CONCURRENCY = 2
 let activeSpriteGenerationCount = 0
 const pendingSpriteGenerationQueue = []
 let posterProjectSaveTimer = null
+// Bumped on every project load so background work for a closed project stops.
+let assetLoadGeneration = 0
 
 const runWithSpriteGenerationSlot = async (task) => {
   if (activeSpriteGenerationCount >= SPRITE_GENERATION_CONCURRENCY) {
@@ -524,8 +527,11 @@ export const useAssetsStore = create(
   loadFromProject: async (projectAssets, projectHandle, projectFolders, projectFolderCounter) => {
     // Clear existing assets first
     get().clearProject()
+    assetLoadGeneration += 1
 
-    const sourceAssets = projectAssets || []
+    const savedAssets = projectAssets || []
+    const spriteResume = planSpriteResume(savedAssets)
+    const sourceAssets = savedAssets.map(stripSessionSpriteFields)
     const totalAssets = sourceAssets.length
     set({
       mediaPreparation: {
@@ -750,6 +756,14 @@ export const useAssetsStore = create(
         })
     }
 
+    // Re-resolve saved sprite files (their blob: URLs died with the last
+    // session) and restart sprite jobs a quit or crash interrupted.
+    if (projectPath && (spriteResume.reload.length > 0 || spriteResume.regenerate.length > 0)) {
+      get().resumeAssetSprites(projectPath, spriteResume).catch((err) => {
+        console.warn('Resuming thumbnail sprites failed:', err)
+      })
+    }
+
     if (autoRelinkedAssets.length > 0) {
       console.info(
         `Auto-relinked ${autoRelinkedAssets.length} moved media file(s) under the project assets folder:`,
@@ -766,7 +780,8 @@ export const useAssetsStore = create(
   getProjectData: () => {
     const state = get()
     return state.assets.map(asset => ({
-      ...asset,
+      // spriteGenerating and sprite blob: URLs are session-only.
+      ...stripSessionSpriteFields(asset),
       // Don't save blob URLs - they're session-specific
       url: asset.isImported ? null : asset.url, // Keep URL for AI assets (they're external)
       playbackCacheUrl: undefined, // Session-only; path is persisted
@@ -1075,6 +1090,40 @@ export const useAssetsStore = create(
       }
     }
     await Promise.all(Array.from({ length: Math.min(concurrency, candidates.length) }, () => worker()))
+  },
+
+  /**
+   * After a project opens: point saved sprites at their files again and
+   * regenerate the ones whose job never finished. Runs in the background,
+   * one asset at a time, and stops if another project is loaded.
+   * @param {string} projectPath - Project directory path
+   * @param {{ reload?: string[], regenerate?: string[] }} plan - from planSpriteResume
+   */
+  resumeAssetSprites: async (projectPath, { reload = [], regenerate = [] } = {}) => {
+    if (!projectPath || typeof window === 'undefined' || !window.electronAPI?.isElectron) return
+    const { loadSpriteFromProject, loadSpriteIndex } = await import('../services/thumbnailSprites')
+    const generation = assetLoadGeneration
+    const isCurrent = async () => generation === assetLoadGeneration
+    const spriteIndex = await loadSpriteIndex(projectPath).catch(() => null)
+    const missing = [...regenerate]
+    for (const assetId of reload) {
+      if (!await isCurrent()) return
+      const sprite = await loadSpriteFromProject(projectPath, assetId, spriteIndex).catch(() => null)
+      if (sprite?.spriteData) get().updateAssetSprite(assetId, sprite.spriteData)
+      else get().updateAssetSprite(assetId, undefined)
+    }
+    for (const assetId of missing) {
+      if (!await isCurrent()) return
+      const asset = get().assets.find((candidate) => candidate.id === assetId)
+      if (!asset || asset.spriteGenerating || asset.sprite?.url) continue
+      // A file from an earlier run may already be on disk.
+      const existing = await loadSpriteFromProject(projectPath, assetId, spriteIndex).catch(() => null)
+      if (existing?.spriteData) {
+        get().updateAssetSprite(assetId, existing.spriteData)
+        continue
+      }
+      await get().generateAssetSprite(assetId, projectPath)
+    }
   },
 
   /**

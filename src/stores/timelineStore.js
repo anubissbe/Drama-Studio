@@ -1,6 +1,7 @@
 import { normalizeClipCastTags } from '../types/cast.js'
 import { create } from 'zustand'
 import { nextShuttleRate } from '../utils/shuttlePlayback'
+import { stripClipSessionMediaUrls } from '../utils/clipBakeSignature'
 import { createPlaybackJump, getCurrentPlaybackJump } from '../utils/playbackJump.mjs'
 import { createPlayAround, getCurrentPlayAround, stopPlayAroundPatch } from '../utils/playAround.mjs'
 import { planMultiClipInspectorEdit, planMultiClipInspectorUpdates } from '../utils/multiClipInspector'
@@ -476,6 +477,48 @@ const getRippleShiftAmount = (time, ranges = []) => {
     const overlapBeforeTime = Math.max(0, Math.min(time, range.end) - range.start)
     return total + overlapBeforeTime
   }, 0)
+}
+
+// Each track ripples by the length removed from it. Linked clips that stay
+// behind (picture + sound of one shot) must move by the same amount, or the
+// edit would silently put them out of sync, so such a delete is refused, the
+// same rule ripple trim applies.
+const planRippleDelete = (state, clipIds = []) => {
+  const fail = (reason) => ({ ok: false, reason })
+  const clips = state?.clips || []
+  const targetIds = expandClipIdsWithLinked(clips, clipIds)
+  if (targetIds.length === 0) return fail('Select a clip to ripple delete.')
+
+  const targetIdSet = new Set(targetIds)
+  const targetClips = clips.filter((clip) => targetIdSet.has(clip.id))
+  if (targetClips.length === 0) return fail('Select a clip to ripple delete.')
+
+  const rippleRangesByTrack = new Map()
+  targetClips.forEach((clip) => {
+    const baseRange = getClipBaseRange(clip, state.transitions)
+    const existingRanges = rippleRangesByTrack.get(clip.trackId) || []
+    existingRanges.push(baseRange)
+    rippleRangesByTrack.set(clip.trackId, existingRanges)
+  })
+  for (const [trackId, ranges] of rippleRangesByTrack.entries()) {
+    rippleRangesByTrack.set(trackId, mergeTimeRanges(ranges))
+  }
+
+  const shiftByLinkGroup = new Map()
+  for (const clip of clips) {
+    if (targetIdSet.has(clip.id)) continue
+    const linkGroupId = getNormalizedLinkGroupId(clip?.linkGroupId)
+    if (!linkGroupId) continue
+    const trackRanges = rippleRangesByTrack.get(clip.trackId) || []
+    const shift = getRippleShiftAmount(Number(clip.startTime) || 0, trackRanges)
+    if (!shiftByLinkGroup.has(linkGroupId)) {
+      shiftByLinkGroup.set(linkGroupId, shift)
+    } else if (Math.abs(shiftByLinkGroup.get(linkGroupId) - shift) > 1e-4) {
+      return fail('Cannot ripple delete - linked clips after the deleted range would move by different amounts and go out of sync. Make the linked parts the same length, or unlink them first.')
+    }
+  }
+
+  return { ok: true, reason: '', targetIdSet, rippleRangesByTrack }
 }
 
 // Where a new clip goes. 'overwrite' is the classic NLE behaviour: the new
@@ -1173,7 +1216,7 @@ const getRootDocument = state => {
   compoundProjectionCache.set(context, { fields: rawActiveDocument(state), document, changed })
   return document
 }
-const sanitizeProjectClip = clip => sanitizeCompoundChildren({ ...clip,
+const sanitizeProjectClip = clip => sanitizeCompoundChildren({ ...stripClipSessionMediaUrls(clip),
   ...(clip.stabilizedMedia ? { stabilizedMedia: sanitizeStabilizedMediaForProject(clip.stabilizedMedia) } : {}),
   ...(clip.opticalFlowCache ? { opticalFlowCache: { ...clip.opticalFlowCache, url: undefined,
     status: clip.opticalFlowCache.path ? 'ready' : 'none', progress: clip.opticalFlowCache.path ? 100 : 0, error: undefined, jobId: undefined } } : {}),
@@ -3021,26 +3064,16 @@ export const useTimelineStore = create(
     return true
   },
 
+  previewRippleDeleteClipIds: (clipIds = []) => {
+    const { ok, reason } = planRippleDelete(get(), clipIds)
+    return { ok, reason }
+  },
+
   rippleDeleteClipIds: (clipIds = []) => {
     const state = get()
-    const targetIds = expandClipIdsWithLinked(state.clips, clipIds)
-    if (targetIds.length === 0) return false
-
-    const targetIdSet = new Set(targetIds)
-    const targetClips = state.clips.filter((clip) => targetIdSet.has(clip.id))
-    if (targetClips.length === 0) return false
-
-    const rippleRangesByTrack = new Map()
-    targetClips.forEach((clip) => {
-      const baseRange = getClipBaseRange(clip, state.transitions)
-      const existingRanges = rippleRangesByTrack.get(clip.trackId) || []
-      existingRanges.push(baseRange)
-      rippleRangesByTrack.set(clip.trackId, existingRanges)
-    })
-
-    for (const [trackId, ranges] of rippleRangesByTrack.entries()) {
-      rippleRangesByTrack.set(trackId, mergeTimeRanges(ranges))
-    }
+    const plan = planRippleDelete(state, clipIds)
+    if (!plan.ok) return false
+    const { targetIdSet, rippleRangesByTrack } = plan
 
     const fps = state.timelineFps || 24
     get().saveToHistory()
@@ -7375,9 +7408,12 @@ export const useTimelineStore = create(
       projectTracks
     )
     // Align all clip start times and durations to frame boundaries (no sub-frame)
-    const frameAlignedClips = normalizedClips.map((clip) => {
+    const frameAlignedClips = normalizedClips.map((savedClip) => {
+      // Older saves kept dead blob: URLs and file:// URLs into the folder
+      // the project was saved from; the clip's asset is the reference.
+      const clip = stripClipSessionMediaUrls(savedClip)
       if (isCompoundClip(clip)) {
-        const hydrated = sanitizeCompoundChildren(clip, child => ({ ...child,
+        const hydrated = sanitizeCompoundChildren(clip, child => ({ ...stripClipSessionMediaUrls(child),
           ...(isInfinitelyExtendableClipType(child) ? { sourceDuration: Infinity } : {}), cacheUrl: null,
           opticalFlowCache: child.opticalFlowCache ? { ...child.opticalFlowCache, url: undefined,
             status: child.opticalFlowCache.path ? 'hydrating' : 'none', progress: 0, jobId: undefined, error: undefined } : undefined }))

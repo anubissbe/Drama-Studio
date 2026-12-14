@@ -4239,7 +4239,10 @@ function handleDeleteClips(payload = {}) {
   }
 
   if (payload.ripple === true) {
-    state.rippleDeleteClipIds?.(targets.map((clip) => clip.id))
+    const ids = targets.map((clip) => clip.id)
+    if (state.rippleDeleteClipIds?.(ids) === false) {
+      throw new Error(state.previewRippleDeleteClipIds?.(ids)?.reason || 'Ripple delete was refused. No clips were changed.')
+    }
   } else {
     targets.forEach((clip) => {
       useTimelineStore.getState().removeClip?.(clip.id)

@@ -66,3 +66,15 @@ export function isTimelineClipMediaOffline(clip, asset) {
   if (!clip.assetId) return false
   return !asset
 }
+
+/**
+ * The URL a preview may use for `clip` when it has nothing better than the
+ * clip's own stored `url`. That copy was taken from the asset when the clip
+ * was added and can be a session blob: URL that outlives the deleted asset,
+ * so an offline clip gets none: the preview then agrees with the timeline's
+ * Media offline tile instead of drawing the deleted media.
+ */
+export function getClipStoredMediaUrl(clip, asset) {
+  if (!clip || isTimelineClipMediaOffline(clip, asset)) return null
+  return clip.url || null
+}

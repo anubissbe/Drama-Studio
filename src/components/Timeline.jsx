@@ -1383,7 +1383,10 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
     setGapDeleteError('')
     if (selectedClipIds.length > 0) {
       if (rippleEditMode) {
-        rippleDeleteSelectedClips()
+        if (!rippleDeleteSelectedClips()) {
+          setGapDeleteError(useTimelineStore.getState().previewRippleDeleteClipIds(selectedClipIds).reason
+            || 'These clips cannot be ripple deleted. Nothing was changed.')
+        }
       } else {
         removeSelectedClips()
       }
@@ -4686,7 +4689,10 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
       case 'delete':
         if (rippleEditMode) {
           const targetIds = clipContextSelectionIds.length > 0 ? clipContextSelectionIds : [clip.id]
-          rippleDeleteClipIds(targetIds)
+          if (!rippleDeleteClipIds(targetIds)) {
+            setGapDeleteError(useTimelineStore.getState().previewRippleDeleteClipIds(targetIds).reason
+              || 'These clips cannot be ripple deleted. Nothing was changed.')
+          }
         } else if (selectedClipIds.length > 1 && selectedClipIds.includes(clip.id)) {
           removeSelectedClips()
         } else {
@@ -6395,6 +6401,9 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
 
   const formatTimelineTimecode = (seconds) => formatFrameTimecode(seconds, timecodeFps)
 
+  // Asset, effect and transition drags pass through these handles to the
+  // clip and track below: swallowing dragover/drop here made a drop over the
+  // first pixels of a clip do nothing while the drop preview still showed.
   const renderRippleTrimHandles = (clip, track) => {
     const stop = event => { event.preventDefault(); event.stopPropagation() }
     const locked = track.locked || clip.locked || isSyncLockedClip(clip)
@@ -6402,7 +6411,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
       title={`Ripple trim ${edge === 'left' ? 'head' : 'tail'}${locked ? ' · locked' : ''}`}
       className={`absolute top-0 bottom-0 z-50 w-3 ${edge === 'left' ? 'left-0' : 'right-0'} ${locked ? 'cursor-not-allowed' : 'cursor-ew-resize'} bg-accent/0 hover:bg-accent/25`}
       style={{ pointerEvents: 'auto' }} onMouseDown={event => handleTrimStart(event, clip.id, edge)}
-      onClick={stop} onDoubleClick={stop} onContextMenu={stop} onDragOver={stop} onDrop={stop} />)
+      onClick={stop} onDoubleClick={stop} onContextMenu={stop} />)
   }
 
   // Locked lanes normally ignore pointers. In Slip only, expose a guarded

@@ -17,6 +17,7 @@
 
 import { isElectron } from './fileSystem'
 import { rebaseFileIntoDirectory } from './assetRelinkFallback'
+import { seekVideoForFrame, withTimeout } from '../utils/assetSpriteState.mjs'
 
 // Sprite configuration
 const SPRITE_CONFIG = {
@@ -91,7 +92,18 @@ export async function generateThumbnailSprite(videoUrl, duration, options = {}) 
   video.muted = true
   video.preload = 'auto'
   
-  return new Promise((resolve, reject) => {
+  const releaseVideo = () => {
+    video.onloadedmetadata = null
+    video.onerror = null
+    try {
+      video.removeAttribute('src')
+      video.load()
+    } catch (_) { /* already released */ }
+  }
+
+  // A stalled load or seek must not hold a sprite-queue slot forever.
+  const overallTimeoutMs = 30000 + frameCount * 5000
+  return withTimeout(new Promise((resolve, reject) => {
     video.onloadedmetadata = async () => {
       try {
         const aspectRatio = video.videoWidth / video.videoHeight
@@ -113,7 +125,7 @@ export async function generateThumbnailSprite(videoUrl, duration, options = {}) 
         
         for (let i = 0; i < frameCount; i++) {
           const time = i * frameInterval
-          await seekToTime(video, time)
+          await seekVideoForFrame(video, time)
           
           // Calculate position in sprite
           const col = i % config.framesPerRow
@@ -172,24 +184,9 @@ export async function generateThumbnailSprite(videoUrl, duration, options = {}) 
     }
     
     video.src = videoUrl
-  })
-}
-
-/**
- * Seek video to specific time and wait for frame to be ready
- */
-function seekToTime(video, time) {
-  return new Promise((resolve) => {
-    const onSeeked = () => {
-      video.removeEventListener('seeked', onSeeked)
-      // Small delay to ensure frame is rendered
-      requestAnimationFrame(() => {
-        requestAnimationFrame(resolve)
-      })
-    }
-    
-    video.addEventListener('seeked', onSeeked)
-    video.currentTime = time
+  }), overallTimeoutMs, 'Thumbnail sprite generation timed out').catch((err) => {
+    releaseVideo()
+    throw err
   })
 }
 

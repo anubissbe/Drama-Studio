@@ -17,17 +17,18 @@ import { getStabilizationSignature } from './stabilization.mjs'
  * the bake contract), and transitions (composited live over the bake).
  */
 const clipBakeSignatureCache = new WeakMap()
+const legacyClipBakeSignatureCache = new WeakMap()
 
-export const getClipBakeSignature = (clip) => {
-  if (!clip || typeof clip !== 'object') return ''
-  const cached = clipBakeSignatureCache.get(clip)
-  if (cached !== undefined) return cached
-
+// The clip's own `url` is a copy of its asset's session URL (a blob: or an
+// absolute file:// path) and is not saved with the project, so a clip with
+// an asset is identified by its assetId alone. Bakes signed before that
+// (with the url) still count as fresh while the clip keeps that url.
+const buildClipBakeSignature = (clip, legacyUrl) => {
   const transform = clip.transform || {}
-  const signature = JSON.stringify({
+  return JSON.stringify({
     type: clip.type,
     assetId: clip.assetId || null,
-    url: clip.url || null,
+    url: legacyUrl || !clip.assetId ? (clip.url || null) : null,
     duration: clip.duration,
     trimStart: clip.trimStart ?? null,
     trimEnd: clip.trimEnd ?? null,
@@ -49,8 +50,48 @@ export const getClipBakeSignature = (clip) => {
     shapeProperties: clip.shapeProperties || null,
     captions: clip.captions || null,
   })
+}
+
+export const getClipBakeSignature = (clip) => {
+  if (!clip || typeof clip !== 'object') return ''
+  const cached = clipBakeSignatureCache.get(clip)
+  if (cached !== undefined) return cached
+  const signature = buildClipBakeSignature(clip, false)
   clipBakeSignatureCache.set(clip, signature)
   return signature
+}
+
+/** The signature format used before clip URLs were left out for asset clips. */
+export const getLegacyClipBakeSignature = (clip) => {
+  if (!clip || typeof clip !== 'object') return ''
+  const cached = legacyClipBakeSignatureCache.get(clip)
+  if (cached !== undefined) return cached
+  const signature = buildClipBakeSignature(clip, true)
+  legacyClipBakeSignatureCache.set(clip, signature)
+  return signature
+}
+
+const isSessionOrAbsoluteUrl = (value) => typeof value === 'string' && /^(blob|file):/i.test(value)
+
+/**
+ * Drop the per-clip media URL copies that must not be saved: blob: URLs die
+ * with the session, and for a clip with an asset an absolute file:// URL
+ * points into whichever folder the project was in when the clip was added
+ * (in a copied project: the original). The asset owns the real reference.
+ * A full bake signed with the old url is re-signed so it stays fresh.
+ */
+export const stripClipSessionMediaUrls = (clip) => {
+  if (!clip || typeof clip !== 'object') return clip
+  const dropUrl = isSessionOrAbsoluteUrl(clip.url) && (clip.assetId || /^blob:/i.test(clip.url))
+  const dropThumbnail = isSessionOrAbsoluteUrl(clip.thumbnail) && (clip.assetId || /^blob:/i.test(clip.thumbnail))
+  if (!dropUrl && !dropThumbnail) return clip
+  const next = { ...clip }
+  if (dropUrl) delete next.url
+  if (dropThumbnail) delete next.thumbnail
+  if (clip.cacheSignature && clip.cacheSignature === getLegacyClipBakeSignature(clip)) {
+    next.cacheSignature = getClipBakeSignature(next)
+  }
+  return next
 }
 
 /** A full bake is fresh only when its stored signature matches the clip's current content. */
@@ -60,5 +101,5 @@ export const isFullBakeFresh = (clip) => (
   && clip.cacheKind === 'full'
   && !!clip.cacheUrl
   && !!clip.cacheSignature
-  && clip.cacheSignature === getClipBakeSignature(clip)
+  && (clip.cacheSignature === getClipBakeSignature(clip) || clip.cacheSignature === getLegacyClipBakeSignature(clip))
 )

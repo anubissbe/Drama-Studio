@@ -80,6 +80,7 @@ import {
 } from '../services/exporter'
 import { createGpuCompositor } from '../services/gpuCompositor'
 import { drawShape, getShapeCanvasRect } from '../utils/shapes'
+import { isTimelineClipMediaOffline } from '../utils/assetDeletion.mjs'
 
 const PRELOAD_LOOKAHEAD = 2.5
 const PLAYBACK_DIAG_KEY = 'comfystudio-playback-diag'
@@ -130,6 +131,9 @@ function getOpticalFlowContextOptions(clip) {
 // source time with the same speed/ramp/reverse/trim math the preview uses.
 function resolvePreviewUrl(clip, getAssetById, useProxyPlaybackForAssets) {
   if (!clip) return null
+  const asset = clip.assetId ? getAssetById(clip.assetId) : null
+  // Deleted (offline) media draws nothing, matching the timeline tile.
+  if (isTimelineClipMediaOffline(clip, asset)) return null
   // Render caches: legacy (mask) bakes apply to video clips; full bakes
   // (cacheKind 'full') turn any clip type into a video source but are only
   // used while their content signature is fresh.
@@ -144,7 +148,6 @@ function resolvePreviewUrl(clip, getAssetById, useProxyPlaybackForAssets) {
       return clip.cacheUrl
     }
   }
-  const asset = clip.assetId ? getAssetById(clip.assetId) : null
   if (clip.type === 'video') {
     const opticalFlow = getOpticalFlowCacheUsability(clip, {
       requireUrl: true,

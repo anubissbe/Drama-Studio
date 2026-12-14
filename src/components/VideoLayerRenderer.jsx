@@ -45,6 +45,7 @@ import { canUseGlslEffects, hasGlslEffect, snapshotAdjustmentGlslEffectsForOverl
 import { cullVisualLayerEntries, getTransitionClipIds } from '../utils/layerCompositing'
 import { getShapePolygonPoints, getShapeSvgProps, normalizeShapeProperties } from '../utils/shapes'
 import { quoteCssFontFamily } from '../utils/fontFamily'
+import { getClipStoredMediaUrl, isTimelineClipMediaOffline } from '../utils/assetDeletion.mjs'
 import ClipEffectSvgFilter from './effects/ClipEffectSvgFilter'
 import GlslEffectCanvas from './effects/GlslEffectCanvas'
 
@@ -444,6 +445,9 @@ function useClipUrl(clip) {
     const usePlaybackCache = !!asset.playbackCacheUrl && hasUsablePlaybackCache(asset)
     return usePlaybackCache ? asset.playbackCacheUrl : (asset.url || null)
   })
+  // Deleted (offline) media must not keep playing from a stale clip copy.
+  const assetMissing = useAssetsStore(state => isTimelineClipMediaOffline(clip,
+    clip?.assetId ? state.assets.find(a => a.id === clip.assetId) : null))
 
   // This hook will trigger loading from disk if needed and return the loaded URL
   const diskLoadedUrl = useDiskCacheLoader(clip)
@@ -452,6 +456,7 @@ function useClipUrl(clip) {
     if (!clip) return { url: null, isCached: false }
     // For text clips, there's no URL
     if (clip.type === 'text') return { url: null, isCached: false }
+    if (assetMissing) return { url: null, isCached: false }
 
     // Check if we have a valid cached render
     // Priority: diskLoadedUrl (freshly loaded) > clip.cacheUrl (from store)
@@ -493,9 +498,10 @@ function useClipUrl(clip) {
     if (clip.assetId && assetUrl) {
       return { url: assetUrl, isCached: false }
     }
-    // Fallback to clip's stored URL (may be stale after refresh)
-    return { url: clip.url, isCached: false }
-  }, [clip, clip?.assetId, clip?.cacheStatus, clip?.cacheUrl, clip?.id, diskLoadedUrl, assetUrl, opticalFlowHandleSeconds])
+    // Fallback to clip's stored URL (may be stale after refresh). Offline
+    // clips returned above, so the asset still exists here.
+    return { url: clip.url || null, isCached: false }
+  }, [clip, clip?.assetId, clip?.cacheStatus, clip?.cacheUrl, clip?.id, diskLoadedUrl, assetUrl, assetMissing, opticalFlowHandleSeconds])
 }
 
 /**
@@ -1098,7 +1104,7 @@ function resolvePlaybackUrl(clip, getAssetById, options = {}) {
   const useProxy = useProxyPreference && !!asset?.proxyUrl && hasUsableProxy(asset)
   if (useProxy) return asset.proxyUrl
   const usePlaybackCache = !!asset?.playbackCacheUrl && hasUsablePlaybackCache(asset)
-  return (usePlaybackCache ? asset?.playbackCacheUrl : null) || asset?.url || clip.url || null
+  return (usePlaybackCache ? asset?.playbackCacheUrl : null) || asset?.url || getClipStoredMediaUrl(clip, asset)
 }
 
 /**
@@ -2864,7 +2870,7 @@ function VideoLayerRenderer({
     if (maskEffects.length === 0) return
 
     const asset = getAssetById(clip.assetId)
-    const videoUrl = asset?.url || clip.url
+    const videoUrl = asset?.url || getClipStoredMediaUrl(clip, asset)
     if (!videoUrl) return
 
     const sourceRequest = createClipSourceRequest(clip, useTimelineStore.getState().timelineSessionId, currentProjectHandle)
