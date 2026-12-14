@@ -13,11 +13,16 @@ import { applyTheme, getStoredThemeId } from './config/themes'
 import { I18nProvider } from './i18n/I18nContext'
 import useProjectStore from './stores/projectStore'
 import { isProjectDirty } from './services/projectDirtyTracker'
+import { installInputModalityTracking } from './utils/inputModality.mjs'
 import './index.css'
 
 const isExportWorker = typeof window !== 'undefined' && window.location.search.includes('export=worker')
 
 applyTheme(getStoredThemeId())
+
+// Before the first render: the ComfyUI setup gate shows before App mounts and
+// its buttons need the keyboard focus ring too (index.css).
+installInputModalityTracking()
 
 // Closing the window: main waits for this answer (electron/saveBeforeClose.cjs).
 // Registered here, outside the ComfyUI setup gate, so the setup screen answers

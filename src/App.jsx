@@ -360,26 +360,6 @@ function App() {
   }, [])
 
   useEffect(() => {
-    const setPointerModality = () => {
-      document.documentElement.dataset.inputModality = 'pointer'
-    }
-
-    const setKeyboardModality = (event) => {
-      if (event.key === 'Tab') {
-        document.documentElement.dataset.inputModality = 'keyboard'
-      }
-    }
-
-    document.documentElement.dataset.inputModality = 'pointer'
-    window.addEventListener('pointerdown', setPointerModality, true)
-    window.addEventListener('keydown', setKeyboardModality, true)
-    return () => {
-      window.removeEventListener('pointerdown', setPointerModality, true)
-      window.removeEventListener('keydown', setKeyboardModality, true)
-    }
-  }, [])
-
-  useEffect(() => {
     if (mainTab === 'generate') {
       setHasMountedGenerate(true)
     }

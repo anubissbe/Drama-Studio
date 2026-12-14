@@ -9,6 +9,7 @@
 
 import { driver } from 'driver.js'
 import 'driver.js/dist/driver.css'
+import { watchForDialogs } from '../utils/tourDialogGuard.mjs'
 
 const SEEN_KEY_PREFIX = 'drama-studio-tour'
 const TOUR_VERSION = 1
@@ -36,6 +37,7 @@ const TOURS = {
 }
 
 let activeTour = null
+let stopDialogWatch = null
 
 function seenKey(context) {
   return `${SEEN_KEY_PREFIX}:${context}:v${TOUR_VERSION}`
@@ -123,10 +125,21 @@ export function startGuidedTour({ t, context = detectTourContext(), force = fals
     doneBtnText: t('guidedTour.done'),
     progressText: t('guidedTour.progress'),
     onDestroyed: () => {
+      stopDialogWatch?.()
+      stopDialogWatch = null
       activeTour = null
     },
   })
   activeTour.drive()
+  // A highlighted button may open a dialog (New Project). The overlay would
+  // leave that dialog dimmed and unclickable, so the tour steps aside.
+  const tour = activeTour
+  stopDialogWatch?.()
+  stopDialogWatch = watchForDialogs({
+    onDialog: () => {
+      if (activeTour === tour) tour.destroy()
+    },
+  })
   return true
 }
 

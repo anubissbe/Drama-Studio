@@ -158,6 +158,8 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 - Fixed: quitting no longer offers to stop a ComfyUI you started yourself. When Drama Studio connected to a ComfyUI that was already running (for example Comfy Desktop), closing the app asked *Drama Studio started ComfyUI* with **Stop ComfyUI & quit** as the default. That question now only appears for a ComfyUI Drama Studio launched itself; an adopted one keeps running when you quit.
 - Fixed: a closed project's folder can be renamed or moved. Preview videos kept the closed project's media files open, so Windows refused to rename or move the folder until Drama Studio quit. Closing a project now releases them.
 - Fixed: Ctrl+S saves the project (Cmd+S on macOS), from anywhere in the app, also while you are typing in a field.
+- Fixed: the welcome tour steps aside when New Project opens. On first launch the tour points at **New Project**; clicking it opened the dialog under the tour's dimmed overlay, so **Create Project**, **Cancel** and the close button did nothing. The tour now ends as soon as a dialog opens.
+- Fixed: tabbing through the first-launch ComfyUI setup now shows the lime focus ring on its buttons, like everywhere else in the app.
 
 ## [0.6.22] - 2026-12-08
 
