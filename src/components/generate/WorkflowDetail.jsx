@@ -20,6 +20,7 @@ import {
 import WorkflowFieldRenderer from './WorkflowFieldRenderer'
 import WorkflowModelSlots from './WorkflowModelSlots'
 import { formatBytes } from '../../hooks/useWorkflowSetupFlow'
+import { isRunsElsewhereManifest } from '../../utils/workflowManifestSelection.mjs'
 
 function SetupItemList({ items, diskSpace, insufficientDiskSpace, totalDownloadBytes }) {
   if (!Array.isArray(items) || items.length === 0) return null
@@ -109,6 +110,9 @@ export default function WorkflowDetail({
   // runsFrom: bundled graphs driven by another surface (Music popover,
   // Timeline clip menu) still get model setup here.
   const setupMode = (workflow.runnable || workflow.imported || workflow.runsFrom) && setup ? setup.mode : 'hidden'
+  // Those cards are an info page: setup and where to run it, no input fields
+  // or queue button (the fields belong to the surface that runs it).
+  const runsElsewhere = isRunsElsewhereManifest(workflow)
   const setupItems = setup?.items || []
   const autoItemCount = setupItems.filter((item) => item.auto).length
   const setupHeadline = setup && setup.totalDownloadBytes > 0
@@ -229,7 +233,7 @@ export default function WorkflowDetail({
         </div>
 
         <div className="space-y-3">
-          {(workflow.fields || []).map((field) => (
+          {(runsElsewhere ? [] : (workflow.fields || [])).map((field) => (
             <WorkflowFieldRenderer
               key={field.id}
               field={field}
@@ -269,7 +273,7 @@ export default function WorkflowDetail({
           </div>
         )}
 
-        {setupMode === 'hidden' ? (
+        {setupMode === 'hidden' ? (runsElsewhere ? null : (
           <button
             type="button"
             onClick={actions.onGenerate}
@@ -283,7 +287,7 @@ export default function WorkflowDetail({
             <Sparkles className="h-4 w-4" />
             {queueLabel}
           </button>
-        ) : (
+        )) : (
           <div className="mt-4">
             <button
               type="button"
@@ -433,7 +437,7 @@ export default function WorkflowDetail({
               </button>
             )}
 
-            {setupMode === 'manual-only' && (
+            {setupMode === 'manual-only' && !runsElsewhere && (
               <button
                 type="button"
                 disabled

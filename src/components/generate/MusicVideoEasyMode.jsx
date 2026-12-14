@@ -40,6 +40,8 @@ import {
 import CustomWorkflowSlotCard from './CustomWorkflowSlotCard'
 import PromptLibraryButtons from '../promptLibrary/PromptLibraryButtons'
 import { musicVideoShotBlankValues } from '../../utils/promptLibrary.mjs'
+import { musicVideoNoticeFor } from '../../utils/musicVideoSetupNotice.mjs'
+import { mentionsWorkflowSetup, openWorkflowSetup } from '../../utils/workflowSetupLink.mjs'
 
 const DRAFT_STORAGE_KEY = 'comfystudio-music-video-easy-mode-draft-v1'
 const DRAFT_PROJECT_STORAGE_PREFIX = `${DRAFT_STORAGE_KEY}:project:`
@@ -384,6 +386,25 @@ const VOCAL_STEM_STATUS_COPY = Object.freeze({
   missing: 'The separated vocals were removed. They are separated again before the next performance shot.',
 })
 
+// A setup error shown next to the button that hit it, with a way to fix it.
+function MusicVideoSetupNotice({ message, testId }) {
+  if (!message) return null
+  return (
+    <div role="alert" data-testid={testId} className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-sf-error/30 bg-sf-error/10 px-3 py-2 text-xs text-sf-error">
+      <span className="min-w-0 flex-1">{message}</span>
+      {mentionsWorkflowSetup(message) && (
+        <button
+          type="button"
+          onClick={() => openWorkflowSetup()}
+          className="shrink-0 rounded-lg border border-sf-dark-600 px-2 py-1 text-xs text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
+        >
+          Open Workflow Setup
+        </button>
+      )}
+    </div>
+  )
+}
+
 function VocalStemStatus({ status, stemAsset, onRedo }) {
   if (!status || status === 'not_needed') return null
   const canRedo = typeof onRedo === 'function' && status !== 'running'
@@ -548,6 +569,7 @@ export default function MusicVideoEasyMode({
   yoloMusicTranscribingSrt,
   yoloMusicTranscriptionStatus,
   handleYoloMusicTranscribeSrt,
+  yoloMusicSetupNotice = null,
   yoloMusicProvidedLyrics,
   setYoloMusicProvidedLyrics,
   yoloMusicAlignProvidedLyrics,
@@ -2060,6 +2082,7 @@ export default function MusicVideoEasyMode({
               stemAsset={yoloMusicVocalStemAsset}
               onRedo={handleRedoYoloMusicVocalExtract}
             />
+            <MusicVideoSetupNotice message={musicVideoNoticeFor(yoloMusicSetupNotice, 'vocals')} testId="mv-vocals-setup-notice" />
           </div>
           <button
             type="button"
@@ -2162,6 +2185,7 @@ export default function MusicVideoEasyMode({
               </span>
             )}
           </div>
+          <MusicVideoSetupNotice message={musicVideoNoticeFor(yoloMusicSetupNotice, 'timing')} testId="mv-timing-setup-notice" />
           <div className="mt-3 max-w-xs">
             <label className="block">
               <span className="text-[10px] uppercase text-sf-text-muted">ASR Language</span>

@@ -3,7 +3,9 @@ export const COMFY_CREDITS_PER_USD = 211
 export function formatCreditCount(value) {
   const numeric = Number(value)
   if (!Number.isFinite(numeric)) return '—'
-  return numeric.toLocaleString(undefined, {
+  // en-US like formatUsdValue, so credits and dollars on one screen share a
+  // decimal separator whatever the system locale is.
+  return numeric.toLocaleString('en-US', {
     minimumFractionDigits: numeric % 1 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   })

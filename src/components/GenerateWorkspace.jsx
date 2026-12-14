@@ -117,6 +117,9 @@ import {
 } from '../config/generateWorkflowCatalog'
 import { OPEN_WORKFLOW_GOAL_EVENT, getGuidedEntryGoal, isWorkflowGoalId } from '../config/workflowGoals.mjs'
 import { manifestVisibleOnRoute } from '../utils/workflowRouteVisibility.mjs'
+import { PREVIEW_WORKFLOW_MESSAGE, canRunManifestHere, isRunsElsewhereManifest, planManifestSelection } from '../utils/workflowManifestSelection.mjs'
+import { LYRIC_TIMING_WORKFLOW_ID, buildMissingSetupMessage } from '../utils/musicVideoSetupNotice.mjs'
+import { restoreMusicVideoLyrics } from '../utils/musicVideoLyricsRestore.mjs'
 import {
   buildQwen3TtsVoiceWorkflow,
   getQwen3TtsRequestError,
@@ -3386,22 +3389,15 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
   // SRT into the main lyrics slot so the format auto-detect picks it up.
   // If both were populated we keep the SRT as the generated output and move
   // the plain lyrics into the opt-in source input.
-  const [yoloMusicLyrics, setYoloMusicLyrics] = useState(() => {
-    const plain = String(persistedState?.yoloMusicLyrics || '')
-    const legacySrt = String(persistedState?.yoloMusicLyricsSrt || '')
-    if (detectTimedLyricsFormat(plain) === 'srt' || detectTimedLyricsFormat(plain) === 'lrc') return plain
-    if (legacySrt.trim()) return legacySrt
-    return ''
-  })
-  const [yoloMusicProvidedLyrics, setYoloMusicProvidedLyrics] = useState(() => {
-    const plain = String(persistedState?.yoloMusicLyrics || '')
-    if (detectTimedLyricsFormat(plain) === 'srt' || detectTimedLyricsFormat(plain) === 'lrc') return ''
-    return plain
-  })
-  const [yoloMusicAlignProvidedLyrics, setYoloMusicAlignProvidedLyrics] = useState(() => {
-    const plain = String(persistedState?.yoloMusicLyrics || '')
-    return detectTimedLyricsFormat(plain) === 'srt' || detectTimedLyricsFormat(plain) === 'lrc'
-  })
+  // Saves since the plain-lyrics input was added restore all three fields as
+  // saved, so pasted "Align My Lyrics" text survives a reopen.
+  const restoredMusicLyrics = useMemo(
+    () => restoreMusicVideoLyrics(persistedState, detectTimedLyricsFormat),
+    [persistedState]
+  )
+  const [yoloMusicLyrics, setYoloMusicLyrics] = useState(() => restoredMusicLyrics.lyrics)
+  const [yoloMusicProvidedLyrics, setYoloMusicProvidedLyrics] = useState(() => restoredMusicLyrics.providedLyrics)
+  const [yoloMusicAlignProvidedLyrics, setYoloMusicAlignProvidedLyrics] = useState(() => restoredMusicLyrics.alignProvidedLyrics)
   const [yoloMusicConcept, setYoloMusicConcept] = useState(persistedState?.yoloMusicConcept || '')
   const [yoloMusicStyleNotes, setYoloMusicStyleNotes] = useState(persistedState?.yoloMusicStyleNotes || '')
   // Director script in the ad format (Scene/Shot/Shot type/Keyframe prompt/
@@ -3553,6 +3549,9 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
   const [yoloMusicCastImageImporting, setYoloMusicCastImageImporting] = useState(false)
   const [yoloMusicTranscribingSrt, setYoloMusicTranscribingSrt] = useState(false)
   const [yoloMusicTranscriptionStatus, setYoloMusicTranscriptionStatus] = useState('')
+  // A setup problem shown next to the Music Video button that hit it:
+  // { scope: 'timing' | 'vocals', message }.
+  const [yoloMusicSetupNotice, setYoloMusicSetupNotice] = useState(null)
   const [confirmDialog, setConfirmDialog] = useState(null) // { title, message, confirmLabel, cancelLabel, tone }
   const confirmResolverRef = useRef(null)
   const [openWorkflowHint, setOpenWorkflowHint] = useState('')
@@ -4307,18 +4306,15 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     setGenerationMode('single')
     // Imported templates are not queueable until their field bindings land,
     // but selecting one must still drive the dependency check so Set up works.
-    if (!manifest.workflowId || (!manifest.runnable && !manifest.imported)) {
-      setFormError('This workflow is in the catalog as a preview. Add its workflow graph and bindings before queueing it.')
+    // Runs-elsewhere cards (Timeline, Music popover) switch the active workflow
+    // too, so setup, Long Shot and Comfy Cloud stop pointing at the previous card.
+    const plan = planManifestSelection(manifest)
+    if (plan.formError) {
+      setFormError(plan.formError)
       return
     }
-
-    const nextCategory = manifest.outputType === 'audio'
-      ? 'audio'
-      : manifest.outputType === 'image'
-        ? 'image'
-        : 'video'
-    setCategory(nextCategory)
-    setWorkflowId(manifest.workflowId)
+    setCategory(plan.category)
+    setWorkflowId(plan.workflowId)
   }, [])
 
   const handleWorkflowRouteChange = useCallback((nextRoute) => {
@@ -5913,12 +5909,30 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     const usingSeparatedVocalStem = timingAudio?.source === 'vocal-stem'
 
     setFormError(null)
+    setYoloMusicSetupNotice(null)
+    if (!ensureComfyFor('Lyric timing')) {
+      throw new Error('Lyric timing needs ComfyUI.')
+    }
     setYoloMusicTranscribingSrt(true)
-    setYoloMusicTranscriptionStatus(shouldAlignProvidedLyrics
-      ? `Preparing ASR timing pass for provided lyrics${usingSeparatedVocalStem ? ' (using the vocal stem)' : ''}...`
-      : `Preparing Qwen ASR transcription${usingSeparatedVocalStem ? ' (using the vocal stem)' : ''}...`)
+    setYoloMusicTranscriptionStatus('Checking that lyric timing is installed...')
 
+    let setupBlocked = false
     try {
+      // Check before anything is uploaded or queued: a missing Qwen ASR pack
+      // otherwise comes back as a raw ComfyUI "node not found" error.
+      let blockedSummary = ''
+      const depsOk = await validateDependenciesForQueue([LYRIC_TIMING_WORKFLOW_ID], 'Lyric timing', {
+        onBlocked: (summary) => { blockedSummary = summary },
+      })
+      if (!depsOk) {
+        setupBlocked = true
+        const message = buildMissingSetupMessage('Lyric timing', blockedSummary)
+        setYoloMusicSetupNotice({ scope: 'timing', message })
+        throw new Error(message)
+      }
+      setYoloMusicTranscriptionStatus(shouldAlignProvidedLyrics
+        ? `Preparing ASR timing pass for provided lyrics${usingSeparatedVocalStem ? ' (using the vocal stem)' : ''}...`
+        : `Preparing Qwen ASR transcription${usingSeparatedVocalStem ? ' (using the vocal stem)' : ''}...`)
       const result = await transcribeAsset(timingAudioAsset, {
         // Pinned to Qwen3-ASR: proven on sung vocals over instrumentals.
         // Unpin once whisper has been A/B'd on a real song.
@@ -5965,9 +5979,12 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
         srt,
       }
     } catch (error) {
-      const message = error?.message || 'Unknown transcription error'
-      setFormError(`Could not transcribe song audio: ${message}`)
       setYoloMusicTranscriptionStatus('')
+      if (!setupBlocked) {
+        const message = `Could not transcribe song audio: ${error?.message || 'Unknown transcription error'}`
+        setFormError(message)
+        setYoloMusicSetupNotice({ scope: 'timing', message })
+      }
       throw error
     } finally {
       setYoloMusicTranscribingSrt(false)
@@ -5975,6 +5992,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
   }, [
     addComfyLog,
     assets,
+    validateDependenciesForQueue,
     yoloMusicAlignProvidedLyrics,
     yoloMusicAsrLanguage,
     yoloMusicAudioAsset,
@@ -5983,6 +6001,12 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     yoloMusicProvidedLyrics,
     yoloMusicTranscribingSrt,
   ])
+  // Button entry point: the error is already shown next to the button and in
+  // the queue panel, so a rejection must not become an uncaught exception.
+  const handleYoloMusicPrepareTimingClick = useCallback(() => {
+    handleYoloMusicTranscribeSrt().catch(() => {})
+  }, [handleYoloMusicTranscribeSrt])
+
   // Resolved cast: hydrate each entry's assetId to a real image asset so the
   // planner can read label/slug/assetId uniformly. Entries with missing
   // assets are dropped (they show up as "unset" rows in the UI).
@@ -8043,7 +8067,11 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
       force: true,
     })
     if (!plan.queue) return false
-    const depsOk = await validateDependenciesForQueue([VOCAL_EXTRACT_WORKFLOW_ID], 'Vocal separation')
+    setYoloMusicSetupNotice(null)
+    const depsOk = await validateDependenciesForQueue([VOCAL_EXTRACT_WORKFLOW_ID], 'Vocal separation', {
+      // Shown next to "Separate now", not only in the queue sidebar.
+      onBlocked: (summary) => setYoloMusicSetupNotice({ scope: 'vocals', message: buildMissingSetupMessage('Vocal separation', summary) }),
+    })
     if (!depsOk) return false
     // Put the redo in front of any shot still waiting, so those shots use the new stem.
     setGenerationQueue((prev) => {
@@ -13615,6 +13643,11 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
       return { success: false, message }
     }
     if (!cloudLaneAvailable) return fail('Comfy Cloud is only available in the desktop app.')
+    if (!canRunManifestHere(selectedWorkflowManifest)) {
+      return fail(isRunsElsewhereManifest(selectedWorkflowManifest)
+        ? selectedWorkflowManifest.runsFrom
+        : PREVIEW_WORKFLOW_MESSAGE)
+    }
     if (!cloudHasKey) return fail('Add a Comfy Cloud API key in Settings › ComfyUI Connection to run this workflow in the cloud.')
     // Imported workflows run from the graph saved at import time, which the
     // registry reloads from disk, so one imported in an earlier session works too.
@@ -13765,7 +13798,9 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
       }
     }
     if (selectedWorkflowManifest && !selectedWorkflowManifest.runnable) {
-      const message = 'This workflow is in the catalog as a preview. Add its workflow graph and bindings before queueing it.'
+      const message = isRunsElsewhereManifest(selectedWorkflowManifest)
+        ? selectedWorkflowManifest.runsFrom
+        : PREVIEW_WORKFLOW_MESSAGE
       setFormError(message)
       return { success: false, message }
     }
@@ -17050,7 +17085,10 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     : null
 
   // ── Long Shot (Generate › Video): chained segments, cost confirmed first ──
-  const longShotEligible = generationMode === 'single' && category === 'video' && isLongShotWorkflowId(workflowId)
+  const longShotEligible = generationMode === 'single'
+    && category === 'video'
+    && canRunManifestHere(selectedWorkflowManifest)
+    && isLongShotWorkflowId(workflowId)
   const longShotStartImageLabel = frameForAI?.file
     ? 'Timeline frame'
     : (selectedAsset && ['image', 'video'].includes(selectedAsset.type) ? (selectedAsset.name || 'Selected asset') : '')
@@ -17285,6 +17323,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     cloudReady: Boolean(
       cloudLaneAvailable
       && cloudHasKey
+      && canRunManifestHere(selectedWorkflowManifest)
       && (BUILTIN_WORKFLOW_PATHS[workflowId] || isImportedWorkflowCloudReady(workflowId))
     ),
     cloudHint: !cloudLaneAvailable
@@ -18154,7 +18193,8 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     setYoloMusicStyleNotes={setYoloMusicStyleNotes}
                     yoloMusicTranscribingSrt={yoloMusicTranscribingSrt}
                     yoloMusicTranscriptionStatus={yoloMusicTranscriptionStatus}
-                    handleYoloMusicTranscribeSrt={handleYoloMusicTranscribeSrt}
+                    handleYoloMusicTranscribeSrt={handleYoloMusicPrepareTimingClick}
+                    yoloMusicSetupNotice={yoloMusicSetupNotice}
                     yoloMusicProvidedLyrics={yoloMusicProvidedLyrics}
                     setYoloMusicProvidedLyrics={setYoloMusicProvidedLyrics}
                     yoloMusicAlignProvidedLyrics={yoloMusicAlignProvidedLyrics}
@@ -18372,7 +18412,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                               )}
                               <button
                                 type="button"
-                                onClick={handleYoloMusicTranscribeSrt}
+                                onClick={handleYoloMusicPrepareTimingClick}
                                 disabled={!yoloMusicAudioAsset || yoloMusicTranscribingSrt}
                                 title={yoloMusicAudioAsset
                                   ? (yoloMusicAlignProvidedLyrics

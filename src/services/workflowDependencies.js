@@ -3,48 +3,10 @@ import { comfyui } from './comfyui'
 import { getWorkflowDependencyPack } from '../config/workflowDependencyPacks'
 import { BUILTIN_WORKFLOW_PATHS } from '../config/workflowRegistry'
 import { applyStoredModelOverridesToRequirements } from './workflowModelOverrides'
+import { classifyRequiredModel, pickComfyRootPath, setSessionComfyRootPath } from '../utils/workflowModelChoices.mjs'
+import { pickInstalledRoot } from '../utils/comfySetupGateFlow.mjs'
 
 const COMFY_CREDITS_PER_USD = 211
-
-function asStringList(values) {
-  if (!Array.isArray(values)) return []
-  return values
-    .map((value) => String(value || '').trim())
-    .filter(Boolean)
-}
-
-function extractChoiceListFromSpec(inputSpec) {
-  if (!inputSpec) return []
-
-  if (Array.isArray(inputSpec)) {
-    const [first] = inputSpec
-    if (Array.isArray(first)) return asStringList(first)
-    if (first && typeof first === 'object') {
-      return asStringList(first.values || first.choices || first.options || first.enum)
-    }
-  }
-
-  if (inputSpec && typeof inputSpec === 'object') {
-    return asStringList(inputSpec.values || inputSpec.choices || inputSpec.options || inputSpec.enum)
-  }
-
-  return []
-}
-
-function getInputSpec(nodeSchema, inputKey) {
-  const requiredSpec = nodeSchema?.input?.required?.[inputKey]
-  if (requiredSpec !== undefined) return requiredSpec
-  const optionalSpec = nodeSchema?.input?.optional?.[inputKey]
-  if (optionalSpec !== undefined) return optionalSpec
-  return null
-}
-
-function modelChoiceBasename(value) {
-  const normalized = String(value || '').trim().toLowerCase()
-  if (!normalized) return ''
-  const parts = normalized.split(/[\\/]+/)
-  return parts[parts.length - 1] || ''
-}
 
 function collectPriceBadgesFromSchema(nodeSchema, out = []) {
   if (nodeSchema === null || nodeSchema === undefined) return out
@@ -373,14 +335,28 @@ async function getObjectInfoForDependencyCheck(providedObjectInfo) {
 }
 
 async function resolveComfyRootPath(options = {}) {
-  if (typeof options?.comfyRootPath === 'string' && options.comfyRootPath.trim()) {
-    return options.comfyRootPath.trim()
-  }
+  const explicit = typeof options?.comfyRootPath === 'string' ? options.comfyRootPath : ''
+  if (explicit.trim()) return explicit.trim()
+  let saved = ''
   const api = typeof window !== 'undefined' ? window.electronAPI : null
-  if (!api?.getSetting) return ''
+  if (api?.getSetting) {
+    try {
+      saved = String(await api.getSetting('comfyRootPath') || '')
+    } catch {
+      saved = ''
+    }
+  }
+  // Falls back to a folder adopted for this session (Comfy Desktop) when none
+  // is saved, so the on-disk model check still runs.
+  const picked = pickComfyRootPath({ saved })
+  if (picked || !api?.comfySetup?.detect) return picked
+  // Nothing saved or adopted yet (Settings › Workflow Setup not opened): use
+  // the folder the running ComfyUI or Comfy Desktop uses, like Settings does.
   try {
-    const value = await api.getSetting('comfyRootPath')
-    return String(value || '').trim()
+    const detected = pickInstalledRoot(await api.comfySetup.detect({ scan: false }))
+    if (!detected?.root) return ''
+    setSessionComfyRootPath(detected.root)
+    return detected.root
   } catch {
     return ''
   }
@@ -478,48 +454,29 @@ export async function checkWorkflowDependencies(workflowId, options = {}) {
     if (!classType || !inputKey || !filename) continue
 
     const nodeSchema = objectInfo?.[classType]
-    if (!nodeSchema) {
-      // Missing node will already block. Keep this as unresolved context.
-      unresolvedModels.push({
-        classType,
-        inputKey,
-        filename,
-        reason: 'missing-node',
-        targetSubdir: model.targetSubdir || '',
-      })
-      continue
-    }
-
-    const inputSpec = getInputSpec(nodeSchema, inputKey)
-    const choices = extractChoiceListFromSpec(inputSpec)
-
-    if (choices.length === 0) {
-      unresolvedModels.push({
-        classType,
-        inputKey,
-        filename,
-        reason: 'choices-unavailable',
-        targetSubdir: model.targetSubdir || '',
-      })
-      continue
-    }
-
-    // Match by full value first, then by basename: models organized into
-    // subfolders (models/diffusion_models/WAN/...) appear in ComfyUI's choice
-    // list as relative paths ("WAN/wan2.2.safetensors"), which still satisfy
-    // a pack that asks for the bare filename. The queue path rewrites the
-    // input to the subfolder value (comfyui.resolveSubfolderModelPaths).
-    const lowerFilename = filename.toLowerCase()
-    const installedChoices = new Set(choices.map((item) => item.toLowerCase()))
-    const installedBasenames = new Set(choices.map((item) => modelChoiceBasename(item)))
-    if (!installedChoices.has(lowerFilename) && !installedBasenames.has(lowerFilename)) {
+    const verdict = classifyRequiredModel(nodeSchema, { inputKey, filename })
+    if (verdict.state === 'present') continue
+    if (verdict.state === 'missing') {
+      // An empty combo list counts as missing: ComfyUI lists every file in
+      // that models folder, so nothing listed means nothing installed. The
+      // queue path rewrites subfolder matches (comfyui.resolveSubfolderModelPaths).
       missingModels.push({
         classType,
         inputKey,
         filename,
         targetSubdir: model.targetSubdir || '',
       })
+      continue
     }
+    // A missing node already blocks; a free-form input can't be enumerated.
+    // Keep both as unresolved context for the on-disk check below.
+    unresolvedModels.push({
+      classType,
+      inputKey,
+      filename,
+      reason: verdict.reason,
+      targetSubdir: model.targetSubdir || '',
+    })
   }
 
   let missingAuth = false

@@ -31,6 +31,7 @@ import { COMFY_PARTNER_KEY_CHANGED_EVENT } from '../services/comfyPartnerAuth'
 import { isCivitaiBrowserAvailable, requestCivitaiBrowser } from '../services/civitai'
 import { WORKFLOW_SETUP_STARTER_KITS, getWorkflowSetupGalleryMeta } from '../config/workflowSetupGallery'
 import { pickInstalledRoot } from '../utils/comfySetupGateFlow.mjs'
+import { setSessionComfyRootPath } from '../utils/workflowModelChoices.mjs'
 import { folderOfPath, pickAlignmentRoot, sameFolder, skippedInstallMessage } from '../utils/comfyRootAlignment.mjs'
 import { checkLocalComfyConnection, getLocalComfyConnectionSync } from '../services/localComfyConnection'
 import {
@@ -590,6 +591,9 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
 
     const accepted = validation.normalizedPath || picked.root
     setComfyRootPath(accepted)
+    // Dependency checks and the Generate setup card read this when no folder
+    // is saved, so they agree with "ComfyUI folder looks valid" here.
+    setSessionComfyRootPath(accepted)
     // Only the folder the running server was started from is saved: that is the
     // ComfyUI the user is actually working with. A Comfy Desktop folder stays
     // session-only, since the setup gate still owns that choice.

@@ -185,8 +185,29 @@ test('musicVideoShotBlankValues uses the scene label and lyric moment', () => {
   assert.deepEqual(musicVideoShotBlankValues({ scriptLyricMoment: 'You paint your eyelids', scriptShotLabel: 'Shot 2' }, { label: 'Rooftop at dusk' }), {
     scene: 'Rooftop at dusk',
     'scene description': 'Rooftop at dusk',
+    location: 'Rooftop at dusk',
     lyric: 'You paint your eyelids',
     lyrics: 'You paint your eyelids',
   })
   assert.deepEqual(musicVideoShotBlankValues(), {})
+})
+
+test('musicVideoShotBlankValues fills the shipped shot prompts from the shot', () => {
+  const shot = { scriptLyricMoment: 'Swollen sound', scriptShotLabel: 'Shot 3', resolvedArtistLabels: ['Rose', 'Jake'] }
+  const values = musicVideoShotBlankValues(shot, { label: 'Neon alley' })
+  assert.equal(values.character, 'Rose')
+  assert.equal(values.subject, 'Rose')
+  assert.equal(values['other character'], 'Jake')
+  assert.equal(values.location, 'Neon alley')
+  // The ready-made shot prompts about people and places (all but the product
+  // shot) start with those blanks filled.
+  const shotPrompts = STARTER_PROMPTS.filter((prompt) => prompt.category === 'shot')
+  const prefilled = shotPrompts.filter((prompt) => [...prompt.text.matchAll(/\{([^}]+)\}/g)].some((match) => values[match[1]]))
+  assert.ok(prefilled.length >= shotPrompts.length - 1, `only ${prefilled.length} of ${shotPrompts.length} shot prompts prefill`)
+  for (const prompt of shotPrompts) {
+    const blanks = [...prompt.text.matchAll(/\{([^}]+)\}/g)].map((match) => match[1])
+    for (const blank of blanks.filter((key) => ['character', 'other character', 'location', 'subject'].includes(key))) {
+      assert.ok(values[blank], `${prompt.id}: {${blank}} stays empty`)
+    }
+  }
 })

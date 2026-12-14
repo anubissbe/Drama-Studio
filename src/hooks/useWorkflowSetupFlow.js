@@ -11,6 +11,8 @@ import {
   waitForComfyLauncherState,
 } from '../services/comfyLauncher'
 import { folderOfPath, pickAlignmentRoot, sameFolder, skippedInstallMessage } from '../utils/comfyRootAlignment.mjs'
+import { pickInstalledRoot } from '../utils/comfySetupGateFlow.mjs'
+import { pickComfyRootPath, setSessionComfyRootPath } from '../utils/workflowModelChoices.mjs'
 
 const COMFY_ROOT_PATH_SETTING_KEY = 'comfyRootPath'
 // Downloads need working room beyond the payload itself (temp files, other
@@ -209,12 +211,29 @@ export function useWorkflowSetupFlow({ dependencyCheck, isConnected, recheck }) 
       return null
     }
     try {
-      const stored = String(await api.getSetting(COMFY_ROOT_PATH_SETTING_KEY) || '').trim()
+      let stored = pickComfyRootPath({ saved: await api.getSetting(COMFY_ROOT_PATH_SETTING_KEY) })
+      let detectedRoot = false
+      if (!stored && api?.comfySetup?.detect) {
+        // Same as Settings › Workflow Setup: with no saved folder, use the one
+        // the running ComfyUI (or Comfy Desktop) uses for this session.
+        try {
+          const picked = pickInstalledRoot(await api.comfySetup.detect({ scan: false }))
+          if (picked?.root) {
+            stored = picked.root
+            detectedRoot = true
+          }
+        } catch {
+          stored = ''
+        }
+      }
       if (!stored) {
         setRootValidation({ checked: true, isValid: false, normalizedPath: '', error: '' })
         return null
       }
       const validation = await api.validateWorkflowSetupRoot(stored)
+      if (detectedRoot && validation?.isValid) {
+        setSessionComfyRootPath(validation.normalizedPath || stored)
+      }
       const next = {
         checked: true,
         isValid: Boolean(validation?.isValid),

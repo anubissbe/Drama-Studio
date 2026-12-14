@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Loader2, Volume2, X } from 'lucide-react'
 import useTimelineStore from '../stores/timelineStore'
 import useAssetsStore from '../stores/assetsStore'
+import { mentionsWorkflowSetup, openWorkflowSetup } from '../utils/workflowSetupLink.mjs'
 import { DEFAULT_FOLEY_NEGATIVE, getFoleyModel, planFoley } from '../utils/foleyWorkflow.mjs'
 import { runFoley } from '../services/foley'
 
@@ -100,6 +101,12 @@ export default function FoleyDialog({ clipId, onClose }) {
               className={`rounded-sm border px-3 py-2 leading-relaxed ${error ? 'border-amber-500/30 bg-amber-500/10 text-amber-200' : 'border-sf-dark-600 text-sf-text-muted'}`}>
               {running && <Loader2 className="mr-1 inline h-3 w-3 animate-spin" />}{error || status}
             </p>
+          )}
+          {error && mentionsWorkflowSetup(error) && (
+            <button type="button" data-testid="foley-open-setup" onClick={() => { openWorkflowSetup(); onClose() }} disabled={running}
+              className="rounded-sm border border-sf-dark-600 px-2 py-1 text-[11px] text-sf-text-secondary hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40">
+              Open Workflow Setup
+            </button>
           )}
         </div>
         <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-sf-dark-700 px-4 py-3">

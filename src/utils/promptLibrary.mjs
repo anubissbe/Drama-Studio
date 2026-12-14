@@ -321,17 +321,28 @@ export function shortFilmBlankValues({ draft = {}, characters = [], locations = 
 }
 
 /**
- * Blank presets for a Music Video shot: its scene label and lyric moment.
+ * Blank presets for a Music Video shot: its scene label (also the place, as
+ * {location}), its lyric moment, and the artist the shot resolved to
+ * (shot.resolvedArtistLabels, from the cast) as {character} and {subject}.
  * The shot label is not used as {subject}: it is the same director-script
  * label as the scene (or "Shot 2"), not who or what is on screen.
  */
 export function musicVideoShotBlankValues(shot = {}, scene = {}) {
+  const sceneLabel = cleanText(scene?.label)
+  const artists = (Array.isArray(shot?.resolvedArtistLabels) ? shot.resolvedArtistLabels : [])
+    .map((label) => cleanText(label))
+    .filter(Boolean)
   const values = {
-    scene: cleanText(scene?.label),
-    'scene description': cleanText(scene?.label),
+    scene: sceneLabel,
+    'scene description': sceneLabel,
+    location: sceneLabel,
     lyric: cleanText(shot?.scriptLyricMoment),
     lyrics: cleanText(shot?.scriptLyricMoment),
   }
+  if (artists[0]) {
+    for (const key of ['character', 'main character', 'hero', 'lead', 'subject']) values[key] = artists[0]
+  }
+  if (artists[1]) values['other character'] = artists[1]
   return Object.fromEntries(Object.entries(values).filter(([, value]) => value))
 }
 

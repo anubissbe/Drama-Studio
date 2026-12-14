@@ -2,24 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Clapperboard, Loader2, Square } from 'lucide-react'
 import { buildLongShotPlan, buildLongShotTimeline, LONG_SHOT_LIMITS, LONG_SHOT_ROUTES } from '../../utils/longShotPlan.mjs'
 import { runLongShot } from '../../utils/longShotRunner.mjs'
-import { formatCreditCount, formatUsdValue } from '../../utils/comfyCredits.js'
+import { formatLongShotCost, formatLongShotSeconds, longShotRoundingNote } from '../../utils/longShotCostLabel.mjs'
 
-const formatSeconds = (value) => {
-  const seconds = Number(value) || 0
-  if (seconds < 60) return `${Math.round(seconds * 10) / 10} s`
-  const minutes = Math.floor(seconds / 60)
-  const rest = Math.round(seconds - minutes * 60)
-  return rest ? `${minutes} min ${rest} s` : `${minutes} min`
-}
-
-function formatCost(cost) {
-  if (!cost?.total) return 'Not known up front'
-  const { min, max } = cost.total
-  if (max === 0) return 'No credits'
-  const credits = Math.abs(max - min) < 1e-9 ? formatCreditCount(min) : `${formatCreditCount(min)}–${formatCreditCount(max)}`
-  const usd = cost.usd ? (Math.abs(cost.usd.max - cost.usd.min) < 1e-9 ? formatUsdValue(cost.usd.min) : `${formatUsdValue(cost.usd.min)}–${formatUsdValue(cost.usd.max)}`) : ''
-  return `${credits} credits${usd ? ` (~${usd})` : ''}`
-}
+const formatSeconds = formatLongShotSeconds
+const formatCost = formatLongShotCost
 
 const CROSSFADE_OPTIONS = [
   { value: 0, label: 'Hard cuts' },
@@ -276,7 +262,7 @@ export default function LongShotBuilder({
               <ul className="space-y-0.5 text-[11px] text-sf-text-muted">
                 <li>Start picture: <span className="text-sf-text-secondary">{startImageLabel || 'none yet'}</span></li>
                 <li>Cast lock: <span className="text-sf-text-secondary">{castLockLabel || 'off (set one in Cast & Wardrobe to keep a face across segments)'}</span></li>
-                {plan.ok && <li>{segmentCount} segment{segmentCount === 1 ? '' : 's'} · {formatSeconds(plan.totalSeconds)} on the timeline{plan.roundedDown ? ' (rounded to whole segments)' : ''}</li>}
+                {plan.ok && <li>{segmentCount} segment{segmentCount === 1 ? '' : 's'} · {formatSeconds(plan.totalSeconds)} on the timeline{longShotRoundingNote(totalSeconds, plan)}</li>}
               </ul>
 
               {blockReason && <p className="rounded-lg border border-sf-warning/30 bg-sf-warning/10 p-2 text-[11px] text-sf-warning" role="status">{blockReason}</p>}
