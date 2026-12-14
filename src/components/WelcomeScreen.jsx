@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect, useRef } from 'react'
+import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react'
 import { FolderOpen, Plus, Film, AlertCircle, Loader2, Trash2, KeyRound, CheckCircle2, LayoutGrid, List, Minus, Square, Copy, X, Stethoscope, HelpCircle, Compass, Bug, History, Archive, LayoutTemplate } from 'lucide-react'
 import useProjectStore from '../stores/projectStore'
 import useAssetsStore from '../stores/assetsStore'
@@ -183,6 +183,17 @@ function WelcomeScreen() {
     }
   }, [recentProjectsList])
   
+  // A thumbnail whose file is gone (moved or deleted project) falls back to
+  // the placeholder icon instead of a broken image.
+  const dropThumbnailUrl = useCallback((key) => {
+    setThumbnailUrls((prev) => {
+      if (!(key in prev)) return prev
+      const next = { ...prev }
+      delete next[key]
+      return next
+    })
+  }, [])
+
   // Format date for display
   const formatDate = (isoString) => {
     if (!isoString) return 'Unknown'
@@ -769,7 +780,7 @@ function WelcomeScreen() {
                       {/* Small thumbnail */}
                       <div className="shrink-0 w-20 aspect-video rounded-sm bg-sf-dark-800 overflow-hidden">
                         {resolvedThumb ? (
-                          <img src={resolvedThumb} alt="" className="w-full h-full object-cover" loading="lazy" />
+                          <img src={resolvedThumb} alt="" className="w-full h-full object-cover" loading="lazy" onError={() => dropThumbnailUrl(thumbKey)} />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
                             <Film className="w-4 h-4 text-sf-text-muted/60" />
@@ -878,6 +889,7 @@ function WelcomeScreen() {
                             alt=""
                             className="w-full h-full object-cover"
                             loading="lazy"
+                            onError={() => dropThumbnailUrl(thumbKey)}
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">

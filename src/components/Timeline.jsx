@@ -6,7 +6,7 @@ import {
   Sparkles, GripVertical, Magnet, ArrowRightLeft, Square, X, Check, Pencil, AudioLines, Eraser,
   Diamond, Zap, AlertTriangle, Loader2, ChevronLeft, ChevronRight, Maximize2, Flag, Scissors, Clock,
   Copy, ClipboardPaste, Trash2, Music as MusicIcon, MoreHorizontal, Layers, ArrowLeft,
-  AlignHorizontalJustifyStart, MousePointer2, FoldHorizontal, ChevronsLeftRight, MoveHorizontal, Mic, Headphones, Target, Crosshair, Clapperboard,
+  AlignHorizontalJustifyStart, Shapes, ImageOff, MousePointer2, FoldHorizontal, ChevronsLeftRight, MoveHorizontal, Mic, Headphones, Target, Crosshair, Clapperboard,
 } from 'lucide-react'
 import useTimelineStore, { buildClipSyncLock, isMusicVideoSyncCapableClip, isSyncLockedClip, isCaptionsTrack, isCaptionClip } from '../stores/timelineStore'
 import useProjectStore from '../stores/projectStore'
@@ -102,6 +102,8 @@ import { getClipPlaybackTimeAtTimeline } from '../utils/clipPlaybackTiming'
 import { canRevealAssetInFileManager, getRevealInFileManagerLabel, revealAssetInFileManager } from '../utils/revealInFileManager'
 import { useI18n } from '../i18n/I18nContext'
 import { quoteCssFontFamily } from '../utils/fontFamily'
+import { getTimelineClipTileKind } from '../utils/timelineClipTile.mjs'
+import { isTimelineClipMediaOffline } from '../utils/assetDeletion.mjs'
 import { getAudioWaveformData } from '../services/audioWaveform'
 import { REVEAL_TIMELINE_TRACK_EVENT, revealTrackScrollTop } from '../utils/timelineTrackReveal.mjs'
 
@@ -1694,6 +1696,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
     pasteClipsAtPlayhead(activeTrackId, getLivePlayhead(), assets, { placement: options?.overwrite === true ? 'overwrite' : 'free' })
     return true
   }, [activeTrackId, assets, copiedClips, pasteClipsAtPlayhead])
+  const assetsLoadingForProject = Boolean(mediaPreparation?.active && mediaPreparation?.phase === 'assets')
   const assetsById = useMemo(() => {
     const map = new Map()
     assets.forEach((asset) => {
@@ -7397,8 +7400,16 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                   const thumbCount = Math.max(1, Math.min(MAX_TIMELINE_VIDEO_THUMBNAILS, Math.ceil(renderedClipWidth / TIMELINE_VIDEO_THUMB_WIDTH_PX)))
                   const isTextClip = clip.type === 'text'
                   const isAdjustmentClip = clip.type === 'adjustment'
+                  const tileKind = getTimelineClipTileKind(clip)
+                  // The clip's asset was deleted (or never loaded): say so
+                  // instead of drawing a broken image from its stale URL.
+                  // Not while a project's assets are still loading.
+                  const clipMediaOffline = !assetsLoadingForProject && isTimelineClipMediaOffline(
+                    clip,
+                    clip.assetId ? assetsById.get(clip.assetId) : null
+                  )
                   const clipEnabled = isClipEnabled(clip)
-                  const shouldRenderClipThumbnails = showTimelineClipThumbnails !== false
+                  const shouldRenderClipThumbnails = showTimelineClipThumbnails !== false && !clipMediaOffline
                   const clipMediaUrl = shouldRenderClipThumbnails && (clip.type === 'image' || clip.type === 'video')
                     ? getClipUrl(clip)
                     : null
@@ -7479,6 +7490,17 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                         width: `${renderedClipWidth}px`,
                       }}
                     >
+                    {clipMediaOffline && (
+                      <div
+                        className="absolute inset-0 top-[3px] z-[5] flex items-center gap-1.5 overflow-hidden bg-sf-error/25 px-2 pointer-events-none"
+                        style={{ backgroundImage: 'repeating-linear-gradient(135deg, rgba(0,0,0,0.25) 0px, rgba(0,0,0,0.25) 6px, transparent 6px, transparent 12px)' }}
+                        title="Media offline: the asset for this clip was removed from the project"
+                        data-testid="clip-media-offline"
+                      >
+                        <ImageOff className="h-3 w-3 shrink-0 text-sf-text-primary" />
+                        <span className="truncate text-[9px] font-semibold uppercase tracking-wide text-sf-text-primary">Media offline</span>
+                      </div>
+                    )}
                     {/* Render-cache status strip (Resolve-style): purple grows
                         with render progress, green = cached and fresh,
                         amber = content edited since the bake (outdated).
@@ -7630,6 +7652,30 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                           </div>
                         )}
                       </>
+                    ) : tileKind === 'shape' ? (
+                      <div data-testid="shape-tile" className="absolute inset-0 overflow-hidden bg-[#1b2a30]" style={{ borderTop: '3px solid #2f6f88' }}>
+                        <div className="absolute inset-0 top-[3px] flex items-center justify-center pointer-events-none">
+                          <span
+                            className="h-3.5 w-5 rounded-[2px] border border-white/40"
+                            style={{ backgroundColor: clip.shapeProperties?.fillColor || '#2f6f88' }}
+                          />
+                        </div>
+                        <div className="absolute top-1 left-1 z-10 flex items-center gap-1">
+                          <div className="bg-[#2f6f88]/90 rounded-sm px-1 py-0.5 flex items-center gap-0.5">
+                            <Shapes className="w-2.5 h-2.5 text-white" />
+                            <span className="text-[8px] text-white font-medium">SHAPE</span>
+                          </div>
+                        </div>
+                        <div className="absolute inset-x-0 bottom-0 h-[14px] bg-[#24505f]/95 border-t border-black/45 pointer-events-none" />
+                        <div className="absolute bottom-[1px] left-1.5 right-12 z-10">
+                          <span className="text-[10px] text-white/95 font-medium truncate block leading-none drop-shadow-xs">
+                            {clip.name || 'Shape'}
+                          </span>
+                        </div>
+                        <div className="absolute bottom-[1px] right-1 px-1 py-0 rounded-sm bg-black/55 text-[8px] text-white/90 font-mono leading-none">
+                          {clip.duration.toFixed(1)}s
+                        </div>
+                      </div>
                     ) : clip.type === 'image' ? (
                       <>
                         {/* Image Clip Rendering */}

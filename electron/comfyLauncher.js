@@ -590,6 +590,11 @@ class ComfyLauncher extends EventEmitter {
     this._exitCode = null
     this._exitSignal = null
     this._ownership = 'none' // 'ours' | 'external' | 'app' | 'none'
+    // 'ours' means Drama Studio may stop/restart the process, which includes
+    // a ComfyUI it merely adopted (found running, PID identified). Only a
+    // process this app spawned counts as started by us; quitting offers to
+    // stop that one, never a ComfyUI the user runs themselves.
+    this._spawnedByUs = false
     this._probeTimer = null
     this._probingSince = 0
     this._startupTimeoutMs = DEFAULT_CONFIG.startupTimeoutMs
@@ -782,6 +787,7 @@ class ComfyLauncher extends EventEmitter {
     return {
       state: this._state,
       ownership: this._ownership,
+      startedByUs: this._ownership === 'ours' && this._spawnedByUs === true,
       pid: this._pid,
       startedAt: this._startedAt,
       stoppedAt: this._stoppedAt,
@@ -859,6 +865,7 @@ class ComfyLauncher extends EventEmitter {
       this._child = null
       this._pid = pid
       this._ownership = 'ours'
+      this._spawnedByUs = false
       this._startedAt = nowMs()
       this._exitCode = null
       this._exitSignal = null
@@ -954,6 +961,7 @@ class ComfyLauncher extends EventEmitter {
       const parsed = parseHttpBase(base)
       this._pid = pid
       this._ownership = 'ours'
+      this._spawnedByUs = false
       this._startedAt = nowMs()
       void this._writeStateFile({
         pid,
@@ -1073,6 +1081,9 @@ class ComfyLauncher extends EventEmitter {
         port: Number(parsed.port) || null,
         httpBase: String(parsed.httpBase || ''),
         startedAt: Number(parsed.startedAt) || 0,
+        // Records from before this flag cannot tell spawned from adopted:
+        // treat them as adopted, so quitting never stops someone else's ComfyUI.
+        spawned: parsed.spawned === true,
       }
     } catch (_) {
       return null
@@ -1170,6 +1181,7 @@ class ComfyLauncher extends EventEmitter {
     this._child = null // we can't regain stdio pipes for a process we didn't just spawn
     this._pid = record.pid
     this._ownership = 'ours'
+    this._spawnedByUs = record.spawned === true
     this._startedAt = record.startedAt || nowMs()
     this._exitCode = null
     this._exitSignal = null
@@ -1254,6 +1266,7 @@ class ComfyLauncher extends EventEmitter {
     this._child = child
     this._pid = child.pid || null
     this._ownership = 'ours'
+    this._spawnedByUs = true
     this._startedAt = nowMs()
     this._stoppedAt = 0
     this._exitCode = null
@@ -1271,6 +1284,7 @@ class ComfyLauncher extends EventEmitter {
         port: parsed?.port || null,
         httpBase: httpBase || '',
         startedAt: this._startedAt,
+        spawned: true,
       })
     }
 
@@ -1585,7 +1599,7 @@ class ComfyLauncher extends EventEmitter {
         void this._findOwningPidFor(httpBase).then((listenerPid) => {
           if (!listenerPid || this._pid !== spawnedPid) return
           const parsed = parseHttpBase(httpBase)
-          return this._writeStateFile({ pid: spawnedPid, listenerPid, port: parsed?.port || null, httpBase, startedAt: this._startedAt })
+          return this._writeStateFile({ pid: spawnedPid, listenerPid, port: parsed?.port || null, httpBase, startedAt: this._startedAt, spawned: true })
         })
         this._probeTimer = null
         return
@@ -1888,8 +1902,18 @@ function splitShellArgs(input) {
   return out
 }
 
+/**
+ * Whether quitting should ask to stop ComfyUI: only for a process Drama Studio
+ * spawned that is still starting or running. Returns the state or null.
+ */
+function isQuitPromptComfyState(state) {
+  if (!state || state.ownership !== 'ours' || state.startedByUs !== true) return null
+  return state.state === 'running' || state.state === 'starting' ? state : null
+}
+
 module.exports = {
   ComfyLauncher,
+  isQuitPromptComfyState,
   detectLaunchersForComfyRoot,
   DEFAULT_CONFIG,
   LAUNCHER_SETTING_KEY,

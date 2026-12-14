@@ -7,6 +7,7 @@ import {
   getProjectRelativeAssetPath,
   isAbsoluteRecordedPath,
   resolveMovedAssetPath,
+  resolveProjectCopyAssetPath,
 } from '../services/assetRelinkFallback'
 
 const SPRITE_GENERATION_CONCURRENCY = 2
@@ -563,7 +564,33 @@ export const useAssetsStore = create(
         try {
           let workingAsset = asset
           if (isElectronMode() && projectPath && localFileExists) {
-            const moved = await resolveMovedAssetPath(asset, projectPath, localFileExists)
+            // A copied project folder keeps the original's absolute paths,
+            // which are still alive: prefer this project's own copy first.
+            const rehomed = await resolveProjectCopyAssetPath(asset, projectPath, localFileExists)
+            if (rehomed) {
+              // `path`, playbackCachePath and proxyPath are project-relative
+              // already. Sprite and poster records carry absolute paths into
+              // the other project, so drop them; they reload from this one.
+              workingAsset = {
+                ...asset,
+                absolutePath: rehomed.toPath,
+                playbackCacheUrl: undefined,
+                proxyUrl: undefined,
+                sprite: undefined,
+                poster: undefined,
+                settings: {
+                  ...(asset.settings || {}),
+                  ...(asset.settings?.sourcePath ? { sourcePath: rehomed.toPath } : {}),
+                },
+              }
+              autoRelinkedAssets.push({
+                id: asset.id,
+                name: asset.name || asset.id,
+                fromPath: rehomed.fromPath,
+                toPath: rehomed.toPath,
+              })
+            }
+            const moved = rehomed ? null : await resolveMovedAssetPath(asset, projectPath, localFileExists)
             if (moved) {
               const portablePath = getProjectRelativeAssetPath(moved.toPath, projectPath)
               // Same field shape as relink_asset: the derived artifacts

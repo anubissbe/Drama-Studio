@@ -290,6 +290,7 @@ const RESERVED_FIXED_BINDINGS = new Set([
   'Ctrl+A',
   'Ctrl+C',
   'Ctrl+V',
+  'Ctrl+S',
   'I',
   'O',
   'Alt+X',
@@ -417,6 +418,14 @@ export function matchNudgeHotkey(event, binding) {
   if (normalizeEditorHotkeyBinding(binding).split('+').includes('Ctrl')) return null
   const stripped = { key: event.key, code: event.code, altKey: event.altKey, shiftKey: event.shiftKey, ctrlKey: false, metaKey: false }
   return matchEditorHotkey(stripped, binding) ? { overwrite: true } : null
+}
+
+/** Ctrl+S (Cmd+S on macOS) saves the project from anywhere in the app. */
+export const SAVE_PROJECT_BINDING = 'Ctrl+S'
+
+export function isSaveProjectHotkey(event) {
+  if (!event || event.repeat) return false
+  return matchEditorHotkey(event, SAVE_PROJECT_BINDING)
 }
 
 export function hotkeyEventToBinding(event) {

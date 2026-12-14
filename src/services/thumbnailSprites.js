@@ -16,6 +16,7 @@
  */
 
 import { isElectron } from './fileSystem'
+import { rebaseFileIntoDirectory } from './assetRelinkFallback'
 
 // Sprite configuration
 const SPRITE_CONFIG = {
@@ -264,8 +265,14 @@ export async function loadSpriteFromProject(projectPath, assetId, spriteIndex = 
     const indexedSprite = loadedIndex?.[assetId] || null
     const legacySpritePath = await api.pathJoin(thumbDir, `${assetId}_sprite.jpg`)
     const legacyMetaPath = await api.pathJoin(thumbDir, `${assetId}_sprite.json`)
-    const indexedSpritePath = indexedSprite?.spritePath || null
-    const indexedMetaPath = indexedSprite?.metaPath || null
+    // The index stores absolute paths, which still point at the original
+    // folder when a project was copied or moved. Read this project's own copy.
+    const indexedSpritePath = indexedSprite?.spritePath
+      ? rebaseFileIntoDirectory(indexedSprite.spritePath, thumbDir) || null
+      : null
+    const indexedMetaPath = indexedSprite?.metaPath
+      ? rebaseFileIntoDirectory(indexedSprite.metaPath, thumbDir) || null
+      : null
     const spriteCandidates = [indexedSpritePath, legacySpritePath].filter(Boolean)
     let resolvedSpritePath = null
     for (const candidate of spriteCandidates) {
@@ -278,7 +285,7 @@ export async function loadSpriteFromProject(projectPath, assetId, spriteIndex = 
 
     let spriteData = null
     if (indexedSprite && indexedSpritePath === resolvedSpritePath) {
-      spriteData = indexedSprite
+      spriteData = { ...indexedSprite, spritePath: indexedSpritePath, metaPath: indexedMetaPath || indexedSprite.metaPath }
     } else {
       const metaCandidates = [
         resolvedSpritePath === indexedSpritePath ? indexedMetaPath : null,

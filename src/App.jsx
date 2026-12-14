@@ -46,6 +46,7 @@ import { openAiSites } from './stores/browserJobsStore'
 import { startMcpSnapshotPublisher } from './services/mcpSnapshot'
 import { MCP_ACTION_BRIDGE_VERSION, startMcpActionBridge } from './services/mcpActions'
 import { attachProjectDirtyWatchers, isProjectDirty } from './services/projectDirtyTracker'
+import { isSaveProjectHotkey } from './services/editorHotkeys'
 import { DRAMA_STUDIO_OPEN_STOCK_EVENT } from './services/pexelsStock'
 import {
   DISCOVER_TAB_VISIBILITY_CHANGED_EVENT,
@@ -563,6 +564,20 @@ function App() {
     }
   }, [currentProject, autoSaveEnabled, autoSaveInterval, saveProject])
   
+
+  // Ctrl+S (Cmd+S) saves the open project from anywhere, including while a
+  // text field has focus, like every other editor.
+  useEffect(() => {
+    if (!currentProject) return undefined
+    const handleSaveShortcut = (event) => {
+      if (!isSaveProjectHotkey(event)) return
+      event.preventDefault()
+      event.stopPropagation()
+      saveProject()
+    }
+    window.addEventListener('keydown', handleSaveShortcut, true)
+    return () => window.removeEventListener('keydown', handleSaveShortcut, true)
+  }, [currentProject, saveProject])
 
   // Refresh (and a close the main process could not hold): best effort only,
   // since a page that is unloading never gets its IPC replies back.

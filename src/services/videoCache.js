@@ -26,6 +26,13 @@ const PRELOAD_LOOKAHEAD = 2.0
 // Minimum time before clip start to trigger preload
 const PRELOAD_TRIGGER_TIME = 1.5
 
+export function releaseVideoElement(videoElement) {
+  if (!videoElement) return
+  try { videoElement.pause?.() } catch (_) { /* ignore */ }
+  try { videoElement.removeAttribute?.('src') } catch (_) { /* ignore */ }
+  try { videoElement.load?.() } catch (_) { /* ignore */ }
+}
+
 class VideoCache {
   constructor() {
     // Effective cap; mutable via setMaxCacheSize().
@@ -341,24 +348,25 @@ class VideoCache {
       const [key, entry] = entries[i]
       
       // Clean up video element
-      entry.videoElement.pause()
-      entry.videoElement.src = ''
-      entry.videoElement.load()
+      releaseVideoElement(entry.videoElement)
       
       this.cache.delete(key)
     }
   }
 
   /**
-   * Clear the entire cache
+   * Clear the entire cache and release every element's media resource.
+   * A <video> keeps its source file open while it has a src, which on
+   * Windows locks the project folder against rename/move after the project
+   * is closed. Removing the attribute and calling load() drops the resource.
    */
   clear() {
     for (const [, entry] of this.cache) {
-      entry.videoElement.pause()
-      entry.videoElement.src = ''
+      releaseVideoElement(entry.videoElement)
     }
     this.cache.clear()
     this.activeElements.clear()
+    this.preloadQueue = []
   }
 
   /**

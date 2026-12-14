@@ -12,6 +12,8 @@ import { enqueuePlaybackTranscode, generatePlaybackCachesForAllVideos, isPlaybac
 import { enqueueProxyTranscode, isProxyPlaybackEnabled } from '../../services/proxyCache'
 import { unstitchSequenceAsset } from '../../services/comfyAutoImport'
 import { checkCompoundAssetDeletion } from '../../services/compoundAssetProtection'
+import { buildAssetDeletionMessage, countAssetTimelineUsage } from '../../utils/assetDeletion.mjs'
+import { getAssetListLayout } from '../../utils/assetListColumns'
 import { deleteSpriteFromProject } from '../../services/thumbnailSprites'
 import { deleteVideoPosterFromProject } from '../../services/thumbnailPosters'
 import MaskGenerationDialog from '../MaskGenerationDialog'
@@ -211,6 +213,18 @@ function AssetsPanel({ isActive = true }) {
     return { by: 'date', dir: 'desc' }
   })
   const panelRef = useRef(null)
+  // Panel width drives the list view columns (see getAssetListLayout).
+  const [panelWidth, setPanelWidth] = useState(0)
+  useEffect(() => {
+    const element = panelRef.current
+    if (!element || typeof ResizeObserver === 'undefined') return undefined
+    const observer = new ResizeObserver((entries) => {
+      const width = Math.round(entries[0]?.contentRect?.width || 0)
+      setPanelWidth((prev) => (prev === width ? prev : width))
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
 
   const setListSort = (by) => {
     setListSortBy(prev => {
@@ -1315,6 +1329,20 @@ function AssetsPanel({ isActive = true }) {
     if (resolve) resolve(Boolean(accepted))
   }, [])
 
+  // Name the assets and say how many timeline clips use them, read live so
+  // the message matches the timeline at the moment of deleting.
+  const describeAssetDeletion = useCallback((assetIds) => {
+    const ids = new Set(assetIds || [])
+    const liveAssets = useAssetsStore.getState().assets.filter((asset) => ids.has(asset.id))
+    const projectState = useProjectStore.getState()
+    const usage = countAssetTimelineUsage([...ids], {
+      currentClips: useTimelineStore.getState().clips,
+      timelines: projectState.currentProject?.timelines || [],
+      currentTimelineId: projectState.currentTimelineId,
+    })
+    return buildAssetDeletionMessage(liveAssets, usage)
+  }, [])
+
   const showAssetDeletionBlock = useCallback(async (reason) => {
     await requestConfirm({
       title: 'Media is used in a compound',
@@ -1370,9 +1398,7 @@ function AssetsPanel({ isActive = true }) {
         const count = selectedAssetIds.length
         const confirmed = await requestConfirm({
           title: count === 1 ? 'Delete asset?' : 'Delete selected assets?',
-          message: count === 1
-            ? 'Remove this asset from the project?'
-            : `Remove ${count} selected assets from the project?`,
+          message: describeAssetDeletion(selectedAssetIds),
           confirmLabel: count === 1 ? 'Delete asset' : 'Delete assets',
           cancelLabel: 'Keep',
           tone: 'danger',
@@ -1387,7 +1413,7 @@ function AssetsPanel({ isActive = true }) {
     }
     window.addEventListener('keydown', handleKeyDown, true)
     return () => window.removeEventListener('keydown', handleKeyDown, true)
-  }, [selectedAssetIds, editingId, removeAsset, requestConfirm, confirmDialog, clearTimelineSelection, allowAssetDeletion, prepareAssetDeletion])
+  }, [selectedAssetIds, editingId, removeAsset, requestConfirm, confirmDialog, clearTimelineSelection, allowAssetDeletion, prepareAssetDeletion, describeAssetDeletion])
 
   // After an asset is dropped onto the timeline, the source tile still holds
   // panel selection and keyboard focus, so the next Delete press would ask to
@@ -1465,7 +1491,7 @@ function AssetsPanel({ isActive = true }) {
     if (!await allowAssetDeletion([id])) return
     const confirmed = await requestConfirm({
       title: 'Delete asset?',
-      message: 'Remove this asset from the project?',
+      message: describeAssetDeletion([id]),
       confirmLabel: 'Delete asset',
       cancelLabel: 'Keep',
       tone: 'danger',
@@ -1766,7 +1792,9 @@ function AssetsPanel({ isActive = true }) {
   const sizeConfig = THUMBNAIL_SIZES[thumbnailSize]
   const gridTemplateColumns = `repeat(auto-fill, minmax(min(100%, ${sizeConfig.minWidth}px), 1fr))`
   const folderTileIconSize = FOLDER_TILE_ICON_SIZES[thumbnailSize] || FOLDER_TILE_ICON_SIZES.medium
-  const listDetailsGridColumns = 'grid-cols-[minmax(0,1fr)_64px_44px_86px_28px]'
+  const assetListLayout = getAssetListLayout(panelWidth)
+  const listDetailsGridColumns = assetListLayout.gridColumns
+  const listOptionalColumnClass = assetListLayout.optionalColumnClass
   const dragPreviewAsset = assetDragPreview
     ? assets.find((asset) => asset.id === assetDragPreview.assetId) || null
     : null
@@ -1923,8 +1951,8 @@ function AssetsPanel({ isActive = true }) {
           </div>
         </div>
         <span className="text-[10px] text-sf-text-muted truncate">Sequence</span>
-        <span className="text-[9px] font-medium px-1 py-0.5 rounded-sm bg-sf-accent/90 text-white">SEQ</span>
-        <span className="text-[10px] text-sf-text-muted truncate" title={timeline.modified || timeline.created}>
+        <span className={`text-[9px] font-medium px-1 py-0.5 rounded-sm bg-sf-accent/90 text-white ${listOptionalColumnClass}`}>SEQ</span>
+        <span className={`text-[10px] text-sf-text-muted truncate ${listOptionalColumnClass}`} title={timeline.modified || timeline.created}>
           {formatTime(timeline.modified || timeline.created)}
         </span>
         <div className="flex items-center justify-end gap-1">
@@ -2071,8 +2099,8 @@ function AssetsPanel({ isActive = true }) {
                     )}
                   </div>
                   <span className="text-[10px] text-sf-text-muted truncate">{getAssetTypeLabel(asset)}</span>
-                  <span className={`text-[9px] font-medium px-1 py-0.5 rounded-sm ${asset.isImported ? 'bg-sf-dark-700 text-sf-text-secondary' : 'bg-sf-accent/90 text-white'}`}>{getAssetSource(asset)}</span>
-                  <span className="text-[10px] text-sf-text-muted truncate">{formatTime(asset.createdAt)}</span>
+                  <span className={`text-[9px] font-medium px-1 py-0.5 rounded-sm ${asset.isImported ? 'bg-sf-dark-700 text-sf-text-secondary' : 'bg-sf-accent/90 text-white'} ${listOptionalColumnClass}`}>{getAssetSource(asset)}</span>
+                  <span className={`text-[10px] text-sf-text-muted truncate ${listOptionalColumnClass}`}>{formatTime(asset.createdAt)}</span>
                   <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button onClick={(e) => startEditing(e, asset)} className="p-0.5 hover:bg-sf-dark-700 rounded-sm" title="Rename"><Edit3 className="w-2.5 h-2.5 text-sf-text-muted" /></button>
                     <button onClick={(e) => handleDelete(e, asset.id)} className="p-0.5 hover:bg-sf-error rounded-sm" title="Delete"><Trash2 className="w-2.5 h-2.5 text-sf-text-muted" /></button>
@@ -2559,10 +2587,10 @@ function AssetsPanel({ isActive = true }) {
               <button type="button" onClick={() => setListSort('type')} className="text-left hover:text-sf-text-primary flex items-center gap-0.5">
                 Type {listSortBy.by === 'type' ? (listSortBy.dir === 'asc' ? <ArrowUp className="w-3 h-3 shrink-0" /> : <ArrowDown className="w-3 h-3 shrink-0" />) : <ArrowUpDown className="w-3 h-3 shrink-0 opacity-50" />}
               </button>
-              <button type="button" onClick={() => setListSort('source')} className="text-left hover:text-sf-text-primary flex items-center gap-0.5">
+              <button type="button" onClick={() => setListSort('source')} className={`text-left hover:text-sf-text-primary flex items-center gap-0.5 ${listOptionalColumnClass}`}>
                 Source {listSortBy.by === 'source' ? (listSortBy.dir === 'asc' ? <ArrowUp className="w-3 h-3 shrink-0" /> : <ArrowDown className="w-3 h-3 shrink-0" />) : <ArrowUpDown className="w-3 h-3 shrink-0 opacity-50" />}
               </button>
-              <button type="button" onClick={() => setListSort('date')} className="text-left hover:text-sf-text-primary flex items-center gap-0.5">
+              <button type="button" onClick={() => setListSort('date')} className={`text-left hover:text-sf-text-primary flex items-center gap-0.5 ${listOptionalColumnClass}`}>
                 Date {listSortBy.by === 'date' ? (listSortBy.dir === 'asc' ? <ArrowUp className="w-3 h-3 shrink-0" /> : <ArrowDown className="w-3 h-3 shrink-0" />) : <ArrowUpDown className="w-3 h-3 shrink-0 opacity-50" />}
               </button>
               <span className="w-7" aria-hidden />
@@ -2635,8 +2663,8 @@ function AssetsPanel({ isActive = true }) {
                     )}
                   </div>
                   <span className="text-[10px] text-sf-text-muted truncate">{getAssetTypeLabel(asset)}</span>
-                  <span className={`text-[9px] font-medium px-1 py-0.5 rounded-sm ${asset.isImported ? 'bg-sf-dark-700 text-sf-text-secondary' : 'bg-sf-accent/90 text-white'}`}>{getAssetSource(asset)}</span>
-                  <span className="text-[10px] text-sf-text-muted truncate" title={asset.createdAt}>{formatTime(asset.createdAt)}</span>
+                  <span className={`text-[9px] font-medium px-1 py-0.5 rounded-sm ${asset.isImported ? 'bg-sf-dark-700 text-sf-text-secondary' : 'bg-sf-accent/90 text-white'} ${listOptionalColumnClass}`}>{getAssetSource(asset)}</span>
+                  <span className={`text-[10px] text-sf-text-muted truncate ${listOptionalColumnClass}`} title={asset.createdAt}>{formatTime(asset.createdAt)}</span>
                   <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button onClick={(e) => startEditing(e, asset)} className="p-0.5 hover:bg-sf-dark-700 rounded-sm" title="Rename"><Edit3 className="w-2.5 h-2.5 text-sf-text-muted" /></button>
                     <button onClick={(e) => handleDelete(e, asset.id)} className="p-0.5 hover:bg-sf-error rounded-sm" title="Delete"><Trash2 className="w-2.5 h-2.5 text-sf-text-muted" /></button>

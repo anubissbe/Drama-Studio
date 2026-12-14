@@ -73,6 +73,7 @@
     "angles:sheet": "node ./scripts/build-angle-sheet.mjs",
     "starter-pack:build": "node ./scripts/build-workflow-starter-pack.mjs",
     "starter-pack:package": "npm run starter-pack:build && node ./scripts/package-workflow-starter-pack.mjs",
+    "test:editing-core": "node --test ./src/utils/fontFamily.test.mjs ./src/services/editorHotkeys.test.mjs ./src/services/assetRelinkFallback.test.js ./src/utils/recentProjects.test.mjs ./src/utils/assetDeletion.test.mjs ./src/utils/timelineClipTile.test.mjs ./src/utils/inspectorTabBar.test.mjs ./src/utils/assetListColumns.test.mjs ./tests/comfyLauncherQuitPrompt.test.cjs ./tests/comfyLauncherReclaim.test.cjs ./src/services/videoCache.test.mjs ./src/stores/projectSave.test.mjs",
     "test:asset-relink-fallback": "node --test ./src/services/assetRelinkFallback.test.js",
     "test:comfy-partner-auth": "node --test ./src/services/comfyPartnerAuth.test.mjs ./src/utils/comfyCredits.test.mjs ./tests/comfyOrgKey.test.cjs",
     "test:workflow-goals": "node --test ./src/config/workflowGoals.test.mjs",

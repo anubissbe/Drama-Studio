@@ -7,7 +7,9 @@ import {
   getProjectRelativeAssetPath,
   getRecordedAbsolutePath,
   isAbsoluteRecordedPath,
+  rebaseFileIntoDirectory,
   resolveMovedAssetPath,
+  resolveProjectCopyAssetPath,
 } from './assetRelinkFallback.js'
 
 test('getProjectRelativeAssetPath creates portable paths across platforms', () => {
@@ -227,4 +229,60 @@ test('deriveProjectRelativeAbsolutePath resolves archived project-relative paths
   assert.equal(deriveProjectRelativeAbsolutePath({ path: 'https://example.com/a.mp4' }, '/p'), '')
   assert.equal(deriveProjectRelativeAbsolutePath({ path: 'assets/a.mp4' }, ''), '')
   assert.equal(deriveProjectRelativeAbsolutePath({}, '/p'), '')
+})
+
+test('a copied project resolves its own media even while the original still exists', async () => {
+  const original = 'C:\\Projects\\EC Round1'
+  const copy = 'C:\\Projects\\EC Round1 moved'
+  const asset = {
+    id: 'a1',
+    path: 'assets/video/talking.mp4',
+    absolutePath: `${original}\\assets\\video\\talking.mp4`,
+  }
+  const onDisk = new Set([
+    `${original}\\assets\\video\\talking.mp4`,
+    `${copy}\\assets\\video\\talking.mp4`,
+  ].map((p) => p.toLowerCase()))
+  const exists = async (p) => onDisk.has(p.toLowerCase())
+
+  // The dead-path fallback leaves it alone because the original is alive...
+  assert.equal(await resolveMovedAssetPath(asset, copy, exists), null)
+  // ...so the copy must be re-homed explicitly.
+  assert.deepEqual(await resolveProjectCopyAssetPath(asset, copy, exists), {
+    fromPath: asset.absolutePath,
+    toPath: `${copy}\\assets\\video\\talking.mp4`,
+  })
+  // Opening the original keeps its own path.
+  assert.equal(await resolveProjectCopyAssetPath(asset, original, exists), null)
+})
+
+test('project copy re-homing does not guess for linked or missing files', async () => {
+  const exists = async () => true
+  // Linked external file: relative path and absolute path disagree.
+  assert.equal(await resolveProjectCopyAssetPath({
+    path: 'assets/video/a.mp4',
+    absolutePath: 'D:/Footage/a.mp4',
+  }, '/p/copy', exists), null)
+  // Absolute `path` only: nothing project-relative to resolve.
+  assert.equal(await resolveProjectCopyAssetPath({
+    path: '/p/orig/assets/a.mp4',
+    absolutePath: '/p/orig/assets/a.mp4',
+  }, '/p/copy', exists), null)
+  // The copy does not have the file.
+  assert.equal(await resolveProjectCopyAssetPath({
+    path: 'assets/a.mp4',
+    absolutePath: '/p/orig/assets/a.mp4',
+  }, '/p/copy', async () => false), null)
+  assert.equal(await resolveProjectCopyAssetPath({
+    path: '../escape.mp4',
+    absolutePath: '/p/escape.mp4',
+  }, '/p/copy', exists), null)
+})
+
+test('sprite index paths are rebased into the open project thumbnails folder', () => {
+  assert.equal(
+    rebaseFileIntoDirectory('C:\\P\\EC Round1\\thumbnails\\a1_sprite.jpg', 'C:\\P\\EC Round1 moved\\thumbnails'),
+    'C:\\P\\EC Round1 moved\\thumbnails\\a1_sprite.jpg'
+  )
+  assert.equal(rebaseFileIntoDirectory('', '/x'), '')
 })

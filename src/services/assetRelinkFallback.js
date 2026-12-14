@@ -146,3 +146,59 @@ export const deriveProjectRelativeAbsolutePath = (asset = {}, projectPath = '') 
   const sep = projectRoot.includes('\\') ? '\\' : '/'
   return `${projectRoot}${sep}${segments.join(sep)}`
 }
+
+/**
+ * Re-home a project-owned asset that still points into another project.
+ *
+ * A project folder that was copied (or moved while the original stayed) keeps
+ * the original's absolute paths. Those paths are alive, so the dead-path
+ * fallback above never fires and the copy silently reads, plays and exports
+ * the other project's files. When the record's portable `path` is relative and
+ * its `absolutePath` is that same relative path under some other root, the
+ * asset belongs to the project folder: resolve it against the project that is
+ * open now, as long as the copy is actually there.
+ *
+ * @returns {Promise<{fromPath: string, toPath: string}|null>}
+ */
+export const resolveProjectCopyAssetPath = async (asset, projectPath, exists) => {
+  if (typeof exists !== 'function') return null
+  const projectRoot = String(projectPath || '').trim().replace(/[\\/]+$/, '')
+  if (!projectRoot) return null
+
+  const relativePath = String(asset?.path || '').trim()
+  const absolutePath = String(asset?.absolutePath || '').trim()
+  if (!relativePath || !absolutePath) return null
+  if (URL_LIKE_PATTERN.test(relativePath) || URL_LIKE_PATTERN.test(absolutePath)) return null
+  if (isAbsoluteRecordedPath(relativePath) || !isAbsoluteRecordedPath(absolutePath)) return null
+  // Already inside the open project: nothing to re-home.
+  if (getProjectRelativeAssetPath(absolutePath, projectRoot)) return null
+
+  const relativeSegments = splitPathSegments(relativePath)
+  const absoluteSegments = splitPathSegments(absolutePath)
+  if (relativeSegments.length === 0 || relativeSegments.some((segment) => segment === '..')) return null
+  if (absoluteSegments.length <= relativeSegments.length) return null
+  const offset = absoluteSegments.length - relativeSegments.length
+  const sameSuffix = relativeSegments.every((segment, index) => (
+    segment.toLowerCase() === absoluteSegments[offset + index].toLowerCase()
+  ))
+  // The two records disagree (e.g. a linked external file): do not guess.
+  if (!sameSuffix) return null
+
+  const sep = projectRoot.includes('\\') ? '\\' : '/'
+  const candidate = `${projectRoot}${sep}${relativeSegments.join(sep)}`
+  if (!await exists(candidate)) return null
+  return { fromPath: absolutePath, toPath: candidate }
+}
+
+/**
+ * Where a file recorded at `recordedPath` lives inside `directory`, by file
+ * name. Used for per-project caches (thumbnail sprites) whose index stores
+ * absolute paths that go stale when the project folder is copied or moved.
+ */
+export const rebaseFileIntoDirectory = (recordedPath, directory) => {
+  const name = splitPathSegments(recordedPath).pop()
+  const root = String(directory || '').trim().replace(/[\\/]+$/, '')
+  if (!name || !root) return ''
+  const sep = root.includes('\\') ? '\\' : '/'
+  return `${root}${sep}${name}`
+}

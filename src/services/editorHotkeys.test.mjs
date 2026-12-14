@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 
 import {
   DEFAULT_EDITOR_HOTKEYS,
@@ -9,6 +10,8 @@ import {
   assignEditorHotkeyBinding,
   getEditorHotkeyPresetMatch,
   hotkeyEventToBinding,
+  isReservedEditorHotkeyBinding,
+  isSaveProjectHotkey,
   matchEditorHotkey,
   matchNudgeHotkey,
   mergeEditorHotkeys,
@@ -180,4 +183,23 @@ test('every hotkey has a category with a label in each language file', async () 
       assert.equal(typeof labels[category], 'string', `${file} labels settings.hotkeys.categories.${category}`)
     }
   }
+})
+
+test('Ctrl+S / Cmd+S is the save shortcut and cannot be taken by an editor action', () => {
+  assert.equal(isSaveProjectHotkey(keyboardEvent({ key: 's', ctrlKey: true })), true)
+  assert.equal(isSaveProjectHotkey(keyboardEvent({ key: 'S', metaKey: true })), true)
+  assert.equal(isSaveProjectHotkey(keyboardEvent({ key: 's' })), false)
+  assert.equal(isSaveProjectHotkey(keyboardEvent({ key: 's', ctrlKey: true, shiftKey: true })), false)
+  assert.equal(isSaveProjectHotkey({ ...keyboardEvent({ key: 's', ctrlKey: true }), repeat: true }), false)
+  assert.equal(isReservedEditorHotkeyBinding('Ctrl+S'), true)
+  for (const preset of EDITOR_HOTKEY_PRESETS) {
+    for (const binding of Object.values(preset.bindings)) {
+      assert.notEqual(binding, 'Ctrl+S', `${preset.id} must not bind Ctrl+S`)
+    }
+  }
+})
+
+test('the app shell saves the project on the save shortcut', () => {
+  const appSource = readFileSync(new URL('../App.jsx', import.meta.url), 'utf8')
+  assert.match(appSource, /isSaveProjectHotkey\(event\)/)
 })

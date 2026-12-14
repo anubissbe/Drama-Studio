@@ -109,6 +109,7 @@ const {
 const {
   ComfyLauncher,
   detectLaunchersForComfyRoot,
+  isQuitPromptComfyState,
   DEFAULT_CONFIG: DEFAULT_LAUNCHER_CONFIG,
   LAUNCHER_SETTING_KEY,
   safeCloneConfig: safeCloneLauncherConfig,
@@ -3273,10 +3274,11 @@ let launcherQuitConfirmed = false
 // The main window's save-before-close guard (electron/saveBeforeClose.cjs).
 let saveBeforeClose = null
 
+// The quit prompt ("Drama Studio started ComfyUI") is only for a ComfyUI this
+// app spawned. An adopted one (already running, e.g. Comfy Desktop) is also
+// ownership 'ours' so Stop/Restart work, but quitting must leave it alone.
 function getOwnedRunningComfyLauncherState() {
-  const state = comfyLauncher.getState()
-  const ownsRunning = state.ownership === 'ours' && (state.state === 'running' || state.state === 'starting')
-  return ownsRunning ? state : null
+  return isQuitPromptComfyState(comfyLauncher.getState())
 }
 
 async function readSettingsRaw() {

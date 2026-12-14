@@ -3483,11 +3483,11 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                 boxShadow: `inset 0 -2px 0 0 ${hue}`,
               }
               : { '--tab-hue': hue }}
-            className={`relative flex-1 min-w-0 px-0.5 py-1.5 text-[10px] transition-colors border-r border-sf-dark-700 last:border-r-0 ${
+            className={`relative flex-auto min-w-0 overflow-hidden whitespace-nowrap px-1 py-1.5 text-[10px] transition-colors border-r border-sf-dark-700 last:border-r-0 ${
               isActive ? '' : 'inspector-tab-tinted hover:bg-sf-dark-700/60 disabled:opacity-40 disabled:cursor-not-allowed'
             }`}
           >
-            <span className={bypassed ? 'line-through opacity-50' : undefined}>{tab.label}</span>
+            <span className={`block truncate${bypassed ? ' line-through opacity-50' : ''}`}>{tab.label}</span>
             {dot && (
               <span
                 className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full"

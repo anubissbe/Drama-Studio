@@ -30,6 +30,13 @@ import {
 import { createDefaultCastData, normalizeCastData } from '../types/cast.js'
 import { createDefaultIdeaPadData, normalizeIdeaPadData } from '../types/ideaPad.js'
 import { normalizeMotionData } from '../utils/motion/contracts.mjs'
+import videoCache from '../services/videoCache'
+import {
+  describeUnavailableProjectFolder,
+  findListedProjectForRecent,
+  patchRecentProject,
+  upsertRecentProject,
+} from '../utils/recentProjects.js'
 
 /**
  * Resolution presets for new projects
@@ -235,7 +242,7 @@ const hydrateOpenedProjectSession = async (projectHandleOrPath, rawProjectData, 
     projectHistory: [],
     projectFuture: [],
     projectHistoryLastChangedAt: 0,
-    recentProjects: [recentProject, ...state.recentProjects.filter((p) => p.name !== projectData.name)].slice(0, 10),
+    recentProjects: upsertRecentProject(state.recentProjects, recentProject),
     isLoading: false,
     error: null,
     saveError: null,
@@ -511,7 +518,7 @@ export const useProjectStore = create(
             projectHistory: [],
             projectFuture: [],
             projectHistoryLastChangedAt: 0,
-            recentProjects: [recentProject, ...state.recentProjects.filter(p => p.name !== name)].slice(0, 10),
+            recentProjects: upsertRecentProject(state.recentProjects, recentProject),
             isLoading: false,
           }))
           
@@ -535,7 +542,13 @@ export const useProjectStore = create(
           // Verify permission/existence
           const isValid = await verifyPermission(projectHandleOrPath)
           if (!isValid) {
-            throw new Error('Permission denied or project folder not accessible')
+            const folderExists = isElectron() && typeof projectHandleOrPath === 'string'
+              ? await Promise.resolve().then(() => window.electronAPI.exists(projectHandleOrPath)).catch(() => undefined)
+              : undefined
+            throw new Error(describeUnavailableProjectFolder(
+              typeof projectHandleOrPath === 'string' ? projectHandleOrPath : '',
+              { exists: folderExists }
+            ))
           }
           
           // Load project data
@@ -613,12 +626,7 @@ export const useProjectStore = create(
           }
 
           set((state) => ({
-            recentProjects: [
-              recentProject,
-              ...state.recentProjects.filter((p) => (
-                p.name !== recentProject.name && (p.path || '') !== (recentProject.path || '')
-              )),
-            ].slice(0, 10),
+            recentProjects: upsertRecentProject(state.recentProjects, recentProject),
             isLoading: false,
           }))
 
@@ -781,10 +789,13 @@ export const useProjectStore = create(
               lastAutoSave: new Date().toISOString(),
               saveError: null,
             } : {}),
-            recentProjects: current.recentProjects.map(p =>
-              p.name === updatedProject.name
-                ? { ...p, modified: updatedProject.modified, thumbnail: thumbnailPointer }
-                : p
+            recentProjects: patchRecentProject(
+              current.recentProjects,
+              {
+                name: updatedProject.name,
+                path: typeof state.currentProjectHandle === 'string' ? state.currentProjectHandle : null,
+              },
+              { modified: updatedProject.modified, thumbnail: thumbnailPointer }
             ),
           })))
           if (sameProject(get())) markProjectSavedAt(changeCount)
@@ -923,6 +934,9 @@ export const useProjectStore = create(
         // Clear timeline and assets stores
         useTimelineStore.getState().clearProject()
         useAssetsStore.getState().clearProject()
+        // Release pooled preview <video> elements: each keeps its source file
+        // open, which locks the closed project's folder on Windows.
+        try { videoCache.clear() } catch (_) { /* ignore */ }
         
         set({
           currentProject: null,
@@ -1264,7 +1278,7 @@ export const useProjectStore = create(
           
           // Update recent projects with fresh data
           const updatedRecent = state.recentProjects.map(recent => {
-            const fresh = projects.find(p => p.name === recent.name)
+            const fresh = findListedProjectForRecent(projects, recent)
             if (fresh) {
               return {
                 ...recent,

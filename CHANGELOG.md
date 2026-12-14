@@ -112,6 +112,16 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 - Motion Studio's plan is now a storyboard with a thumbnail for each shot. Before you approve it you can swap, reorder or remove shots, change each scene's length and text, or jump to Generate to make a missing shot.
 - Short Film and Music Video prompt fields now have prompt library buttons, and blanks like {character} and {location} start filled from your cast and the shot.
 - Generate can now group workflows by what you want to make (product ad, talking head, music video shot, b-roll and more), and the Short Film, Ad and Music Video creators link straight to their matching workflows.
+- Fixed: titles render in Inter again. New text clips use Inter, but only the bundled *Inter Variable* face is loaded, so on a machine without Inter installed titles showed up in a serif fallback in the preview, on the timeline tile and in exports. Inter, Sora and JetBrains Mono now fall through to the bundled faces.
+- Fixed: a copied project uses its own media. Copying a project folder and opening the copy kept reading, playing and exporting the original project's media and thumbnails as long as the original still existed. Project-owned media now resolves inside the project folder you opened.
+- Fixed: recent projects are kept per folder. Opening a copy of a project with the same name no longer drops the original from Recents, and saving one no longer updates the other's thumbnail. A recent project whose folder was moved or deleted now says the folder was not found (instead of *Permission denied*), and its card shows the placeholder instead of a broken image.
+- Fixed: deleting an asset that is on the timeline warns you first. The **Delete asset?** dialog now names the asset and says how many clips use it. Clips whose asset was deleted show a striped **Media offline** tile instead of a broken image.
+- Fixed: shape clips have their own timeline tile with a shape badge and swatch, instead of looking like a video clip with a *VIDEO* placeholder.
+- Fixed: Inspector tabs no longer run into each other. Tabs now size to their labels, so *Transform* and *Color* stay readable at the default Inspector width.
+- Fixed: the Assets list view shows asset names at the default panel width. A narrow panel now keeps Name, Type and the row actions, and the Source and Date columns appear once the panel is wide enough.
+- Fixed: quitting no longer offers to stop a ComfyUI you started yourself. When Drama Studio connected to a ComfyUI that was already running (for example Comfy Desktop), closing the app asked *Drama Studio started ComfyUI* with **Stop ComfyUI & quit** as the default. That question now only appears for a ComfyUI Drama Studio launched itself; an adopted one keeps running when you quit.
+- Fixed: a closed project's folder can be renamed or moved. Preview videos kept the closed project's media files open, so Windows refused to rename or move the folder until Drama Studio quit. Closing a project now releases them.
+- Fixed: Ctrl+S saves the project (Cmd+S on macOS), from anywhere in the app, also while you are typing in a field.
 
 ## [0.6.22] - 2026-12-08
 
