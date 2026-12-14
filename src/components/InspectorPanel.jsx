@@ -45,6 +45,7 @@ import ColorMatchPanel from './ColorMatchPanel'
 import { AudioVolumeEnvelopeInspector, getSingleAudioEnvelopeTarget } from './AudioVolumeEnvelope'
 import { createClipSourceRequest, isClipSourceRequestCurrent } from '../utils/clipCacheReadGuard.mjs'
 import AudioEqInspector from './AudioEqInspector'
+import CleanVoiceInspector from './CleanVoiceInspector'
 import AudioDuckingInspector from './AudioDuckingInspector'
 import { RenderModeInspector } from './ConformDialog'
 import { CompoundClipInspector } from './CompoundClipDialog'
@@ -4297,6 +4298,10 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
               <RenderModeInspector key={selectedClip.id} clip={selectedClip} />
             )}
 
+            {!isMultiSelection && selectedClip.type === 'video' && (
+              <CleanVoiceInspector key={`clean-voice-${selectedClip.id}`} clip={selectedClip} />
+            )}
+
             {(selectedClip.type === 'video' || selectedClip.type === 'audio') && (
               <div className="space-y-2">
                 <div>
@@ -6044,6 +6049,9 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
 
       {getSingleAudioEnvelopeTarget(clips, tracks, selectedClipIds)?.id === selectedClip?.id && (
         <AudioEqInspector key={selectedClip.id} clip={selectedClip} track={selectedTrack} />
+      )}
+      {!isMultiSelection && selectedClip && (
+        <CleanVoiceInspector key={`clean-voice-${selectedClip.id}`} clip={selectedClip} />
       )}
       {getSingleAudioEnvelopeTarget(clips, tracks, selectedClipIds)?.id === selectedClip?.id && (
         <AudioDuckingInspector key={selectedClip.id} clip={selectedClip} track={selectedTrack} />

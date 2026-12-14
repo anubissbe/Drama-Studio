@@ -1,6 +1,6 @@
 import {
   ArrowRightLeft, AudioLines, Clapperboard, ClipboardPaste, Eraser, Crosshair, Focus, Subtitles, Download, Languages, Layers,
-  Mic2, MoveHorizontal, Music, Pencil, Pipette, ScanLine, Scissors, Shapes, SlidersHorizontal, Sparkles, Type, Volume2, Waves,
+  Mic, Mic2, MoveHorizontal, Music, Pencil, Pipette, ScanLine, Scissors, Shapes, SlidersHorizontal, Sparkles, Type, Volume2, Waves,
 } from 'lucide-react'
 import { canChainFromClip } from '../utils/frameChaining.mjs'
 import { canLipSyncClip } from '../utils/lipSyncPlan.mjs'
@@ -10,7 +10,7 @@ import { canRemoveObjectFromClip } from '../utils/objectRemovalWorkflow.mjs'
 // Commands shown in the clip's "AI" menu on the timeline and in the AI row of
 // the Inspector's quick actions.
 export const CLIP_AI_COMMAND_IDS = Object.freeze([
-  'clip.continue-last-frame', 'clip.lip-sync', 'clip.foley', 'clip.remove-object', 'clip.auto-reframe', 'clip.smart-replace', 'clip.remove-fillers', 'captions.translate', 'captions.dub', 'clip.detect-beats',
+  'clip.continue-last-frame', 'clip.lip-sync', 'clip.clean-voice', 'clip.foley', 'clip.remove-object', 'clip.auto-reframe', 'clip.smart-replace', 'clip.remove-fillers', 'captions.translate', 'captions.dub', 'clip.detect-beats',
   'clip.cut-to-beats', 'clip.stabilize',
   'clip.detect-shots',
 ])
@@ -204,6 +204,21 @@ export function buildTimelineCommands(handlers, context = {}) {
         return eligibility?.ok === false ? (eligibility.reason || 'This clip cannot be reframed.') : true
       },
       run: () => handlers.openAutoReframe(clip.id),
+    },
+    {
+      id: 'clip.clean-voice',
+      title: handlers.isCleanVoiceOn?.(clip?.id) ? 'Clean voice: turn off' : 'Clean voice (noise, echo)',
+      group: 'Audio',
+      icon: Mic,
+      keywords: ['denoise', 'noise reduction', 'remove echo', 'reverb', 'hiss', 'hum', 'dialogue', 'voice'],
+      where: 'Clip AI tools, or Inspector › Clean voice',
+      clipTypes: ['video', 'audio'],
+      available: () => {
+        const ready = needClip(['video', 'audio'], 'an audio or video clip')
+        if (ready !== true) return ready
+        return handlers.canCleanVoice?.(clip.id) ? true : 'This clip has no audio on an audio track.'
+      },
+      run: () => handlers.toggleCleanVoice(clip.id),
     },
     {
       id: 'clip.smart-replace',

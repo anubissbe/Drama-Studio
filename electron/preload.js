@@ -472,6 +472,19 @@ contextBridge.exposeInMainWorld('electronAPI', {
    * @returns {Promise<{success: boolean, outputPath?: string, duration?: number, error?: string}>}
    */
   mixDubWindow: (options = {}) => ipcRenderer.invoke('media:mixDubWindow', options),
+  /**
+   * Clean voice (one-click denoise). prepare -> { key, relativePath, outputPath, cached };
+   * render({ jobId, projectPath, inputPath, preset, durationSeconds }) writes the
+   * project-owned cache/clean_voice/<key>.wav and reports audioClean:progress.
+   */
+  prepareCleanVoice: (options = {}) => ipcRenderer.invoke('audioClean:prepare', options),
+  renderCleanVoice: (options = {}) => ipcRenderer.invoke('audioClean:render', options),
+  cancelCleanVoice: (jobId) => ipcRenderer.invoke('audioClean:cancel', jobId),
+  onCleanVoiceProgress: (callback) => {
+    const handler = (_event, data) => callback(data)
+    ipcRenderer.on('audioClean:progress', handler)
+    return () => ipcRenderer.removeListener('audioClean:progress', handler)
+  },
 
   /**
    * Extract a poster image from the first frames of a video via ffmpeg.

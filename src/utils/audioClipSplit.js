@@ -1,5 +1,6 @@
 import { normalizeAudioVolumeEnvelope, shiftAudioVolumeEnvelope } from './audioVolumeEnvelope.mjs'
 import { normalizeAudioEq } from './audioEq.mjs'
+import { normalizeCleanVoice } from './cleanVoice.mjs'
 
 const isVideoBackedAudioClip = (clip, track) => (
   clip?.type === 'video' && track?.type === 'audio'
@@ -68,6 +69,7 @@ export function buildAudioClipSplitState(clip, track, asset, pieceDurations = {}
       reverse: clip?.reverse === true,
       ...(clip?.volumeEnvelope != null ? { volumeEnvelope: shiftAudioVolumeEnvelope(clip, leftDuration) } : {}),
       ...(clip?.audioEq != null ? { audioEq: normalizeAudioEq(clip.audioEq) } : {}),
+      ...(normalizeCleanVoice(clip?.cleanVoice) ? { cleanVoice: normalizeCleanVoice(clip.cleanVoice) } : {}),
       ...(hasReverseSplitRange ? { trimStart: lowerTrim, trimEnd: reverseBoundary } : {}),
       ...(Number.isFinite(sourceFps) && sourceFps > 0 ? { sourceFps } : {}),
       ...(Number.isFinite(timelineFps) && timelineFps > 0 ? { timelineFps } : {}),

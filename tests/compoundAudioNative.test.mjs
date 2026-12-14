@@ -14,6 +14,7 @@ import { getCompoundRenderState } from '../src/utils/compoundPlayback.mjs'
 import { buildUncompoundPlan } from '../src/utils/uncompoundDocument.mjs'
 
 const require = createRequire(import.meta.url)
+const { resolveCleanVoiceClipInput } = require('../electron/audioClean.cjs')
 const ffmpegPath = require('ffmpeg-static')
 const root = path.resolve(import.meta.dirname, '..')
 function run(args) {
@@ -34,7 +35,7 @@ function loadHandler() {
     ipcMain: { handle(name, fn) { assert.equal(name, 'export:mixAudio'); callback = fn } },
     dependencies: { eligibility, envelope: { buildAudioVolumeEnvelopeFilter }, eq: { buildAudioEqFilters } },
     getFfmpegUnavailableError: () => null, fs: fsp, fsSync: fs, path, spawn, ffmpegPath, setTimeout, clearTimeout,
-    resolveMediaInputPath: value => value, probeAudioDurationSeconds: async () => null,
+    resolveMediaInputPath: value => value, probeAudioDurationSeconds: async () => null, resolveCleanVoiceClipInput,
   })
   return callback
 }

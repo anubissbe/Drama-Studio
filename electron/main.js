@@ -88,6 +88,7 @@ const { createPackImporter, registerPackImportIpc } = require('./packImport.cjs'
 const { createProjectSync, registerProjectSyncIpc } = require('./projectSync.cjs')
 const { registerProjectArchiveIpc } = require('./projectArchive.cjs')
 const { registerLipSyncMediaIpc } = require('./lipSyncMedia.cjs')
+const { registerAudioCleanIpc, resolveCleanVoiceClipInput } = require('./audioClean.cjs')
 const { createApprovalPrompt, createCompanionLink, registerCompanionLinkIpc } = require('./companionLink/index.cjs')
 const { createBrowserJobsMcpBridge } = require('./companionLink/mcpBrowserJobs.cjs')
 const { loadComfyModelPaths, normalizeModelSearchKey, resolveModelDownloadFolder } = require('./comfyModelPaths.cjs')
@@ -4548,6 +4549,9 @@ registerCompanionLinkIpc(ipcMain, companionLink)
 // Timeline lip-sync: cut the used source range and a matching dialogue WAV.
 registerLipSyncMediaIpc(ipcMain, { getFfmpegPath: () => ffmpegPath, spawn, fs, path,
   tempRoot: () => app.getPath('temp'), resolveMediaInputPath })
+// Clean voice: cached, project-owned denoised copy of a clip's audio.
+registerAudioCleanIpc(ipcMain, { getFfmpegPath: () => ffmpegPath, spawn, fs, path,
+  createHash: (algorithm) => crypto.createHash(algorithm), resolveMediaInputPath })
 
 function resolveMediaInputPath(mediaInput) {
   if (!mediaInput || typeof mediaInput !== 'string') return null
@@ -4893,6 +4897,8 @@ ipcMain.handle('captions:mixTimelineAudio', async (event, options = {}) => {
     if (!inputPath && clip.url) {
       inputPath = resolveMediaInputPath(clip.url)
     }
+    // Clean voice: captions hear the cleaned copy the user hears.
+    inputPath = resolveCleanVoiceClipInput({ clip, projectPath, path, existsSync: fsSync.existsSync }) || inputPath
     if (!inputPath || !fsSync.existsSync(inputPath)) continue
 
     const clipStart = Number(clip.startTime) || 0
@@ -6636,6 +6642,8 @@ ipcMain.handle('export:mixAudio', async (event, options = {}) => {
     if (!inputPath && clip.url) {
       inputPath = resolveMediaInputPath(clip.url)
     }
+    // Clean voice: export uses the cleaned copy whenever it is on and on disk.
+    inputPath = resolveCleanVoiceClipInput({ clip, projectPath, path, existsSync: fsSync.existsSync }) || inputPath
     if (!inputPath || !fsSync.existsSync(inputPath)) {
       skip(clip, 'file-not-found', true, inputPath || asset.path || null)
       continue

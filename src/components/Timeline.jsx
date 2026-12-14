@@ -46,6 +46,7 @@ import CutToBeatsDialog from './CutToBeatsDialog'
 import { saveSubtitlesWithDialog } from '../services/subtitleService'
 import { registerCommandProvider } from '../stores/commandStore'
 import { buildTimelineCommands } from '../services/timelineCommands'
+import { getCleanVoiceTargets } from '../utils/cleanVoice.mjs'
 import { CLIP_LABEL_COLOR_OPTIONS } from '../utils/clipLabelColors'
 import ClipAiMenu, { ClipAiButton } from './ClipAiMenu'
 import { getCommandTargetClip } from '../utils/commandTargetClip.mjs'
@@ -6463,6 +6464,28 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
       void import('../services/stabilization').then((mod) => mod.stabilizeClip(clipId)).catch((error) => {
         console.warn('[Stabilize]', error?.message || error)
       })
+    },
+    canCleanVoice: (clipId) => {
+      const { clips: allClips, tracks: allTracks } = useTimelineStore.getState()
+      return getCleanVoiceTargets(allClips.find(item => item.id === clipId), allClips, allTracks).length > 0
+    },
+    isCleanVoiceOn: (clipId) => {
+      const { clips: allClips, tracks: allTracks } = useTimelineStore.getState()
+      const targets = getCleanVoiceTargets(allClips.find(item => item.id === clipId), allClips, allTracks)
+      return targets.length > 0 && targets.every(target => target.cleanVoice?.enabled === true)
+    },
+    toggleCleanVoice: (clipId) => {
+      const { clips: allClips, tracks: allTracks } = useTimelineStore.getState()
+      const turningOn = !getCleanVoiceTargets(allClips.find(item => item.id === clipId), allClips, allTracks)
+        .every(target => target.cleanVoice?.enabled === true)
+      if (turningOn) setTimelineNotice({ tone: 'busy', text: 'Cleaning the voice… (progress and Cancel are in the Inspector)' })
+      import('../services/cleanVoice')
+        .then(mod => mod.toggleCleanVoice(clipId))
+        .then((result) => {
+          if (result?.ok === false && !result.cancelled) setTimelineNotice({ tone: 'error', text: result.reason || 'Clean voice could not be applied.' })
+          else setTimelineNotice(null)
+        })
+        .catch(error => setTimelineNotice({ tone: 'error', text: error?.message || 'Clean voice failed.' }))
     },
     openMusicPopover: () => { if (!ensureComfyFor('Music generation')) return; setMusicPopoverAnchor(null); setIsMusicPopoverOpen(true) },
     openMaskPicker: (clipId) => { selectClip(clipId); requestMaskPicker(clipId, { openPicker: true }) },

@@ -12,8 +12,10 @@ import { DEFAULT_AUDIO_EQ, getAudioEqCoefficients, normalizeAudioEq } from '../s
 import { buildAudioVolumeEnvelopeFilter } from '../electron/audioVolumeEnvelope.mjs'
 import { getAudioVolumeEnvelopeGain, normalizeAudioVolumeEnvelope } from '../src/utils/audioVolumeEnvelope.mjs'
 import * as eligibility from '../electron/audioMixEligibility.mjs'
+import { normalizeCleanVoice } from '../src/utils/cleanVoice.mjs'
 
 const require = createRequire(import.meta.url)
+const { resolveCleanVoiceClipInput } = require('../electron/audioClean.cjs')
 const ffmpegPath = require('ffmpeg-static')
 const root = path.resolve(import.meta.dirname, '..')
 function run(args, input) {
@@ -78,7 +80,7 @@ function loadNativeMixHandler() {
     ipcMain: { handle(name, fn) { assert.equal(name, 'export:mixAudio'); callback = fn } },
     dependencies: { eligibility, envelope: { buildAudioVolumeEnvelopeFilter }, eq: { buildAudioEqFilters } },
     getFfmpegUnavailableError: () => null, fs: fsp, fsSync: fs, path, spawn, ffmpegPath, setTimeout, clearTimeout,
-    resolveMediaInputPath: value => value, probeAudioDurationSeconds: async () => null,
+    resolveMediaInputPath: value => value, probeAudioDurationSeconds: async () => null, resolveCleanVoiceClipInput,
   })
   return callback
 }
@@ -113,7 +115,7 @@ test('export payload owns EQ data; package ships native dependency; captions and
   const source = fs.readFileSync(path.join(root, 'src/services/exporter.js'), 'utf8')
   const snippet = source.slice(source.indexOf('const serializeAudioClipForMix ='), source.indexOf('const serializeAudioAssetsForMix ='))
   const serialize = vm.runInNewContext(snippet + '\nserializeAudioClipForMix', {
-    normalizeAudioVolumeEnvelope, normalizeAudioEq, normalizeAudioClipGainDb: value => value ?? 0,
+    normalizeAudioVolumeEnvelope, normalizeAudioEq, normalizeCleanVoice, normalizeAudioClipGainDb: value => value ?? 0,
   })
   const clip = { audioEq: { ...DEFAULT_AUDIO_EQ, bassDb: 5 } }
   const payload = serialize(clip)

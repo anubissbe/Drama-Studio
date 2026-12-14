@@ -12,8 +12,10 @@ import { getAudioVolumeEnvelopeGain, normalizeAudioVolumeEnvelope } from '../src
 import { normalizeAudioEq } from '../src/utils/audioEq.mjs'
 import { buildAudioEqFilters } from '../electron/audioEq.mjs'
 import * as eligibility from '../electron/audioMixEligibility.mjs'
+import { normalizeCleanVoice } from '../src/utils/cleanVoice.mjs'
 
 const require = createRequire(import.meta.url)
+const { resolveCleanVoiceClipInput } = require('../electron/audioClean.cjs')
 const ffmpegPath = require('ffmpeg-static')
 const root = path.resolve(import.meta.dirname, '..')
 const envelope = { version: 1, offsetSeconds: 0, points: [
@@ -64,7 +66,7 @@ function loadNativeMixHandler() {
     dependencies: { eligibility, envelope: { buildAudioVolumeEnvelopeFilter }, eq: { buildAudioEqFilters } },
     getFfmpegUnavailableError: () => null,
     fs: fsp, fsSync: fs, path, spawn, ffmpegPath, setTimeout, clearTimeout,
-    resolveMediaInputPath: value => value,
+    resolveMediaInputPath: value => value, resolveCleanVoiceClipInput,
     probeAudioDurationSeconds: async () => null,
   })
   return runHandler
@@ -100,7 +102,7 @@ test('shared renderer payload and packaged file list carry the portable envelope
   const source = fs.readFileSync(path.join(root, 'src/services/exporter.js'), 'utf8')
   const snippet = source.slice(source.indexOf('const serializeAudioClipForMix ='), source.indexOf('const serializeAudioAssetsForMix ='))
   const serialize = vm.runInNewContext(snippet + '\nserializeAudioClipForMix', {
-    normalizeAudioVolumeEnvelope, normalizeAudioEq, normalizeAudioClipGainDb: value => value ?? 0,
+    normalizeAudioVolumeEnvelope, normalizeAudioEq, normalizeCleanVoice, normalizeAudioClipGainDb: value => value ?? 0,
   })
   const clip = { id: 'one', type: 'audio', volumeEnvelope: envelope }
   const payload = serialize(clip)

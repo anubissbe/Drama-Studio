@@ -43,6 +43,7 @@
     "test:source-edit": "node --test ./src/utils/sourceTimelineEdit.test.mjs",
     "test:audio-volume-envelope": "node --test ./src/utils/audioVolumeEnvelope.test.mjs ./src/utils/audioVolumeAutomation.test.mjs ./tests/audioVolumeEnvelopeNative.test.mjs",
     "test:audio-eq": "node --test ./src/utils/audioEq.test.mjs ./src/utils/audioEqStore.test.mjs ./tests/audioEqNative.test.mjs ./tests/audioEqChain.test.mjs",
+    "test:audio-clean": "node --test ./tests/audioClean.test.cjs ./tests/audioCleanExport.test.mjs ./src/utils/cleanVoice.test.mjs ./src/utils/cleanVoiceStore.test.mjs",
     "test:shuttle-keyframe-zoom": "node --test ./src/utils/shuttlePlayback.test.mjs ./src/utils/keyframeViewport.test.mjs",
     "dev": "vite",
     "prebuild": "node scripts/bump-version.cjs patch --auto",

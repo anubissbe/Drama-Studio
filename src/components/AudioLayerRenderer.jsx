@@ -11,6 +11,8 @@ import { holdAudioPreviewEntry } from '../utils/audioPlaybackHold.mjs'
 import { getCurrentPlaybackJump } from '../utils/playbackJump.mjs'
 import { createAudioEqChain } from '../services/audioEqChain'
 import useAudioEqPreview from '../services/audioEqPreview'
+import useProjectStore from '../stores/projectStore'
+import { getCleanVoiceUrl } from '../utils/cleanVoice.mjs'
 import {
   hasAudioSolo,
   isAudioTrackAudible,
@@ -575,8 +577,12 @@ function AudioLayerRenderer() {
     audioPreviewCandidates.forEach(({ clip, track, active, upcoming, prepareTimelineTime }) => {
       const asset = assets.find(item => item.id === clip.assetId)
       let entry = audioEntries.get(clip.id)
+      // Clean voice swaps this clip to its cleaned copy; off restores the original.
+      // sourceUrl stays the original so a missing cleaned file falls back to it
+      // (the error handler retries [preferredUrl, sourceUrl]) instead of going silent.
+      const cleanVoiceUrl = getCleanVoiceUrl(clip, useProjectStore.getState().currentProjectHandle)
       const sourceUrl = asset?.url || clip.url || null
-      const preferredUrl = getAssetUrl(clip.assetId) || sourceUrl
+      const preferredUrl = cleanVoiceUrl || getAssetUrl(clip.assetId) || sourceUrl
       const resolvedUrl = resolveAudioPreviewUrl({
         preferredUrl,
         sourceUrl,

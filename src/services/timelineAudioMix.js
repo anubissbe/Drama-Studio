@@ -41,6 +41,7 @@ import {
 import { normalizeAudioVolumeEnvelope } from '../utils/audioVolumeEnvelope.mjs'
 import { scheduleAudioVolumeEnvelope } from '../utils/audioVolumeAutomation.mjs'
 import { normalizeAudioEq } from '../utils/audioEq.mjs'
+import { getCleanVoiceUrl, normalizeCleanVoice } from '../utils/cleanVoice.mjs'
 import { createAudioEqChain } from './audioEqChain'
 import { getCompoundRenderState, getClipPlaybackWindow } from '../utils/compoundPlayback.mjs'
 
@@ -118,6 +119,7 @@ function buildIpcPayload({ duration }) {
     audioEnabled: clip.audioEnabled,
     volumeEnvelope: normalizeAudioVolumeEnvelope(clip.volumeEnvelope),
     audioEq: normalizeAudioEq(clip.audioEq),
+    cleanVoice: normalizeCleanVoice(clip.cleanVoice),
     url: clip.url || null,
   }))
 
@@ -281,7 +283,8 @@ async function mixViaWebAudio({ report }) {
     )
 
     try {
-      const url = await resolveUrl(asset)
+      const currentProject = useProjectStore.getState().currentProjectHandle
+      const url = getCleanVoiceUrl(clip, typeof currentProject === 'string' ? currentProject : '') || await resolveUrl(asset)
       if (!url) continue
 
       let buffer = decodedCache.get(url)

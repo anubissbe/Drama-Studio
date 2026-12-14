@@ -37,6 +37,7 @@ import { normalizeAudioVolumeEnvelope, shiftAudioVolumeEnvelope, validateAudioVo
 import { normalizeMixRole, pickAutoDuckingSettings } from '../utils/audioMastering.mjs'
 import { RENDER_MODES, buildConformRecord } from '../utils/projectConform.mjs'
 import { normalizeAudioEq, validateAudioEq } from '../utils/audioEq.mjs'
+import { normalizeCleanVoice } from '../utils/cleanVoice.mjs'
 import { CLIP_COMPOSITE_MODE, normalizeClipCompositeMode } from '../utils/layerCompositing'
 import { getKeyframeTimeTolerance } from '../utils/keyframes'
 import { DEFAULT_SHAPE_MASK, normalizeShapeMask } from '../utils/shapeMask'
@@ -2458,6 +2459,7 @@ export const useTimelineStore = create(
       fadeOut: asset.type === 'audio' ? clampAudioFadeDuration(options?.fadeOut, finalDuration) : undefined,
       ...(asset.type === 'audio' && options?.volumeEnvelope != null ? { volumeEnvelope: normalizeAudioVolumeEnvelope(options.volumeEnvelope) } : {}),
       ...(asset.type === 'audio' && options?.audioEq != null ? { audioEq: normalizeAudioEq(options.audioEq) } : {}),
+      ...(asset.type === 'audio' && normalizeCleanVoice(options?.cleanVoice) ? { cleanVoice: normalizeCleanVoice(options.cleanVoice) } : {}),
       color: track.type === 'video' ? getVideoColor(safeClipCounter) : getAudioColor(track.id),
       type: asset.type,
       enabled: options?.enabled !== false,
@@ -3441,6 +3443,7 @@ export const useTimelineStore = create(
           fadeOut: template.type === 'audio' ? clampAudioFadeDuration(template.fadeOut, duration) : undefined,
           ...(template.type === 'audio' && template.volumeEnvelope != null ? { volumeEnvelope: normalizeAudioVolumeEnvelope(template.volumeEnvelope) } : {}),
           ...(template.type === 'audio' && template.audioEq != null ? { audioEq: normalizeAudioEq(template.audioEq) } : {}),
+          ...(template.type === 'audio' && normalizeCleanVoice(template.cleanVoice) ? { cleanVoice: normalizeCleanVoice(template.cleanVoice) } : {}),
           color: isVideoTrack ? getVideoColor(clipCounter) : getAudioColor(trackId),
           type: template.type,
           enabled: template.enabled !== false,
@@ -4676,6 +4679,47 @@ export const useTimelineStore = create(
     if (saveHistory) get().saveToHistory()
     set({ clips: state.clips.map(candidate => candidate === clip ? { ...clip, audioEq: validated.eq } : candidate) })
     return { ok: true, changed: true }
+  },
+
+  /** Clean voice: swap audio clips to (or back from) their cleaned copy as one
+   * undo step. `cleanVoice` is a descriptor, null to forget it, or a function
+   * (clip) => descriptor|null for per-clip values. The original asset is never
+   * touched, so turning it off restores the original source. */
+  setClipCleanVoice: (clipIds, cleanVoice, saveHistory = true) => {
+    const state = get()
+    const fail = reason => ({ ok: false, changed: false, reason })
+    const ids = [...new Set((Array.isArray(clipIds) ? clipIds : [clipIds]).filter(id => typeof id === 'string' && id))]
+    if (ids.length === 0) return fail('Select an audio clip, or a video clip with sound, first.')
+    const trackById = new Map(state.tracks.map(track => [track.id, track]))
+    const updates = new Map()
+    for (const id of ids) {
+      const matches = state.clips.filter(clip => clip.id === id)
+      const clip = matches[0]
+      if (matches.length !== 1 || !clip) return fail('The clip changed. Select it again before cleaning the voice.')
+      const track = trackById.get(clip.trackId)
+      if (track?.type !== 'audio' || !isAudioClipRole(clip, track)) return fail('Clean voice works on audio clips on an audio track.')
+      if (track.locked || track.syncLocked || track.lockMode === 'sync' || track.syncLock?.mode === 'sync'
+        || clip.locked || clip.syncLocked || clip.lockMode === 'sync' || clip.syncLock?.mode === 'sync') {
+        return fail('Unlock the audio clip and its track before cleaning the voice.')
+      }
+      const requested = typeof cleanVoice === 'function' ? cleanVoice(clip) : cleanVoice
+      const next = requested == null ? null : normalizeCleanVoice(requested)
+      if (requested != null && !next) return fail('The cleaned audio file is not a valid project cache file.')
+      if (JSON.stringify(normalizeCleanVoice(clip.cleanVoice)) !== JSON.stringify(next)) updates.set(id, next)
+    }
+    if (updates.size === 0) return { ok: true, changed: false }
+    if (saveHistory) get().saveToHistory()
+    set({
+      clips: state.clips.map((clip) => {
+        if (!updates.has(clip.id)) return clip
+        const next = updates.get(clip.id)
+        if (next) return { ...clip, cleanVoice: next }
+        const restored = { ...clip }
+        delete restored.cleanVoice
+        return restored
+      }),
+    })
+    return { ok: true, changed: true, count: updates.size }
   },
 
   /**
@@ -7382,6 +7426,7 @@ export const useTimelineStore = create(
               fadeOut: clampAudioFadeDuration(clip.fadeOut, duration),
               ...(clip.volumeEnvelope != null ? { volumeEnvelope: normalizeAudioVolumeEnvelope(clip.volumeEnvelope) } : {}),
               ...(clip.audioEq != null ? { audioEq: normalizeAudioEq(clip.audioEq) } : {}),
+              cleanVoice: normalizeCleanVoice(clip.cleanVoice) || undefined,
             }
           : {}),
         ...(supportsLowerLayerCompositeMode(clip)

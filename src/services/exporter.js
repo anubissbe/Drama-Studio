@@ -23,6 +23,7 @@ import { getAudioClipLinearGain, normalizeAudioClipGainDb } from '../utils/audio
 import { normalizeAudioVolumeEnvelope } from '../utils/audioVolumeEnvelope.mjs'
 import { scheduleAudioVolumeEnvelope } from '../utils/audioVolumeAutomation.mjs'
 import { normalizeAudioEq } from '../utils/audioEq.mjs'
+import { getCleanVoiceUrl, normalizeCleanVoice } from '../utils/cleanVoice.mjs'
 import { createAudioEqChain } from './audioEqChain'
 import { clampTrackVolume, hasAudioSolo, isAudioTrackAudible, trackPanToStereoPosition, trackVolumeToLinearGain } from '../utils/audioTrackAudibility'
 import { collectAudioMixClips, countExpectedAudioMixClips } from '../../electron/audioMixEligibility.mjs'
@@ -1064,6 +1065,8 @@ const serializeAudioClipForMix = (clip) => ({
   fadeOut: clip.fadeOut ?? 0,
   volumeEnvelope: normalizeAudioVolumeEnvelope(clip.volumeEnvelope),
   audioEq: normalizeAudioEq(clip.audioEq),
+  // Clean voice: the main-process mixer reads the cleaned copy when it is on.
+  cleanVoice: normalizeCleanVoice(clip.cleanVoice),
   url: clip.url || null,
 })
 
@@ -3946,7 +3949,7 @@ const runExportTimeline = async (options, onProgress, scheduler) => {
           if (!track) continue
           const asset = assetsState.getAssetById(clip.assetId)
           if (!asset?.url) continue
-          let audioUrl = resolvedAudioUrlCache.get(asset.id)
+          let audioUrl = getCleanVoiceUrl(clip, projectHandle) || resolvedAudioUrlCache.get(asset.id)
           if (!audioUrl) {
             audioUrl = await getExportAssetUrl(asset, projectHandle) || asset.url
             resolvedAudioUrlCache.set(asset.id, audioUrl)

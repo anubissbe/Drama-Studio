@@ -75,7 +75,7 @@ Plan: `docs/PLAN_BROWSER_EXTENSIONS.md`. Code: `extensions/companion`.
 - [ ] Edit by deleting words from the transcript — L *(audit #7)*
 - [x] Auto-reframe that follows the subject (today: center crop) — M *(audit #6)* (done 2026-12-13, agent)
 - [x] Filler-word ("um", "uh") and silence removal (today: close pauses) — S–M *(audit #8)* (done 2026-12-13, agent)
-- [ ] One-click voice clean-up: noise, echo — S–M *(audit #9)*
+- [x] One-click voice clean-up: noise, echo — S–M *(audit #9)* (done 2026-12-13, agent)
 - [x] Stabilization — M *(audit #10)* (done 2026-12-13, agent)
 - [x] Green screen (chroma key) — S *(audit #11)* (done 2026-12-13, agent)
 - [ ] Multicam editing — L, needs "line up by sound" *(audit #12)*
