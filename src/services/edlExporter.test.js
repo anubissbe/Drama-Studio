@@ -141,3 +141,23 @@ test('other video tracks, text and compound clips produce warnings', () => {
   assert.equal(v2.videoTrack.label, 'V2')
   assert.match(v2.edl, /BROLL_ST V {5}C/)
 })
+
+test('clip effects such as Chroma Key are listed as not carried over', () => {
+  const project = baseProject()
+  project.timeline.clips = [
+    { id: 'c1', trackId: 'v1', assetId: 'shot-a', type: 'video', name: 'talking.mp4', startTime: 0, duration: 2, trimStart: 0 },
+    {
+      id: 'c2', trackId: 'v1', assetId: 'shot-b', type: 'video', name: 'greenscreen.mp4', startTime: 2, duration: 2, trimStart: 0,
+      effects: [
+        { id: 'fx1', type: 'glslChromaKey', enabled: true, settings: {} },
+        { id: 'fx2', type: 'gaussianBlur', enabled: false, settings: {} },
+      ],
+    },
+  ]
+  const { warnings } = buildEdl(project)
+  const note = warnings.find((warning) => /effect/i.test(warning))
+  assert.ok(note, `expected an effects warning, got ${JSON.stringify(warnings)}`)
+  assert.match(note, /"greenscreen\.mp4": Chroma Key/)
+  assert.doesNotMatch(note, /Gaussian Blur/, 'disabled effects are not reported')
+  assert.doesNotMatch(note, /talking/)
+})

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import {
   ORIGINAL_VERSION_KEY,
   addCaptionVersion,
@@ -9,6 +10,8 @@ import {
   buildWebVtt,
   chunkCuesForTranslation,
   collectTimelineSubtitleCues,
+  countExcludedCaptionClips,
+  describeMissingSubtitleCaptions,
   formatSubtitleTimestamp,
   getCaptionVersions,
   listTimelineCaptionVersions,
@@ -16,6 +19,7 @@ import {
   parseTranslationReply,
   prepareSubtitleCues,
   removeCaptionVersion,
+  subtitleBaseNameForVideo,
   subtitleFileSuffix,
   switchCaptionVersion,
   translateCues,
@@ -166,4 +170,43 @@ test('translateCues keeps timing and ids, retries a bad batch once, reports prog
   const controller = new AbortController()
   controller.abort()
   await assert.rejects(() => translateCues(cues, { ask, targetLanguage: 'Spanish', signal: controller.signal }), /cancelled/)
+})
+
+test('save-only subtitle name matches the video export name, spaces kept', () => {
+  assert.equal(subtitleBaseNameForVideo('Export E2E r1_export'), 'Export E2E r1_export')
+  assert.equal(subtitleBaseNameForVideo('  My Film.mp4 '), 'My Film')
+  assert.equal(subtitleBaseNameForVideo('a:b?c'), 'a_b_c')
+  assert.equal(subtitleBaseNameForVideo('..'), 'DramaStudio_Captions')
+  assert.equal(subtitleBaseNameForVideo(''), 'DramaStudio_Captions')
+
+  // The Export tab's "Save subtitles only" must use this name, not the
+  // underscore-only sanitizer that made "Export_E2E_r1_export.srt".
+  const panel = readFileSync(new URL('../components/ExportPanel.jsx', import.meta.url), 'utf8')
+  const handler = panel.slice(panel.indexOf('const handleSaveSubtitlesOnly'), panel.indexOf('const handleSettingChange'))
+  assert.match(handler, /baseName: subtitleBaseNameForVideo\(settings\.filename\?\.trim\(\) \|\| defaultFilename\)/)
+  assert.doesNotMatch(handler, /sanitizeExportBaseName/)
+})
+
+test('disabled or hidden captions are reported as excluded, not missing', () => {
+  const captions = { cues: [cue('1', 0, 1, 'Hi')] }
+  const tracks = [{ id: 'cap', visible: true }, { id: 'hid', visible: false }]
+  assert.deepEqual(countExcludedCaptionClips({ clips: [{ id: 'c', type: 'captions', trackId: 'cap', captions }], tracks }), { hidden: 0, disabled: 0 })
+  assert.deepEqual(countExcludedCaptionClips({ clips: [{ id: 'c', type: 'captions', trackId: 'cap', enabled: false, captions }], tracks }), { hidden: 0, disabled: 1 })
+  assert.deepEqual(countExcludedCaptionClips({ clips: [{ id: 'c', type: 'captions', trackId: 'hid', captions }], tracks }), { hidden: 1, disabled: 0 })
+  assert.deepEqual(countExcludedCaptionClips({ clips: [{ id: 'c', type: 'captions', trackId: 'hid', captions: { cues: [] } }], tracks }), { hidden: 0, disabled: 0 }, 'empty captions do not count')
+
+  assert.match(describeMissingSubtitleCaptions({ hidden: 1 }), /hidden track/)
+  assert.match(describeMissingSubtitleCaptions({ disabled: 1 }), /disabled/)
+  assert.doesNotMatch(describeMissingSubtitleCaptions({ disabled: 1 }), /Add captions/)
+  assert.match(describeMissingSubtitleCaptions({}), /Add captions first/)
+
+  // The Export tab shows the hidden/disabled copy instead of "no captions yet".
+  const panel = readFileSync(new URL('../components/ExportPanel.jsx', import.meta.url), 'utf8')
+  assert.match(panel, /countExcludedCaptionClips\(\{ clips, tracks \}\)/)
+  for (const key of ['captionsHidden', 'captionsDisabled', 'captionsHiddenAndDisabled']) {
+    assert.ok(panel.includes(`t('export.subtitles.${key}')`), key)
+  }
+  const english = JSON.parse(readFileSync(new URL('../../public/lang/lang_en.json', import.meta.url), 'utf8'))
+  assert.match(english.export.subtitles.captionsHidden, /hidden track/)
+  assert.match(english.export.subtitles.captionsDisabled, /disabled/)
 })

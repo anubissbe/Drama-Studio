@@ -151,3 +151,15 @@ test('an edge fade next to an abutting clip fades through a zero-length gap, not
   assert.equal(children[1].source_range.duration.value, 0)
   assert.equal(children[2].out_offset.value, 12)
 })
+
+test('clip effects such as Chroma Key are listed as not carried over', () => {
+  const input = project()
+  input.timeline.clips[0].effects = [{ id: 'fx1', type: 'glslChromaKey', enabled: true, settings: {} }]
+  input.timeline.clips[1].effects = [{ id: 'fx2', type: 'vhsDamage', enabled: true }]
+  const { warnings } = buildOtio(input)
+  const note = warnings.find((warning) => /effect/i.test(warning))
+  assert.ok(note, `expected an effects warning, got ${JSON.stringify(warnings)}`)
+  assert.match(note, /2 clips/)
+  assert.match(note, /"One": Chroma Key/)
+  assert.match(note, /"Two": VHS \/ Analog Damage/)
+})

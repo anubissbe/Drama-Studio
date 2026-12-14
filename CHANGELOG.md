@@ -15,6 +15,9 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 - Fixed: buttons and lists lost their hover highlight on PCs where Windows reports no mouse (touch, pen or some remote-desktop setups) since the Tailwind CSS 4 upgrade; hover colors show again whenever the pointer is over them.
 - Fixed: Settings › Hotkeys showed "settings.hotkeys.categories.undefined" under Play around edit and the two nudge keys; they now show their category (Timeline navigation, Precision editing).
 - Fixed: without ComfyUI ("Continue without ComfyUI"), the timeline's Music buttons now explain that music generation needs ComfyUI, like the command palette already did, instead of opening the music generator.
+- Fixed: when your captions are disabled or on a hidden track, Export › Subtitles now says so (and how to turn them back on) instead of "This timeline has no captions yet", which pointed you at making new captions that would replace yours.
+- Fixed: Export › Subtitles › "Save subtitles only…" now suggests the same file name as the video (spaces kept), so players load the subtitle file automatically.
+- Fixed: Send to another editor (EDL and OpenTimelineIO) now lists clip effects such as Chroma Key under "Not carried over", so you know a keyed shot will arrive in the other editor with its full green-screen background.
 - Security: your Comfy.org API key (for paid API nodes) is now stored encrypted, like the Comfy Cloud and CivitAI keys, and the app window can no longer read it back. A key saved by an older version is encrypted automatically on first start and keeps working.
 - Fixed: the two timeline nudge keys (Alt+Left and Alt+Right) now have names in Settings › Hotkeys, in English and Japanese.
 - Fixed: AI sound effects (foley) and object removal now show under their goal (Sound and music; Fix and upscale) in Generate's By goal view instead of Other workflows.

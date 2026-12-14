@@ -19,6 +19,8 @@ import {
   addCaptionVersion,
   buildSubtitleFile,
   collectTimelineSubtitleCues,
+  countExcludedCaptionClips,
+  describeMissingSubtitleCaptions,
   getCaptionVersions,
   listTimelineCaptionVersions,
   removeCaptionVersion,
@@ -127,7 +129,8 @@ export async function writeSubtitleFiles({ basePath, formats, languages, range }
   if (!basePath) throw new Error('No place to save the subtitle file.')
   const files = await planSubtitleFiles({ formats, languages, range })
   if (files.every((file) => file.cueCount === 0)) {
-    throw new Error('This timeline has no captions to save. Add captions first (timeline toolbar › Captions).')
+    const { clips = [], tracks = [] } = useTimelineStore.getState()
+    throw new Error(describeMissingSubtitleCaptions(countExcludedCaptionClips({ clips, tracks })))
   }
   const paths = []
   for (const file of files) {

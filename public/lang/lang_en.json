@@ -335,6 +335,9 @@
       "languagesAll": "Every language ({{count}} files per format)",
       "help": "{{count}} caption lines. The file is saved next to the video with the same name and matches the export range. Captions also stay in the picture.",
       "noCaptions": "This timeline has no captions yet. Add them from the timeline toolbar (Captions), then save them as a subtitle file here.",
+      "captionsHidden": "Your captions are on a hidden track, so they are not in the video or a subtitle file. Show the Captions track on the timeline to save them here.",
+      "captionsDisabled": "Your captions clip is disabled, so it is not in the video or a subtitle file. Right-click it on the timeline and enable it to save it here.",
+      "captionsHiddenAndDisabled": "Your captions are on a hidden track or disabled, so they are not in the video or a subtitle file. Show the Captions track and enable the clip to save them here.",
       "saveOnly": "Save subtitles only…",
       "saved": "Saved {{files}}",
       "failed": "Could not save the subtitle file."

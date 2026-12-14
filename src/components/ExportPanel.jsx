@@ -42,7 +42,7 @@ import Hint from './ui/Hint'
 import { exportSettingHintKey, resolutionHintKey } from '../config/beginnerHints'
 import { hasUsableProxy } from '../services/proxyCache'
 import { normalizeTransparentExportSettings, supportsTransparentExport } from '../utils/alphaMedia.mjs'
-import { collectTimelineSubtitleCues, listTimelineCaptionVersions } from '../utils/subtitles.mjs'
+import { collectTimelineSubtitleCues, countExcludedCaptionClips, listTimelineCaptionVersions, subtitleBaseNameForVideo } from '../utils/subtitles.mjs'
 import { saveSubtitlesWithDialog, stripSubtitleExtension, writeSubtitleFiles } from '../services/subtitleService'
 
 const EXPORT_SETTINGS_STORAGE_PREFIX = 'comfystudio-export-settings-v1'
@@ -463,6 +463,7 @@ function ExportPanel({ active = true }) {
   // caption overlays, whose cues are read from their sidecar at save time.
   const captionVersions = useMemo(() => listTimelineCaptionVersions(clips), [clips])
   const liveSubtitleCueCount = useMemo(() => collectTimelineSubtitleCues({ clips, tracks }).length, [clips, tracks])
+  const excludedCaptionClips = useMemo(() => countExcludedCaptionClips({ clips, tracks }), [clips, tracks])
   const hasBakedCaptionOverlays = useMemo(() => clips.some((clip) => {
     if (!clip?.assetId || clip.type === 'captions') return false
     const settings = assets.find((asset) => asset.id === clip.assetId)?.settings
@@ -776,7 +777,8 @@ function ExportPanel({ active = true }) {
         format: settings.subtitleFormat === 'none' ? 'srt' : settings.subtitleFormat,
         languages: settings.subtitleLanguages,
         range: resolveRange(),
-        baseName: sanitizeExportBaseName(settings.filename?.trim() || defaultFilename),
+        // Same base name as the video (`<name>.mp4`), so players pick the sidecar up.
+        baseName: subtitleBaseNameForVideo(settings.filename?.trim() || defaultFilename),
       })
       if (saved) setSubtitleMessage({ kind: 'ok', text: t('export.subtitles.saved', { files: subtitleFileNames(saved.paths) }) })
     } catch (error) {
@@ -1903,7 +1905,13 @@ function ExportPanel({ active = true }) {
               <p className="export-help">
                 {hasSubtitleCaptions
                   ? t('export.subtitles.help', { count: liveSubtitleCueCount })
-                  : t('export.subtitles.noCaptions')}
+                  : excludedCaptionClips.hidden > 0 && excludedCaptionClips.disabled > 0
+                    ? t('export.subtitles.captionsHiddenAndDisabled')
+                    : excludedCaptionClips.hidden > 0
+                      ? t('export.subtitles.captionsHidden')
+                      : excludedCaptionClips.disabled > 0
+                        ? t('export.subtitles.captionsDisabled')
+                        : t('export.subtitles.noCaptions')}
               </p>
               <button type="button" className="export-action" onClick={() => void handleSaveSubtitlesOnly()} disabled={!hasSubtitleCaptions || previewBusy}>
                 {t('export.subtitles.saveOnly')}

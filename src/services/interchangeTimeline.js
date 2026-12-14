@@ -126,6 +126,36 @@ function getTransitionContributions(transition) {
   return { clipA: duration / 2, clipB: duration / 2 }
 }
 
+// Labels for effect ids whose camel-case spelling does not read well. Others
+// are spelled out from the id (`glslChromaKey` -> "Chroma Key").
+const EFFECT_LABELS = {
+  vhsDamage: 'VHS / Analog Damage',
+  glslVhsLook: 'VHS Look',
+}
+
+export function describeEffectType(type) {
+  const id = String(type || '').trim()
+  if (!id) return 'Effect'
+  if (EFFECT_LABELS[id]) return EFFECT_LABELS[id]
+  const words = id.replace(/^glsl(?=[A-Z])/, '')
+    .replace(/[-_]+/g, ' ')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .trim()
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : 'Effect'
+}
+
+/** Labels of the enabled clip effects (Chroma Key, Blur, ...) in stack order, de-duplicated. */
+export function getClipEffectLabels(clip) {
+  const effects = Array.isArray(clip?.effects) ? clip.effects : []
+  const labels = []
+  for (const effect of effects) {
+    if (!effect || effect.enabled === false) continue
+    const label = describeEffectType(effect.type)
+    if (!labels.includes(label)) labels.push(label)
+  }
+  return labels
+}
+
 function describeClip(clip) {
   return `"${String(clip?.name || clip?.id || 'Untitled').trim() || 'Untitled'}"`
 }
@@ -235,6 +265,23 @@ export function collectInterchangeTimeline({ timeline = {}, assets = [], rate })
       kept.push(item)
     }
     itemsByTrack.set(trackId, kept)
+  }
+
+  // Clip effects (keying, blurs, looks, ...) have no portable form in EDL or
+  // OTIO. Say so per clip: a keyed shot would otherwise arrive as a full
+  // green-screen plate with no hint why.
+  const effectNotes = []
+  for (const list of itemsByTrack.values()) {
+    for (const item of list) {
+      if (item.skipped) continue
+      const labels = getClipEffectLabels(item.clip)
+      if (labels.length > 0) effectNotes.push(`${describeClip(item.clip)}: ${labels.join(', ')}`)
+    }
+  }
+  if (effectNotes.length > 0) {
+    const shown = effectNotes.slice(0, 3).join('; ') + (effectNotes.length > 3 ? `; and ${effectNotes.length - 3} more` : '')
+    const count = effectNotes.length
+    warnings.push(`Clip effects are not carried over on ${count} clip${count === 1 ? '' : 's'} (${shown}); the other editor shows ${count === 1 ? 'it' : 'them'} without the effect, so a keyed clip shows its full background.`)
   }
 
   const transitionTypes = new Set()

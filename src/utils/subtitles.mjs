@@ -256,6 +256,58 @@ export function collectTimelineSubtitleCues({ clips = [], tracks = [], sidecarCu
   return prepareSubtitleCues(cues)
 }
 
+/**
+ * Live captions clips that hold cues but are left out of the subtitle file
+ * because the clip is disabled or sits on a hidden track. Lets the Export tab
+ * say "your captions are hidden" instead of "add captions" (which would
+ * replace them).
+ * @returns {{ hidden: number, disabled: number }}
+ */
+export function countExcludedCaptionClips({ clips = [], tracks = [] } = {}) {
+  const hiddenTracks = new Set(tracks.filter((track) => track?.visible === false).map((track) => track.id))
+  let hidden = 0
+  let disabled = 0
+  for (const clip of clips) {
+    if (clip?.type !== 'captions') continue
+    if (!getCaptionVersions(clip.captions).versions.some((version) => version.cues.length > 0)) continue
+    if (hiddenTracks.has(clip.trackId)) hidden += 1
+    else if (clip.enabled === false) disabled += 1
+  }
+  return { hidden, disabled }
+}
+
+/** Plain-English reason a subtitle save found no cues (for errors outside the i18n UI). */
+export function describeMissingSubtitleCaptions({ hidden = 0, disabled = 0 } = {}) {
+  if (hidden > 0 && disabled > 0) {
+    return 'Your captions are on a hidden track or disabled, so there is nothing to save. Show the Captions track and enable the captions clip, then save again.'
+  }
+  if (hidden > 0) {
+    return 'Your captions are on a hidden track, so there is nothing to save. Show the Captions track on the timeline, then save again.'
+  }
+  if (disabled > 0) {
+    return 'Your captions clip is disabled, so there is nothing to save. Right-click it on the timeline and enable it, then save again.'
+  }
+  return 'This timeline has no captions to save. Add captions first (timeline toolbar › Captions).'
+}
+
+/**
+ * Base name (no extension) for a subtitle file saved on its own, so it
+ * matches the video the Export tab writes from the same file name field
+ * (`<name>.mp4` -> `<name>.srt`). Players only auto-load a sidecar whose name
+ * matches the video, so spaces are kept; only characters a file name cannot
+ * hold are replaced.
+ */
+export function subtitleBaseNameForVideo(filename, fallback = 'DramaStudio_Captions') {
+  const name = String(filename || '')
+    .trim()
+    .replace(/\.(srt|vtt|mp4|mov|webm|m4a|mp3|wav|gif)$/i, '')
+    .replace(/[<>:"/\\|?*\x00-\x1F]/g, '_')
+    // No leading dots: "." or ".." would point at the folder above.
+    .replace(/^[.\s]+|[.\s]+$/g, '')
+    .slice(0, 120)
+  return name || fallback
+}
+
 /** Language versions available across the timeline's live captions clips. */
 export function listTimelineCaptionVersions(clips = []) {
   const seen = new Map()
