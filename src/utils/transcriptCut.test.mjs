@@ -122,3 +122,29 @@ test('linked partners of moved clips on other tracks move too, refusing collisio
   const blocked = planRangeCuts({ clips: [...clips, clip('b', 'v1', 3.5, 1)], tracks, clipId: 'd', ranges: [{ start: 1, end: 2 }], fps: 24 })
   assert.equal(blocked.code, 'linked-collision')
 })
+
+test('filler cuts drop the filler from local-engine cue text (words kept only in the workspace)', () => {
+  // Shape the local caption engine stores: cues carry words: [], the timed
+  // words live in captions.workspace.words. Timings from the E2E project.
+  const words = [
+    ['studio.', 2.77, 4.07], ['Um,', 4.07, 4.74], ['Today', 4.74, 4.78], ['we', 4.78, 4.95], ['are', 4.95, 5.21],
+    ['going', 5.21, 5.65], ['to', 5.65, 5.86], ['test', 5.86, 6.2], ['the', 6.2, 6.43], ['editor.', 6.43, 8.07],
+    ['So,', 8.07, 8.49], ['uh,', 8.49, 9.54], ['the', 9.54, 9.6], ['first', 9.6, 10.08], ['thing', 10.08, 10.16],
+  ].map(([text, start, end]) => ({ text, start, end }))
+  const captions = {
+    cues: [
+      { id: 'c1', start: 4.07, end: 8.07, text: 'Um, Today we are going to test the editor.', words: [] },
+      { id: 'c2', start: 8.07, end: 10.16, text: 'So, uh, the first thing', words: [] },
+    ],
+    workspace: { words },
+  }
+  // Filler cuts keep 0.08 s of air on each side, so they never cover the
+  // whole (smeared) word.
+  const next = shiftCaptionsThroughCuts(captions, [{ start: 4.15, end: 4.66 }, { start: 8.57, end: 9.46 }], 0)
+  assert.deepEqual(next.cues.map(cue => cue.text), ['Today we are going to test the editor.', 'So, the first thing'])
+  assert.deepEqual(next.cues[0].words, [])
+  assert.ok(!next.workspace.words.some(word => /^(um|uh),$/i.test(word.text)), 'fillers leave the workspace words too')
+  // A creator's own wording elsewhere in the line survives.
+  const edited = shiftCaptionsThroughCuts({ ...captions, cues: [{ ...captions.cues[1], text: 'So, uh, the FIRST thing!' }] }, [{ start: 8.57, end: 9.46 }], 0)
+  assert.equal(edited.cues[0].text, 'So, the FIRST thing!')
+})

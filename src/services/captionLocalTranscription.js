@@ -6,7 +6,16 @@
 // grouped here, renderer-side, so the rules stay pure and testable.
 
 import { mixTimelineAudioToWav } from './timelineAudioMix'
-import { repairSmearedWordTimings, snapWordsToAudibleSpans, isNonSpeechMarker, separateOverlappingCues } from './captionWordTiming'
+import {
+  groupWordsIntoCues,
+  repairSmearedWordTimings,
+  snapWordsToAudibleSpans,
+  moveWordsOutOfSilences,
+  isNonSpeechMarker,
+} from './captionWordTiming'
+
+// Cue grouping lives with the other pure timing rules (node-testable there).
+export { groupWordsIntoCues }
 
 // Common picker names → whisper language codes. Anything unrecognized falls
 // back to autodetect, and 2–3 letter codes pass through untouched.
@@ -41,73 +50,6 @@ export function mapLanguageToWhisper(language) {
   if (LANGUAGE_NAME_TO_CODE[raw]) return LANGUAGE_NAME_TO_CODE[raw]
   if (/^[a-z]{2,3}$/.test(raw)) return raw
   return 'auto'
-}
-
-function round2(value) {
-  return Math.round(value * 100) / 100
-}
-
-/**
- * Group word-level timings into subtitle-style cues.
- *
- * Break rules, in priority order: sentence-ending punctuation, a silence gap,
- * the character budget of a readable subtitle line, and a hard cue-duration
- * cap. Pure function — exercised directly by tests.
- */
-export function groupWordsIntoCues(words, {
-  maxChars = 42,
-  maxGapSeconds = 0.8,
-  maxCueSeconds = 7,
-} = {}) {
-  const cues = []
-  let current = null
-
-  const flush = () => {
-    if (!current || current.words.length === 0) return
-    const text = current.words.map((w) => w.text).join(' ').replace(/\s+/g, ' ').trim()
-    if (text) {
-      cues.push({
-        id: `cue-${cues.length + 1}`,
-        start: round2(current.start),
-        end: round2(Math.max(current.end, current.start + 0.4)),
-        text,
-        words: [],
-      })
-    }
-    current = null
-  }
-
-  for (const word of Array.isArray(words) ? words : []) {
-    const text = String(word?.text || '').trim()
-    const start = Number(word?.start)
-    const end = Number(word?.end)
-    if (!text || !Number.isFinite(start) || !Number.isFinite(end)) continue
-
-    if (current) {
-      const gap = start - current.end
-      const nextLength = current.chars + 1 + text.length
-      const nextDuration = end - current.start
-      if (gap >= maxGapSeconds || nextLength > maxChars || nextDuration > maxCueSeconds) {
-        flush()
-      }
-    }
-
-    if (!current) {
-      current = { start, end, chars: text.length, words: [{ ...word, text }] }
-    } else {
-      current.words.push({ ...word, text })
-      current.chars += 1 + text.length
-      current.end = Math.max(current.end, end)
-    }
-
-    if (/[.!?…]["')\]]?$/.test(text)) {
-      flush()
-    }
-  }
-  flush()
-
-  // No overlaps: the caption editor would block "Generate captions" on them.
-  return separateOverlappingCues(cues)
 }
 
 export async function getLocalCaptionEngineStatus() {
@@ -249,12 +191,15 @@ async function runLocalTranscription({
     if (!result?.success) {
       throw new Error(result?.error || 'Local transcription failed.')
     }
-    // Two timing repairs before cue grouping, structural first:
+    // Three timing repairs before cue grouping, structural first:
     // 1. Snap words into the timeline's audible spans — whisper spreads
     //    words across generated silence, and the spans are ground truth the
     //    engine doesn't have (timeline scope only; single assets are
     //    audible end to end).
-    // 2. Statistical smear repair for boundary words inside real audio.
+    // 2. Move words out of silences measured in the audio itself (a pause
+    //    inside a clip): whisper never leaves gaps, so without this the
+    //    next line shows up seconds before it is spoken.
+    // 3. Statistical smear repair for boundary words inside real audio.
     const normalizedWords = (Array.isArray(result.words) ? result.words : [])
       .map((w) => ({
         start: Number(w?.start) || 0,
@@ -263,7 +208,10 @@ async function runLocalTranscription({
       }))
       .filter((w) => w.text && !isNonSpeechMarker(w.text))
     const words = repairSmearedWordTimings(
-      snapWordsToAudibleSpans(normalizedWords, audibleSpans)
+      moveWordsOutOfSilences(
+        snapWordsToAudibleSpans(normalizedWords, audibleSpans),
+        Array.isArray(result.silences) ? result.silences : null
+      )
     )
     return buildTranscriptionResult({
       words,

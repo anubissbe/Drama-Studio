@@ -25,6 +25,7 @@ import {
   removeLocalCaptionModel,
 } from './captionLocalTranscription'
 import { buildVocabularyHint } from './captionVocabulary'
+import { CAPTION_MODEL_TIER_IDS, DEFAULT_CAPTION_MODEL_ID, normalizeCaptionModelId } from '../utils/captionModelTiers.mjs'
 import { useProjectStore } from '../stores/projectStore'
 import { useTimelineStore } from '../stores/timelineStore'
 
@@ -48,19 +49,17 @@ export function setCaptionEnginePreference(value) {
 }
 
 const MODEL_SETTING_KEY = 'drama-studio-caption-model'
-const MODEL_TIER_IDS = ['base', 'small', 'large-v3-turbo']
 
 export function getCaptionModelPreference() {
   try {
-    const value = localStorage.getItem(MODEL_SETTING_KEY)
-    return MODEL_TIER_IDS.includes(value) ? value : 'base'
+    return normalizeCaptionModelId(localStorage.getItem(MODEL_SETTING_KEY))
   } catch {
-    return 'base'
+    return DEFAULT_CAPTION_MODEL_ID
   }
 }
 
 export function setCaptionModelPreference(value) {
-  if (!MODEL_TIER_IDS.includes(value)) return
+  if (!CAPTION_MODEL_TIER_IDS.includes(value)) return
   try {
     localStorage.setItem(MODEL_SETTING_KEY, value)
   } catch { /* ignore */ }

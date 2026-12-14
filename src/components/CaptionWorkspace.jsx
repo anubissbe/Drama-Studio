@@ -44,6 +44,7 @@ import FontFamilyPicker from './FontFamilyPicker'
 import { useI18n } from '../i18n/I18nContext'
 import Hint from './ui/Hint'
 import { captionModelHintKey } from '../config/beginnerHints'
+import { CAPTION_MODEL_TIERS, captionModelOptionLabel } from '../utils/captionModelTiers.mjs'
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value))
@@ -1121,11 +1122,6 @@ function CaptionWorkspace({
   const busy = isTranscribing || isGenerating
   const cueDuration = getDraftDuration(draft, asset)
 
-  const CAPTION_MODEL_TIERS = [
-    { id: 'base', label: 'Fast', size: '142 MB' },
-    { id: 'small', label: 'Accurate', size: '466 MB' },
-    { id: 'large-v3-turbo', label: 'Best', size: '1.6 GB' },
-  ]
   const engineStatusLoaded = Boolean(engineStatus)
   const localEngineSupported = Boolean(engineStatus?.platformSupported)
   // Platforms without a whisper build (macOS until our CI produces one) keep
@@ -1680,7 +1676,9 @@ function CaptionWorkspace({
   const renderEngineControls = () => (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sf-dark-700 bg-sf-dark-950/60 p-3">
-        <div className="min-w-0 flex-1">
+        {/* A real minimum width: with min-w-0 the text shrank to ~50 px next
+            to the picker instead of wrapping the picker onto its own row. */}
+        <div className="min-w-[14rem] flex-1 basis-56">
           <div className="text-xs font-medium text-sf-text-primary">Transcription model</div>
           <div className="text-[11px] text-sf-text-muted">{engineStatusLine}</div>
           {!captionsUseComfy && captionModelHintKey(selectedTier.id) && (
@@ -1705,7 +1703,7 @@ function CaptionWorkspace({
             >
               {CAPTION_MODEL_TIERS.map((tier) => (
                 <option key={tier.id} value={tier.id}>
-                  {`${tier.label} (${tier.size})${installedModelIds.has(tier.id) ? ' ✓' : ''}${tier.id === 'large-v3-turbo' ? ' · Recommended' : ''}`}
+                  {captionModelOptionLabel(tier, { installed: installedModelIds.has(tier.id) })}
                 </option>
               ))}
             </select>

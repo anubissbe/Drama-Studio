@@ -316,3 +316,181 @@ export function separateOverlappingCues(cues, { minDuration = 0.2 } = {}) {
   }
   return ordered
 }
+
+const SENTENCE_END = /[.!?…]["')\]]?$/
+const DEFAULT_MIN_SILENCE_SECONDS = 0.45
+const DEFAULT_MIN_RELAID_WORD_SECONDS = 0.12
+
+// Lay words [from..to] out across [tStart, tEnd] in order, keeping their
+// relative lengths.
+function relayWords(words, from, to, tStart, tEnd) {
+  const slice = words.slice(from, to + 1)
+  const weights = slice.map((w) => Math.max(0.05, w.end - w.start))
+  const total = weights.reduce((sum, value) => sum + value, 0)
+  let cursor = tStart
+  slice.forEach((w, index) => {
+    const duration = ((tEnd - tStart) * weights[index]) / total
+    w.start = round2(cursor)
+    cursor += duration
+    w.end = round2(Math.max(cursor, w.start + 0.01))
+  })
+}
+
+/**
+ * Move words out of silences measured in the audio itself.
+ *
+ * Whisper never leaves a gap between words: across a pause inside a clip,
+ * the last word before it is stretched over the silence and the next line's
+ * words are spread across it, so captions show the next line seconds before
+ * it is spoken (audible spans cannot help — the clip covers the pause). The
+ * silences come from FFmpeg silencedetect on the transcribed WAV.
+ *
+ * - A word that starts before a silence ends where the silence starts.
+ * - Words that start inside a silence are re-laid after it, between the
+ *   silence end and the next word. When the word before the silence did not
+ *   end a sentence and the words in the silence finish it, those words belong
+ *   before the pause instead and are squeezed in ahead of it.
+ * No silences (browser build, detection failed) means no change.
+ *
+ * @param {Array<{start:number,end:number,text:string}>} words
+ * @param {Array<{start:number,end:number}>|null} silences - seconds, same
+ *   time base as the words.
+ * @returns {Array} New array; the input word objects are not mutated.
+ */
+export function moveWordsOutOfSilences(words, silences, {
+  minSilenceSeconds = DEFAULT_MIN_SILENCE_SECONDS,
+  minRelaidWordSeconds = DEFAULT_MIN_RELAID_WORD_SECONDS,
+  relaidSeconds = DEFAULT_RELAID_SECONDS,
+} = {}) {
+  const source = (Array.isArray(words) ? words : [])
+    .filter((w) => w && Number.isFinite(Number(w.start)) && Number.isFinite(Number(w.end)))
+    .map((w) => ({ ...w, start: Number(w.start), end: Number(w.end) }))
+    .sort((a, b) => a.start - b.start)
+  if (source.length === 0) return source
+
+  const gaps = (Array.isArray(silences) ? silences : [])
+    .map((s) => ({ start: Number(s?.start), end: Number(s?.end) }))
+    .filter((s) => Number.isFinite(s.start) && Number.isFinite(s.end) && s.end - s.start >= minSilenceSeconds)
+    .sort((a, b) => a.start - b.start)
+
+  for (const gap of gaps) {
+    let firstIn = -1
+    let lastIn = -1
+    for (let i = 0; i < source.length; i += 1) {
+      const w = source[i]
+      if (w.start < gap.start) {
+        if (w.end > gap.start) w.end = round2(Math.max(gap.start, w.start + 0.05))
+      } else if (w.start < gap.end) {
+        if (firstIn === -1) firstIn = i
+        lastIn = i
+      }
+    }
+    if (firstIn === -1) continue
+
+    let moveFrom = firstIn
+    const before = source[firstIn - 1]
+    if (before && !SENTENCE_END.test(String(before.text || '').trim())) {
+      for (let k = firstIn; k <= lastIn; k += 1) {
+        if (!SENTENCE_END.test(String(source[k].text || '').trim())) continue
+        const count = k - firstIn + 2
+        if (gap.start - before.start >= count * 0.05) {
+          relayWords(source, firstIn - 1, k, before.start, gap.start)
+          moveFrom = k + 1
+        }
+        break
+      }
+    }
+    if (moveFrom > lastIn) continue
+
+    // Room after the silence: up to the next word, pulling that word into
+    // the re-laid group when the window is too tight to read.
+    let groupEnd = lastIn
+    let windowEnd
+    for (;;) {
+      const count = groupEnd - moveFrom + 1
+      const next = source[groupEnd + 1]
+      if (!next) {
+        windowEnd = Math.max(source[groupEnd].end, gap.end + count * relaidSeconds)
+        break
+      }
+      if (next.start - gap.end >= count * minRelaidWordSeconds) {
+        windowEnd = next.start
+        break
+      }
+      groupEnd += 1
+    }
+    relayWords(source, moveFrom, groupEnd, gap.end, windowEnd)
+  }
+
+  return source
+}
+
+/**
+ * Group word-level timings into subtitle-style cues.
+ *
+ * Break rules, in priority order: sentence-ending punctuation, a silence gap,
+ * the character budget of a readable subtitle line, and a hard cue-duration
+ * cap. Whisper's word timings can overlap ("long" 22.43-22.51 next to
+ * "pause." 22.43-23.29), so a cue never runs into the next one: its end is
+ * clamped to the next cue's start, which keeps the result valid for
+ * validateCaptionCues. Pure function — exercised directly by tests.
+ */
+export function groupWordsIntoCues(words, {
+  maxChars = 42,
+  maxGapSeconds = 0.8,
+  maxCueSeconds = 7,
+  minCueSeconds = 0.4,
+} = {}) {
+  const groups = []
+  let current = null
+
+  const flush = () => {
+    if (!current || current.words.length === 0) return
+    const text = current.words.map((w) => w.text).join(' ').replace(/\s+/g, ' ').trim()
+    if (text) groups.push({ start: current.start, end: current.end, text })
+    current = null
+  }
+
+  for (const word of Array.isArray(words) ? words : []) {
+    const text = String(word?.text || '').trim()
+    const start = Number(word?.start)
+    const end = Number(word?.end)
+    if (!text || !Number.isFinite(start) || !Number.isFinite(end)) continue
+
+    if (current) {
+      const gap = start - current.end
+      const nextLength = current.chars + 1 + text.length
+      const nextDuration = end - current.start
+      if (gap >= maxGapSeconds || nextLength > maxChars || nextDuration > maxCueSeconds) {
+        flush()
+      }
+    }
+
+    if (!current) {
+      current = { start, end, chars: text.length, words: [{ ...word, text }] }
+    } else {
+      current.words.push({ ...word, text })
+      current.chars += 1 + text.length
+      current.end = Math.max(current.end, end)
+    }
+
+    if (SENTENCE_END.test(text)) {
+      flush()
+    }
+  }
+  flush()
+
+  const cues = []
+  for (let i = 0; i < groups.length; i += 1) {
+    const group = groups[i]
+    const previous = cues[cues.length - 1]
+    const start = round2(Math.max(group.start, previous ? previous.end : -Infinity))
+    let end = Math.max(group.end, start + minCueSeconds)
+    const next = groups[i + 1]
+    if (next) end = Math.min(end, next.start)
+    end = round2(Math.max(end, start + 0.05))
+    cues.push({ id: `cue-${cues.length + 1}`, start, end, text: group.text, words: [] })
+  }
+  // Safety net for very short windows: never hand overlapping cues to the editor.
+  return separateOverlappingCues(cues)
+}

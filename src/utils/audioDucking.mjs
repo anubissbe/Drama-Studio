@@ -154,3 +154,24 @@ export function buildDuckingEnvelope(music, activity, settings = DEFAULT_DUCKING
   const result = validateAudioVolumeEnvelope(envelope)
   return result.ok ? { ok: true, envelope: result.envelope, activity, dipCount: dips.length, pointCount: points.length } : fail(result.reason)
 }
+
+// The asset fields a ducking analysis depends on: which file is read
+// (path / absolutePath / url), how long it is and whether it has sound.
+// Background jobs that finish after an import — playback cache, proxy,
+// poster, sprite, thumbnails — replace the assets array and the asset object
+// without touching these, so they must not invalidate a finished analysis.
+const DUCKING_ASSET_FIELDS = ['id', 'type', 'path', 'absolutePath', 'url', 'duration', 'hasAudio']
+const duckingAssetsKeyCache = new WeakMap()
+
+/** A string that changes only when an asset change could change the analysis. */
+export function duckingAssetsKey(assets) {
+  if (!Array.isArray(assets)) return ''
+  const cached = duckingAssetsKeyCache.get(assets)
+  if (cached !== undefined) return cached
+  const key = JSON.stringify(assets.map(asset => [
+    ...DUCKING_ASSET_FIELDS.map(field => asset?.[field] ?? null),
+    asset?.settings?.duration ?? null,
+  ]))
+  duckingAssetsKeyCache.set(assets, key)
+  return key
+}

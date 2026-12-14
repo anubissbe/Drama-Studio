@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { DEFAULT_DUCKING_SETTINGS, getDuckingSources, findDuckingActivity, buildDuckingEnvelope } from './audioDucking.mjs'
+import { readFileSync } from 'node:fs'
+import { DEFAULT_DUCKING_SETTINGS, getDuckingSources, findDuckingActivity, buildDuckingEnvelope, duckingAssetsKey } from './audioDucking.mjs'
 import { getAudioVolumeEnvelopeDb, validateAudioVolumeEnvelope } from './audioVolumeEnvelope.mjs'
 
 const track = (id, patch = {}) => ({ id, type: 'audio', volume: 100, visible: true, muted: false, ...patch })
@@ -159,4 +160,24 @@ test('null or malformed activity/configuration is rejected without an uncaught e
   const music = clip('music', 'music-track')
   for (const malformed of [null, {}, 'invalid', [null]]) assert.equal(buildDuckingEnvelope(music, malformed).ok, false)
   assert.equal(buildDuckingEnvelope(music, [{ start: 1, end: 2 }], null).ok, false)
+})
+
+test('a finished ducking analysis survives background asset updates after an import', () => {
+  const assets = [{ id: 'talk', type: 'video', path: 'assets/video/talking.mp4', duration: 27.9, hasAudio: true },
+    { id: 'music', type: 'audio', path: 'assets/audio/music.wav', duration: 30, hasAudio: true }]
+  const key = duckingAssetsKey(assets)
+  // What the playback-cache / poster / sprite jobs do ~13 s after import.
+  const background = assets.map(asset => asset.id === 'talk'
+    ? { ...asset, playbackCachePath: 'cache/p.mp4', playbackCacheUrl: 'file:///p.mp4', poster: 'data:image/webp;base64,AA', sprite: { url: 'x' }, proxyUrl: 'file:///x.mp4' }
+    : asset)
+  assert.notEqual(background, assets)
+  assert.equal(duckingAssetsKey(background), key)
+  // Changes that do alter what the analysis read still invalidate it.
+  assert.notEqual(duckingAssetsKey(assets.map(asset => asset.id === 'talk' ? { ...asset, path: 'assets/video/other.mp4' } : asset)), key)
+  assert.notEqual(duckingAssetsKey(assets.map(asset => asset.id === 'talk' ? { ...asset, duration: 20 } : asset)), key)
+  assert.notEqual(duckingAssetsKey(assets.slice(1)), key)
+  // The dialog compares this key, not the assets array identity.
+  const dialog = readFileSync(new URL('../components/AudioDuckingInspector.jsx', import.meta.url), 'utf8')
+  assert.match(dialog, /assets:\s*duckingAssetsKey\(a\.assets\)/)
+  assert.doesNotMatch(dialog, /assets:\s*a\.assets\b/)
 })

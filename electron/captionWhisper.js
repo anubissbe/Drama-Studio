@@ -15,6 +15,7 @@ const os = require('os')
 const https = require('https')
 const { spawn } = require('child_process')
 const { sha256File } = require('./rifeRuntime')
+const { buildSilenceDetectArgs, parseSilenceDetectOutput } = require('./silenceDetect.cjs')
 
 const WHISPER_RELEASE_TAG = 'v1.9.1'
 const PROGRESS_CHANNEL = 'captions:engineProgress'
@@ -343,6 +344,33 @@ async function normalizeToWav(ffmpegPath, inputPath) {
   return filePath
 }
 
+// Pauses inside the speech, measured on the WAV whisper reads. Whisper never
+// leaves gaps between words, so the renderer uses these to move words out of
+// silences (captionWordTiming.moveWordsOutOfSilences). Best effort: any
+// failure returns null and captions keep whisper's own timing.
+const CAPTION_SILENCE_THRESHOLD_DB = -40
+const CAPTION_MIN_SILENCE_SECONDS = 0.45
+
+async function detectWavSilences(ffmpegPath, wavPath, { run = runProcess } = {}) {
+  if (!ffmpegPath || !wavPath) return null
+  try {
+    const lines = []
+    const args = buildSilenceDetectArgs(wavPath, {
+      startSeconds: 0,
+      durationSeconds: undefined,
+      thresholdDb: CAPTION_SILENCE_THRESHOLD_DB,
+      minSilenceSeconds: CAPTION_MIN_SILENCE_SECONDS,
+    })
+    await run(ffmpegPath, args, {
+      timeoutMs: FFMPEG_TIMEOUT_MS,
+      onStderrLine: (line) => { if (/silence_(start|end)/.test(line)) lines.push(line) },
+    })
+    return parseSilenceDetectOutput(lines.join('\n')).map(({ start, end }) => ({ start, end }))
+  } catch {
+    return null
+  }
+}
+
 // whisper-cli's JSON output (-oj): { result: { language }, transcription:
 // [{ offsets: { from, to } (ms), text }] }. With -ml 1 each entry is
 // approximately one word.
@@ -522,6 +550,8 @@ function createCaptionWhisperService({ app, ffmpegPath, getMainWindow, download:
         tempPaths.push(wavPath)
       }
 
+      const silences = await detectWavSilences(ffmpegPath, wavPath)
+
       const outBase = wavPath.replace(/\.wav$/i, '') + '-out'
       tempPaths.push(`${outBase}.json`)
 
@@ -578,6 +608,7 @@ function createCaptionWhisperService({ app, ffmpegPath, getMainWindow, download:
         releaseTag: WHISPER_RELEASE_TAG,
         language: parsed.language,
         words: parsed.words,
+        silences,
       }
     } catch (err) {
       const error = String(err?.message || err)
@@ -643,6 +674,7 @@ module.exports = {
   registerCaptionWhisperHandlers,
   createCaptionWhisperService,
   parseWhisperJson,
+  detectWavSilences,
   ENGINE_BINARY_DOWNLOADS,
   WHISPER_MODELS,
   WHISPER_RELEASE_TAG,

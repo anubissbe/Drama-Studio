@@ -5,7 +5,7 @@ import useAssetsStore from '../stores/assetsStore'
 import useProjectStore from '../stores/projectStore'
 import { useAudioDuckingPreview } from '../services/audioDuckingPreview'
 import { analyzeAudioDucking } from '../services/audioDucking.mjs'
-import { DEFAULT_DUCKING_SETTINGS, DUCKING_MAX_DURATION } from '../utils/audioDucking.mjs'
+import { DEFAULT_DUCKING_SETTINGS, DUCKING_MAX_DURATION, duckingAssetsKey } from '../utils/audioDucking.mjs'
 import { getCompoundRenderState } from '../utils/compoundPlayback.mjs'
 import { getAudioVolumeEnvelopeDb } from '../utils/audioVolumeEnvelope.mjs'
 import AutoDuckingDialog from './AutoDuckingDialog'
@@ -14,7 +14,9 @@ const capture = () => {
   const s = useTimelineStore.getState(), a = useAssetsStore.getState(), p = useProjectStore.getState()
   return { clips: s.clips, tracks: s.tracks, transitions: s.transitions, selected: JSON.stringify(s.selectedClipIds),
     session: s.timelineSessionId, fps: s.timelineFps, compound: s.compoundEditContext, history: s.historyIndex,
-    assets: a.assets, previewMode: a.previewMode, projectHandle: p.currentProjectHandle, timelineId: p.currentTimelineId }
+    // Asset fields the analysis reads, not the array identity: background
+    // jobs (playback cache, poster, sprite) replace the array after imports.
+    assets: duckingAssetsKey(a.assets), previewMode: a.previewMode, projectHandle: p.currentProjectHandle, timelineId: p.currentTimelineId }
 }
 const current = context => { const now = capture(); return Object.keys(context).every(key => context[key] === now[key]) }
 const buttonClass = 'rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs disabled:opacity-40 hover:bg-sf-dark-700'
@@ -106,7 +108,7 @@ export function AudioDuckingDialog({ clip, onClose }) {
     run.current.controller = controller
     const alive = () => mounted.current && serial === run.current.serial && current(context)
     try {
-      const proposed = await analyzeAudioDucking({ state: useTimelineStore.getState(), assets: context.assets,
+      const proposed = await analyzeAudioDucking({ state: useTimelineStore.getState(), assets: useAssetsStore.getState().assets,
         projectHandle: context.projectHandle, musicId: clip.id, dialogueTrackId, settings, signal: controller.signal,
         isCurrent: alive, onProgress: text => { if (alive()) setMessage(text) } })
       if (alive()) { setResult(proposed); setMessage(`${proposed.dipCount} ducking regions · ${proposed.pointCount} editable volume points. Listen before applying.`) }

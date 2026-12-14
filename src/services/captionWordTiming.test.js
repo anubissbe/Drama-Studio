@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { isNonSpeechMarker, repairSmearedWordTimings, snapWordsToAudibleSpans } from './captionWordTiming.js'
+import {
+  groupWordsIntoCues,
+  isNonSpeechMarker,
+  moveWordsOutOfSilences,
+  repairSmearedWordTimings,
+  snapWordsToAudibleSpans,
+} from './captionWordTiming.js'
+import { validateCaptionCues } from '../utils/captionCueEditing.js'
 
 // Real timings from the July 31 investigation (whisper large-v3-turbo).
 // ShrimpMan: spoken line with music/laughter intro and outro — whisper
@@ -290,4 +297,72 @@ test('snap then repair — the planets head smear survives the full pipeline', (
   assert.equal(words[0].start, 7.88) // captions start with the audio
   const mercury = words.find((w) => w.text === 'Mercury,')
   assert.equal(mercury.start, 12.74) // exactly where whisper heard it
+})
+
+// Whisper base on talking.mp4 placed 1.5 s into a timeline (E2E round 1).
+// Whisper leaves no gaps, overlaps "long"/"pause.", and smears "Okay, we
+// are" across the 3.85 s pause (12.71-16.56 on the timeline).
+const TALKING_TIMELINE_WORDS = [
+  [1.5, 1.57, 'Hello'], [1.57, 1.66, 'and'], [1.66, 2.05, 'welcome'], [2.05, 2.32, 'to'], [2.32, 2.77, 'the'],
+  [2.77, 4.07, 'studio.'], [4.07, 4.74, 'Um,'], [4.74, 4.78, 'Today'], [4.78, 4.95, 'we'], [4.95, 5.21, 'are'],
+  [5.21, 5.65, 'going'], [5.65, 5.86, 'to'], [5.86, 6.2, 'test'], [6.2, 6.43, 'the'], [6.43, 8.07, 'editor.'],
+  [8.07, 8.49, 'So,'], [8.49, 9.54, 'uh,'], [9.54, 9.6, 'the'], [9.6, 10.08, 'first'], [10.08, 10.16, 'thing'],
+  [10.16, 10.22, 'I'], [10.22, 10.48, 'want'], [10.48, 10.65, 'to'], [10.65, 10.88, 'show'], [10.88, 11.14, 'you'],
+  [11.14, 11.33, 'is'], [11.33, 11.57, 'how'], [11.57, 11.83, 'the'], [11.83, 12.51, 'timeline'], [12.51, 14, 'works.'],
+  [14, 15.66, 'Okay,'], [15.66, 16.55, 'we'], [16.55, 17.4, 'are'], [17.4, 19, 'back.'], [19, 19.64, 'Um,'],
+  [19.64, 19.93, 'this'], [19.93, 20.28, 'part'], [20.28, 20.82, 'comes'], [20.82, 21.36, 'right'], [21.36, 22, 'after'],
+  [22, 22.43, 'a'], [22.43, 22.509999999999998, 'long'], [22.43, 23.29, 'pause.'], [23.29, 23.94, 'And,'],
+  [23.94, 24.34, 'uh,'], [24.34, 24.53, 'at'], [24.53, 24.69, 'the'], [24.69, 24.92, 'end'], [24.92, 25.11, 'we'],
+  [25.11, 25.57, 'will'], [25.57, 26.09, 'export'], [26.09, 26.38, 'the'], [26.38, 27.65, 'finished'],
+  [27.65, 28.02, 'video.'], [28.02, 28.53, 'Thanks'], [28.53, 28.82, 'for'], [28.82, 29.4, 'watching.'],
+].map(([start, end, text]) => ({ start, end, text }))
+
+test('groupWordsIntoCues never makes overlapping cues, so Generate captions is not blocked', () => {
+  const cues = groupWordsIntoCues(TALKING_TIMELINE_WORDS)
+  const validation = validateCaptionCues(cues)
+  assert.deepEqual(validation.errors, [], validation.errors.map((error) => error.message).join('; '))
+  const long = cues.find((cue) => cue.text.endsWith('a long'))
+  const pause = cues.find((cue) => cue.text === 'pause.')
+  assert.ok(long.end <= pause.start, `${long.end} <= ${pause.start}`)
+  // Same-start words: the later cue still gets a positive length.
+  const tight = groupWordsIntoCues([
+    { start: 1, end: 3, text: 'one two three four five six seven eight nine ten eleven' },
+    { start: 1, end: 1.2, text: 'twelve.' },
+  ])
+  assert.deepEqual(validateCaptionCues(tight).errors, [])
+})
+
+test('moveWordsOutOfSilences keeps captions off a pause inside the clip', () => {
+  const silences = [{ start: 12.713, end: 16.558 }]
+  const moved = moveWordsOutOfSilences(TALKING_TIMELINE_WORDS, silences)
+  const cues = groupWordsIntoCues(repairSmearedWordTimings(moved))
+  assert.deepEqual(validateCaptionCues(cues).errors, [])
+  const before = cues.find((cue) => cue.text === 'is how the timeline works.')
+  const after = cues.find((cue) => cue.text === 'Okay, we are back.')
+  assert.ok(before.end <= 12.72, `previous line lets go at the pause (${before.end})`)
+  assert.ok(after.start >= 16.55, `"Okay, we are back." waits for the speech (${after.start})`)
+  // No cue is on screen at 15 s.
+  assert.equal(cues.find((cue) => cue.start <= 15 && cue.end > 15), undefined)
+  // Words away from the pause are untouched; input is not mutated.
+  assert.deepEqual(moved.slice(0, 29), TALKING_TIMELINE_WORDS.slice(0, 29))
+  assert.equal(TALKING_TIMELINE_WORDS[30].start, 14)
+})
+
+test('moveWordsOutOfSilences keeps the end of an unfinished sentence before the pause', () => {
+  const words = [
+    { start: 0, end: 0.3, text: 'We' }, { start: 0.3, end: 0.6, text: 'go' },
+    { start: 0.6, end: 1.0, text: 'home' }, { start: 1.2, end: 1.6, text: 'now.' },
+    { start: 1.6, end: 3.4, text: 'Then' }, { start: 3.4, end: 3.6, text: 'we' }, { start: 3.6, end: 3.9, text: 'eat.' },
+  ]
+  // Speech really runs 0-1.1, silence 1.1-3.0, "Then we eat." after it.
+  const moved = moveWordsOutOfSilences(words, [{ start: 1.1, end: 3.0 }])
+  const now = moved.find((w) => w.text === 'now.')
+  const then = moved.find((w) => w.text === 'Then')
+  assert.ok(now.end <= 1.1 && now.start >= 0.6, `"now." squeezed ahead of the pause (${now.start}-${now.end})`)
+  assert.ok(then.start >= 3.0 && then.end <= 3.4, `"Then" after the pause (${then.start}-${then.end})`)
+})
+
+test('moveWordsOutOfSilences passes words through without silences', () => {
+  assert.deepEqual(moveWordsOutOfSilences(TALKING_TIMELINE_WORDS, null), TALKING_TIMELINE_WORDS)
+  assert.deepEqual(moveWordsOutOfSilences(TALKING_TIMELINE_WORDS, [{ start: 5, end: 5.2 }]), TALKING_TIMELINE_WORDS)
 })

@@ -52,28 +52,67 @@ export function mapTimeThroughCuts(time, ranges = []) {
 
 const overlapsCut = (start, end, ranges) => ranges.some(range => start < range.end - EPSILON && end > range.start + EPSILON)
 
+const wordTextOf = word => String(word?.text ?? word?.word ?? '').trim()
+const tokenKey = text => String(text || '').toLowerCase().replace(/[^\p{L}\p{N}']+/gu, '')
+
+// Drop the cut words' tokens from a cue's text, in order, so a creator's own
+// wording and punctuation elsewhere in the line survive. Tokens that no
+// longer match (the creator retyped the line) are left alone.
+function removeWordTokens(text, droppedWords) {
+  const tokens = String(text || '').split(/\s+/).filter(Boolean)
+  let cursor = 0
+  let removedFirst = false
+  for (const word of droppedWords) {
+    const key = tokenKey(wordTextOf(word))
+    if (!key) continue
+    const index = tokens.findIndex((token, i) => i >= cursor && tokenKey(token) === key)
+    if (index === -1) continue
+    if (index === 0) removedFirst = /^\p{Lu}/u.test(tokens[0])
+    tokens.splice(index, 1)
+    cursor = index
+  }
+  if (removedFirst && tokens.length) tokens[0] = tokens[0].charAt(0).toUpperCase() + tokens[0].slice(1)
+  return tokens.join(' ')
+}
+
 /**
  * Re-time live captions through the cuts: cues and words inside a removed
  * range disappear, later ones move left by what was removed before them.
- * Cue text is rebuilt from the surviving words when a cue lost some.
+ * A word counts as removed when at least half of it lies inside the cuts
+ * (filler cuts keep a short handle of air, so they never cover the whole
+ * word). Cue text is rebuilt from the surviving words when a cue lost some.
+ * Cues without their own word list (the local engine keeps its words in
+ * captions.workspace.words) borrow the workspace words that fall inside them,
+ * and lose just the removed words' text.
  */
 export function shiftCaptionsThroughCuts(captions, ranges, clipStart = 0) {
   if (!captions || typeof captions !== 'object' || !ranges.length) return captions
   const local = ranges.map(range => ({ start: range.start - clipStart, end: range.end - clipStart }))
+  const coveredSeconds = (start, end) => local.reduce((sum, range) => sum + Math.max(0, Math.min(end, range.end) - Math.max(start, range.start)), 0)
   const mapWords = (words) => {
-    if (!Array.isArray(words)) return { words, dropped: false }
-    let dropped = false
+    if (!Array.isArray(words)) return { words, dropped: false, droppedWords: [] }
+    const droppedWords = []
     const next = []
     for (const word of words) {
       const start = Number(word?.start), end = Number(word?.end)
       if (!finite(start) || !finite(end)) { next.push(word); continue }
       const mappedStart = mapTimeThroughCuts(start, local)
       const mappedEnd = mapTimeThroughCuts(end, local)
-      if (mappedEnd - mappedStart <= EPSILON && overlapsCut(start, end, local)) { dropped = true; continue }
+      const length = end - start
+      const gone = (mappedEnd - mappedStart <= EPSILON && overlapsCut(start, end, local))
+        || (length > EPSILON && coveredSeconds(start, end) >= length * 0.5 - EPSILON)
+      if (gone) { droppedWords.push(word); continue }
       next.push({ ...word, start: round3(mappedStart), end: round3(Math.max(mappedStart, mappedEnd)) })
     }
-    return { words: next, dropped }
+    return { words: next, dropped: droppedWords.length > 0, droppedWords }
   }
+  const workspaceWords = Array.isArray(captions.workspace?.words) ? captions.workspace.words : []
+  const workspaceWordsIn = (start, end) => workspaceWords.filter((word) => {
+    const ws = Number(word?.start), we = Number(word?.end)
+    if (!finite(ws) || !finite(we)) return false
+    const middle = (ws + we) / 2
+    return middle >= start - EPSILON && middle < end - EPSILON
+  })
   const mapCues = (cues) => {
     if (!Array.isArray(cues)) return cues
     const next = []
@@ -83,13 +122,20 @@ export function shiftCaptionsThroughCuts(captions, ranges, clipStart = 0) {
       const mappedStart = mapTimeThroughCuts(start, local)
       const mappedEnd = mapTimeThroughCuts(end, local)
       if (mappedEnd - mappedStart <= 0.01) continue
-      const { words, dropped } = mapWords(cue.words)
       const nextCue = { ...cue, start: round3(mappedStart), end: round3(mappedEnd) }
-      if (Array.isArray(cue.words)) {
+      if (Array.isArray(cue.words) && cue.words.length) {
+        const { words, dropped } = mapWords(cue.words)
         nextCue.words = words
         if (dropped) {
           if (!words.length) continue
-          nextCue.text = words.map(word => String(word?.text ?? word?.word ?? '').trim()).filter(Boolean).join(' ')
+          nextCue.text = words.map(wordTextOf).filter(Boolean).join(' ')
+        }
+      } else if (workspaceWords.length) {
+        const { words, droppedWords } = mapWords(workspaceWordsIn(start, end))
+        if (droppedWords.length) {
+          const text = words.length ? removeWordTokens(cue.text, droppedWords) : ''
+          if (!text.trim()) continue
+          nextCue.text = text
         }
       }
       next.push(nextCue)
