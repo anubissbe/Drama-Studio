@@ -7,6 +7,7 @@ import PromptLibraryButtons from '../promptLibrary/PromptLibraryButtons'
 import useCompanionLinkStatus from '../../hooks/useCompanionLinkStatus'
 import { companionSetupState } from '../../utils/companionSetup.mjs'
 import CompanionInstallSteps from './CompanionInstallSteps'
+import { attachEscapeToClose } from '../../utils/dialogEscape.mjs'
 import { listPackAiSiteRecipes } from '../../services/packImport'
 import { applyAiSiteRecipe, groupRecipesByPack, usableRecipes } from '../../utils/aiSiteRecipePicker.mjs'
 
@@ -88,7 +89,12 @@ export default function AiSitesDialog({ onOpenSettings }) {
     }).catch(() => {})
   }, [request?.key]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const site = sites.find((item) => item.id === siteId) || null
+  // Escape closes the dialog, like the other app dialogs. A dialog opened on
+  // top of it (Prompt Library) handles its own Escape first.
+  const open = Boolean(request && api)
+  useEffect(() => (open ? attachEscapeToClose(window, close) : undefined), [open, close])
+
+  const site =sites.find((item) => item.id === siteId) || null
   const media = useMemo(() => (assets || []).filter((asset) => (asset?.type === 'image' || asset?.type === 'video') && asset.absolutePath), [assets])
   const recent = useMemo(() => Object.values(jobs || {}).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 5), [jobs])
   const companionReady = companionSetupState(status) === 'ready'

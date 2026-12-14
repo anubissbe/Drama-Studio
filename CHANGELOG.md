@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Fixed: Escape now closes the AI Sites dialog (Generate › AI Sites), like the other dialogs. Before, only the X button or a click outside closed it. With the Prompt Library open on top, Escape closes the library first.
 - Fixed: on Generate, Comfy Cloud messages that send you to Settings › ComfyUI Connection (no key yet, or Cloud rejected the key) now carry an **Open ComfyUI Connection** button. Generate has no Settings button of its own, so you had to switch to the Editor to find it.
 - Fixed: in cloud-only mode (Continue without ComfyUI) the plan_storyboard preview says that storyboard generation needs ComfyUI and that applying would stop, instead of "Local route: runs on your ComfyUI" and install advice. The preview no longer checks a ComfyUI you chose not to use and shows no setup prompt; applying still does.
 - Fixed: plan_storyboard names a counted group in full in later shots. After "Two kids build a treehouse", "They paint it red" became "Two paint it red" in the shot prompt; it now reads "The two kids paint it red".
