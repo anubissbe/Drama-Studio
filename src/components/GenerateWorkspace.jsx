@@ -17554,8 +17554,9 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
 
       {/* Main 3-column layout */}
       <div className="flex-1 min-h-0 flex overflow-hidden">
-        {/* Left: Input browser (conditional) */}
-        {showInputColumn && (
+        {/* Left: Input browser (conditional). Its slots feed the local workflow;
+            Direct picks its reference image in its own panel. */}
+        {showInputColumn && !directRouteActive && (
           <div className="w-72 shrink-0 border-r border-sf-dark-700 bg-sf-dark-900">
             <AssetInputBrowser
               selectedAsset={selectedAsset}
@@ -20803,8 +20804,10 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
             </div>
           )}
 
-          {/* Info panel (collapsible) */}
-          <div className="p-4">
+          {/* Info panel (collapsible). Direct has its own model panel; the hidden
+              local workflow's hardware, runtime and input needs do not apply. */}
+          {!directRouteActive && (
+          <div className="p-4" data-testid="generate-workflow-info">
             <button
               type="button"
               onClick={() => setWorkflowInfoExpanded(prev => !prev)}
@@ -20915,6 +20918,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
             </div>
             )}
           </div>
+          )}
           </div>
           </>
           )}

@@ -115,7 +115,7 @@ test('a blank save keeps the stored token, and an unencryptable system refuses t
 
 // --- Browse -------------------------------------------------------------------
 
-test('search builds the verified query, sends the token, and caches the page', async () => {
+test('search builds the verified query, never sends the token, and caches the page', async () => {
   const calls = []
   const settings = memorySettings({ [CIVITAI_SETTING_KEY]: { tokenEnc: Buffer.from('enc:tok', 'utf8').toString('base64') } })
   const { browser } = makeBrowser({
@@ -133,7 +133,7 @@ test('search builds the verified query, sends the token, and caches the page', a
   assert.equal(page.models[0].id, 5)
   assert.equal(page.nextCursor, 'next-1')
   assert.match(calls[0].url, /^https:\/\/civitai\.com\/api\/v1\/models\?types=LORA&sort=Most\+Downloaded&limit=10&primaryFileOnly=true$/)
-  assert.equal(calls[0].init.headers.Authorization, 'Bearer tok')
+  assert.equal(calls[0].init.headers.Authorization, undefined, 'public browse must not spend the token')
 
   await browser.searchModels({ types: ['lora'], sort: 'Most Downloaded', limit: 10 })
   assert.equal(calls.length, 1, 'the page cache answers the second call')
@@ -171,7 +171,7 @@ test('a rejected token on account favorites says so in plain words', async () =>
   await assert.rejects(
     () => browser.searchModels({ favorites: true }),
     (error) => error.code === 'CIVITAI_TOKEN_REJECTED'
-      && error.message === 'CivitAI rejected your token. Check it in Settings › CivitAI.',
+      && error.message === 'CivitAI rejected your token. Replace or remove it in Settings › CivitAI; browsing works without one.',
   )
 })
 
@@ -478,7 +478,7 @@ test('example images: one request with withMeta and the creator, graphs left out
   assert.equal(url.searchParams.get('username'), 'WAI0731')
   assert.equal(url.searchParams.get('withMeta'), 'true')
   assert.equal(url.searchParams.get('nsfw'), 'None')
-  assert.equal(requests[0].init.headers.Authorization, 'Bearer secret-token')
+  assert.equal(requests[0].init.headers.Authorization, undefined, 'public example images must not spend the token')
   assert.deepEqual(page.images.map((image) => image.id), [151414820, 151371439, 151370187, 151557418])
   assert.ok(page.images.every((image) => !('workflow' in image)))
 
@@ -517,4 +517,59 @@ test('image workflow: a prompt-only image, a missing image and an API error are 
   await assert.rejects(() => browser.getImageWorkflow({ imageId: 151414820 }), (error) => error.code === 'CIVITAI_NO_WORKFLOW')
   await assert.rejects(() => browser.getImageWorkflow({ imageId: 5 }), (error) => error.code === 'CIVITAI_IMAGE')
   await assert.rejects(() => browser.getImageWorkflow({ imageId: 6 }), (error) => error.code === 'ZodError' && error.status === 400)
+})
+
+// E2E civitai-byok r2: every browse request carried a rejected token, CivitAI
+// counted each one as a failed sign-in and then answered 429 "Too many failed
+// authentication attempts" for ~30 minutes. The same URL without a token was 200.
+test('a rejected saved token does not lock browsing out: public calls go out without it', async () => {
+  const settings = memorySettings({ [CIVITAI_SETTING_KEY]: { tokenEnc: Buffer.from('enc:bogus', 'utf8').toString('base64') } })
+  const calls = []
+  const { browser } = makeBrowser({
+    settings,
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init })
+      if (init?.headers?.Authorization) {
+        return jsonResponse({ error: { name: 'TOO_MANY_REQUESTS', message: 'Too many failed authentication attempts. Try again later.' } }, { status: 429 })
+      }
+      if (url.endsWith('/enums')) return jsonResponse({ BaseModel: ['SDXL 1.0'] })
+      if (url.includes('/api/v1/images')) return jsonResponse(imageFixtures.list)
+      if (/\/models\/\d+$/.test(url)) return jsonResponse({ id: 7, name: 'Detail', type: 'LORA', modelVersions: [] })
+      return jsonResponse({ items: [{ id: 7, name: 'Detail', type: 'LORA', modelVersions: [] }] })
+    },
+  })
+  assert.equal((await browser.searchModels({ query: 'detail' })).models[0].id, 7)
+  assert.equal((await browser.searchModels({ types: ['lora'], nsfw: true })).models[0].id, 7)
+  assert.equal((await browser.getModel(7)).name, 'Detail')
+  assert.deepEqual((await browser.getEnums()).baseModels, ['SDXL 1.0'])
+  assert.ok((await browser.getImageExamples({ versionId: 2883731 })).images.length > 0)
+  assert.equal(calls.some((call) => call.init?.headers?.Authorization), false)
+})
+
+test('a lockout caused by the saved token names the token and Settings › CivitAI', async () => {
+  const settings = memorySettings({ [CIVITAI_SETTING_KEY]: { tokenEnc: Buffer.from('enc:bogus', 'utf8').toString('base64') } })
+  const locked = async () => jsonResponse({ error: { name: 'TOO_MANY_REQUESTS', message: 'Too many failed authentication attempts. Try again later.' } }, { status: 429 })
+  const { browser } = makeBrowser({ settings, fetchImpl: locked })
+
+  const tested = await browser.testToken()
+  assert.equal(tested.reason, 'locked')
+  assert.match(tested.message, /token/i)
+  assert.match(tested.message, /Settings › CivitAI/)
+
+  await assert.rejects(
+    () => browser.searchModels({ favorites: true }),
+    (error) => error.code === 'CIVITAI_TOKEN_REJECTED' && /token/i.test(error.message) && /Settings › CivitAI/.test(error.message),
+  )
+
+  const installed = await browser.installModel({
+    comfyRootPath: 'C:/ComfyUI',
+    tasks: [{ filename: 'gated.safetensors', civitai: { versionId: 9, fileId: 10 }, sha256: 'a'.repeat(64) }],
+  })
+  assert.equal(installed.errors.length, 1)
+  assert.match(installed.errors[0], /token/i)
+  assert.match(installed.errors[0], /Settings › CivitAI/)
+
+  // Without a token a 429 is plain rate limiting, not a token problem.
+  const anonymous = makeBrowser({ fetchImpl: locked })
+  await assert.rejects(() => anonymous.browser.searchModels({ query: 'x' }), (error) => error.code === 'CIVITAI_RATE_LIMIT')
 })

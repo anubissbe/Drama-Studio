@@ -359,6 +359,42 @@ export function civitaiCommercialUse(model = {}) {
 }
 
 /**
+ * CivitAI's raw permission ids in plain words, for the detail pane and the
+ * badge tooltip. An id this table does not know is split into words rather
+ * than shown as `SellMerge`.
+ */
+export const CIVITAI_COMMERCIAL_USE_LABELS = Object.freeze({
+  Image: 'sell images you make with it',
+  RentCivit: 'use it on CivitAI\'s paid generator',
+  Rent: 'run it on paid generation services',
+  Sell: 'sell the model itself',
+  SellMerge: 'sell merges made with it',
+})
+
+export function civitaiCommercialUseLabel(value) {
+  const id = cleanString(value, 40)
+  if (!id) return ''
+  if (Object.prototype.hasOwnProperty.call(CIVITAI_COMMERCIAL_USE_LABELS, id)) return CIVITAI_COMMERCIAL_USE_LABELS[id]
+  return id.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
+}
+
+/**
+ * The detail pane's license line, the same verdict as the card badge:
+ * `{ status, text }` in plain words, never CivitAI's raw ids.
+ */
+export function civitaiLicenseSummary(model = {}) {
+  const license = civitaiCommercialUse(model)
+  if (license.status === 'not-allowed') {
+    return { status: license.status, text: 'No commercial use: the creator does not allow commercial use.' }
+  }
+  if (license.status === 'allowed') {
+    const uses = license.uses.map(civitaiCommercialUseLabel).filter(Boolean)
+    return { status: license.status, text: `Commercial use allowed: ${uses.join('; ')}. Check the model page for the full terms.` }
+  }
+  return { status: 'unknown', text: 'Check the model page for license terms before commercial use.' }
+}
+
+/**
  * The `allowCommercialUse` field as a clean list, or `null` when the payload
  * does not carry it (so "said nothing" stays apart from "allows nothing").
  */

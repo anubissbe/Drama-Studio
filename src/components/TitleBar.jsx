@@ -133,13 +133,13 @@ function TitleBar({
                   aria-hidden="true"
                 />
               )}
-              <div className="relative flex h-full items-center">
+              <div className="relative flex h-full shrink-0 items-center">
                 <button
                   onClick={() => onTabChange?.(tab.id)}
                   aria-current={activeTab === tab.id ? 'page' : undefined}
                   data-testid={`top-tab-${tab.id}`}
                   title={tab.id === 'comfyui' ? t('topTabs.advancedTitle', undefined, 'Advanced: the ComfyUI node editor, for building your own workflows') : undefined}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 text-[11px] transition-colors ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-1 text-[11px] transition-colors ${
                     activeTab === tab.id
                       ? 'rounded-[5px] bg-sf-accent font-semibold text-sf-accent-on'
                       : tab.id === 'comfyui'

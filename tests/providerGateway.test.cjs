@@ -212,6 +212,7 @@ test('testKey checks a pasted key without saving it, and scrubs it from messages
   const gateway = createProviderGateway({ fetchImpl, ...settings, safeStorage: fakeSafeStorage() })
   const result = await gateway.testKey('gemini', GEMINI_KEY)
   assert.equal(result.ok, false)
+  assert.equal(result.rejected, true, 'the gateway passes on that the key itself was refused')
   assert.ok(!result.message.includes(GEMINI_KEY))
   assert.equal(settings.current()[PROVIDER_KEYS_SETTING_KEY], undefined)
   assert.equal((await gateway.testKey('gemini')).ok, false)

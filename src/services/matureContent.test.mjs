@@ -112,3 +112,32 @@ test('the 18+ confirmation is remembered once per machine', async () => {
     acknowledgeMatureContent()
   }, { storage: hostile })
 })
+
+test('every surface that turns mature content on states the 18+ requirement it records', async () => {
+  // The CivitAI browser used to ask only "Show mature content?" yet stored the
+  // app-wide 18+ acknowledgement, after which Settings › Content switched on
+  // with no age statement at all.
+  const { MATURE_CONTENT_CONFIRM_COPY, matureContentConfirmText } = await import('./matureContent.js')
+  const text = matureContentConfirmText()
+  assert.match(text.body, /18\+/)
+  assert.match(text.action, /18 or older/)
+  const translated = matureContentConfirmText((key, _vars, fallback) => `${key}|${fallback}`)
+  assert.equal(translated.action, `${MATURE_CONTENT_CONFIRM_COPY.action[0]}|${MATURE_CONTENT_CONFIRM_COPY.action[1]}`)
+
+  const fs = await import('node:fs')
+  for (const file of ['../components/civitai/CivitaiBrowserModal.jsx', '../components/settings/ContentSettings.jsx']) {
+    const source = fs.readFileSync(new URL(file, import.meta.url), 'utf8')
+    if (!/confirmed:\s*true/.test(source)) continue
+    assert.match(source, /matureContentConfirmText\(t\)/, `${file} records the 18+ acknowledgement, so it must show the shared 18+ confirmation`)
+  }
+  const modal = fs.readFileSync(new URL('../components/civitai/CivitaiBrowserModal.jsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(modal, /'Show mature content'\)/, 'the CivitAI confirm button must carry the age statement')
+})
+
+test('an acknowledgement stored by the old CivitAI dialog (no 18+ statement) does not count', async () => {
+  const storage = memoryStorage()
+  storage.setItem('drama-studio-civitai-nsfw-confirmed', '1')
+  await withBridge({}, async () => {
+    assert.equal(hasAcknowledgedMatureContent(), false)
+  }, { storage })
+})

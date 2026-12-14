@@ -56,3 +56,12 @@ test('the Back to workflows bar is opaque and pinned to the scroll edge', () => 
   assert.doesNotMatch(detail, /sticky top-3 z-20/)
   assert.match(detail, /className="sticky top-0 z-20 bg-sf-dark-950 py-2" data-testid="workflow-detail-back-bar"/)
 })
+
+// E2E civitai-byok r2: at 1600 px with a "1 failed" chip, "Idea Pad" and
+// "Motion Studio" wrapped onto two lines (41 px tall in a 40 px bar). The
+// labels stay on one line; the left group clips instead.
+test('title bar tab labels never wrap onto two lines', () => {
+  const titleBar = read('src/components/TitleBar.jsx')
+  assert.match(titleBar, /<div className="relative flex h-full shrink-0 items-center">\s*<button/)
+  assert.match(titleBar, /className=\{`inline-flex shrink-0 items-center gap-1\.5 whitespace-nowrap px-3 py-1 text-\[11px\]/)
+})

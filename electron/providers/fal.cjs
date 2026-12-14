@@ -219,14 +219,14 @@ function createFalAdapter() {
     /** A wrong key answers 401; an unknown request id answers 404 with a good one. */
     async testKey({ key, http }) {
       const response = await http(`${appBase('fal-ai/flux')}/requests/${PROBE_REQUEST_ID}/status`, { headers: authHeaders(key), timeoutMs: 20000 })
-      if (response.status === 401) return { ok: false, status: 401, message: 'fal.ai rejected that API key.' }
+      if (response.status === 401) return { ok: false, status: 401, message: 'fal.ai rejected that API key.', rejected: true }
       if (response.status === 403) {
         const { json, text } = await readBody(response)
         const detail = describeDetail(json, text)
         if (/balance|locked|billing|credit/i.test(detail)) {
           return { ok: true, status: 403, message: 'The key works, but your fal.ai balance is empty. Add credit before generating.' }
         }
-        return { ok: false, status: 403, message: 'fal.ai refused that key.' }
+        return { ok: false, status: 403, message: 'fal.ai refused that key.', rejected: true }
       }
       if (response.status >= 500) return { ok: false, status: response.status, message: `fal.ai answered ${response.status}. Try again in a minute.` }
       return { ok: true, status: response.status, message: 'The key works.', balance: null }

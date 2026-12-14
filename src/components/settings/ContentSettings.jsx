@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AlertTriangle, CheckCircle2, Lock } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nContext'
 import { useMatureContent } from '../../hooks/useMatureContent'
+import { matureContentConfirmText } from '../../services/matureContent'
 
 /**
  * Settings › Content: the one opt-in switch for mature content, and the honest
@@ -13,6 +14,7 @@ export default function ContentSettings() {
   const { t } = useI18n()
   const { enabled, acknowledged, setEnabled } = useMatureContent()
   const [confirming, setConfirming] = useState(false)
+  const confirmText = matureContentConfirmText(t)
 
   const toggle = () => {
     if (enabled) {
@@ -62,10 +64,10 @@ export default function ContentSettings() {
         <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-3" role="alertdialog" aria-labelledby="mature-content-confirm-title">
           <p id="mature-content-confirm-title" className="flex items-center gap-1.5 text-sm font-medium text-amber-100">
             <AlertTriangle className="h-3.5 w-3.5" />
-            {t('settings.content.confirmTitle', undefined, 'Turn on mature content?')}
+            {confirmText.title}
           </p>
           <p className="mt-1 text-[11px] text-amber-100/80">
-            {t('settings.content.confirmBody', undefined, 'This is an 18+ setting. Drama Studio will offer adult themes, mature CivitAI results and an adult Motion Studio recipe. Only adults who want to see that material should turn it on, and you are responsible for what you make and share.')}
+            {confirmText.body}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button
@@ -75,7 +77,7 @@ export default function ContentSettings() {
               className="inline-flex items-center gap-1.5 rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-dark-950 transition-colors hover:bg-sf-accent-hover"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
-              {t('settings.content.confirmAction', undefined, 'I am 18 or older — turn it on')}
+              {confirmText.action}
             </button>
             <button
               type="button"

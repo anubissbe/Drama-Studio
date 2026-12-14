@@ -113,10 +113,10 @@ test('Settings announces key changes and Direct listens for them', () => {
 
 // E2E civitai-byok r1: a wrong key was saved as "Key stored" without a check.
 test('Save checks the key and reports a rejected one', () => {
-  assert.deepEqual(savedKeyCheckNotice({ ok: true, message: 'The key works.' }), { tone: 'ok', text: 'Key saved and checked: it works.' })
-  const rejected = savedKeyCheckNotice({ ok: false, message: 'fal.ai rejected that API key.' })
+  assert.deepEqual(savedKeyCheckNotice({ ok: true, message: 'The key works.' }), { tone: 'ok', keyState: 'ok', text: 'Key saved and checked: it works.' })
+  const rejected = savedKeyCheckNotice({ ok: false, rejected: true, message: 'fal.ai rejected that API key.' })
   assert.equal(rejected.tone, 'error')
-  assert.match(rejected.text, /^Key saved, but the check failed: fal\.ai rejected that API key\./)
+  assert.match(rejected.text, /^Key saved, but it does not work: fal\.ai rejected that API key\./)
   const empty = savedKeyCheckNotice({ ok: true, message: 'The key works, but your fal.ai balance is empty. Add credit before generating.' })
   assert.match(empty.text, /balance is empty/)
   const settings = readSource('../components/settings/CloudProvidersSettings.jsx')
@@ -134,4 +134,42 @@ test('Direct hides the local queue button and dependency panel', () => {
   assert.match(workspace, /generationMode === 'single' && !directRouteActive && \(\s*<div[^>]*>\s*<div[^>]*>\s*<div[^>]*>\{t\('generate\.dependencies\.title'\)\}/)
   assert.match(workspace, /!isConnected && !directRouteActive/)
   assert.match(workspace, /!directRouteActive && currentWorkflow\?\.needsImage/)
+})
+
+// E2E civitai-byok r2: Direct still showed the hidden WAN 2.2 workflow's
+// "Workflow info" (20 GB GPU, needs an input image) and the left "Assign
+// selected asset to › Reference image" column that feeds that workflow.
+test('Direct hides the local workflow info panel and the input-asset column', () => {
+  const workspace = readSource('../components/GenerateWorkspace.jsx')
+  assert.match(workspace, /\{!directRouteActive && \(\s*<div className="p-4" data-testid="generate-workflow-info">/)
+  assert.match(workspace, /\{showInputColumn && !directRouteActive && \(\s*<div[^>]*>\s*<AssetInputBrowser/)
+})
+
+// E2E civitai-byok r2: after Save with a wrong Gemini key the badge stayed a
+// lime "Key stored" next to "…Paste a new key in Settings › Cloud providers.
+// Paste the right key, or use Test once the provider answers again."
+test('a rejected key after Save gets one instruction and a not-working badge', async () => {
+  const { keyCheckDetail, providerKeyState } = await import('./directGeneration.mjs')
+  const gemini = savedKeyCheckNotice({
+    ok: false,
+    rejected: true,
+    message: 'Google rejected the Gemini API key. Paste a new key in Settings › Cloud providers.',
+  })
+  assert.equal(gemini.tone, 'error')
+  assert.equal(gemini.keyState, 'rejected')
+  assert.doesNotMatch(gemini.text, /Settings › Cloud providers/)
+  assert.equal((gemini.text.match(/Paste/g) || []).length, 1, gemini.text)
+  assert.match(gemini.text, /Google rejected the Gemini API key\./)
+
+  const outage = savedKeyCheckNotice({ ok: false, message: 'fal.ai answered 503. Try again in a minute.' })
+  assert.equal(outage.keyState, 'unchecked')
+  assert.doesNotMatch(outage.text, /Paste/)
+  assert.equal(savedKeyCheckNotice({ ok: true, message: 'The key works.' }).keyState, 'ok')
+  assert.equal(providerKeyState({ ok: false, rejected: true }), 'rejected')
+  assert.equal(keyCheckDetail('fal.ai rejected the API key. Paste a new key in Settings › Cloud providers.'), 'fal.ai rejected the API key.')
+
+  const settings = readSource('../components/settings/CloudProvidersSettings.jsx')
+  assert.match(settings, /storedKeyState === 'rejected'/)
+  assert.match(settings, /setStoredKeyState\(notice\.keyState\)/)
+  assert.match(settings, /provider\.hasKey && storedKeyState !== 'rejected' && \(/)
 })

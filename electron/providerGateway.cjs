@@ -263,6 +263,8 @@ function createProviderGateway({
         ok: result?.ok === true,
         message: scrubSecrets(result?.message || '', [key]),
         balance: result?.balance ?? null,
+        // The provider refused the key itself: Settings marks it as not working.
+        rejected: result?.ok !== true && result?.rejected === true,
       }
     } catch (error) {
       return { ok: false, message: scrubSecrets(error?.message || String(error), [key]) }

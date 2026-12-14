@@ -171,7 +171,8 @@ function createGeminiAdapter() {
       const response = await http(`${GEMINI_BASE}/models?pageSize=1`, { headers: headers(key), timeoutMs: 20000 })
       if (response.ok) return { ok: true, status: response.status, message: 'The key works.', balance: null }
       const error = await geminiError(response)
-      return { ok: false, status: response.status, message: error.message }
+      // `rejected`: the key itself is wrong (not a quota, outage or network fault).
+      return { ok: false, status: response.status, message: error.message, rejected: error.code === CODES.badKey }
     },
 
     async submit({ key, http, request }) {

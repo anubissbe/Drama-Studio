@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { CheckCircle2, ExternalLink, KeyRound } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ExternalLink, KeyRound } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nContext'
 import {
   forgetDirectProviderKey,
@@ -8,7 +8,7 @@ import {
   saveDirectProviderKey,
   testDirectProviderKey,
 } from '../../services/directGeneration'
-import { PROVIDER_KEYS_CHANGED_EVENT, formatUsd, savedKeyCheckNotice } from '../../utils/directGeneration.mjs'
+import { PROVIDER_KEYS_CHANGED_EVENT, formatUsd, keyCheckDetail, providerKeyState, savedKeyCheckNotice } from '../../utils/directGeneration.mjs'
 
 const INPUT_CLASS = 'w-full rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary placeholder-sf-text-muted focus:border-sf-accent focus:outline-hidden'
 const BUTTON_CLASS = 'rounded-sm bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600 disabled:opacity-60'
@@ -24,6 +24,8 @@ function ProviderCard({ provider, encryptionAvailable, onChanged }) {
   const [busy, setBusy] = useState('')
   const [message, setMessage] = useState({ tone: '', text: '' })
   const [balance, setBalance] = useState(null)
+  // What the last check of the STORED key said; '' until one ran.
+  const [storedKeyState, setStoredKeyState] = useState('')
 
   const run = async (name, action) => {
     setBusy(name)
@@ -48,19 +50,24 @@ function ProviderCard({ provider, encryptionAvailable, onChanged }) {
     const check = await testDirectProviderKey(provider.id)
     if (check?.balance != null) setBalance(check.balance)
     const notice = savedKeyCheckNotice(check)
+    setStoredKeyState(notice.keyState)
     return { ok: true, tone: notice.tone, message: notice.text }
   })
 
   const test = () => run('test', async () => {
-    const result = await testDirectProviderKey(provider.id, keyInput.trim())
+    const pasted = keyInput.trim()
+    const result = await testDirectProviderKey(provider.id, pasted)
     if (result?.balance != null) setBalance(result.balance)
-    return { ok: result?.ok === true, message: result?.message || '' }
+    // Testing a pasted (unsaved) key says nothing about the stored one.
+    if (!pasted) setStoredKeyState(providerKeyState(result))
+    return { ok: result?.ok === true, message: keyCheckDetail(result?.message) }
   })
 
   const remove = () => run('remove', async () => {
     await forgetDirectProviderKey(provider.id)
     announceKeysChanged()
     setBalance(null)
+    setStoredKeyState('')
     return { ok: true, message: t('settings.providers.removed', undefined, 'Key removed.') }
   })
 
@@ -71,7 +78,13 @@ function ProviderCard({ provider, encryptionAvailable, onChanged }) {
       <div className="flex items-center gap-2">
         <KeyRound className="h-4 w-4 text-sf-accent" />
         <p className="flex-1 text-sm text-sf-text-primary">{provider.label}</p>
-        {provider.hasKey && (
+        {provider.hasKey && storedKeyState === 'rejected' && (
+          <span className="inline-flex items-center gap-1 text-[11px] text-red-300" data-testid={`cloud-provider-${provider.id}-key-rejected`}>
+            <AlertTriangle className="h-3 w-3" />
+            {t('settings.providers.storedRejected', undefined, 'Key does not work')}
+          </span>
+        )}
+        {provider.hasKey && storedKeyState !== 'rejected' && (
           <span className="inline-flex items-center gap-1 text-[11px] text-sf-accent">
             <CheckCircle2 className="h-3 w-3" />
             {t('settings.providers.stored', undefined, 'Key stored')}

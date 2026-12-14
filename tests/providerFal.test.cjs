@@ -116,6 +116,7 @@ test('fal errors become plain words: bad key, empty balance, moderation, bad inp
 test('fal key test: 401 is a bad key, 404 on the probe means the key works', async () => {
   const bad = scriptedFetch([['queue.fal.run', () => ({ status: 401, json: { detail: 'no' } })]])
   assert.equal((await fal.testKey({ key: KEY, http: plainHttp(bad.fetchImpl) })).ok, false)
+  assert.equal((await fal.testKey({ key: KEY, http: plainHttp(bad.fetchImpl) })).rejected, true)
   const good = scriptedFetch([['queue.fal.run', () => ({ status: 404, json: { detail: 'Request not found' } })]])
   const result = await fal.testKey({ key: KEY, http: plainHttp(good.fetchImpl) })
   assert.equal(result.ok, true)

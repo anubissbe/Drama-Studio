@@ -5,7 +5,8 @@
  *
  * Responsibilities:
  *  - browse endpoints (`/api/v1/models`, `/api/v1/models/{id}`, `/api/v1/enums`)
- *    through `net.fetch`, with the Bearer token when one is stored;
+ *    through `net.fetch`, without the token (a rejected token would get the
+ *    browser locked out; see requestJson); account favorites carry it;
  *  - the token itself: stored in `settings.json` as `safeStorage` ciphertext
  *    under the main-only `civitai` key, never sent back to the renderer;
  *  - downloads: the URL is rebuilt here from `{versionId, fileId}` so the
@@ -34,6 +35,18 @@ const MODEL_TTL_MS = 5 * 60 * 1000
 const CACHE_LIMIT = 40
 const MIN_REQUEST_GAP_MS = 400
 const MAX_JSON_BYTES = 4 * 1024 * 1024
+
+/** Answers to a request that carried the saved token and point at the token. */
+const TOKEN_PROBLEM_STATUSES = new Set([401, 403, 429])
+
+/**
+ * CivitAI answers 401/403 for a bad token and, after a few of those, 429
+ * "Too many failed authentication attempts" for about 30 minutes. Either way
+ * the saved token is the cause, so say so and point at where to fix it.
+ */
+const civitaiTokenProblemMessage = (status) => (Number(status) === 429
+  ? 'CivitAI paused sign-ins with the API token saved in Settings › CivitAI after too many failed attempts. Replace or remove the token there; browsing works without one.'
+  : 'CivitAI rejected your token. Replace or remove it in Settings › CivitAI; browsing works without one.')
 
 let sharedHelpers = null
 const loadHelpers = () => {
@@ -171,8 +184,14 @@ function createCivitaiBrowser({
   /**
    * One API call with the host allowlist, the optional Bearer token and
    * CivitAI's own error body surfaced (`ZodError`, `Unauthorized`, …).
+   *
+   * Public calls (search, detail, enums, example images) go out WITHOUT the
+   * token: CivitAI counts every request with a rejected token as a failed
+   * sign-in and, after a few, answers 429 for ~30 minutes, which would lock
+   * the whole browser out although browsing needs no account. Only calls that
+   * need the account (favorites) pass `authenticated: true`.
    */
-  const requestJson = async (url, { authenticated = true } = {}) => {
+  const requestJson = async (url, { authenticated = false } = {}) => {
     const helpers = await loadHelpers()
     if (!helpers.isAllowedCivitaiUrl(url)) throw httpError('CIVITAI_URL', 'CivitAI requests are limited to civitai.com.')
     await throttle()
@@ -202,14 +221,14 @@ function createCivitaiBrowser({
     if (!response.ok) {
       // A bare "Unauthorized" tells a creator nothing, and Try again cannot
       // fix it: say it is the token, as Test token does.
+      if (token && TOKEN_PROBLEM_STATUSES.has(response.status)) {
+        throw httpError('CIVITAI_TOKEN_REJECTED', civitaiTokenProblemMessage(response.status), response.status)
+      }
       if (response.status === 401 || response.status === 403) {
-        throw httpError(
-          'CIVITAI_TOKEN_REJECTED',
-          token
-            ? 'CivitAI rejected your token. Check it in Settings › CivitAI.'
-            : 'CivitAI needs an API token for this. Save one in Settings › CivitAI.',
-          response.status,
-        )
+        throw httpError('CIVITAI_TOKEN_REJECTED', 'CivitAI needs an API token for this. Save one in Settings › CivitAI.', response.status)
+      }
+      if (response.status === 429) {
+        throw httpError('CIVITAI_RATE_LIMIT', 'CivitAI is limiting requests right now. Wait a minute, then try again.', 429)
       }
       const error = helpers.readCivitaiError(payload, response.status)
       throw httpError(error?.name, error?.message || `CivitAI refused the request (HTTP ${response.status}).`, response.status)
@@ -229,7 +248,7 @@ function createCivitaiBrowser({
     const url = helpers.civitaiModelsUrl(safeParams)
     const cached = favorites ? null : cacheGet(url, PAGE_TTL_MS)
     if (cached) return cached
-    const payload = await requestJson(url)
+    const payload = await requestJson(url, { authenticated: favorites })
     const page = helpers.normalizeCivitaiModelPage(payload)
     if (!favorites) cacheSet(url, page)
     return page
@@ -317,6 +336,9 @@ function createCivitaiBrowser({
     if (response.ok) return { ok: true, reason: 'valid', message: 'Your CivitAI token works.' }
     if (response.status === 401 || response.status === 403) {
       return { ok: false, reason: 'rejected', message: 'CivitAI rejected this token.' }
+    }
+    if (response.status === 429) {
+      return { ok: false, reason: 'locked', message: civitaiTokenProblemMessage(429) }
     }
     return {
       ok: false,
@@ -418,6 +440,9 @@ function createCivitaiBrowser({
       return downloadTask(task, targetPath, { currentTaskIndex, totalTasks, completedTasks })
     }
     if (!response.ok) {
+      if (headers.Authorization && TOKEN_PROBLEM_STATUSES.has(response.status)) {
+        throw httpError('CIVITAI_TOKEN_REJECTED', `Download failed for ${task.filename}. ${civitaiTokenProblemMessage(response.status)}`, response.status)
+      }
       throw httpError(
         `HTTP_${response.status}`,
         `Download failed for ${task.filename} (HTTP ${response.status}).`,

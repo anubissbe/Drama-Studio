@@ -113,4 +113,6 @@ test('Gemini key test lists models with the key header', async () => {
   const result = await gemini.testKey({ key: KEY, http: plainHttp(bad.fetchImpl) })
   assert.equal(result.ok, false)
   assert.match(result.message, /rejected the Gemini API key/)
+  // E2E civitai-byok r2: Settings marks a refused key, not a quota or outage.
+  assert.equal(result.rejected, true)
 })

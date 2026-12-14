@@ -9,6 +9,8 @@ import {
   CIVITAI_SORT_VALUES,
   CIVITAI_TYPE_CHIPS,
   civitaiCommercialUse,
+  civitaiCommercialUseLabel,
+  civitaiLicenseSummary,
   civitaiCoverImage,
   civitaiHtmlToText,
   civitaiNsfwLevel,
@@ -24,6 +26,7 @@ import { civitaiPromptDraft, civitaiVersionHasMeta } from '../../utils/civitaiIm
 import { importComfyUiWorkflow, workflowTitleFromFileName } from '../../services/comfyUiWorkflows'
 import { openPromptLibrary } from '../../stores/promptLibraryStore'
 import { useMatureContent } from '../../hooks/useMatureContent'
+import { matureContentConfirmText } from '../../services/matureContent'
 import {
   checkCivitaiInstalledFiles,
   chooseCivitaiTargetFolder,
@@ -52,6 +55,27 @@ const statLabel = (value) => {
 
 const scanBadge = (result) => String(result || '').toLowerCase() === 'success'
 
+/** CivitAI's permission ids (`RentCivit`, `Sell`, …) in plain words. */
+const commercialUseText = (uses, t) => uses
+  .map((use) => t(`civitai.license.use.${use}`, undefined, civitaiCommercialUseLabel(use)))
+  .filter(Boolean)
+  .join('; ')
+
+/** Detail pane license line: the same verdict as the card badge, in plain words. */
+function LicenseDetail({ model, t }) {
+  const license = civitaiLicenseSummary(model)
+  const text = license.status === 'allowed'
+    ? t('civitai.license.allowedTitle', { uses: commercialUseText(civitaiCommercialUse(model).uses, t) }, 'Commercial use allowed: {{uses}}. Check the model page for the full terms.')
+    : license.status === 'not-allowed'
+      ? t('civitai.license.notAllowedDetail', undefined, license.text)
+      : t('civitai.licenseNote', undefined, license.text)
+  return (
+    <p data-testid="civitai-license-detail" data-license={license.status} className={license.status === 'unknown' ? '' : 'text-sf-text-secondary'}>
+      {text}
+    </p>
+  )
+}
+
 /** Compact commercial-use badge from CivitAI's allowCommercialUse; nothing when CivitAI says nothing. */
 function LicenseBadge({ model, t }) {
   const license = civitaiCommercialUse(model)
@@ -61,7 +85,7 @@ function LicenseBadge({ model, t }) {
     ? t('civitai.license.allowed', undefined, 'Commercial OK')
     : t('civitai.license.notAllowed', undefined, 'No commercial use')
   const title = allowed
-    ? t('civitai.license.allowedTitle', { uses: license.uses.join(', ') }, 'Commercial use allowed: {{uses}}. Check the model page for the full terms.')
+    ? t('civitai.license.allowedTitle', { uses: commercialUseText(license.uses, t) }, 'Commercial use allowed: {{uses}}. Check the model page for the full terms.')
     : t('civitai.license.notAllowedTitle', undefined, 'The creator does not allow commercial use.')
   return (
     <span
@@ -322,6 +346,8 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
   // The browsing toggle mirrors the one app-wide mature-content setting.
   const { enabled: nsfwEnabled, acknowledged: nsfwAcknowledged, setEnabled: setNsfwEnabled } = useMatureContent()
   const [nsfwConfirmOpen, setNsfwConfirmOpen] = useState(false)
+  // The same 18+ statement as Settings › Content: accepting it sets the app-wide acknowledgement.
+  const nsfwConfirmText = matureContentConfirmText(t)
   const [typeChip, setTypeChip] = useState('')
   const [extraType, setExtraType] = useState('')
   const [baseModel, setBaseModel] = useState('')
@@ -1083,14 +1109,7 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
                   )}
 
                   <div className="rounded-lg border border-sf-dark-700 px-2.5 py-2 text-[10px] text-sf-text-muted">
-                    <p>
-                      {t('civitai.licenseNote', undefined, 'Check the model page for license terms before commercial use.')}
-                    </p>
-                    {activeModel.allowCommercialUse?.length > 0 && (
-                      <p className="mt-1 text-sf-text-secondary">
-                        {t('civitai.commercial', undefined, 'Commercial use')}: {activeModel.allowCommercialUse.join(', ')}
-                      </p>
-                    )}
+                    <LicenseDetail model={activeModel} t={t} />
                     <a
                       href={`https://civitai.com/models/${activeModel.id}`}
                       target="_blank"
@@ -1116,9 +1135,9 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
       <ConfirmDialog
         isOpen={nsfwConfirmOpen}
         tone="accent"
-        title={t('civitai.nsfwConfirmTitle', undefined, 'Show mature content?')}
-        message={t('civitai.nsfwConfirmMessage', undefined, 'CivitAI will include mature results and previews. You can turn this off again at any time. Mature content also depends on your own CivitAI account settings and region.')}
-        confirmLabel={t('civitai.nsfwConfirmAccept', undefined, 'Show mature content')}
+        title={nsfwConfirmText.title}
+        message={`${nsfwConfirmText.body} ${t('civitai.nsfwConfirmNote', undefined, 'This is the same switch as Settings › Content. Mature results also depend on your own CivitAI account settings and region.')}`}
+        confirmLabel={nsfwConfirmText.action}
         cancelLabel={t('common.cancel', undefined, 'Cancel')}
         onConfirm={() => { setNsfwConfirmOpen(false); applyNsfw(true) }}
         onCancel={() => setNsfwConfirmOpen(false)}

@@ -395,3 +395,26 @@ test('favorites=true is only sent when asked for', () => {
   assert.doesNotMatch(buildCivitaiModelsQuery({}), /favorites/)
   assert.doesNotMatch(buildCivitaiModelsQuery({ favorites: 'true' }), /favorites/)
 })
+
+// E2E civitai-byok r2: the card said "No commercial use" while the detail pane
+// only showed a generic note, and allowed models listed CivitAI's raw ids
+// ("Image, RentCivit, Rent, Sell, SellMerge").
+test('the detail pane license line matches the card verdict in plain words', async () => {
+  const { civitaiLicenseSummary, civitaiCommercialUseLabel } = await import('./civitaiModels.mjs')
+  const denied = civitaiLicenseSummary(normalizeCivitaiModel({ id: 58390, allowCommercialUse: [] }))
+  assert.equal(denied.status, 'not-allowed')
+  assert.match(denied.text, /No commercial use/)
+
+  const allowed = civitaiLicenseSummary(normalizeCivitaiModel({ id: 7808, allowCommercialUse: ['Image', 'RentCivit', 'Rent', 'Sell', 'SellMerge'] }))
+  assert.equal(allowed.status, 'allowed')
+  for (const raw of ['RentCivit', 'SellMerge', 'Image,', 'Sell,']) assert.equal(allowed.text.includes(raw), false, `raw id ${raw} leaked`)
+  assert.match(allowed.text, /sell images you make with it/)
+  assert.equal(civitaiCommercialUseLabel('BrandNewThing'), 'brand new thing')
+
+  assert.equal(civitaiLicenseSummary({}).status, 'unknown')
+
+  const fs = await import('node:fs')
+  const modal = fs.readFileSync(new URL('../components/civitai/CivitaiBrowserModal.jsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(modal, /allowCommercialUse\.join/, 'the detail pane must not print raw permission ids')
+  assert.match(modal, /civitaiLicenseSummary\(/)
+})

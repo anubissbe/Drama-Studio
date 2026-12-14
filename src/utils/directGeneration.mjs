@@ -106,14 +106,39 @@ export function providerKeyName(label) {
  * `result` is testDirectProviderKey's `{ ok, message }`.
  */
 export function savedKeyCheckNotice(result) {
-  const detail = String(result?.message || '').trim()
+  const detail = keyCheckDetail(result?.message)
+  const keyState = providerKeyState(result)
   if (result?.ok === true) {
-    return { tone: 'ok', text: detail && detail !== 'The key works.' ? `Key saved and checked. ${detail}` : 'Key saved and checked: it works.' }
+    return { tone: 'ok', keyState, text: detail && detail !== 'The key works.' ? `Key saved and checked. ${detail}` : 'Key saved and checked: it works.' }
+  }
+  if (keyState === 'rejected') {
+    // One instruction, not "go to Settings" on the Settings page.
+    return { tone: 'error', keyState, text: `Key saved, but it does not work${detail ? `: ${detail}` : '.'} Paste the right key and save again.` }
   }
   return {
     tone: 'error',
-    text: `Key saved, but the check failed${detail ? `: ${detail}` : '.'} Paste the right key, or use Test once the provider answers again.`,
+    keyState,
+    text: `Key saved, but it could not be checked${detail ? `: ${detail}` : '.'} Use Test once the provider answers again.`,
   }
+}
+
+/**
+ * Provider messages end with "Paste a new key in Settings › Cloud providers."
+ * for Generate › Direct; on that Settings page the pointer is noise.
+ */
+export function keyCheckDetail(message) {
+  return String(message || '')
+    .replace(/\s*Paste a new key in Settings › Cloud providers\.?/g, '')
+    .trim()
+}
+
+/**
+ * The key badge after Save or Test: `'ok'` (works), `'rejected'` (the
+ * provider refused the key itself) or `'unchecked'` (outage, network).
+ */
+export function providerKeyState(result) {
+  if (result?.ok === true) return 'ok'
+  return result?.rejected === true ? 'rejected' : 'unchecked'
 }
 
 /** Sensible starting values for a model's fields. */
