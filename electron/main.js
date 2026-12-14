@@ -4529,6 +4529,9 @@ const companionLink = createCompanionLink({
   // browser; a portable app registers a connector copied from its unpacked
   // folder instead (electron/companionLink/connector.cjs).
   portableSourceDir: process.env.PORTABLE_EXECUTABLE_FILE && app.isPackaged ? path.dirname(process.execPath) : null,
+  // A copy started with its own --user-data-dir (E2E and scratch profiles)
+  // must not re-point the owner's Chrome/Edge host registration at itself.
+  explicitUserDataDir: app.commandLine.hasSwitch('user-data-dir'),
   requestApproval: createApprovalPrompt({ dialog, getParentWindow: () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow : null) }),
   openExternal: (url) => shell.openExternal(url),
   onChange: () => {

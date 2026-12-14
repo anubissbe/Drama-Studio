@@ -6,6 +6,11 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Added: a Sync folder button on the Welcome screen opens Settings › Projects & Storage, so a second PC can get a project from the sync folder before it has any project of its own.
+- Fixed: Settings › Projects & Storage › Sync folder now says what happened when you get a newer version of the project you have open ("Updated … Your previous version is kept as a backup."). The message was lost when the project closed and reopened.
+- Fixed: Send to sync folder › Keep both names the copy it added (for example "From Tpl Media (from DESK)") instead of only saying "Sent to the sync folder."
+- Fixed: a project you get from the sync folder on another PC shows its video thumbnails. The poster links still pointed into the first PC's project folder, so the Assets panel showed a broken image once that folder was out of reach; they now point at this PC's copy, like every other path in the project.
+- Fixed: a copy of Drama Studio started with its own `--user-data-dir` (test and scratch profiles) no longer takes over the Chrome and Edge Companion registration of your installed app. Set `DS_COMPANION_FORCE_REGISTRATION=1` to register such a copy on purpose.
 - Fixed: the Export panel starts clean in another project. After exporting in one project and opening another, the panel still said "Export complete" and "Saved to" the other project's render; switching projects now clears the previous export's status, result and messages (an export that is still running keeps reporting).
 - Fixed: the Stabilize Smoothing slider takes every arrow-key press. Holding or tapping an arrow key used to start a rebuild on the first key release and lock the slider, so 10 presses moved it 2 steps; the change is now applied once you stop pressing keys (or leave the slider).
 - Fixed: Color › Match to… no longer "fixes" a white-balance difference by rotating every hue. Matching a cool shot to a warm one of the same scene wrote a large Hue value that turned red subjects teal and pink backgrounds salmon; Hue is now only used when the reference really is hue-graded, and the match keeps the subject's colors.

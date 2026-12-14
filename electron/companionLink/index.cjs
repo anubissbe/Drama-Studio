@@ -95,6 +95,10 @@ function createCompanionLink({
   execPath,
   appPath = null,
   portableSourceDir = null,
+  // True when the app was started with its own --user-data-dir (a test or
+  // scratch profile). Such a copy leaves the per-user registration alone
+  // unless DS_COMPANION_FORCE_REGISTRATION=1 asks for it.
+  explicitUserDataDir = false,
   ensureConnector = ensurePortableConnector,
   runReg = undefined,
   requestApproval,
@@ -172,6 +176,11 @@ function createCompanionLink({
     if (env.DS_COMPANION_SKIP_REGISTRATION === '1') {
       registration = { registered: false, reason: 'skipped' }
       log('host registration skipped (DS_COMPANION_SKIP_REGISTRATION=1)')
+      return registration
+    }
+    if (explicitUserDataDir && env.DS_COMPANION_FORCE_REGISTRATION !== '1') {
+      registration = { registered: false, reason: 'skipped' }
+      log('host registration skipped (started with its own --user-data-dir; set DS_COMPANION_FORCE_REGISTRATION=1 to register anyway)')
       return registration
     }
     // Only the window that serves the link pipe may point Chrome and Edge at

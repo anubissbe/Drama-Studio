@@ -123,18 +123,52 @@ function syncFolderNameFor(manifest) {
   return `${safeFolderName(manifest.name)}-${String(manifest.projectId).replace(/[^a-zA-Z0-9]/g, '').slice(0, 8)}`
 }
 
-/** Point absolute paths that lived inside sourceRoot at targetRoot instead. */
+const FILE_URL_PATTERN = /^file:\/\/(?:localhost)?(\/[^?#]*)([?#].*)?$/i
+
+/**
+ * The slash-form path of a file:// URL (file:///C:/a%20b/x.jpg -> C:/a b/x.jpg),
+ * or null. Works the same on every OS: sync moves projects between PCs.
+ */
+function fileUrlToSlashPath(value) {
+  const match = FILE_URL_PATTERN.exec(value)
+  if (!match) return null
+  let decoded
+  try { decoded = decodeURIComponent(match[1]) } catch { return null }
+  return { path: /^\/[A-Za-z]:(\/|$)/.test(decoded) ? decoded.slice(1) : decoded, suffix: match[2] || '' }
+}
+
+/** file:// URL for a slash-form path (C:/a b/x.jpg -> file:///C:/a%20b/x.jpg). */
+function slashPathToFileUrl(slashPath, suffix = '') {
+  const encoded = slashPath.split('/').map((segment, index) => (
+    index === 0 && /^[A-Za-z]:$/.test(segment) ? segment : encodeURIComponent(segment)
+  )).join('/')
+  return `file://${encoded.startsWith('/') ? '' : '/'}${encoded}${suffix}`
+}
+
+/**
+ * Point absolute paths that lived inside sourceRoot at targetRoot instead.
+ * file:// URLs (video posters, thumbnails) are remapped too, so a project that
+ * moved to another PC does not keep URLs into the first PC's folder.
+ */
 function remapProjectPaths(value, sourceRoot, targetRoot) {
   const source = String(sourceRoot || '').replace(/\\/g, '/').replace(/\/+$/g, '')
   const target = String(targetRoot || '').replace(/\\/g, '/').replace(/\/+$/g, '')
   if (!source || !target || source.toLowerCase() === target.toLowerCase()) return value
   const sourceLower = source.toLowerCase()
   const targetUsesBackslash = String(targetRoot).includes('\\')
+  const inside = (normalized) => {
+    const lower = normalized.toLowerCase()
+    return lower === sourceLower || lower.startsWith(`${sourceLower}/`)
+  }
   const visit = (item) => {
     if (typeof item === 'string') {
+      const fileUrl = /^file:/i.test(item) ? fileUrlToSlashPath(item) : null
+      if (fileUrl) {
+        if (!inside(fileUrl.path)) return item
+        return slashPathToFileUrl(`${target}${fileUrl.path.slice(source.length)}`, fileUrl.suffix)
+      }
       const normalized = item.replace(/\\/g, '/')
-      const lower = normalized.toLowerCase()
-      if (lower !== sourceLower && !lower.startsWith(`${sourceLower}/`)) return item
+      if (!inside(normalized)) return item
       const remapped = `${target}${normalized.slice(source.length)}`
       return targetUsesBackslash ? remapped.replace(/\//g, '\\') : remapped
     }

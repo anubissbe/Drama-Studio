@@ -5,6 +5,7 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const require = createRequire(import.meta.url)
 const {
@@ -93,6 +94,23 @@ test('remapProjectPaths moves paths inside the old root only', () => {
   assert.equal(out.b, 'D:\\Elsewhere\\y.mp4')
   assert.equal(out.c[0], 'E:\\New\\P\\renders\\z.mp4')
   assert.equal(out.d, 3)
+})
+
+test('remapProjectPaths also moves file:// URLs (posters) inside the old root', () => {
+  const data = {
+    poster: { url: 'file:///C:/Old/My%20P/thumbnails/a_poster.jpg', posterPath: 'C:\\Old\\My P\\thumbnails\\a_poster.jpg' },
+    other: 'file:///D:/Elsewhere/y%20z.jpg',
+    hostForm: 'file://localhost/C:/Old/My%20P/x%23y.png?v=2',
+    web: 'https://example.com/C:/Old/My%20P/a.jpg',
+  }
+  const out = remapProjectPaths(data, 'C:\\Old\\My P', 'E:\\New Place\\P')
+  assert.equal(out.poster.url, 'file:///E:/New%20Place/P/thumbnails/a_poster.jpg')
+  assert.equal(out.poster.posterPath, 'E:\\New Place\\P\\thumbnails\\a_poster.jpg')
+  assert.equal(out.other, 'file:///D:/Elsewhere/y%20z.jpg', 'URLs outside the project stay')
+  assert.equal(out.hostForm, 'file:///E:/New%20Place/P/x%23y.png?v=2')
+  assert.equal(out.web, data.web)
+  // POSIX roots too.
+  assert.equal(remapProjectPaths('file:///home/a/My%20P/t.jpg', '/home/a/My P', '/home/b/P'), 'file:///home/b/P/t.jpg')
 })
 
 // --- backups ---------------------------------------------------------------
@@ -193,6 +211,29 @@ test('send on one machine, get on the other, then a newer send flows back', asyn
   assert.equal(deskProject.assets[0].absolutePath, path.join(deskDir, 'assets', 'video', 'clip.mp4'))
   const checkpoint = await readJson(path.join(deskDir, 'autosave', taken.checkpoint))
   assert.deepEqual(checkpoint.timelines[0].clips, [])
+})
+
+test('a project got on another PC has its poster file:// URLs pointed at the new copy', async () => {
+  const { DESK, LAPTOP } = await twoMachines()
+  const deskDir = await makeProject(DESK.projectsDir, 'From Tpl Media', { projectId: 'proj-poster' })
+  const posterPath = path.join(deskDir, 'thumbnails', 'a1_poster.jpg')
+  await fs.mkdir(path.dirname(posterPath), { recursive: true })
+  await fs.writeFile(posterPath, 'jpg')
+  await editProject(deskDir, (data) => ({
+    ...data,
+    assets: data.assets.map((asset) => ({ ...asset, poster: { url: pathToFileURL(posterPath).href, posterPath } })),
+  }))
+  await DESK.sync.sendProject({ projectDir: deskDir, projectsDir: DESK.projectsDir })
+  const [entry] = await LAPTOP.sync.listSyncFolder({ projectsDir: LAPTOP.projectsDir })
+  const got = await LAPTOP.sync.getProject({ folder: entry.folder, projectsDir: LAPTOP.projectsDir })
+  const laptopProject = await readJson(path.join(got.path, 'project.comfystudio'))
+  const laptopPoster = path.join(got.path, 'thumbnails', 'a1_poster.jpg')
+  assert.equal(laptopProject.assets[0].poster.posterPath, laptopPoster)
+  assert.equal(laptopProject.assets[0].poster.url, pathToFileURL(laptopPoster).href)
+  assert.equal(fileURLToPath(laptopProject.assets[0].poster.url), laptopPoster)
+  assert.equal(await fs.readFile(fileURLToPath(laptopProject.assets[0].poster.url), 'utf8'), 'jpg')
+  // The moved URL does not count as an edit.
+  assert.equal((await LAPTOP.sync.listSyncFolder({ projectsDir: LAPTOP.projectsDir }))[0].status, 'in-sync')
 })
 
 test('sending over a newer remote asks first instead of overwriting', async () => {

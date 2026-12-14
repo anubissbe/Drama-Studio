@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react'
-import { FolderOpen, Plus, Film, AlertCircle, Loader2, Trash2, KeyRound, CheckCircle2, LayoutGrid, List, Minus, Square, Copy, X, Stethoscope, HelpCircle, Compass, Bug, History, Archive, LayoutTemplate } from 'lucide-react'
+import { FolderOpen, Plus, Film, AlertCircle, Loader2, Trash2, KeyRound, CheckCircle2, LayoutGrid, List, Minus, Square, Copy, X, Stethoscope, HelpCircle, Compass, Bug, History, Archive, LayoutTemplate, FolderSync } from 'lucide-react'
 import useProjectStore from '../stores/projectStore'
 import useAssetsStore from '../stores/assetsStore'
 import NewProjectDialog from './NewProjectDialog'
@@ -582,6 +582,21 @@ function WelcomeScreen() {
         >
           <Compass className="h-4 w-4 text-sf-accent" />
           {t('welcome.tour', undefined, 'Tour')}
+        </button>
+        {/* A second PC starts here: get a project from the sync folder
+            before any project exists (Settings › Projects & Storage). */}
+        <button
+          type="button"
+          data-testid="welcome-sync-folder"
+          onClick={() => {
+            setSettingsInitialSection('storage')
+            setSettingsOpen(true)
+          }}
+          title={t('welcome.syncFolderHelp', undefined, 'Send projects to, or get them from, a folder your PCs share (OneDrive, Dropbox, a USB drive)')}
+          className="flex h-9 items-center gap-2 rounded-lg border border-sf-dark-700 bg-sf-dark-900 px-3 text-xs font-medium text-sf-text-secondary transition-colors hover:bg-sf-dark-800 hover:text-sf-text-primary"
+        >
+          <FolderSync className="h-4 w-4 text-sf-accent" />
+          {t('welcome.syncFolder', undefined, 'Sync folder')}
         </button>
         <button
           data-tour="welcome-open-project"

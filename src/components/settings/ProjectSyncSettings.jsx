@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Download, Upload, FolderOpen, Loader2, RefreshCcw } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nContext'
 import useProjectStore from '../../stores/projectStore'
+import useProjectSyncPanelStore from '../../stores/projectSyncPanelStore.mjs'
+import { describeSyncResult } from '../../utils/projectSyncMessages.mjs'
 import Hint from '../ui/Hint'
 
 const samePath = (a, b) => Boolean(a && b) && String(a).replace(/\\/g, '/').toLowerCase() === String(b).replace(/\\/g, '/').toLowerCase()
@@ -36,17 +38,23 @@ export default function ProjectSyncSettings() {
 
   const [folder, setFolder] = useState('')
   const [remote, setRemote] = useState(null)
-  const [busy, setBusy] = useState('')
-  const [message, setMessage] = useState(null)
-  // { kind: 'send' | 'get', folder?, name, machine, status }
-  const [conflict, setConflict] = useState(null)
+  // busy, message and conflict live in a store: Get / Take theirs on the open
+  // project closes and reopens it, which mounts a fresh panel.
+  const busy = useProjectSyncPanelStore((state) => state.busy)
+  const message = useProjectSyncPanelStore((state) => state.message)
+  const conflict = useProjectSyncPanelStore((state) => state.conflict)
+  const setBusy = useProjectSyncPanelStore((state) => state.setBusy)
+  const setMessage = useProjectSyncPanelStore((state) => state.setMessage)
+  const setConflict = useProjectSyncPanelStore((state) => state.setConflict)
 
   const refresh = useCallback(async () => {
     if (!api) return
     const result = await api.list(projectsDir)
     setRemote(result?.ok ? result.projects || [] : null)
     if (!result?.ok && result?.code !== 'NO_SYNC_FOLDER') setMessage({ error: true, text: result?.error })
-  }, [api, projectsDir])
+  }, [api, projectsDir, setMessage])
+
+  useEffect(() => () => useProjectSyncPanelStore.getState().releasePanel(), [])
 
   useEffect(() => {
     if (!api) return
@@ -69,15 +77,7 @@ export default function ProjectSyncSettings() {
     await refresh()
   }
 
-  const describe = (result) => {
-    if (result.action === 'up-to-date') return t('projectSync.upToDate', undefined, 'Already up to date.')
-    if (result.action === 'sent') return t('projectSync.sent', undefined, 'Sent to the sync folder.')
-    if (result.action === 'kept-mine') return t('projectSync.keptMine', undefined, 'Kept your version. Send it to update the sync folder.')
-    if (result.action === 'imported') return t('projectSync.imported', { name: result.name }, 'Got "{{name}}". Open it from the project list.')
-    if (result.action === 'replaced') return t('projectSync.replaced', { name: result.name }, 'Updated "{{name}}". Your previous version is kept as a backup.')
-    if (result.action === 'kept-both') return t('projectSync.keptBoth', undefined, 'Kept both: their version was added as a separate project.')
-    return ''
-  }
+  const describe = (result) => describeSyncResult(result, t)
 
   const afterResult = async (result, { reopen = false } = {}) => {
     if (result.copy?.path) addRecentProject({ name: result.copy.name, path: result.copy.path })

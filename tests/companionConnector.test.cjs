@@ -226,7 +226,7 @@ test('the check fails on a wrong answer, an early exit or silence', async () => 
 // --- Registration from the running app ----------------------------------------------
 
 // No Store ID by default, so each test controls exactly which IDs may connect.
-function portableLink({ env = {}, ensureConnector, userData = tempDir(), releaseExtensionIds = [] } = {}) {
+function portableLink({ env = {}, ensureConnector, userData = tempDir(), releaseExtensionIds = [], explicitUserDataDir = false } = {}) {
   const registry = fakeRegistry()
   const changes = []
   const link = createCompanionLink({
@@ -242,6 +242,7 @@ function portableLink({ env = {}, ensureConnector, userData = tempDir(), release
     env,
     platform: 'win32',
     releaseExtensionIds,
+    explicitUserDataDir,
   })
   return { link, registry, userData, changes }
 }
@@ -330,6 +331,22 @@ test('test copies skip registration and say so', async () => {
   assert.equal(registry.keys.size, 0)
 })
 
+test('a copy started with its own --user-data-dir leaves the registration alone', async () => {
+  const { link, registry } = portableLink({ explicitUserDataDir: true, env: { DS_COMPANION_EXTENSION_IDS: EXT_ID }, ensureConnector: async () => assert.fail('no connector for a scratch profile') })
+  const status = await link.addDevelopmentExtensionId(EXT_ID)
+  assert.equal(status.registrationReason, 'skipped')
+  assert.equal(registry.keys.size, 0)
+})
+
+test('DS_COMPANION_FORCE_REGISTRATION=1 lets a scratch profile register on purpose', async () => {
+  const userData = tempDir()
+  const connectorExe = path.join(userData, 'companion', 'host', '0.1.31-abc', EXE)
+  const { link, registry } = portableLink({ userData, explicitUserDataDir: true, env: { DS_COMPANION_FORCE_REGISTRATION: '1' }, ensureConnector: async () => ({ ok: true, exePath: connectorExe, bytes: 1 }) })
+  const status = await link.addDevelopmentExtensionId(EXT_ID)
+  assert.equal(status.registered, true)
+  assert.ok(registry.keys.size > 0)
+})
+
 test('installed and unpacked builds still register their own executable', async () => {
   const registry = fakeRegistry()
   const userData = tempDir()
@@ -359,6 +376,7 @@ test('main.js registers the running executable and hands portable builds their u
   assert.match(block, /execPath: process\.execPath,/)
   assert.ok(!/execPath: process\.env\.PORTABLE_EXECUTABLE_FILE/.test(block), 'the self-extracting .exe is never the host')
   assert.match(block, /portableSourceDir: process\.env\.PORTABLE_EXECUTABLE_FILE && app\.isPackaged \? path\.dirname\(process\.execPath\) : null,/)
+  assert.match(block, /explicitUserDataDir: app\.commandLine\.hasSwitch\('user-data-dir'\),/, 'scratch --user-data-dir profiles must not take the per-user registration')
 })
 
 test('an installed app allows the Companion Store ID with no setup', async () => {
