@@ -117,8 +117,9 @@ import {
 } from '../config/generateWorkflowCatalog'
 import { OPEN_WORKFLOW_GOAL_EVENT, getGuidedEntryGoal, isWorkflowGoalId } from '../config/workflowGoals.mjs'
 import { manifestVisibleOnRoute } from '../utils/workflowRouteVisibility.mjs'
-import { PREVIEW_WORKFLOW_MESSAGE, canRunManifestHere, isRunsElsewhereManifest, planManifestSelection } from '../utils/workflowManifestSelection.mjs'
+import { PREVIEW_WORKFLOW_MESSAGE, canRunManifestHere, isRunsElsewhereManifest, planManifestSelection, runsElsewhereWorkflowInfo, shouldResetToCategoryDefault } from '../utils/workflowManifestSelection.mjs'
 import { LYRIC_TIMING_WORKFLOW_ID, buildMissingSetupMessage } from '../utils/musicVideoSetupNotice.mjs'
+import { buildGenerationErrorTroubleshootingHints } from '../utils/generationErrorHints.mjs'
 import { restoreMusicVideoLyrics } from '../utils/musicVideoLyricsRestore.mjs'
 import {
   buildQwen3TtsVoiceWorkflow,
@@ -526,34 +527,6 @@ async function copyTextToClipboard(text) {
   textarea.select()
   document.execCommand('copy')
   document.body.removeChild(textarea)
-}
-
-function buildGenerationErrorTroubleshootingHints(errorText = '') {
-  const text = String(errorText || '')
-  const lower = text.toLowerCase()
-  const hints = []
-
-  const looksLikeQwenAsr = (
-    lower.includes('unifiedasrtranscribenode')
-    || lower.includes('qwen3asr')
-    || lower.includes('tts-audio-suite')
-    || lower.includes('caption transcription')
-  )
-
-  if (looksLikeQwenAsr) {
-    hints.push('This reached the Caption Transcription (Qwen ASR) workflow and failed inside ComfyUI, not inside the Music Video planner.')
-    hints.push('Open the bundled caption_qwen_asr_transcription.json workflow in ComfyUI and run it there to debug the local Python/node/model environment.')
-  }
-
-  if (lower.includes('check_model_inputs') && lower.includes('missing 1 required positional argument')) {
-    hints.push('The check_model_inputs error points to a Qwen3-ASR / transformers compatibility problem in the ComfyUI Python environment.')
-  }
-
-  if (lower.includes('node') && lower.includes('not found')) {
-    hints.push('If this happened after installing nodes, restart ComfyUI and re-check Workflow Setup so ComfyUI reloads the new node classes.')
-  }
-
-  return hints
 }
 
 function buildGenerationErrorClipboardText({
@@ -1889,6 +1862,9 @@ function buildMusicVideoPlanFromScript(options = {}) {
           // Diagnostic / editable metadata so future UI can show the raw
           // script fields back to the user without reparsing.
           scriptShotLabel: scriptShot.label || '',
+          // "Scene 1: Neon rooftop" heading above the shot; prefills the
+          // prompt library's {location}/{scene} blanks.
+          scriptSceneLabel: String(scene?.sceneLabel || '').trim(),
           scriptLyricMoment: lyricMomentHint,
           scriptLyricLineIndex: lineIdx,
           scriptArtistRaw: artistOverrideRaw,
@@ -4103,6 +4079,9 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
         description: importedManifest.description,
       }
     }
+    // Runs-elsewhere cards (MMAudio, Object Removal...) have no static entry.
+    const runsElsewhereInfo = runsElsewhereWorkflowInfo(getWorkflowManifestByWorkflowId(workflowId))
+    if (runsElsewhereInfo) return runsElsewhereInfo
     return currentCategoryWorkflows[0]
     // eslint-disable-next-line react-hooks/exhaustive-deps -- importedWorkflowsVersion invalidates the registry lookup
   }, [currentCategoryWorkflows, workflowId, importedWorkflowsVersion])
@@ -4264,8 +4243,14 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
   useEffect(() => {
     // Imported template ids live outside the static category lists — don't
     // stomp them back to a builtin default.
-    if (isImportedWorkflowId(workflowId)) return
-    if (currentCategoryWorkflows.length > 0 && !currentCategoryWorkflows.find((workflow) => workflow.id === workflowId)) {
+    // Runs-elsewhere cards aren't listed either; resetting them opened Music
+    // Generation (audio) or the Custom Video Workflow (video) instead.
+    if (shouldResetToCategoryDefault({
+      workflowId,
+      categoryWorkflowIds: currentCategoryWorkflows.map((workflow) => workflow.id),
+      manifest: getWorkflowManifestByWorkflowId(workflowId),
+      imported: isImportedWorkflowId(workflowId),
+    })) {
       setWorkflowId(currentCategoryWorkflows[0].id)
     }
   }, [currentCategoryWorkflows, workflowId])

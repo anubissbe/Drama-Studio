@@ -12,15 +12,21 @@ import {
   canRunManifestHere,
   isRunsElsewhereManifest,
   planManifestSelection,
+  runsElsewhereWorkflowInfo,
+  shouldResetToCategoryDefault,
 } from './workflowManifestSelection.mjs'
 
 const require = createRequire(import.meta.url)
 const root = new URL('../../', import.meta.url)
 
 async function loadCatalog() {
+  return (await loadConfig()).GENERATE_WORKFLOW_CATALOG
+}
+
+async function loadConfig() {
   const result = await build({
     stdin: {
-      contents: "export { GENERATE_WORKFLOW_CATALOG } from './src/config/generateWorkflowCatalog.js'",
+      contents: "export { GENERATE_WORKFLOW_CATALOG } from './src/config/generateWorkflowCatalog.js'\nexport { WORKFLOWS } from './src/config/generateWorkspaceConfig.js'",
       resolveDir: fileURLToPath(root),
       loader: 'js',
     },
@@ -28,7 +34,7 @@ async function loadCatalog() {
   })
   const mod = { exports: {} }
   Function('require', 'module', 'exports', result.outputFiles[0].text)(require, mod, mod.exports)
-  return mod.exports.GENERATE_WORKFLOW_CATALOG
+  return mod.exports
 }
 
 test('MMAudio and Object Removal cards make their own workflow active, with no form error', async () => {
@@ -74,4 +80,47 @@ test('GenerateWorkspace gates Long Shot and Comfy Cloud on the selected card', (
   assert.match(handleRunInCloud.slice(0, 1500), /canRunManifestHere\(selectedWorkflowManifest\)/)
   const detail = fs.readFileSync(new URL('src/components/generate/WorkflowDetail.jsx', root), 'utf8')
   assert.match(detail, /runsElsewhere \? \[\] : \(workflow\.fields/)
+})
+
+// Round 2: the "category changed, pick default workflow" effect reset the
+// runs-elsewhere workflowId (not in WORKFLOWS[category]) to Music Generation
+// or the Custom Video Workflow, so the MMAudio card offered a Music
+// Generation queue and cloud run. Replay that effect for every such card.
+test('runs-elsewhere cards survive the category default-workflow effect', async () => {
+  const { GENERATE_WORKFLOW_CATALOG: catalog, WORKFLOWS } = await loadConfig()
+  const runsElsewhere = catalog.filter((entry) => !entry.hidden && isRunsElsewhereManifest(entry))
+  const ids = runsElsewhere.map((entry) => entry.id)
+  for (const id of ['foley-mmaudio', 'object-removal', 'yue2-song', 'stable-audio-underscore', 'minimax-music3-cloud']) {
+    assert.ok(ids.includes(id), `${id} is a runs-elsewhere card`)
+  }
+  for (const manifest of runsElsewhere) {
+    const plan = planManifestSelection(manifest)
+    const categoryWorkflowIds = (WORKFLOWS[plan.category] || []).map((workflow) => workflow.id)
+    assert.ok(categoryWorkflowIds.length > 0)
+    assert.equal(
+      shouldResetToCategoryDefault({ workflowId: plan.workflowId, categoryWorkflowIds, manifest, imported: false }),
+      false,
+      `${manifest.id} keeps its own workflow`,
+    )
+    const info = runsElsewhereWorkflowInfo(manifest)
+    assert.equal(info.id, manifest.workflowId)
+    assert.equal(info.label, manifest.title)
+  }
+})
+
+test('category default-workflow effect still resets unknown and stale ids', () => {
+  const categoryWorkflowIds = ['music-gen', 'sonilo-v2m']
+  assert.equal(shouldResetToCategoryDefault({ workflowId: 'wan22-i2v', categoryWorkflowIds }), true)
+  assert.equal(shouldResetToCategoryDefault({ workflowId: 'music-gen', categoryWorkflowIds }), false)
+  assert.equal(shouldResetToCategoryDefault({ workflowId: 'imported:x', categoryWorkflowIds, imported: true }), false)
+  const runnable = { workflowId: 'wan22-i2v', runnable: true }
+  assert.equal(shouldResetToCategoryDefault({ workflowId: 'wan22-i2v', categoryWorkflowIds, manifest: runnable }), true)
+  assert.equal(runsElsewhereWorkflowInfo(runnable), null)
+})
+
+test('GenerateWorkspace category effect uses shouldResetToCategoryDefault', () => {
+  const src = fs.readFileSync(new URL('src/components/GenerateWorkspace.jsx', root), 'utf8')
+  const effect = src.slice(src.indexOf('// When category changes, pick default workflow'))
+  assert.match(effect.slice(0, 900), /shouldResetToCategoryDefault\(\{/)
+  assert.match(src, /runsElsewhereWorkflowInfo\(getWorkflowManifestByWorkflowId\(workflowId\)\)/)
 })

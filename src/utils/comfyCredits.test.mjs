@@ -45,3 +45,16 @@ test('the API-key balance lookup asks /customers/balance, not the session-only /
   assert.match(source, /COMFY_ORG_BALANCE_URL = 'https:\/\/api\.comfy\.org\/customers\/balance'/)
   assert.doesNotMatch(source, /https:\/\/api\.comfy\.org\/api\/user/)
 })
+
+// E2E round 2 (Dutch Windows): the title-bar chip read "7.395,96 credits"
+// while the Long Shot cost total on the same screen read "177.24 credits".
+test('the credits chip balance uses the same number format as cost totals', async () => {
+  const { formatCreditBalance, formatCreditsRange } = await import('./comfyCredits.js')
+  assert.equal(formatCreditBalance(7395.9583), '7,395.96')
+  assert.equal(formatCreditBalance(3004), '3,004.00')
+  assert.equal(formatCreditBalance(Number.NaN), '-')
+  assert.equal(formatCreditsRange(177.24), '177.24 credits')
+  const chip = readFileSync(new URL('../components/CreditsChip.jsx', import.meta.url), 'utf8')
+  assert.match(chip, /formatCreditBalance\(balance\.credits\)/)
+  assert.doesNotMatch(chip, /toLocaleString\(undefined/)
+})

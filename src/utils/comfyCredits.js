@@ -11,6 +11,20 @@ export function formatCreditCount(value) {
   })
 }
 
+/**
+ * The account balance in the title-bar credits chip: always two decimals
+ * ("7,395.96"), and en-US like formatCreditCount, so the chip and a cost
+ * total on the same screen never use different decimal separators.
+ */
+export function formatCreditBalance(value) {
+  const numeric = Number(value)
+  if (!Number.isFinite(numeric)) return '-'
+  return numeric.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+}
+
 export function formatCreditsPerSecond(value) {
   const numeric = Number(value)
   if (!Number.isFinite(numeric) || numeric < 0) return 'Unknown'

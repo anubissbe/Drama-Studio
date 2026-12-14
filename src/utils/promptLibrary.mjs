@@ -328,7 +328,12 @@ export function shortFilmBlankValues({ draft = {}, characters = [], locations = 
  * label as the scene (or "Shot 2"), not who or what is on screen.
  */
 export function musicVideoShotBlankValues(shot = {}, scene = {}) {
-  const sceneLabel = cleanText(scene?.label)
+  // Music video plans hold one scene per shot, labelled with the shot's own
+  // label; the "Scene N: ..." heading text travels on the shot instead.
+  const headingLabel = cleanText(shot?.scriptSceneLabel)
+  const planSceneLabel = cleanText(scene?.label)
+  const sceneLabel = headingLabel
+    || (planSceneLabel && planSceneLabel !== cleanText(shot?.scriptShotLabel) ? planSceneLabel : '')
   const artists = (Array.isArray(shot?.resolvedArtistLabels) ? shot.resolvedArtistLabels : [])
     .map((label) => cleanText(label))
     .filter(Boolean)

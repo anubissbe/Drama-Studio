@@ -517,6 +517,12 @@ const WORKFLOW_HARDWARE = Object.freeze({
     minimumVramGb: 24,
     recommendedVramGb: 32,
   },
+  'ltx23-id-lora': {
+    tierId: 'pro',
+    runtime: 'local',
+    minimumVramGb: 24,
+    recommendedVramGb: 32,
+  },
   [SHORT_FILM_DIALOGUE_VIDEO_WORKFLOW_ID]: {
     tierId: 'pro',
     runtime: 'local',
@@ -560,6 +566,14 @@ const WORKFLOW_HARDWARE = Object.freeze({
     runtime: 'cloud',
   },
   'seedance2-mini-r2v': {
+    tierId: 'cloud',
+    runtime: 'cloud',
+  },
+  'seedance2-mini-t2v': {
+    tierId: 'cloud',
+    runtime: 'cloud',
+  },
+  'minimax-h3-r2v': {
     tierId: 'cloud',
     runtime: 'cloud',
   },

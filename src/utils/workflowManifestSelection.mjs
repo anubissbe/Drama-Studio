@@ -49,3 +49,30 @@ export function planManifestSelection(manifest) {
     formError: null,
   }
 }
+
+/**
+ * Whether the "category changed" effect may reset workflowId to the first
+ * entry of the category list. Runs-elsewhere cards (MMAudio, YuE2, Stable
+ * Audio, MiniMax Music 3, Object Removal, sync.so) and imported templates are
+ * not in the static category lists; resetting them opened Music Generation
+ * or the Custom Video Workflow instead of the card the user picked.
+ */
+export function shouldResetToCategoryDefault({ workflowId, categoryWorkflowIds = [], manifest = null, imported = false } = {}) {
+  if (!Array.isArray(categoryWorkflowIds) || categoryWorkflowIds.length === 0) return false
+  if (imported) return false
+  if (categoryWorkflowIds.includes(workflowId)) return false
+  if (manifest && manifest.workflowId === workflowId && isRunsElsewhereManifest(manifest)) return false
+  return true
+}
+
+/** Sidebar info for a runs-elsewhere card that has no static category entry. */
+export function runsElsewhereWorkflowInfo(manifest) {
+  if (!isRunsElsewhereManifest(manifest)) return null
+  return {
+    id: manifest.workflowId,
+    label: manifest.title,
+    category: categoryForOutput(manifest.outputType),
+    needsImage: Boolean(manifest.needsImage),
+    description: manifest.description,
+  }
+}

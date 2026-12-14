@@ -400,6 +400,9 @@ export function parseStructuredDirectorScript(script = '', options = {}) {
       rawText: currentScene.rawLines.join('\n'),
       contextText: sceneContext,
       summary: sceneSummary,
+      // The "Scene N: Neon rooftop" heading text, or '' without a heading.
+      // The music planner passes it on as each shot's scene for {location}.
+      sceneLabel: sanitizeSnippet(currentScene.label || '', 120),
       styleNotes,
       coverageType: sceneCoverage.type,
       coverageLabel: sceneCoverage.label,

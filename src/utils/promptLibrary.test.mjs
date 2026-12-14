@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import {
   STARTER_PROMPTS,
   extractBlanks,
@@ -210,4 +211,40 @@ test('musicVideoShotBlankValues fills the shipped shot prompts from the shot', (
       assert.ok(values[blank], `${prompt.id}: {${blank}} stays empty`)
     }
   }
+})
+
+// E2E round 2: a music video script under "Scene 1: Neon rooftop at night"
+// left {location} empty. The parser dropped the heading text and the music
+// planner labels each one-shot scene with the shot's own label.
+test('music video shots under a Scene heading prefill {location} from it', async () => {
+  const { parseStructuredDirectorScript } = await import('./yoloPlanning.js')
+  const script = [
+    'Scene 1: Neon rooftop at night',
+    'Shot 1:',
+    'Shot type: environmental b-roll',
+    'Keyframe prompt: city lights below the rooftop',
+    'Shot 2:',
+    'Lyric moment: You paint your eyelids',
+    'Keyframe prompt: Nova sings to the camera',
+  ].join('\n')
+  const scenes = parseStructuredDirectorScript(script, { takesPerAngle: 1 })
+  assert.equal(scenes.length, 1)
+  assert.equal(scenes[0].sceneLabel, 'Neon rooftop at night')
+
+  // What buildMusicVideoPlanFromScript puts on each planned shot and scene.
+  const shot = { scriptShotLabel: '', scriptSceneLabel: scenes[0].sceneLabel, scriptLyricMoment: 'You paint your eyelids' }
+  const values = musicVideoShotBlankValues(shot, { label: '' })
+  assert.equal(values.location, 'Neon rooftop at night')
+  assert.equal(values.scene, 'Neon rooftop at night')
+
+  // A shot label is not a place.
+  const labelled = musicVideoShotBlankValues({ scriptShotLabel: 'Chorus close-up' }, { label: 'Chorus close-up' })
+  assert.equal(labelled.location, undefined)
+  assert.equal(musicVideoShotBlankValues({ scriptShotLabel: 'Chorus close-up', scriptSceneLabel: 'Neon alley' }, { label: 'Chorus close-up' }).location, 'Neon alley')
+})
+
+test('music video planner passes the scene heading to every shot', () => {
+  const src = fs.readFileSync(new URL('../components/GenerateWorkspace.jsx', import.meta.url), 'utf8')
+  const planner = src.slice(src.indexOf('function buildMusicVideoPlanFromScript('))
+  assert.match(planner.slice(0, 20000), /scriptSceneLabel: String\(scene\?\.sceneLabel \|\| ''\)\.trim\(\)/)
 })

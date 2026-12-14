@@ -6,6 +6,7 @@ import {
   COMFY_PARTNER_CREDITS_LOW_EVENT,
 } from '../services/comfyPartnerAuth'
 import { comfyui } from '../services/comfyui'
+import { formatCreditBalance } from '../utils/comfyCredits'
 import {
   CLOUD_CREDIT_DISPLAY_CHANGED_EVENT,
   getShowCloudCreditBalance,
@@ -173,7 +174,7 @@ function CreditsChip({ className = '', size = 'sm' }) {
     }
     if (balance.status === 'ok' && Number.isFinite(balance.credits)) {
       return {
-        label: `${formatCreditCount(balance.credits)} credits`,
+        label: `${formatCreditBalance(balance.credits)} credits`,
         tooltip: isRefreshing
           ? 'Refreshing your Comfy.org credit balance...'
           : 'Click to refresh your Comfy.org credit balance.',
@@ -228,15 +229,6 @@ function CreditsChip({ className = '', size = 'sm' }) {
       <span className="whitespace-nowrap">{labelPieces.label}</span>
     </button>
   )
-}
-
-function formatCreditCount(n) {
-  if (!Number.isFinite(n)) return '-'
-  // Match the dashboard's display style: 3,004.00
-  return n.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
 }
 
 export default CreditsChip

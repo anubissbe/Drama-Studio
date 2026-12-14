@@ -16,6 +16,9 @@ const CLOUD_WORKFLOW_IDS = new Set([
   'grok-video-i2v',
   'vidu-q2-i2v',
   'seedance2-t2v',
+  'seedance2-mini-t2v',
+  'seedance2-mini-r2v',
+  'minimax-h3-r2v',
   'seedance2-flf2v',
   'seedance2-r2v',
   TOPAZ_VIDEO_UPSCALE_WORKFLOW_ID,
@@ -248,7 +251,8 @@ export function getWorkflowSetupGalleryMeta(workflowId = '') {
     extraBadges: [],
   }
 
-  const runtime = CLOUD_WORKFLOW_IDS.has(id) ? 'cloud' : 'local'
+  // Bundled api_*.json graphs run on Comfy.org partner nodes, never locally.
+  const runtime = CLOUD_WORKFLOW_IDS.has(id) || /^api_/i.test(String(registry?.file || '')) ? 'cloud' : 'local'
   const category = registry?.category || 'image'
   const badges = [
     categoryBaseBadge(category),
