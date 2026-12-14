@@ -4,7 +4,7 @@ The one list of what is still to do. Update it in the same commit as the work:
 tick the box, add the version, move it to **Done**. Sources: `docs/FEATURE_AUDIT_2026-10-17.md`
 (audit), `docs/PLAN_CLOUD_ALTERNATIVES.md` (cloud plan), `ROADMAP.md`, `docs/BACKLOG.md`.
 
-Effort: **S** = days, **M** = 1–2 weeks, **L** = a month or more. Last updated 2026-12-13.
+Effort: **S** = days, **M** = 1–2 weeks, **L** = a month or more. Last updated 2026-12-14.
 
 ## In progress
 
@@ -121,7 +121,7 @@ Plan: `docs/PLAN_BROWSER_EXTENSIONS.md`. Code: `extensions/companion`.
 - [x] ~~Model downloads ignore Comfy Desktop's shared models folder — S *(audit #20)*~~ Done in 0.1.2, 0.6.12 and 0.6.20: `electron/comfyModelPaths.cjs` (extra_model_paths and the Comfy Desktop instance YAML) feeds workflow-setup downloads and CivitAI installs; `npm run test:comfy-model-paths`.
 - [x] Muted clips still appear in timeline captions — listed in BACKLOG, not re-checked (done 2026-12-13, agent)
 - [x] ComfyUI launcher port mismatch repair (agent tool) — S *(backlog)* (done 2026-12-13, agent)
-- [ ] Live checks never run: caption translation with a real model; MiniMax Music 3; sync.so lip-sync; Qwen3 TTS voices Owner: needs real ComfyUI renders and paid or signed-in services on your machine (Comfy.org credits for MiniMax and sync.so, a GPU ComfyUI with Qwen3 TTS, an LLM for translation). The per-feature live checks for everything landed on 2026-12-13 are listed in `docs/AI_CURRENT_HANDOFF.md`.
+- [ ] Live checks never run: MiniMax Music 3; sync.so lip-sync; Qwen3 TTS preset voices (caption translation with a local model and the Qwen3 voice-clone dub were checked live in the 2026-12-14 E2E run) Owner: needs real ComfyUI renders and paid or signed-in services on your machine (Comfy.org credits for MiniMax and sync.so, a GPU ComfyUI with Qwen3 TTS, an LLM for translation). The per-feature live checks for everything landed on 2026-12-13 are listed in `docs/AI_CURRENT_HANDOFF.md`.
 - [x] `test:sfx-library` failed once during a full test run and passed on three reruns: find the flaky test (done 2026-12-13, agent)
 - [x] Help Center roadmap still listed Automatic app updates as Planned (done 2026-12-13, agent)
 - [x] Rename useAsInput in comfyCastBinder (false rules-of-hooks hits) (done 2026-12-13, agent)
@@ -132,11 +132,25 @@ Plan: `docs/PLAN_BROWSER_EXTENSIONS.md`. Code: `extensions/companion`.
 - [x] Hotkey labels for the timeline nudge keys (EN/JA), so `test:i18n` passes again (done 2026-12-13, agent)
 - [x] Goals for the new Foley and Object removal workflows, so `test:workflow-goals` passes again (done 2026-12-13, agent)
 - [x] `src/utils/compoundAssetProtection.test.mjs` failed on Node 25+ (no global localStorage); it now brings its own (done 2026-12-13, agent)
-- [ ] Prove a successful Comfy Cloud job end to end — S. Owner: needs your real Comfy Cloud key and an active paid plan.
+- [x] Prove a successful Comfy Cloud job end to end — S (done 2026-12-14 E2E run: real jobs from Generate › Local and from an earlier import finished, downloaded and imported as assets; Cancel works; see `docs/AI_CURRENT_HANDOFF.md`)
 - [ ] CivitAI: packaged build with a real token, and a macOS/Linux check — S. Owner: needs your CivitAI token and Mac/Linux hardware.
 - [ ] Recheck the Linux Detect Beats crash on Electron 44 — S. Owner: needs real Linux hardware with the packaged AppImage.
 - [ ] Live checks not covered elsewhere: cast lock generation, hero conform renders, Companion on branded Chrome/Edge and in the MSIX build — S. Owner: needs a real ComfyUI render, your signed-in Chrome/Edge and an installed MSIX.
 - [ ] v0.6.19–v0.6.21 shipped without the macOS Apple Silicon build — S. Owner: re-run the cancelled "Build macOS (arm64)" job for those tags or accept the gap (v0.6.22 has arm64), and check why the job was cancelled.
+
+- [ ] **Open findings from the 2026-12-14 E2E run (round 3, not fixed yet)** — details, repro and evidence paths per area in `docs/AI_CURRENT_HANDOFF.md`:
+  - [ ] Dubbing: one-word caption lines get Qwen3 `max_new_tokens` 63, below the node minimum 64, so the dub stops (blocker) — S
+  - [ ] MCP: a cloud storyboard job still running at close is re-imported every session (duplicate assets, stuck 45%) — S
+  - [ ] Comfy Cloud: an imported workflow's duplicate "prompt" parameter overrides the typed prompt; Generate keeps the old key state after Settings changes it until restart — S
+  - [ ] Captions: with music in the mix the last captions drift ~1.2 s late; with music muted the tail re-layout now mistimes words (regression); music-only re-transcribe invents text; 0.4 s orphan tail cues — M
+  - [ ] Remove fillers cuts the silence before the real "uh" (whisper word times), so the filler stays audible while the caption drops it — S
+  - [ ] Editing: interrupted thumbnails are never restarted for new saves; paste of a linked video+audio pastes only the video; Ctrl+V after reopen needs an active track; drop hint stays after an Assets drop — S
+  - [ ] Motion Studio: Talking head with a separate voice cycles out-of-sync speaker shots and runs past the voice; Product ad cuts the voice mid-word without a warning — S
+  - [ ] Color match: per-pixel distance to the reference still gets worse (cast sits in the shadows; needs a per-range color path) — M
+  - [ ] Auto-reframe Quick track lags a moving subject and clips its edge at the end — S
+  - [ ] `package.json` has two `"test:smoke"` scripts; merge them so `tests/cloudOnlyComfyGuards.test.mjs`, `editorHotkeys` and `tailwindTheme` tests run again — S
+  - [ ] Small UI items: Esc on New Project/Settings and a doubled Esc on Prompt library; AI Sites Esc discards a typed prompt; key "does not work" badge lost on reopen; title-bar tabs clipped at 1366 px; stale Direct error; runs-elsewhere pages show generic video info; MiniMax billing text; MCP review cut needs 3 undos; `set_comfyui_connection` not preview-by-default; `queue_prompt_generation_batch` cloud-only message; CivitAI unknown type; old .srt/.vtt left beside a re-export — S
+  - [ ] Companion: `npm audit --omit=dev` in `extensions/companion` reports 4 high advisories (zod, @vue/server-renderer, source-map-js) — S
 
 ## Done
 
