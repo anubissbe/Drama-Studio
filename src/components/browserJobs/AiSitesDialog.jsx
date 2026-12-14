@@ -24,7 +24,7 @@ const STATE_KEYS = {
   done: 'done',
 }
 
-const field = 'w-full rounded-md border border-sf-dark-600 bg-sf-dark-900 px-2.5 py-1.5 text-xs text-sf-text-primary placeholder:text-sf-text-muted focus:border-sf-accent focus:outline-none'
+const field = 'w-full rounded-md border border-sf-dark-600 bg-sf-dark-900 px-2.5 py-1.5 text-xs text-sf-text-primary placeholder:text-sf-text-muted focus:border-sf-accent focus:outline-hidden'
 const chip = (active) => `rounded-md border px-2.5 py-1 text-[11px] transition-colors ${active ? 'border-sf-accent bg-sf-accent text-sf-accent-on' : 'border-sf-dark-600 text-sf-text-secondary hover:border-sf-dark-500 hover:text-sf-text-primary'}`
 
 /**
@@ -165,7 +165,7 @@ export default function AiSitesDialog({ onOpenSettings }) {
             <h2 id="ai-sites-title" className="flex items-center gap-2 font-display text-base font-semibold"><Globe className="h-4 w-4 text-sf-accent" />{tr('title', undefined, 'Make it on an AI site')}</h2>
             <p className="mt-1 max-w-xl text-xs text-sf-text-secondary">{tr('intro', undefined, 'Use a site you already pay for, in your own browser. Drama Studio opens it with your prompt and references filled in; you press Generate there.')}</p>
           </div>
-          <button type="button" onClick={close} className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary" aria-label={tr('close', undefined, 'Close')}><X className="h-4 w-4" /></button>
+          <button type="button" onClick={close} className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary" aria-label={tr('close', undefined, 'Close')}><X className="h-4 w-4" /></button>
         </header>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
@@ -272,9 +272,9 @@ export default function AiSitesDialog({ onOpenSettings }) {
                 {media.length ? (
                   <div className="grid max-h-40 grid-cols-2 gap-1 overflow-y-auto rounded-md border border-sf-dark-700 p-1 sm:grid-cols-3">
                     {media.map((asset) => (
-                      <label key={asset.id} className={`flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-[11px] ${referenceIds.includes(asset.id) ? 'bg-sf-dark-700 text-sf-text-primary' : 'text-sf-text-secondary hover:bg-sf-dark-800'}`}>
+                      <label key={asset.id} className={`flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-[11px] ${referenceIds.includes(asset.id) ? 'bg-sf-dark-700 text-sf-text-primary' : 'text-sf-text-secondary hover:bg-sf-dark-800'}`}>
                         <input type="checkbox" checked={referenceIds.includes(asset.id)} onChange={() => toggleReference(asset.id)} data-testid="ai-sites-reference" />
-                        {asset.type === 'video' ? <Film className="h-3 w-3 flex-shrink-0" /> : <ImageIcon className="h-3 w-3 flex-shrink-0" />}
+                        {asset.type === 'video' ? <Film className="h-3 w-3 shrink-0" /> : <ImageIcon className="h-3 w-3 shrink-0" />}
                         <span className="truncate">{asset.name}</span>
                       </label>
                     ))}
@@ -289,7 +289,7 @@ export default function AiSitesDialog({ onOpenSettings }) {
           {error && <p className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-200" role="alert">{error}</p>}
           {sent && (
             <div className="flex items-start gap-2 rounded-md border border-sf-accent/40 bg-sf-accent/10 px-3 py-2 text-xs text-sf-text-primary" role="status" data-testid="ai-sites-sent">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-sf-accent" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-sf-accent" />
               <span>{isSong
                 ? tr('sentSong', { site: sent.label }, '{{site}} is opening in your browser with the song filled in. Check it and press Create there. When it is done, right-click its player › Send to Drama Studio, or download it and drag it into Drama Studio.')
                 : tr('sent', { site: sent.label }, '{{site}} is opening in your browser with everything filled in. Check it and press Generate there. When it is done, right-click the result › Send to Drama Studio; it lands in AI Sites in your project.')}</span>
@@ -301,9 +301,9 @@ export default function AiSitesDialog({ onOpenSettings }) {
               <h3 className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-sf-text-muted">{tr('recent', undefined, 'Recent')}</h3>
               <ul className="space-y-1" data-testid="ai-sites-recent">
                 {recent.map((job) => (
-                  <li key={job.jobId} className="flex items-center justify-between gap-2 rounded border border-sf-dark-700 px-2.5 py-1.5 text-[11px]">
+                  <li key={job.jobId} className="flex items-center justify-between gap-2 rounded-sm border border-sf-dark-700 px-2.5 py-1.5 text-[11px]">
                     <span className="min-w-0 truncate text-sf-text-secondary">{sites.find((item) => item.id === job.siteId)?.label || job.siteId} · {job.prompt}</span>
-                    <span className="flex-shrink-0 text-sf-text-muted">{tr(`state.${STATE_KEYS[job.state] || 'opening'}`, undefined, job.state)}</span>
+                    <span className="shrink-0 text-sf-text-muted">{tr(`state.${STATE_KEYS[job.state] || 'opening'}`, undefined, job.state)}</span>
                   </li>
                 ))}
               </ul>

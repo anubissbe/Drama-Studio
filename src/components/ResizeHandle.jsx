@@ -54,7 +54,7 @@ function ResizeHandle({
         ${baseStyles}
         ${isDragging ? 'bg-sf-accent' : 'bg-transparent'}
         transition-colors duration-150
-        flex-shrink-0
+        shrink-0
         z-10
         group
         ${className}

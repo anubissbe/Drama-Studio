@@ -106,7 +106,7 @@ function KeyColorControl({ settings, mixed, blockedReason, onPick, onLiveChange,
       disabled={disabled}
       onClick={() => apply(color)}
       title={blockedReason || `Key out ${label.toLowerCase()}`}
-      className="px-2 py-0.5 rounded text-[10px] border border-sf-dark-600 bg-sf-dark-900 text-sf-text-secondary hover:border-sf-accent hover:text-sf-text-primary transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+      className="px-2 py-0.5 rounded-sm text-[10px] border border-sf-dark-600 bg-sf-dark-900 text-sf-text-secondary hover:border-sf-accent hover:text-sf-text-primary transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
     >
       {label}
     </button>
@@ -129,7 +129,7 @@ function KeyColorControl({ settings, mixed, blockedReason, onPick, onLiveChange,
           }}
           onBlur={() => onLiveEnd()}
           title={blockedReason || (mixed ? 'Mixed colors. Pick one to set it on all selected clips.' : `Key color ${hex}`)}
-          className="w-7 h-5 p-0 border border-sf-dark-600 rounded bg-sf-dark-900 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+          className="w-7 h-5 p-0 border border-sf-dark-600 rounded-sm bg-sf-dark-900 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
         />
         {canUseEyeDropper() && (
           <button
@@ -139,7 +139,7 @@ function KeyColorControl({ settings, mixed, blockedReason, onPick, onLiveChange,
             onClick={pickFromScreen}
             title={blockedReason || 'Pick the screen color from the preview'}
             aria-label="Pick key color from the preview"
-            className={`p-1 rounded border transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
+            className={`p-1 rounded-sm border transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
               picking ? 'border-sf-accent text-sf-accent' : 'border-sf-dark-600 text-sf-text-secondary hover:border-sf-accent hover:text-sf-text-primary'
             }`}
           >
@@ -223,7 +223,7 @@ function EffectParamSlider({
             onCommit(next)
             endGestureRef.current?.()
           }}
-          className={`w-8 h-4 rounded-full transition-colors flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed ${
+          className={`w-8 h-4 rounded-full transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed ${
             enabled ? 'bg-sf-accent' : 'bg-sf-dark-600'
           }`}
           title={batchField?.blockedReason || (mixed ? 'Mixed values. Click to enable on selected clips.' : `Toggle ${param.label}`)}
@@ -304,7 +304,7 @@ function KeyframeDiamond({ hasKeyframeHere, hasAnyKeyframes, onToggle, onPrev, o
           onClick={() => { if (!disabled) onPrev() }}
           disabled={disabled}
           data-effect-keyframe="prev"
-          className="p-0.5 rounded text-sf-text-muted hover:text-sf-text-primary hover:bg-sf-dark-600 disabled:opacity-30 disabled:cursor-not-allowed"
+          className="p-0.5 rounded-sm text-sf-text-muted hover:text-sf-text-primary hover:bg-sf-dark-600 disabled:opacity-30 disabled:cursor-not-allowed"
           title={disabled ? 'Select one clip to edit keyframes' : 'Previous keyframe'}
         >
           <ChevronUp className="w-2.5 h-2.5 -rotate-90" />
@@ -332,7 +332,7 @@ function KeyframeDiamond({ hasKeyframeHere, hasAnyKeyframes, onToggle, onPrev, o
           onClick={() => { if (!disabled) onNext() }}
           disabled={disabled}
           data-effect-keyframe="next"
-          className="p-0.5 rounded text-sf-text-muted hover:text-sf-text-primary hover:bg-sf-dark-600 disabled:opacity-30 disabled:cursor-not-allowed"
+          className="p-0.5 rounded-sm text-sf-text-muted hover:text-sf-text-primary hover:bg-sf-dark-600 disabled:opacity-30 disabled:cursor-not-allowed"
           title={disabled ? 'Select one clip to edit keyframes' : 'Next keyframe'}
         >
           <ChevronDown className="w-2.5 h-2.5 -rotate-90" />
@@ -425,7 +425,7 @@ function EffectCard({
       data-effect-type={effect.type}
       data-effect-ordinal={group?.ordinal ?? index}
       data-effect-group={group?.key ?? effect.id}
-      className={`bg-sf-dark-800 rounded overflow-hidden border ${enabled ? 'border-sf-dark-700' : 'border-sf-dark-800'}`}
+      className={`bg-sf-dark-800 rounded-sm overflow-hidden border ${enabled ? 'border-sf-dark-700' : 'border-sf-dark-800'}`}
     >
       <div className="flex items-center gap-1 px-2 py-1.5 bg-sf-dark-700">
         <button
@@ -442,7 +442,7 @@ function EffectCard({
             }
             onToggle(effect.id)
           }}
-          className={`p-1 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${enabled && !enabledField?.mixed ? 'text-sf-accent' : 'text-sf-text-muted'}`}
+          className={`p-1 rounded-sm transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${enabled && !enabledField?.mixed ? 'text-sf-accent' : 'text-sf-text-muted'}`}
           title={enabledField?.blockedReason || (enabledField?.mixed ? 'Mixed enabled states. Click to enable on selected clips.' : toggleLabel)}
         >
           {enabled ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
@@ -454,7 +454,7 @@ function EffectCard({
           className="flex-1 min-w-0 flex items-center gap-1.5 text-left"
           title={expanded ? 'Collapse' : 'Expand'}
         >
-          <Icon className="w-3 h-3 flex-shrink-0 text-sf-text-secondary" />
+          <Icon className="w-3 h-3 shrink-0 text-sf-text-secondary" />
           <span className="text-[11px] text-sf-text-primary">{displayLabel}</span>
         </button>
 
@@ -464,7 +464,7 @@ function EffectCard({
           aria-label="Move up"
           onClick={() => { if (!batch) onReorder(effect.id, -1) }}
           disabled={Boolean(batch) || index === 0}
-          className="p-1 hover:bg-sf-dark-600 rounded text-sf-text-muted hover:text-sf-text-primary transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          className="p-1 hover:bg-sf-dark-600 rounded-sm text-sf-text-muted hover:text-sf-text-primary transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           title={batch ? 'Select one clip to reorder its effects' : 'Move up'}
         >
           <ChevronUp className="w-3 h-3" />
@@ -475,7 +475,7 @@ function EffectCard({
           aria-label="Move down"
           onClick={() => { if (!batch) onReorder(effect.id, 1) }}
           disabled={Boolean(batch) || index === totalCount - 1}
-          className="p-1 hover:bg-sf-dark-600 rounded text-sf-text-muted hover:text-sf-text-primary transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          className="p-1 hover:bg-sf-dark-600 rounded-sm text-sf-text-muted hover:text-sf-text-primary transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           title={batch ? 'Select one clip to reorder its effects' : 'Move down'}
         >
           <ChevronDown className="w-3 h-3" />
@@ -492,7 +492,7 @@ function EffectCard({
             }
             onResetEffect(effect.id)
           }}
-          className="p-1 hover:bg-sf-dark-600 rounded text-sf-text-muted hover:text-sf-text-primary transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          className="p-1 hover:bg-sf-dark-600 rounded-sm text-sf-text-muted hover:text-sf-text-primary transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           title={resetBlock || 'Reset effect to defaults'}
         >
           <RotateCcw className="w-3 h-3" />
@@ -509,7 +509,7 @@ function EffectCard({
             }
             onRemove(effect.id)
           }}
-          className="p-1 hover:bg-sf-dark-600 rounded text-sf-text-muted hover:text-sf-error transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          className="p-1 hover:bg-sf-dark-600 rounded-sm text-sf-text-muted hover:text-sf-error transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           title={removeBlock || 'Remove effect'}
         >
           <Trash2 className="w-3 h-3" />
@@ -535,7 +535,7 @@ function EffectCard({
                     disabled={Boolean(operationBlock(Object.keys(preset.settings)))}
                     title={operationBlock(Object.keys(preset.settings)) || undefined}
                     onClick={() => handlePresetSelect(preset)}
-                    className="px-2 py-0.5 rounded text-[10px] border border-sf-dark-600 bg-sf-dark-900 text-sf-text-secondary hover:border-sf-accent hover:text-sf-text-primary transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                    className="px-2 py-0.5 rounded-sm text-[10px] border border-sf-dark-600 bg-sf-dark-900 text-sf-text-secondary hover:border-sf-accent hover:text-sf-text-primary transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                   >
                     {preset.label}
                   </button>
@@ -747,7 +747,7 @@ export default function EffectsStack({
             data-effect-action="add"
             disabled={Boolean(batch && batch.selection.visual.length === 0)}
             onClick={() => setIsAddOpen((prev) => !prev)}
-            className="flex items-center gap-1 px-2 py-0.5 rounded border border-sf-dark-600 bg-sf-dark-800 text-[10px] text-sf-text-secondary hover:border-sf-accent hover:text-sf-text-primary transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            className="flex items-center gap-1 px-2 py-0.5 rounded-sm border border-sf-dark-600 bg-sf-dark-800 text-[10px] text-sf-text-secondary hover:border-sf-accent hover:text-sf-text-primary transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <Plus className="w-3 h-3" />
             Add Effect
@@ -789,7 +789,7 @@ export default function EffectsStack({
       </p>}
 
       {managedEffects.length === 0 && (
-        <div className="text-[10px] text-sf-text-muted italic bg-sf-dark-900/40 border border-dashed border-sf-dark-700 rounded p-3 text-center">
+        <div className="text-[10px] text-sf-text-muted italic bg-sf-dark-900/40 border border-dashed border-sf-dark-700 rounded-sm p-3 text-center">
           {batch
             ? batch.selection.visual.length === 0
               ? 'No editable visual clips selected.'

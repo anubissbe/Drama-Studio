@@ -78,7 +78,7 @@ export default function CustomWorkflowLibraryPicker({ kind = 'keyframe', onPick,
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-0.5 text-sf-text-muted transition-colors hover:text-sf-text-primary"
+            className="rounded-sm p-0.5 text-sf-text-muted transition-colors hover:text-sf-text-primary"
             title="Close"
           >
             <X className="h-3.5 w-3.5" />
@@ -106,7 +106,7 @@ export default function CustomWorkflowLibraryPicker({ kind = 'keyframe', onPick,
                   type="button"
                   onClick={() => handlePick(entry.id)}
                   disabled={Boolean(busyId)}
-                  className="flex items-center justify-between gap-3 rounded border border-sf-dark-600 bg-sf-dark-800 px-2.5 py-2 text-left transition-colors hover:border-sf-accent/50 hover:bg-sf-dark-700 disabled:cursor-wait"
+                  className="flex items-center justify-between gap-3 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2.5 py-2 text-left transition-colors hover:border-sf-accent/50 hover:bg-sf-dark-700 disabled:cursor-wait"
                   title="Load this workflow into the custom slot."
                 >
                   <span className="min-w-0 truncate text-xs text-sf-text-primary">{entry.title}</span>
@@ -124,7 +124,7 @@ export default function CustomWorkflowLibraryPicker({ kind = 'keyframe', onPick,
             return (
               <div
                 key={entry.id}
-                className="flex items-center justify-between gap-3 rounded border border-sf-dark-700 bg-sf-dark-900/60 px-2.5 py-2"
+                className="flex items-center justify-between gap-3 rounded-sm border border-sf-dark-700 bg-sf-dark-900/60 px-2.5 py-2"
               >
                 <span className="min-w-0">
                   <span className="block truncate text-xs text-sf-text-secondary">{entry.title}</span>
@@ -140,7 +140,7 @@ export default function CustomWorkflowLibraryPicker({ kind = 'keyframe', onPick,
                     type="button"
                     onClick={() => handleOpenEntry(entry.id)}
                     disabled={Boolean(openingId)}
-                    className="inline-flex items-center gap-1 rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:cursor-wait disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:cursor-wait disabled:opacity-50"
                     title="Open this graph in ComfyUI with the missing tagged nodes added beside it — wire them into your graph, then save to My Workflows again."
                   >
                     {openingId === entry.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <ExternalLink className="h-3 w-3" />}

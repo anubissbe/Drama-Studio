@@ -46,7 +46,7 @@ function RichText({ text, highlight = [] }) {
     if (!pattern) return <Fragment key={key}>{value}</Fragment>
     return value.split(pattern).map((piece, index) => (
       index % 2 === 1
-        ? <mark key={`${key}-${index}`} className="rounded-sm bg-sf-accent/25 px-0.5 text-sf-text-primary">{piece}</mark>
+        ? <mark key={`${key}-${index}`} className="rounded-xs bg-sf-accent/25 px-0.5 text-sf-text-primary">{piece}</mark>
         : <Fragment key={`${key}-${index}`}>{piece}</Fragment>
     ))
   }
@@ -61,7 +61,7 @@ function Callout({ type, text }) {
   const styles = {
     tip: { icon: Lightbulb, label: 'Tip', box: 'border-sf-accent/35 bg-sf-accent/[0.07]', iconColor: 'text-sf-accent' },
     note: { icon: Info, label: 'Good to know', box: 'border-sf-blue/35 bg-sf-blue/[0.07]', iconColor: 'text-sf-blue' },
-    warn: { icon: AlertTriangle, label: 'Heads up', box: 'border-sf-warning/40 bg-sf-warning/[0.08]', iconColor: 'text-sf-warning' },
+    warn: { icon: AlertTriangle, label: 'Heads up', box: 'border-sf-warning/40 bg-sf-warning/8', iconColor: 'text-sf-warning' },
   }[type]
   const Icon = styles.icon
   return (
@@ -294,7 +294,7 @@ export default function HelpCenter({ actions = {} }) {
 
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-black/55 p-3 backdrop-blur-sm sm:p-6"
+      className="fixed inset-0 z-90 flex items-center justify-center bg-black/55 p-3 backdrop-blur-xs sm:p-6"
       onMouseDown={(event) => { if (event.target === event.currentTarget) closeHelp() }}
       role="presentation"
     >
@@ -305,7 +305,7 @@ export default function HelpCenter({ actions = {} }) {
         className="flex h-full max-h-[900px] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-sf-dark-600 bg-sf-dark-900 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.75)] ring-1 ring-black/40 select-text"
       >
         {/* Header with search */}
-        <div className="relative flex flex-shrink-0 items-center gap-3 border-b border-sf-dark-700 bg-gradient-to-b from-sf-dark-800 to-sf-dark-900 px-4 py-3 sm:px-5">
+        <div className="relative flex shrink-0 items-center gap-3 border-b border-sf-dark-700 bg-linear-to-b from-sf-dark-800 to-sf-dark-900 px-4 py-3 sm:px-5">
           <div className="flex shrink-0 items-center gap-2">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sf-accent text-sf-accent-on shadow-[0_6px_18px_-8px_rgb(var(--sf-accent)/0.8)]">
               <HelpCircle className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -323,10 +323,10 @@ export default function HelpCenter({ actions = {} }) {
               }}
               placeholder={t('help.searchPlaceholder', undefined, 'Search the guide, e.g. "where are my videos saved?"')}
               aria-label={t('help.searchLabel', undefined, 'Search help')}
-              className="h-10 w-full rounded-xl border border-sf-dark-600 bg-sf-dark-950/80 pl-9 pr-24 text-[13.5px] text-sf-text-primary placeholder:text-sf-text-muted focus:border-sf-accent/60 focus:outline-none focus:ring-2 focus:ring-sf-accent/20"
+              className="h-10 w-full rounded-xl border border-sf-dark-600 bg-sf-dark-950/80 pl-9 pr-24 text-[13.5px] text-sf-text-primary placeholder:text-sf-text-muted focus:border-sf-accent/60 focus:outline-hidden focus:ring-2 focus:ring-sf-accent/20"
             />
             <span className="pointer-events-none absolute right-3 hidden items-center gap-1 font-mono text-[10px] text-sf-text-muted sm:flex">
-              {searching ? <><CornerDownLeft className="h-3 w-3" />{t('help.openTop', undefined, 'open top result')}</> : <kbd className="rounded border border-sf-dark-500 px-1.5 py-px">/</kbd>}
+              {searching ? <><CornerDownLeft className="h-3 w-3" />{t('help.openTop', undefined, 'open top result')}</> : <kbd className="rounded-sm border border-sf-dark-500 px-1.5 py-px">/</kbd>}
             </span>
           </label>
           <button
@@ -341,7 +341,7 @@ export default function HelpCenter({ actions = {} }) {
 
         <div className="flex min-h-0 flex-1">
           {/* Topics */}
-          <nav className="hidden w-64 flex-shrink-0 overflow-y-auto border-r border-sf-dark-700 bg-sf-dark-950/40 p-2.5 md:block" aria-label={t('help.topics', undefined, 'Topics')}>
+          <nav className="hidden w-64 shrink-0 overflow-y-auto border-r border-sf-dark-700 bg-sf-dark-950/40 p-2.5 md:block" aria-label={t('help.topics', undefined, 'Topics')}>
             <button
               type="button"
               onClick={() => { setQuery(''); setHistory([]); setView({ type: 'home' }) }}
@@ -419,7 +419,7 @@ export default function HelpCenter({ actions = {} }) {
                   </div>
                   <h1 className="font-display text-[26px] font-bold leading-tight tracking-tight text-sf-text-primary">{article.title}</h1>
                   <p className="mt-2 text-[14.5px] leading-relaxed text-sf-text-secondary">{article.summary}</p>
-                  <div className="mt-5 h-px bg-gradient-to-r from-sf-accent/50 via-sf-dark-600 to-transparent" aria-hidden="true" />
+                  <div className="mt-5 h-px bg-linear-to-r from-sf-accent/50 via-sf-dark-600 to-transparent" aria-hidden="true" />
                   <div className="mt-2">
                     {article.body.map((block, blockIndex) => (
                       <ArticleBlock key={blockIndex} block={block} onAction={runAction} canRunAction={canRunAction} visualText={help.pack?.visuals || null} />
@@ -458,7 +458,7 @@ export default function HelpCenter({ actions = {} }) {
                 </section>
               ) : (
                 <section>
-                  <div className="relative overflow-hidden rounded-2xl border border-sf-dark-600 bg-gradient-to-br from-sf-dark-800 via-sf-dark-900 to-sf-dark-950 px-6 py-7">
+                  <div className="relative overflow-hidden rounded-2xl border border-sf-dark-600 bg-linear-to-br from-sf-dark-800 via-sf-dark-900 to-sf-dark-950 px-6 py-7">
                     <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-sf-accent/10 blur-3xl" aria-hidden="true" />
                     <div className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-sf-accent">{t('help.eyebrow', undefined, 'Drama Studio guide')}</div>
                     <h1 className="mt-2 font-display text-[28px] font-bold leading-tight tracking-tight text-sf-text-primary">{t('help.heading', undefined, 'How can we help?')}</h1>

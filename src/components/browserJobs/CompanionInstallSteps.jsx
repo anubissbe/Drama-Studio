@@ -22,7 +22,7 @@ export default function CompanionInstallSteps({ status, onOpenSettings }) {
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-100" data-testid="companion-link-not-ready">
         <span>{browserLinkStatus(status).text}</span>
         {onOpenSettings && (
-          <button type="button" onClick={onOpenSettings} className="rounded border border-amber-400/50 px-2 py-0.5 hover:bg-amber-500/20">
+          <button type="button" onClick={onOpenSettings} className="rounded-sm border border-amber-400/50 px-2 py-0.5 hover:bg-amber-500/20">
             {tr('openBrowserSettings', undefined, 'Settings › Browser')}
           </button>
         )}
@@ -38,7 +38,7 @@ export default function CompanionInstallSteps({ status, onOpenSettings }) {
   return (
     <div className="space-y-3 rounded-md border border-sf-accent/40 bg-sf-accent/10 px-4 py-3 text-xs text-sf-text-primary" data-testid="companion-install">
       <div className="flex items-start gap-2">
-        <Puzzle className="mt-0.5 h-4 w-4 flex-shrink-0 text-sf-accent" aria-hidden="true" />
+        <Puzzle className="mt-0.5 h-4 w-4 shrink-0 text-sf-accent" aria-hidden="true" />
         <div>
           <p className="font-semibold">{tr('title', undefined, 'Add Drama Studio Companion to your browser first')}</p>
           <p className="mt-0.5 text-sf-text-secondary">{tr('body', undefined, 'Drama Studio needs its browser extension to fill in AI sites for you. You set it up once.')}</p>

@@ -153,7 +153,7 @@ function Fader({ volume, onChange, onReset, disabled = false }) {
       title="Drag to adjust · double-click for 0 dB"
     >
       {/* Rail */}
-      <div className="absolute left-1/2 -translate-x-1/2 top-1 bottom-1 w-1 rounded bg-sf-dark-600" />
+      <div className="absolute left-1/2 -translate-x-1/2 top-1 bottom-1 w-1 rounded-sm bg-sf-dark-600" />
       {/* Ticks */}
       {FADER_TICKS.map((db) => (
         <div
@@ -164,7 +164,7 @@ function Fader({ volume, onChange, onReset, disabled = false }) {
       ))}
       {/* Handle */}
       <div
-        className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-3 rounded-sm bg-sf-dark-400 border border-white/40 shadow"
+        className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-3 rounded-xs bg-sf-dark-400 border border-white/40 shadow-sm"
         style={{ top: `${(1 - position) * 100}%` }}
       >
         <div className="absolute left-0.5 right-0.5 top-1/2 -translate-y-1/2 h-px bg-sf-dark-900" />
@@ -198,7 +198,7 @@ function PanControl({ pan, onChange }) {
 /** Thin vertical level meter fed by a shared analyser level (dB). */
 function StripMeter({ levelDb, peakDb }) {
   return (
-    <div className="relative w-1.5 flex-1 min-h-0 bg-black/50 rounded-sm overflow-hidden border border-sf-dark-600">
+    <div className="relative w-1.5 flex-1 min-h-0 bg-black/50 rounded-xs overflow-hidden border border-sf-dark-600">
       <div
         className={`absolute bottom-0 left-0 right-0 ${meterColorForDb(levelDb)} transition-all duration-75`}
         style={{ height: `${dbToMeterPercent(levelDb)}%` }}
@@ -237,7 +237,7 @@ function ChannelStrip({
   return (
     <div
       onClick={onSelect}
-      className={`flex flex-col items-stretch w-20 flex-shrink-0 h-full py-2 px-1.5 rounded border cursor-pointer ${
+      className={`flex flex-col items-stretch w-20 shrink-0 h-full py-2 px-1.5 rounded border cursor-pointer ${
         selected
           ? 'bg-sf-dark-800 border-sf-accent/60'
           : isMaster
@@ -264,7 +264,7 @@ function ChannelStrip({
           inserts.slice(0, 3).map((insert) => (
             <span
               key={insert.id}
-              className={`px-0.5 rounded-sm text-[8px] font-mono leading-3 border ${
+              className={`px-0.5 rounded-xs text-[8px] font-mono leading-3 border ${
                 insert.enabled
                   ? 'text-amber-300 border-amber-300/40 bg-amber-300/10'
                   : 'text-sf-text-muted/60 border-sf-dark-600 bg-transparent'
@@ -348,7 +348,7 @@ function FxPane({ stripName, inserts, reductions, onChangeInserts }) {
   }
 
   return (
-    <div className="w-56 flex-shrink-0 h-full flex flex-col bg-sf-dark-800 border border-sf-dark-700 rounded py-2 px-2 overflow-y-auto">
+    <div className="w-56 shrink-0 h-full flex flex-col bg-sf-dark-800 border border-sf-dark-700 rounded-sm py-2 px-2 overflow-y-auto">
       <div className="text-[10px] text-sf-text-secondary mb-1.5 flex items-baseline justify-between">
         <span className="uppercase tracking-wide text-sf-text-muted">FX</span>
         <span className="truncate ml-2" title={stripName}>{stripName}</span>
@@ -365,11 +365,11 @@ function FxPane({ stripName, inserts, reductions, onChangeInserts }) {
         const expanded = expandedInsertId === insert.id
         const reduction = reductions[insert.id]
         return (
-          <div key={insert.id} className="mb-1.5 border border-sf-dark-600 rounded bg-sf-dark-900/60">
+          <div key={insert.id} className="mb-1.5 border border-sf-dark-600 rounded-sm bg-sf-dark-900/60">
             <div className="flex items-center gap-1 px-1.5 py-1">
               <button
                 onClick={() => updateInsert(insert.id, { enabled: !insert.enabled })}
-                className={`w-3 h-3 rounded-full border flex-shrink-0 ${
+                className={`w-3 h-3 rounded-full border shrink-0 ${
                   insert.enabled
                     ? 'bg-amber-300 border-amber-200'
                     : 'bg-transparent border-sf-dark-500'
@@ -384,7 +384,7 @@ function FxPane({ stripName, inserts, reductions, onChangeInserts }) {
               </button>
               {(insert.type === 'compressor' || insert.type === 'limiter') && (
                 <span
-                  className="text-[9px] font-mono text-sf-text-muted w-9 text-right flex-shrink-0"
+                  className="text-[9px] font-mono text-sf-text-muted w-9 text-right shrink-0"
                   title="Gain reduction"
                 >
                   {Number.isFinite(reduction) && reduction < -0.1 ? `${reduction.toFixed(1)}` : '0.0'}
@@ -392,7 +392,7 @@ function FxPane({ stripName, inserts, reductions, onChangeInserts }) {
               )}
               <button
                 onClick={() => removeInsert(insert.id)}
-                className="text-sf-text-muted hover:text-sf-error text-[11px] leading-none px-0.5 flex-shrink-0"
+                className="text-sf-text-muted hover:text-sf-error text-[11px] leading-none px-0.5 shrink-0"
                 title="Remove effect"
               >
                 ×
@@ -446,7 +446,7 @@ function FxPane({ stripName, inserts, reductions, onChangeInserts }) {
           <button
             key={type}
             onClick={() => addInsert(type)}
-            className="flex-1 py-1 rounded text-[9px] bg-sf-dark-700 text-sf-text-muted border border-sf-dark-600 hover:bg-sf-dark-600 hover:text-sf-text-secondary"
+            className="flex-1 py-1 rounded-sm text-[9px] bg-sf-dark-700 text-sf-text-muted border border-sf-dark-600 hover:bg-sf-dark-600 hover:text-sf-text-secondary"
             title={`Add ${AUDIO_INSERT_LABELS[type].full}`}
           >
             + {AUDIO_INSERT_LABELS[type].short}
@@ -607,13 +607,13 @@ function MixerPanel() {
         type="button"
         data-testid="mixer-auto-duck"
         onClick={() => setAutoDuckOpen(true)}
-        className="self-center flex-shrink-0 rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1 text-[10px] text-sf-text-secondary hover:bg-sf-dark-700"
+        className="self-center shrink-0 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1 text-[10px] text-sf-text-secondary hover:bg-sf-dark-700"
         title="Mark Dialogue and Music tracks, then duck every music clip under the dialogue"
       >
         Auto-duck…
       </button>
       {autoDuckOpen && <AutoDuckingDialog onClose={() => setAutoDuckOpen(false)} />}
-      <div className="w-px bg-sf-dark-700 flex-shrink-0" />
+      <div className="w-px bg-sf-dark-700 shrink-0" />
       <ChannelStrip
         name="Master"
         isMaster

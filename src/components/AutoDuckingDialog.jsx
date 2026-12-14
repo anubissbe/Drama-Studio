@@ -156,7 +156,7 @@ export default function AutoDuckingDialog({ onClose }) {
       {audioTracks.map(track => <label key={track.id} className="flex items-center justify-between gap-3 text-xs">
         <span className="truncate">{track.name || track.id}</span>
         <select aria-label={`Mix role for ${track.name || track.id}`} value={getTrackMixRole(track) || ''} disabled={busy}
-          onChange={event => setRole(track.id, event.target.value)} className={`${fieldClass} !w-44`}>
+          onChange={event => setRole(track.id, event.target.value)} className={`${fieldClass} w-44!`}>
           <option value="">No role</option>
           {MIX_ROLES.map(role => <option key={role} value={role}>{MIX_ROLE_LABELS[role]}</option>)}
         </select>
@@ -181,7 +181,7 @@ export default function AutoDuckingDialog({ onClose }) {
       <button className={buttonClass} onClick={analyze} disabled={busy}>{busy ? 'Analyzing…' : result ? 'Analyze again' : 'Analyze dialogue'}</button>
       {busy && <button className={buttonClass} onClick={() => { cancelAnalysis(); setBusy(false); setMessage('Canceled.') }}>Cancel</button>}
     </div>
-    {result?.proposals.map(proposal => <div key={proposal.clip.id} className="rounded border border-sf-dark-700 bg-sf-dark-950 p-3 space-y-2">
+    {result?.proposals.map(proposal => <div key={proposal.clip.id} className="rounded-sm border border-sf-dark-700 bg-sf-dark-950 p-3 space-y-2">
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="font-medium truncate">{proposal.clip.name || proposal.clip.id} <span className="text-sf-text-muted">· {proposal.trackName}</span></span>
         <span className="text-sf-text-muted whitespace-nowrap">{proposal.dipCount} dips · {proposal.pointCount} points</span>

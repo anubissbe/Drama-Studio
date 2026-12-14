@@ -48,7 +48,7 @@ export default function VersionBadge({ className = '' }) {
   ].filter(Boolean).join(' · ')
   return (
     <span
-      className={`inline-flex items-stretch overflow-hidden rounded-[3px] font-sans text-[10px] font-medium leading-none tracking-normal normal-case shadow-sm ${className}`}
+      className={`inline-flex items-stretch overflow-hidden rounded-[3px] font-sans text-[10px] font-medium leading-none tracking-normal normal-case shadow-xs ${className}`}
       title={details}
       aria-label={t('footer.versionAria', { version }, `Drama Studio version ${version}`)}
       data-testid="version-badge"

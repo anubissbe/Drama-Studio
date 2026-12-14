@@ -17,7 +17,7 @@ const capture = () => {
     assets: a.assets, previewMode: a.previewMode, projectHandle: p.currentProjectHandle, timelineId: p.currentTimelineId }
 }
 const current = context => { const now = capture(); return Object.keys(context).every(key => context[key] === now[key]) }
-const buttonClass = 'rounded border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs disabled:opacity-40 hover:bg-sf-dark-700'
+const buttonClass = 'rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs disabled:opacity-40 hover:bg-sf-dark-700'
 
 function EnvelopePreview({ clip, result }) {
   const curves = useMemo(() => {
@@ -27,7 +27,7 @@ function EnvelopePreview({ clip, result }) {
     }).join(' ')
     return { before: path(clip), after: path({ ...clip, volumeEnvelope: result.envelope }) }
   }, [clip, result])
-  return <div className="rounded border border-sf-dark-600 bg-sf-dark-950 p-3">
+  return <div className="rounded-sm border border-sf-dark-600 bg-sf-dark-950 p-3">
     <svg viewBox="0 0 480 120" role="img" aria-label="Proposed volume curve across the music clip" className="w-full h-32">
       {result.activity.map((item, index) => <rect key={index} x={Math.max(0, item.start) / clip.duration * 480} y="0"
         width={Math.max(0, Math.min(clip.duration, item.end) - Math.max(0, item.start)) / clip.duration * 480} height="120" fill="currentColor" opacity="0.07" />)}
@@ -130,7 +130,7 @@ export function AudioDuckingDialog({ clip, onClose }) {
     if (updated.ok) onClose()
     else setMessage(updated.reason || 'The volume points could not be applied.')
   }
-  return createPortal(<div className="fixed inset-0 z-[1500] flex items-center justify-center bg-black/70 p-5"
+  return createPortal(<div className="fixed inset-0 z-1500 flex items-center justify-center bg-black/70 p-5"
     onMouseDown={event => event.stopPropagation()}>
     <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="audio-ducking-title" data-testid="audio-ducking-dialog"
       className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-xl border border-sf-dark-600 bg-sf-dark-900 p-5 text-sf-text-primary shadow-2xl space-y-4"
@@ -139,7 +139,7 @@ export function AudioDuckingDialog({ clip, onClose }) {
       <p className="text-xs text-sf-text-muted">Lower “{clip.name || 'Music'}” while another track is speaking. Preview first, then apply volume points you can edit or Undo.</p>
       <label className="block space-y-1 text-xs">Dialogue track
         <select aria-label="Dialogue track" value={dialogueTrackId} disabled={invalid || busy}
-          onChange={event => change('track', event.target.value)} className="block w-full rounded bg-sf-dark-800 border border-sf-dark-600 p-2">
+          onChange={event => change('track', event.target.value)} className="block w-full rounded-sm bg-sf-dark-800 border border-sf-dark-600 p-2">
           {!tracks.length && <option value="">No other audio tracks</option>}
           {tracks.map(track => <option key={track.id} value={track.id}>{track.name || track.id}</option>)}
         </select>
@@ -154,7 +154,7 @@ export function AudioDuckingDialog({ clip, onClose }) {
       </div>
       <label className="flex items-center justify-between gap-3 text-xs">Detection sensitivity
         <select aria-label="Ducking sensitivity" value={settings.thresholdDb} disabled={invalid || busy}
-          onChange={event => change('thresholdDb', event.target.value)} className="rounded bg-sf-dark-800 border border-sf-dark-600 p-2">
+          onChange={event => change('thresholdDb', event.target.value)} className="rounded-sm bg-sf-dark-800 border border-sf-dark-600 p-2">
           <option value="-45">More sensitive</option><option value="-35">Balanced</option><option value="-25">Less sensitive</option>
         </select></label>
       <p className="text-xs text-sf-text-muted">Local audio-level detection, not speech recognition. Use an isolated dialogue track; noise or music can trigger ducking. Detection includes clip volume and fades, but not EQ or audio inserts.</p>
@@ -172,7 +172,7 @@ export function AudioDuckingDialog({ clip, onClose }) {
       <p role="status" className="text-xs text-sf-text-secondary min-h-4">{message}</p>
       <div className="flex justify-end gap-2 border-t border-sf-dark-700 pt-4">
         <button className={buttonClass} onClick={onClose}>Cancel</button>
-        <button className={`${buttonClass} !bg-sf-accent !text-sf-accent-on`} disabled={!result || invalid || busy} onClick={apply}>Apply volume points</button>
+        <button className={`${buttonClass} bg-sf-accent! text-sf-accent-on!`} disabled={!result || invalid || busy} onClick={apply}>Apply volume points</button>
       </div>
     </div>
   </div>, document.body)

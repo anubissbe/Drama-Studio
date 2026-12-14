@@ -110,9 +110,9 @@ export default function ExportPresetPicker({ presets, activePresetId, hardwareLa
         </select>
       </div>
       {managedPreset && <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="export-action export-action--quiet !px-2" onClick={() => applySaved(managedPreset.id)}>Apply</button>
-        <button type="button" className="export-action export-action--quiet !px-2" onClick={() => setDialog({ mode: 'rename', preset: managedPreset, sessionKey })}>Rename…</button>
-        <button type="button" className="export-action export-action--quiet !px-2" onClick={() => setDialog({ mode: 'delete', preset: managedPreset, sessionKey })}>Delete…</button>
+        <button type="button" className="export-action export-action--quiet px-2!" onClick={() => applySaved(managedPreset.id)}>Apply</button>
+        <button type="button" className="export-action export-action--quiet px-2!" onClick={() => setDialog({ mode: 'rename', preset: managedPreset, sessionKey })}>Rename…</button>
+        <button type="button" className="export-action export-action--quiet px-2!" onClick={() => setDialog({ mode: 'delete', preset: managedPreset, sessionKey })}>Delete…</button>
       </div>}
       <p className="export-help">Saved on this device, across projects. Filenames, ranges and folders stay with the current export.</p>
       {library.presets.length >= MAX_CUSTOM_EXPORT_PRESETS && <p className="export-help">{MAX_CUSTOM_EXPORT_PRESETS}-preset limit reached. Delete a preset to save another.</p>}

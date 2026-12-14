@@ -25,7 +25,7 @@ export function ClipAiButton({ onOpen }) {
         const rect = event.currentTarget.getBoundingClientRect()
         onOpen({ x: rect.left, y: rect.bottom + 4 })
       }}
-      className="pointer-events-auto absolute left-1 top-1/2 z-30 inline-flex -translate-y-1/2 items-center gap-0.5 rounded bg-sf-accent px-1.5 py-0.5 text-[9px] font-semibold leading-none text-sf-accent-on shadow-md ring-1 ring-black/40 hover:bg-sf-accent-hover"
+      className="pointer-events-auto absolute left-1 top-1/2 z-30 inline-flex -translate-y-1/2 items-center gap-0.5 rounded-sm bg-sf-accent px-1.5 py-0.5 text-[9px] font-semibold leading-none text-sf-accent-on shadow-md ring-1 ring-black/40 hover:bg-sf-accent-hover"
     >
       <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />AI tools<ChevronDown className="h-2.5 w-2.5" aria-hidden="true" />
     </button>
@@ -60,7 +60,7 @@ export default function ClipAiMenu({ position, onClose }) {
       ref={menuRef}
       data-testid="clip-ai-menu"
       role="menu"
-      className="fixed z-[200] min-w-[240px] rounded-lg border border-sf-dark-600 bg-sf-dark-800 py-1 shadow-xl"
+      className="fixed z-200 min-w-[240px] rounded-lg border border-sf-dark-600 bg-sf-dark-800 py-1 shadow-xl"
       style={{ left: `${left}px`, top: `${top}px` }}
       onClick={(event) => event.stopPropagation()}
     >

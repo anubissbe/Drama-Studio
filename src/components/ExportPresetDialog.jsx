@@ -22,7 +22,7 @@ export default function ExportPresetDialog({ session, onSubmit, onClose }) {
       if (previous?.isConnected && previous.getClientRects?.().length) previous.focus({ preventScroll: true })
     }
   }, [deleting])
-  return createPortal(<div className="fixed inset-0 z-[1500] flex items-center justify-center bg-black/60 p-4"
+  return createPortal(<div className="fixed inset-0 z-1500 flex items-center justify-center bg-black/60 p-4"
     onPointerDown={event => { if (event.target === event.currentTarget) onClose() }}>
     <form ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="export-preset-dialog-title"
       aria-describedby="export-preset-dialog-description" tabIndex={-1}
@@ -47,14 +47,14 @@ export default function ExportPresetDialog({ session, onSubmit, onClose }) {
         if (!result.ok) setError(result.error)
       }}>
       <h2 id="export-preset-dialog-title" className="text-sm font-medium">{title}</h2>
-      <p id="export-preset-dialog-description" className="mt-2 break-words text-xs text-sf-text-secondary">
+      <p id="export-preset-dialog-description" className="mt-2 wrap-break-word text-xs text-sf-text-secondary">
         {deleting ? <>Remove “{session.preset.name}” from My presets? This cannot be undone. Current export settings and rendered files are not affected.</>
           : 'Available across projects on this device. Saves delivery settings only—not filenames, ranges, folders, or project settings.'}
       </p>
       {!deleting && <label className="mt-4 block text-xs text-sf-text-secondary">Preset name
         <input ref={inputRef} autoComplete="off" maxLength={MAX_EXPORT_PRESET_NAME_LENGTH}
           aria-label="Preset name" aria-invalid={Boolean(error)} aria-describedby={error ? 'export-preset-dialog-error' : undefined}
-          className="mt-1 block w-full rounded-md border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary focus:border-sf-accent focus:outline-none"
+          className="mt-1 block w-full rounded-md border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
           value={name} onChange={event => { setName(event.target.value); setError('') }} />
       </label>}
       {error && <p id="export-preset-dialog-error" role="alert" className="mt-3 text-xs text-sf-error">{error}</p>}

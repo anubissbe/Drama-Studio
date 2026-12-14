@@ -409,7 +409,7 @@ export default function PreviewSourceControls({ asset }) {
   const barPct = (value) => `${sourceDuration > 0 ? Math.min(100, (value / sourceDuration) * 100) : 0}%`
 
   return (
-    <div className="bg-sf-dark-900 border-t border-sf-dark-700 flex-shrink-0">
+    <div className="bg-sf-dark-900 border-t border-sf-dark-700 shrink-0">
       {/* Source scrub bar — replaces the plain preview scrubber in asset mode */}
       <div className="h-7 flex items-center px-3 gap-2">
         <span ref={tcRef} className="text-[10px] text-sf-text-secondary font-mono w-12 text-right">
@@ -426,24 +426,24 @@ export default function PreviewSourceControls({ asset }) {
           {hasRange && (
             <>
               <div
-                className="absolute top-1/2 -translate-y-1/2 h-2.5 rounded-sm bg-sf-accent/25 border-y border-sf-accent/70"
+                className="absolute top-1/2 -translate-y-1/2 h-2.5 rounded-xs bg-sf-accent/25 border-y border-sf-accent/70"
                 style={{ left: barPct(effIn), width: barPct(rangeDuration) }}
               />
               <div
                 data-role="in-handle"
-                className="absolute inset-y-0 z-[3] w-2 cursor-ew-resize rounded-sm bg-sf-accent"
+                className="absolute inset-y-0 z-3 w-2 cursor-ew-resize rounded-xs bg-sf-accent"
                 style={{ left: `calc(${barPct(effIn)} - 4px)` }}
                 title="In point — drag, or press I at the playhead"
               />
               <div
                 data-role="out-handle"
-                className="absolute inset-y-0 z-[3] w-2 cursor-ew-resize rounded-sm bg-sf-accent"
+                className="absolute inset-y-0 z-3 w-2 cursor-ew-resize rounded-xs bg-sf-accent"
                 style={{ left: `calc(${barPct(effOut)} - 4px)` }}
                 title="Out point — drag, or press O at the playhead"
               />
             </>
           )}
-          <div ref={playheadRef} className="pointer-events-none absolute inset-y-0 z-[2] w-0.5 bg-white" />
+          <div ref={playheadRef} className="pointer-events-none absolute inset-y-0 z-2 w-0.5 bg-white" />
         </div>
         <span className="text-[10px] text-sf-text-muted font-mono w-12">
           {formatTc(sourceDuration)}
@@ -468,13 +468,13 @@ export default function PreviewSourceControls({ asset }) {
           <ChevronRight className="h-3 w-3" />
         </button>
         <button type="button" onClick={markIn} className="rounded-md border border-sf-dark-600 bg-sf-dark-800 px-2 py-1 text-xs text-sf-text-primary hover:bg-sf-dark-700">
-          In <span className="ml-0.5 rounded border border-sf-dark-500 px-1 font-mono text-[10px] text-sf-text-muted">I</span>
+          In <span className="ml-0.5 rounded-sm border border-sf-dark-500 px-1 font-mono text-[10px] text-sf-text-muted">I</span>
         </button>
         <button type="button" onClick={markOut} className="rounded-md border border-sf-dark-600 bg-sf-dark-800 px-2 py-1 text-xs text-sf-text-primary hover:bg-sf-dark-700">
-          Out <span className="ml-0.5 rounded border border-sf-dark-500 px-1 font-mono text-[10px] text-sf-text-muted">O</span>
+          Out <span className="ml-0.5 rounded-sm border border-sf-dark-500 px-1 font-mono text-[10px] text-sf-text-muted">O</span>
         </button>
         <button type="button" onClick={clearRange} className="rounded-md border border-sf-dark-600 bg-sf-dark-800 px-2 py-1 text-xs text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary">
-          Clear <span className="ml-0.5 rounded border border-sf-dark-500 px-1 font-mono text-[10px]">X</span>
+          Clear <span className="ml-0.5 rounded-sm border border-sf-dark-500 px-1 font-mono text-[10px]">X</span>
         </button>
         <div className="flex flex-wrap gap-x-3 gap-y-1 px-1.5 font-mono text-[10px] text-sf-text-muted">
           <span>In <span className="text-sf-text-primary">{formatTc(inPoint)}</span></span>
@@ -486,8 +486,8 @@ export default function PreviewSourceControls({ asset }) {
       <div className="space-y-1.5 border-t border-sf-dark-700 px-3 py-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div data-testid="source-edit-targets" className="flex min-w-0 flex-1 basis-48 flex-wrap gap-x-3 gap-y-1 text-[10px] text-sf-text-muted">
-            <span className="min-w-0 break-words">Video: <span className="text-sf-text-primary">{videoTrackName || '—'}</span></span>
-            <span className="min-w-0 break-words">Audio: <span className="text-sf-text-primary">{audioTrackName || '—'}</span></span>
+            <span className="min-w-0 wrap-break-word">Video: <span className="text-sf-text-primary">{videoTrackName || '—'}</span></span>
+            <span className="min-w-0 wrap-break-word">Audio: <span className="text-sf-text-primary">{audioTrackName || '—'}</span></span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <button
@@ -528,7 +528,7 @@ export default function PreviewSourceControls({ asset }) {
         <p id={sourceEditDescriptionId} className="text-[10px] leading-relaxed text-sf-text-muted">
           Insert affects the whole timeline, including markers. Overwrite affects destination tracks only.
         </p>
-        <div id={sourceEditStatusId} data-testid="source-edit-status" role="status" aria-live="polite" aria-atomic="true" className="space-y-1 break-words text-[10px] leading-relaxed">
+        <div id={sourceEditStatusId} data-testid="source-edit-status" role="status" aria-live="polite" aria-atomic="true" className="space-y-1 wrap-break-word text-[10px] leading-relaxed">
           {footerNote.text && (
             <p className={footerNote.tone === 'error' ? 'text-sf-error' : footerNote.tone === 'success' ? 'text-sf-success' : 'text-sf-text-muted'}>
               {footerNote.text}

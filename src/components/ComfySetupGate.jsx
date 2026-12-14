@@ -63,7 +63,7 @@ function WindowControls() {
     }
   }, [api])
   return (
-    <div className="relative z-50 h-10 flex-shrink-0 bg-sf-dark-950 flex items-stretch justify-end drag-region select-none">
+    <div className="relative z-50 h-10 shrink-0 bg-sf-dark-950 flex items-stretch justify-end drag-region select-none">
       <div className="no-drag flex items-stretch">
         <button onClick={() => api?.minimizeWindow?.()} className="w-10 h-10 flex items-center justify-center hover:bg-sf-dark-700 transition-colors" title="Minimize" aria-label="Minimize">
           <Minus className="w-4 h-4 text-sf-text-secondary" />
@@ -275,9 +275,9 @@ export default function ComfySetupGate({ children }) {
 
   const gate = (
     <div className={inApp
-      ? 'fixed inset-0 z-[120] flex flex-col bg-sf-dark-950/95 text-sf-text-primary no-select backdrop-blur-sm'
+      ? 'fixed inset-0 z-120 flex flex-col bg-sf-dark-950/95 text-sf-text-primary no-select backdrop-blur-xs'
       : 'h-screen flex flex-col bg-sf-dark-950 text-sf-text-primary no-select'}>
-      {inApp ? <div className="h-10 flex-shrink-0" /> : <WindowControls />}
+      {inApp ? <div className="h-10 shrink-0" /> : <WindowControls />}
       <div className="flex-1 overflow-y-auto flex items-center justify-center px-6 pb-10">
         <div className="w-full max-w-xl" data-testid="comfy-setup-gate" data-phase={phase}>
           <div className="mb-6 text-center">
@@ -290,7 +290,7 @@ export default function ComfySetupGate({ children }) {
 
           {searching && (
             <div className="rounded-xl border border-sf-dark-600 bg-sf-dark-900 p-5 flex items-center gap-3">
-              <Loader2 className="w-5 h-5 animate-spin text-sf-accent flex-shrink-0" />
+              <Loader2 className="w-5 h-5 animate-spin text-sf-accent shrink-0" />
               <div className="text-sm">
                 {phase === 'scanning'
                   ? t('comfyGate.scanning', undefined, 'Searching your drives for ComfyUI. This can take a few seconds.')
@@ -325,7 +325,7 @@ export default function ComfySetupGate({ children }) {
                         type="button"
                         disabled={busy}
                         onClick={() => handleChoose(entry)}
-                        className="flex-shrink-0 px-3 py-1.5 bg-sf-accent hover:bg-sf-accent-hover border border-sf-accent rounded-lg text-sm text-sf-accent-on font-medium transition-colors disabled:opacity-60"
+                        className="shrink-0 px-3 py-1.5 bg-sf-accent hover:bg-sf-accent-hover border border-sf-accent rounded-lg text-sm text-sf-accent-on font-medium transition-colors disabled:opacity-60"
                       >
                         {t('comfyGate.useFolder', undefined, 'Use this folder')}
                       </button>
@@ -356,7 +356,7 @@ export default function ComfySetupGate({ children }) {
                       type="button"
                       disabled={busy}
                       onClick={() => saveLauncher(candidate.path)}
-                      className="flex-shrink-0 px-3 py-1.5 bg-sf-accent hover:bg-sf-accent-hover border border-sf-accent rounded-lg text-sm text-sf-accent-on font-medium transition-colors disabled:opacity-60"
+                      className="shrink-0 px-3 py-1.5 bg-sf-accent hover:bg-sf-accent-hover border border-sf-accent rounded-lg text-sm text-sf-accent-on font-medium transition-colors disabled:opacity-60"
                     >
                       {t('comfyGate.useLauncher', undefined, 'Use this launcher')}
                     </button>
@@ -418,9 +418,9 @@ export default function ComfySetupGate({ children }) {
           )}
 
           {(phase === 'missing' || phase === 'choose') && !inApp && (
-            <div className="mt-4 rounded-xl border border-sf-accent/30 bg-sf-accent/[0.06] p-4" data-testid="comfy-gate-cloud-only">
+            <div className="mt-4 rounded-xl border border-sf-accent/30 bg-sf-accent/6 p-4" data-testid="comfy-gate-cloud-only">
               <div className="flex items-start gap-3">
-                <Cloud className="mt-0.5 h-5 w-5 flex-shrink-0 text-sf-accent" />
+                <Cloud className="mt-0.5 h-5 w-5 shrink-0 text-sf-accent" />
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-medium">{t('comfyGate.cloudOnly.title', undefined, 'No strong graphics card? Start without ComfyUI')}</div>
                   <p className="mt-1 text-xs leading-relaxed text-sf-text-secondary">
@@ -459,7 +459,7 @@ export default function ComfySetupGate({ children }) {
                   onChange={(event) => setPort(event.target.value)}
                   inputMode="numeric"
                   aria-label={t('comfyGate.portLabel', undefined, 'Port')}
-                  className="w-20 rounded-md border border-sf-dark-600 bg-sf-dark-800 px-2 py-1 text-sm font-mono focus:outline-none focus:border-sf-accent"
+                  className="w-20 rounded-md border border-sf-dark-600 bg-sf-dark-800 px-2 py-1 text-sm font-mono focus:outline-hidden focus:border-sf-accent"
                 />
                 <button
                   type="button"

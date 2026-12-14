@@ -59,7 +59,7 @@ export default function FoleyDialog({ clipId, onClose }) {
   }
 
   const running = phase === 'running'
-  const inputClass = 'w-full rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-sf-text-primary focus:border-sf-accent focus:outline-none disabled:opacity-50'
+  const inputClass = 'w-full rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-sf-text-primary focus:border-sf-accent focus:outline-hidden disabled:opacity-50'
   return createPortal(
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-3 sm:p-4"
       onMouseDown={(event) => { event.stopPropagation(); if (event.target === event.currentTarget && !running) onClose() }}
@@ -67,12 +67,12 @@ export default function FoleyDialog({ clipId, onClose }) {
       onContextMenu={(event) => { event.preventDefault(); event.stopPropagation() }}>
       <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="foley-title" data-testid="foley-dialog" tabIndex={-1}
         className="flex max-h-[90vh] w-full min-w-0 max-w-lg flex-col overflow-hidden rounded-lg border border-sf-dark-600 bg-sf-dark-800 text-sf-text-primary shadow-2xl">
-        <header className="flex flex-shrink-0 items-start gap-3 border-b border-sf-dark-700 px-4 py-3">
+        <header className="flex shrink-0 items-start gap-3 border-b border-sf-dark-700 px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 id="foley-title" className="flex items-center gap-1.5 text-sm font-medium"><Volume2 className="h-4 w-4 text-sf-accent" />Make sound effects (AI)</h2>
             <p className="mt-1 text-xs leading-relaxed text-sf-text-muted">Generate footsteps, doors, ambience and other sounds that match what happens in “{clip?.name || 'this clip'}”. Runs locally with {model.label} in ComfyUI.</p>
           </div>
-          <button type="button" onClick={onClose} disabled={running} aria-label="Close sound effects" className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} disabled={running} aria-label="Close sound effects" className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40"><X className="h-4 w-4" /></button>
         </header>
         <div className="min-h-0 space-y-4 overflow-y-auto px-4 py-4 text-xs">
           <div>
@@ -88,7 +88,7 @@ export default function FoleyDialog({ clipId, onClose }) {
             <input id="foley-negative" data-testid="foley-negative" value={negativePrompt} disabled={phase !== 'review'} maxLength={500}
               onChange={(event) => setNegativePrompt(event.target.value)} className={inputClass} />
           </div>
-          <div data-testid="foley-summary" className="space-y-1.5 rounded border border-sf-dark-600 bg-sf-dark-900/50 px-3 py-2.5 leading-relaxed">
+          <div data-testid="foley-summary" className="space-y-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-900/50 px-3 py-2.5 leading-relaxed">
             {plan.ok ? <>
               <p>Makes {formatSeconds(plan.durationSeconds)} of audio for the clip and puts it on a new audio track where the clip starts.</p>
               {plan.truncated && <p className="text-amber-200">{model.label} makes up to {model.maxSeconds} s at a time, so only the first {formatSeconds(plan.durationSeconds)} of this {formatSeconds(plan.clipDurationSeconds)} clip get sound. Split the clip for the rest.</p>}
@@ -97,18 +97,18 @@ export default function FoleyDialog({ clipId, onClose }) {
           </div>
           {(status || error) && (
             <p role={error ? 'alert' : 'status'} aria-live="polite" data-testid="foley-status"
-              className={`rounded border px-3 py-2 leading-relaxed ${error ? 'border-amber-500/30 bg-amber-500/10 text-amber-200' : 'border-sf-dark-600 text-sf-text-muted'}`}>
+              className={`rounded-sm border px-3 py-2 leading-relaxed ${error ? 'border-amber-500/30 bg-amber-500/10 text-amber-200' : 'border-sf-dark-600 text-sf-text-muted'}`}>
               {running && <Loader2 className="mr-1 inline h-3 w-3 animate-spin" />}{error || status}
             </p>
           )}
         </div>
-        <footer className="flex flex-shrink-0 flex-wrap justify-end gap-2 border-t border-sf-dark-700 px-4 py-3">
-          <button type="button" onClick={onClose} disabled={running} className="rounded border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700 disabled:opacity-40">
+        <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-sf-dark-700 px-4 py-3">
+          <button type="button" onClick={onClose} disabled={running} className="rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700 disabled:opacity-40">
             {phase === 'done' ? 'Done' : 'Cancel'}
           </button>
           {phase !== 'done' && (
             <button type="button" data-testid="foley-run" onClick={start} disabled={!livePlan.ok || running}
-              className="rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-accent-on hover:bg-sf-accent-hover disabled:cursor-not-allowed disabled:opacity-40">
+              className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-accent-on hover:bg-sf-accent-hover disabled:cursor-not-allowed disabled:opacity-40">
               {running ? 'Making sound effects…' : 'Make sound effects'}
             </button>
           )}

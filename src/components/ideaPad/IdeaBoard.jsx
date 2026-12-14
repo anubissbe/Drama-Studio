@@ -16,7 +16,7 @@ function EditableTitle({ value, onSave, className = '', label }) {
     return <input autoFocus value={draft} aria-label={label} onChange={event => setDraft(event.target.value)}
       onBlur={() => { onSave(draft); setDraft(null) }}
       onKeyDown={event => { if (event.key === 'Enter') { onSave(draft); setDraft(null) } if (event.key === 'Escape') setDraft(null) }}
-      className="w-full min-w-0 rounded border border-sf-accent bg-sf-dark-900 px-1 py-0.5 text-xs text-sf-text-primary outline-none" />
+      className="w-full min-w-0 rounded-sm border border-sf-accent bg-sf-dark-900 px-1 py-0.5 text-xs text-sf-text-primary outline-hidden" />
   }
   return <button type="button" onDoubleClick={() => setDraft(value)} title={`${value} (double-click to rename)`}
     className={`min-w-0 truncate text-left ${className}`}>{value}</button>
@@ -27,18 +27,18 @@ function BoardCard({ node, pad, selected, laneColor, onSelect }) {
   return <div draggable data-testid="idea-board-card" data-card-id={node.id}
     onDragStart={event => { event.dataTransfer.setData(CARD_MIME, node.id); event.dataTransfer.effectAllowed = 'move' }}
     onClick={event => { event.stopPropagation(); onSelect(node.id) }}
-    className={`group cursor-pointer rounded-md border bg-sf-dark-800 px-2 py-1.5 text-left shadow-sm transition-colors hover:border-sf-dark-400 ${selected ? 'border-sf-accent ring-1 ring-sf-accent/50' : 'border-sf-dark-600'}`}
+    className={`group cursor-pointer rounded-md border bg-sf-dark-800 px-2 py-1.5 text-left shadow-xs transition-colors hover:border-sf-dark-400 ${selected ? 'border-sf-accent ring-1 ring-sf-accent/50' : 'border-sf-dark-600'}`}
     style={{ borderLeftWidth: 3, borderLeftColor: laneColor || undefined }}>
     <div className="flex items-start gap-1">
       <IdeaKindIcon kind={node.kind} className="mt-0.5 h-3 w-3 shrink-0 text-sf-accent" />
-      <span className="min-w-0 flex-1 break-words text-[11.5px] font-medium leading-snug text-sf-text-primary">{node.title || 'Untitled'}</span>
+      <span className="min-w-0 flex-1 wrap-break-word text-[11.5px] font-medium leading-snug text-sf-text-primary">{node.title || 'Untitled'}</span>
       <GripVertical className="h-3 w-3 shrink-0 text-sf-text-muted opacity-0 group-hover:opacity-100" aria-hidden="true" />
     </div>
     {node.kind === 'scene' && node.heading && <div className="mt-0.5 truncate font-mono text-[9px] text-sf-text-secondary">{node.heading}</div>}
     {node.body && <div className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-sf-text-muted">{node.body}</div>}
     {cast.length > 0 && <div className="mt-1 flex flex-wrap gap-0.5">
       {cast.slice(0, 5).map(character => <span key={character.id} title={character.title}
-        className="inline-flex items-center gap-0.5 rounded bg-sf-dark-700 px-1 py-px text-[9px] text-sf-text-secondary">
+        className="inline-flex items-center gap-0.5 rounded-sm bg-sf-dark-700 px-1 py-px text-[9px] text-sf-text-secondary">
         <FigureIcon figure={character.figure || 'person'} className="h-2.5 w-2.5" />{character.title.split(' ')[0]}</span>)}
       {cast.length > 5 && <span className="text-[9px] text-sf-text-muted">+{cast.length - 5}</span>}
     </div>}
@@ -122,11 +122,11 @@ export default function IdeaBoard({ pad, setPad, selectedId, onSelect }) {
             onSave={title => setPad(current => renameColumn(current, column.id, title))} />
           <span className="flex opacity-0 transition-opacity group-hover:opacity-100">
             <button type="button" disabled={index === 0} onClick={() => setPad(current => moveColumn(current, column.id, -1))} title="Move this section earlier"
-              className="rounded p-0.5 text-sf-text-muted hover:bg-sf-dark-700 disabled:opacity-30"><ChevronLeft className="h-3 w-3" /></button>
+              className="rounded-sm p-0.5 text-sf-text-muted hover:bg-sf-dark-700 disabled:opacity-30"><ChevronLeft className="h-3 w-3" /></button>
             <button type="button" disabled={index === board.columns.length - 1} onClick={() => setPad(current => moveColumn(current, column.id, 1))} title="Move this section later"
-              className="rounded p-0.5 text-sf-text-muted hover:bg-sf-dark-700 disabled:opacity-30"><ChevronRight className="h-3 w-3" /></button>
+              className="rounded-sm p-0.5 text-sf-text-muted hover:bg-sf-dark-700 disabled:opacity-30"><ChevronRight className="h-3 w-3" /></button>
             {board.columns.length > 1 && <button type="button" onClick={() => setPad(current => removeColumn(current, column.id))} title="Remove this section (its cards move to Unsorted)"
-              className="rounded p-0.5 text-sf-text-muted hover:bg-sf-error/20 hover:text-sf-error"><X className="h-3 w-3" /></button>}
+              className="rounded-sm p-0.5 text-sf-text-muted hover:bg-sf-error/20 hover:text-sf-error"><X className="h-3 w-3" /></button>}
           </span>
         </div>)}
         <button type="button" onClick={event => { event.stopPropagation(); setPad(current => addColumn(current)) }} title="Add a section (act, episode, chapter)"
@@ -139,7 +139,7 @@ export default function IdeaBoard({ pad, setPad, selectedId, onSelect }) {
             <EditableTitle value={lane.title} label="Plotline name" className="flex-1 pl-1 text-xs font-medium text-sf-text-primary"
               onSave={title => setPad(current => renameLane(current, lane.id, title))} />
             {board.lanes.length > 1 && <button type="button" onClick={() => setPad(current => removeLane(current, lane.id))} title="Remove this plotline (its cards move to Unsorted)"
-              className="rounded p-0.5 text-sf-text-muted opacity-0 hover:bg-sf-error/20 hover:text-sf-error group-hover:opacity-100"><X className="h-3 w-3" /></button>}
+              className="rounded-sm p-0.5 text-sf-text-muted opacity-0 hover:bg-sf-error/20 hover:text-sf-error group-hover:opacity-100"><X className="h-3 w-3" /></button>}
           </div>
           {board.columns.map(column => {
             const cell = `${column.id}|${lane.id}`
@@ -147,13 +147,13 @@ export default function IdeaBoard({ pad, setPad, selectedId, onSelect }) {
             return <div key={cell} data-testid="idea-board-cell" data-column={column.id} data-lane={lane.id}
               onDragOver={event => allowDrop(event, cell)} onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget)) setDropCell(null) }}
               onDrop={event => dropAt(event, column.id, lane.id)}
-              className={`group/cell flex min-h-[5.5rem] flex-col gap-1.5 rounded-md border p-1.5 transition-colors ${dropCell === cell ? 'border-sf-accent bg-sf-accent/10' : 'border-sf-dark-700 bg-sf-dark-900/40'}`}>
+              className={`group/cell flex min-h-22 flex-col gap-1.5 rounded-md border p-1.5 transition-colors ${dropCell === cell ? 'border-sf-accent bg-sf-accent/10' : 'border-sf-dark-700 bg-sf-dark-900/40'}`}>
               {cards.map(node => <BoardCard key={node.id} node={node} pad={pad} laneColor={lane.color} selected={selectedId === node.id} onSelect={onSelect} />)}
               <div className={`mt-auto flex gap-1 ${cards.length ? 'opacity-0 group-hover/cell:opacity-100' : ''} transition-opacity`}>
                 <button type="button" onClick={event => { event.stopPropagation(); add('beat', column.id, lane.id) }}
-                  className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary"><Plus className="h-2.5 w-2.5" />Beat</button>
+                  className="inline-flex items-center gap-0.5 rounded-sm px-1.5 py-0.5 text-[10px] text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary"><Plus className="h-2.5 w-2.5" />Beat</button>
                 <button type="button" onClick={event => { event.stopPropagation(); add('scene', column.id, lane.id) }}
-                  className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary"><Plus className="h-2.5 w-2.5" />Scene</button>
+                  className="inline-flex items-center gap-0.5 rounded-sm px-1.5 py-0.5 text-[10px] text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary"><Plus className="h-2.5 w-2.5" />Scene</button>
               </div>
             </div>
           })}

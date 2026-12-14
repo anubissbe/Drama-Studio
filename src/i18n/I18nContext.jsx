@@ -124,7 +124,7 @@ export function I18nProvider({ children }) {
               </p>
               <button
                 type="button"
-                className="mt-4 px-3 py-1.5 rounded bg-sf-accent hover:bg-sf-accent-hover text-white text-sm"
+                className="mt-4 px-3 py-1.5 rounded-sm bg-sf-accent hover:bg-sf-accent-hover text-white text-sm"
                 onClick={() => setLoadAttempt((current) => current + 1)}
               >
                 Retry

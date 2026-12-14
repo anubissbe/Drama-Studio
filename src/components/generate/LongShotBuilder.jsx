@@ -27,7 +27,7 @@ const CROSSFADE_OPTIONS = [
   { value: 0.5, label: '½ s crossfade' },
 ]
 
-const inputClass = 'w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-2.5 py-1.5 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none'
+const inputClass = 'w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-2.5 py-1.5 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden'
 const labelClass = 'text-[10px] uppercase tracking-wider text-sf-text-muted'
 
 /**
@@ -174,7 +174,7 @@ export default function LongShotBuilder({
         aria-expanded={open}
         className="flex w-full items-center gap-3 px-4 py-3 text-left"
       >
-        <Clapperboard className="h-4 w-4 flex-shrink-0 text-sf-accent" />
+        <Clapperboard className="h-4 w-4 shrink-0 text-sf-accent" />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium text-sf-text-primary">Long Shot</span>
           <span className="block text-[11px] text-sf-text-muted">

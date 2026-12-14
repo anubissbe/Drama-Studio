@@ -97,10 +97,10 @@ function TitleBar({
   }
   
   return (
-    <div className="h-10 bg-gradient-to-b from-sf-dark-900/70 to-sf-dark-950 shadow-[inset_0_-1px_0_rgb(var(--sf-dark-800))] flex items-center justify-between px-4 drag-region relative">
+    <div className="h-10 bg-linear-to-b from-sf-dark-900/70 to-sf-dark-950 shadow-[inset_0_-1px_0_rgb(var(--sf-dark-800))] flex items-center justify-between px-4 drag-region relative">
       {/* Left - logo, then the app mode tabs */}
       <div className="flex h-full min-w-0 items-center">
-      <div className="mr-4 flex flex-shrink-0 items-center gap-2" data-tour="app-logo" title="Drama Studio™">
+      <div className="mr-4 flex shrink-0 items-center gap-2" data-tour="app-logo" title="Drama Studio™">
         <img
           src={`${import.meta.env.BASE_URL}brand/drama-studio-mark-64.png`}
           alt=""
@@ -127,8 +127,8 @@ function TitleBar({
               {index > 0 && (
                 <div
                   className={tab.id === 'comfyui'
-                    ? 'mx-1 h-5 w-px flex-shrink-0 bg-sf-dark-500'
-                    : 'h-4 w-px flex-shrink-0 bg-sf-dark-600'}
+                    ? 'mx-1 h-5 w-px shrink-0 bg-sf-dark-500'
+                    : 'h-4 w-px shrink-0 bg-sf-dark-600'}
                   aria-hidden="true"
                 />
               )}

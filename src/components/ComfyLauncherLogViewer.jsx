@@ -104,7 +104,7 @@ function ComfyLauncherLogViewer({ open, onClose }) {
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-80 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4">
       <div className="w-full max-w-5xl h-[80vh] bg-sf-dark-900 border border-sf-dark-700 rounded-xl shadow-2xl flex flex-col overflow-hidden">
         <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-sf-dark-700">
           <div className="flex items-center gap-2 min-w-0">
@@ -117,7 +117,7 @@ function ComfyLauncherLogViewer({ open, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary"
+            className="p-1.5 rounded-sm hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary"
             title={t('common.close')}
           >
             <X className="w-4 h-4" />
@@ -132,11 +132,11 @@ function ComfyLauncherLogViewer({ open, onClose }) {
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
               placeholder={t('logViewer.filter')}
-              className="w-full pl-7 pr-2 py-1.5 text-[11.5px] bg-sf-dark-800 border border-sf-dark-700 rounded text-sf-text-primary placeholder-sf-text-muted focus:outline-none focus:border-sf-accent"
+              className="w-full pl-7 pr-2 py-1.5 text-[11.5px] bg-sf-dark-800 border border-sf-dark-700 rounded-sm text-sf-text-primary placeholder-sf-text-muted focus:outline-hidden focus:border-sf-accent"
             />
           </div>
 
-          <div className="flex items-center gap-1 px-2 py-1 rounded bg-sf-dark-800 border border-sf-dark-700">
+          <div className="flex items-center gap-1 px-2 py-1 rounded-sm bg-sf-dark-800 border border-sf-dark-700">
             <Filter className="w-3 h-3 text-sf-text-muted" />
             {STREAM_CHIPS.map((chip) => (
               <button
@@ -167,7 +167,7 @@ function ComfyLauncherLogViewer({ open, onClose }) {
             {paused ? t('logViewer.paused') : t('logViewer.live')}
           </button>
 
-          <label className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-sf-dark-800 border border-sf-dark-700 text-[11px] text-sf-text-secondary cursor-pointer">
+          <label className="inline-flex items-center gap-1.5 px-2 py-1 rounded-sm bg-sf-dark-800 border border-sf-dark-700 text-[11px] text-sf-text-secondary cursor-pointer">
             <input
               type="checkbox"
               checked={autoScroll}
@@ -181,7 +181,7 @@ function ComfyLauncherLogViewer({ open, onClose }) {
             <button
               type="button"
               onClick={handleCopyAll}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] bg-sf-dark-800 border border-sf-dark-700 text-sf-text-secondary hover:bg-sf-dark-700"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] bg-sf-dark-800 border border-sf-dark-700 text-sf-text-secondary hover:bg-sf-dark-700"
               title={t('logViewer.copyHelp')}
             >
               <Copy className="w-3 h-3" />
@@ -190,7 +190,7 @@ function ComfyLauncherLogViewer({ open, onClose }) {
             <button
               type="button"
               onClick={handleClear}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] bg-sf-dark-800 border border-sf-dark-700 text-sf-text-secondary hover:bg-sf-dark-700"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] bg-sf-dark-800 border border-sf-dark-700 text-sf-text-secondary hover:bg-sf-dark-700"
               title={t('logViewer.clearHelp')}
             >
               <Trash2 className="w-3 h-3" />
@@ -200,7 +200,7 @@ function ComfyLauncherLogViewer({ open, onClose }) {
               type="button"
               onClick={() => { void openComfyLauncherLogFile() }}
               disabled={!state.logFilePath}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] bg-sf-dark-800 border border-sf-dark-700 text-sf-text-secondary hover:bg-sf-dark-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] bg-sf-dark-800 border border-sf-dark-700 text-sf-text-secondary hover:bg-sf-dark-700 disabled:opacity-50"
               title={state.logFilePath || t('logViewer.noFile')}
             >
               <FolderOpen className="w-3 h-3" />
@@ -223,7 +223,7 @@ function ComfyLauncherLogViewer({ open, onClose }) {
             filteredLogs.map((entry, idx) => (
               <div
                 key={`${entry.ts}-${idx}`}
-                className={`whitespace-pre-wrap break-words py-px ${entry.stream === 'stderr'
+                className={`whitespace-pre-wrap wrap-break-word py-px ${entry.stream === 'stderr'
                   ? 'text-amber-300/90'
                   : entry.stream === 'system'
                     ? 'text-sky-300/85'

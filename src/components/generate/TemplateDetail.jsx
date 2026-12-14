@@ -80,7 +80,7 @@ export default function TemplateDetail({ template, onBack = null, isConnected = 
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 rounded-lg border border-sf-dark-700 bg-sf-dark-900/95 px-3 py-2 text-xs font-medium text-sf-text-secondary shadow-lg shadow-black/20 backdrop-blur transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
+            className="inline-flex items-center gap-2 rounded-lg border border-sf-dark-700 bg-sf-dark-900/95 px-3 py-2 text-xs font-medium text-sf-text-secondary shadow-lg shadow-black/20 backdrop-blur-sm transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to templates
@@ -106,13 +106,13 @@ export default function TemplateDetail({ template, onBack = null, isConnected = 
               ) : (
                 <div className="flex h-full items-center justify-center text-xs text-sf-text-muted">No preview</div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/75" />
+              <div className="absolute inset-0 bg-linear-to-b from-black/30 via-transparent to-black/75" />
               <div className="absolute bottom-3 left-3 right-3">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-sky-400/20 px-2 py-0.5 text-[10px] font-semibold text-sky-200 backdrop-blur">
+                  <span className="rounded-full bg-sky-400/20 px-2 py-0.5 text-[10px] font-semibold text-sky-200 backdrop-blur-sm">
                     ComfyUI template
                   </span>
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur ${
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur-sm ${
                     template.openSource ? 'bg-black/55 text-white' : 'bg-amber-400/20 text-amber-200'
                   }`}
                   >
@@ -144,7 +144,7 @@ export default function TemplateDetail({ template, onBack = null, isConnected = 
               <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-sf-text-muted">Models</div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {template.models.map((model) => (
-                  <span key={model} className="rounded border border-sf-dark-600 bg-sf-dark-800 px-1.5 py-0.5 text-[11px] text-sf-text-secondary">
+                  <span key={model} className="rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-1.5 py-0.5 text-[11px] text-sf-text-secondary">
                     {model}
                   </span>
                 ))}
@@ -157,7 +157,7 @@ export default function TemplateDetail({ template, onBack = null, isConnected = 
               <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-sf-text-muted">Custom nodes</div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {template.requiresCustomNodes.map((pack) => (
-                  <span key={pack} className="inline-flex items-center gap-1 rounded border border-sf-dark-600 bg-sf-dark-800 px-1.5 py-0.5 text-[11px] text-sf-text-secondary">
+                  <span key={pack} className="inline-flex items-center gap-1 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-1.5 py-0.5 text-[11px] text-sf-text-secondary">
                     <Puzzle className="h-3 w-3 text-sf-text-muted" />
                     {pack}
                   </span>

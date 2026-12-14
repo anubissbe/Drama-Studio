@@ -27,12 +27,12 @@ export default function CompanionInstallDialog({ onOpenSettings }) {
   if (!request) return null
   const title = t('companionInstall.dialogTitle', undefined, 'Drama Studio Companion')
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={title}
+    <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={title}
       data-testid="companion-install-dialog" onMouseDown={(event) => { if (event.target === event.currentTarget) close() }}>
       <div className="w-full max-w-lg rounded-xl border border-sf-dark-600 bg-sf-dark-900 p-4 shadow-2xl">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-display text-sm font-semibold text-sf-text-primary">{title}</h2>
-          <button type="button" onClick={close} className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary"
+          <button type="button" onClick={close} className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary"
             aria-label={t('companionInstall.notNow', undefined, 'Not now')}><X className="h-4 w-4" /></button>
         </div>
         {status

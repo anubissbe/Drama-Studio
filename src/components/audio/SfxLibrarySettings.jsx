@@ -3,7 +3,7 @@ import { getSfxSettings, saveSfxSettings, sfxPack, sfxR2, loadSfxCatalog, isSfxL
 import { formatBytes } from '../../types/sfx.js'
 import { buttonClass, primaryButtonClass } from './ModalShell'
 
-const inputClass = 'w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary placeholder-sf-text-muted focus:outline-none focus:border-sf-accent'
+const inputClass = 'w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary placeholder-sf-text-muted focus:outline-hidden focus:border-sf-accent'
 const EMPTY_R2_FORM = { endpoint: '', region: 'auto', bucket: '', objectKey: '', catalogKey: '', accessKeyId: '', secretAccessKey: '' }
 
 /** Private Cloudflare R2 pack: keys (saved encrypted in the main process),
@@ -46,7 +46,7 @@ function R2PackSettings() {
   </label>
 
   if (!info) return null
-  return <div className="rounded border border-sf-dark-700 p-3 space-y-2" data-testid="sfx-r2-settings">
+  return <div className="rounded-sm border border-sf-dark-700 p-3 space-y-2" data-testid="sfx-r2-settings">
     <div className="flex items-center justify-between text-xs">
       <span className="font-medium">Sound-effects pack (Cloudflare R2)</span>
       <span className="text-sf-text-muted">{info.active ? 'In use' : 'Not in use'}</span>
@@ -82,7 +82,7 @@ function R2PackSettings() {
           : <button className={buttonClass} disabled={busy} onClick={() => run(() => sfxR2.setActive(true), () => 'Using the R2 pack.')}>Use this pack</button>}
       </div>
     </div>
-    {message && <p role="status" className="text-[11px] text-sf-text-secondary break-words">{message}</p>}
+    {message && <p role="status" className="text-[11px] text-sf-text-secondary wrap-break-word">{message}</p>}
   </div>
 }
 
@@ -140,22 +140,22 @@ export default function SfxLibrarySettings() {
       <label htmlFor="sfx-catalog-url" className="block text-xs text-sf-text-muted mb-1">Catalog URL (sfx-catalog.json)</label>
       <input id="sfx-catalog-url" type="url" value={catalogUrl} onChange={event => setCatalogUrl(event.target.value)} onBlur={save}
         placeholder="https://<bucket>.r2.dev/sfx/sfx-catalog.json"
-        className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-3 py-2 text-sm text-sf-text-primary placeholder-sf-text-muted focus:outline-none focus:border-sf-accent" />
+        className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-3 py-2 text-sm text-sf-text-primary placeholder-sf-text-muted focus:outline-hidden focus:border-sf-accent" />
       <p className="text-[10px] text-sf-text-muted mt-1">Host the pack on zero-egress storage with HTTPS and byte-range support, such as Cloudflare R2 or a Hugging Face dataset. Google Drive is not supported. Downloads only come from the catalog’s own address.</p>
       {catalogInfo?.configured && <p className="text-[10px] text-sf-text-secondary mt-1">{catalogInfo.entries.length} sounds · {formatBytes(totalBytes)}{catalogInfo.dropped ? ` · ${catalogInfo.dropped} invalid entries ignored` : ''}</p>}
     </div>
-    <div className="rounded border border-sf-dark-700 p-3 space-y-2">
+    <div className="rounded-sm border border-sf-dark-700 p-3 space-y-2">
       <div className="flex items-center justify-between text-xs">
         <span className="font-medium">Offline pack</span>
         <span className="text-sf-text-muted">{PACK_LABELS[pack?.state] || PACK_LABELS.idle}</span>
       </div>
       <p className="text-[10px] text-sf-text-muted">Download every sound now so the library works offline. Files are checked with SHA-256 and resume after a pause or restart.</p>
       {pack && pack.state !== 'idle' && <>
-        <div className="h-1.5 rounded bg-sf-dark-700 overflow-hidden" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Offline pack progress">
+        <div className="h-1.5 rounded-sm bg-sf-dark-700 overflow-hidden" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Offline pack progress">
           <div className="h-full bg-sf-accent" style={{ width: `${percent}%` }} />
         </div>
         <p className="text-[10px] text-sf-text-muted">{pack.completed} of {pack.total} files · {formatBytes(pack.bytesDone)} of {formatBytes(pack.bytesTotal)}{pack.failed ? ` · ${pack.failed} failed` : ''}</p>
-        {pack.errors?.slice(-3).map((item, index) => <p key={index} className="text-[10px] text-sf-warning break-words">{item.id ? `${item.id}: ` : ''}{item.message}</p>)}
+        {pack.errors?.slice(-3).map((item, index) => <p key={index} className="text-[10px] text-sf-warning wrap-break-word">{item.id ? `${item.id}: ` : ''}{item.message}</p>)}
       </>}
       {confirmPack
         ? <div className="flex flex-wrap items-center gap-2 text-[11px]">

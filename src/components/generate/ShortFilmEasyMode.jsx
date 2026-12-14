@@ -599,7 +599,7 @@ function AssetSelect({ value, onChange, assets, placeholder = 'Choose reference 
     <select
       value={value || ''}
       onChange={(event) => onChange(event.target.value)}
-      className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+      className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
     >
       <option value="">{placeholder}</option>
       {assets.map((asset) => (
@@ -1142,12 +1142,12 @@ export default function ShortFilmEasyMode({
                 type="button"
                 title={template.description}
                 onClick={() => updateDraft(applyDirectorTemplate(template))}
-                className="max-w-[28rem] rounded-lg border border-sf-dark-700 px-3 py-2 text-left transition hover:border-sf-accent"
+                className="max-w-md rounded-lg border border-sf-dark-700 px-3 py-2 text-left transition hover:border-sf-accent"
               >
                 <span className="flex items-center gap-2 text-xs font-medium text-sf-text-primary">
                   {template.title}
                   {template.mature ? (
-                    <span className="rounded border border-sf-accent/60 px-1 text-[10px] uppercase text-sf-accent">18+</span>
+                    <span className="rounded-sm border border-sf-accent/60 px-1 text-[10px] uppercase text-sf-accent">18+</span>
                   ) : null}
                 </span>
                 <span className="mt-1 block text-[11px] text-sf-text-muted">{template.description}</span>
@@ -1166,7 +1166,7 @@ export default function ShortFilmEasyMode({
           <input
             value={draft.title}
             onChange={(event) => updateDraft({ title: event.target.value })}
-            className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-sm text-sf-text-primary outline-none focus:border-sf-accent"
+            className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-sm text-sf-text-primary outline-hidden focus:border-sf-accent"
           />
           <div className="mt-3">
             <div className="flex items-center justify-between gap-2">
@@ -1177,7 +1177,7 @@ export default function ShortFilmEasyMode({
               value={draft.premise}
               onChange={(event) => updateDraft({ premise: event.target.value })}
               rows={5}
-              className="mt-1 w-full resize-none rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-sm text-sf-text-primary outline-none focus:border-sf-accent"
+              className="mt-1 w-full resize-none rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-sm text-sf-text-primary outline-hidden focus:border-sf-accent"
             />
           </div>
         </div>
@@ -1191,7 +1191,7 @@ export default function ShortFilmEasyMode({
             value={draft.creativeDirection}
             onChange={(event) => updateDraft({ creativeDirection: event.target.value })}
             rows={6}
-            className="mt-1 w-full resize-none rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-sm text-sf-text-primary outline-none focus:border-sf-accent"
+            className="mt-1 w-full resize-none rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-sm text-sf-text-primary outline-hidden focus:border-sf-accent"
           />
           <p className="mt-2 text-xs text-sf-text-muted">
             Tone, genre, pacing, and style live here so the LLM has direction before it writes the actual script.
@@ -1209,7 +1209,7 @@ export default function ShortFilmEasyMode({
               min={15}
               max={600}
               onChange={(event) => updateDraft({ runtimeSeconds: Number(event.target.value) || 60 })}
-              className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-sm text-sf-text-primary outline-none focus:border-sf-accent"
+              className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-sm text-sf-text-primary outline-hidden focus:border-sf-accent"
             />
           </div>
           <div>
@@ -1296,7 +1296,7 @@ export default function ShortFilmEasyMode({
                   <input
                     value={character.name}
                     onChange={(event) => updateCharacter(character.id, { name: event.target.value })}
-                    className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-sm font-semibold text-sf-text-primary outline-none focus:border-sf-accent"
+                    className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-sm font-semibold text-sf-text-primary outline-hidden focus:border-sf-accent"
                   />
                 </div>
                 <button
@@ -1315,7 +1315,7 @@ export default function ShortFilmEasyMode({
                   <input
                     value={character.slug}
                     onChange={(event) => updateCharacter(character.id, { slug: event.target.value })}
-                    className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                    className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                   />
                 </div>
                 <div>
@@ -1323,7 +1323,7 @@ export default function ShortFilmEasyMode({
                   <input
                     value={character.role}
                     onChange={(event) => updateCharacter(character.id, { role: event.target.value })}
-                    className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                    className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                   />
                 </div>
               </div>
@@ -1336,7 +1336,7 @@ export default function ShortFilmEasyMode({
                   value={character.visualNotes}
                   onChange={(event) => updateCharacter(character.id, { visualNotes: event.target.value })}
                   rows={3}
-                  className="mt-1 w-full resize-none rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                  className="mt-1 w-full resize-none rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                 />
               </div>
               <div className="mt-3 space-y-3">
@@ -1355,7 +1355,7 @@ export default function ShortFilmEasyMode({
                       <select
                         value={character.voicePreset}
                         onChange={(event) => updateCharacter(character.id, { voicePreset: event.target.value })}
-                        className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                        className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                       >
                         {character.voicePreset && !ELEVENLABS_VOICE_OPTIONS.includes(character.voicePreset) && (
                           <option value={character.voicePreset}>{character.voicePreset}</option>
@@ -1371,7 +1371,7 @@ export default function ShortFilmEasyMode({
                       <input
                         value={character.voiceNotes}
                         onChange={(event) => updateCharacter(character.id, { voiceNotes: event.target.value })}
-                        className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                        className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                       />
                     </div>
                   </div>
@@ -1420,7 +1420,7 @@ export default function ShortFilmEasyMode({
                     <input
                       value={location.name}
                       onChange={(event) => updateLocation(location.id, { name: event.target.value })}
-                      className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-sm font-semibold text-sf-text-primary outline-none focus:border-sf-accent"
+                      className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-sm font-semibold text-sf-text-primary outline-hidden focus:border-sf-accent"
                     />
                   </div>
                   <div>
@@ -1428,7 +1428,7 @@ export default function ShortFilmEasyMode({
                     <input
                       value={location.slug}
                       onChange={(event) => updateLocation(location.id, { slug: event.target.value })}
-                      className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                      className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                     />
                   </div>
                 </div>
@@ -1451,7 +1451,7 @@ export default function ShortFilmEasyMode({
                   value={location.description}
                   onChange={(event) => updateLocation(location.id, { description: event.target.value })}
                   rows={3}
-                  className="mt-1 w-full resize-none rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                  className="mt-1 w-full resize-none rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                 />
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -1509,12 +1509,12 @@ export default function ShortFilmEasyMode({
             readOnly
             value={llmBrief}
             rows={18}
-            className="mt-3 w-full resize-none rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 font-mono text-[11px] leading-relaxed text-sf-text-primary outline-none"
+            className="mt-3 w-full resize-none rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 font-mono text-[11px] leading-relaxed text-sf-text-primary outline-hidden"
           />
         </div>
         <div className="rounded-xl border border-sf-dark-700 bg-sf-dark-900/80 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-[12rem] flex-1">
+            <div className="min-w-48 flex-1">
               <h3 className="font-semibold text-sf-text-primary">Screenplay / director script</h3>
               <p className="mt-1 text-xs text-sf-text-muted">This becomes the source of truth for voices, shots, keyframes, and assembly.</p>
             </div>
@@ -1559,7 +1559,7 @@ export default function ShortFilmEasyMode({
             value={draft.screenplay}
             onChange={(event) => updateDraft({ screenplay: event.target.value })}
             rows={22}
-            className="mt-3 w-full resize-none rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 font-mono text-xs leading-relaxed text-sf-text-primary outline-none focus:border-sf-accent"
+            className="mt-3 w-full resize-none rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 font-mono text-xs leading-relaxed text-sf-text-primary outline-hidden focus:border-sf-accent"
           />
         </div>
       </div>
@@ -1654,7 +1654,7 @@ export default function ShortFilmEasyMode({
                         <select
                           value={character.voiceReferenceAssetId || ''}
                           onChange={(event) => updateCharacter(character.id, { voiceReferenceAssetId: event.target.value })}
-                          className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                          className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                         >
                           <option value="">{t('generate.shortFilmVoices.chooseClip', undefined, 'Choose a voice clip from Assets')}</option>
                           {audioAssets.map((asset) => (
@@ -1665,7 +1665,7 @@ export default function ShortFilmEasyMode({
                           value={character.voiceReferenceText || ''}
                           onChange={(event) => updateCharacter(character.id, { voiceReferenceText: event.target.value })}
                           placeholder={t('generate.tts.transcriptLabel', undefined, 'What the clip says (optional)')}
-                          className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary outline-none placeholder:text-sf-text-muted focus:border-sf-accent"
+                          className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary outline-hidden placeholder:text-sf-text-muted focus:border-sf-accent"
                         />
                         <p className="text-[10px] leading-4 text-sf-text-muted">
                           {t('generate.tts.referenceHelp', undefined, 'Use 3 to 30 seconds of one person speaking clearly, with no music. Only clone voices you have permission to use.')}
@@ -1675,7 +1675,7 @@ export default function ShortFilmEasyMode({
                       <select
                         value={character.localVoicePreset}
                         onChange={(event) => updateCharacter(character.id, { localVoicePreset: event.target.value })}
-                        className="mt-2 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                        className="mt-2 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                       >
                         {QWEN3_TTS_PRESET_VOICES.map((voice) => (
                           <option key={voice.id} value={voice.id}>
@@ -1829,7 +1829,7 @@ export default function ShortFilmEasyMode({
                       <input
                         value={shot.title || ''}
                         onChange={(event) => updateShotPlanShot(shot.id, { title: event.target.value })}
-                        className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                        className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                       />
                     </label>
                     <label className="block">
@@ -1837,7 +1837,7 @@ export default function ShortFilmEasyMode({
                       <input
                         value={shot.type || ''}
                         onChange={(event) => updateShotPlanShot(shot.id, { type: event.target.value })}
-                        className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                        className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                       />
                     </label>
                     <label className="block">
@@ -1848,7 +1848,7 @@ export default function ShortFilmEasyMode({
                         max="30"
                         value={shot.duration || 4}
                         onChange={(event) => updateShotPlanShot(shot.id, { duration: Math.max(1, Math.min(30, Number(event.target.value) || 1)) })}
-                        className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                        className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                       />
                     </label>
                     <label className="block">
@@ -1856,7 +1856,7 @@ export default function ShortFilmEasyMode({
                       <select
                         value={shot.locationSlug || ''}
                         onChange={(event) => updateShotPlanShot(shot.id, { locationSlug: event.target.value })}
-                        className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                        className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                       >
                         {locations.map((entry) => (
                           <option key={entry.slug} value={entry.slug}>{entry.name}</option>
@@ -1870,7 +1870,7 @@ export default function ShortFilmEasyMode({
                       <select
                         value={shot.characterSlug || ''}
                         onChange={(event) => updateShotPlanShot(shot.id, { characterSlug: event.target.value })}
-                        className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                        className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                       >
                         <option value="">No specific character</option>
                         {characters.map((entry) => (
@@ -1883,7 +1883,7 @@ export default function ShortFilmEasyMode({
                       <select
                         value={shot.dialogueId || ''}
                         onChange={(event) => updateShotPlanShot(shot.id, { dialogueId: event.target.value })}
-                        className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                        className="mt-1 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                       >
                         <option value="">No dialogue audio</option>
                         {dialogueLines.map((line) => (
@@ -1902,7 +1902,7 @@ export default function ShortFilmEasyMode({
                         value={shot.keyframe || ''}
                         onChange={(event) => updateShotPlanShot(shot.id, { keyframe: event.target.value })}
                         rows={5}
-                        className="mt-1 w-full resize-y rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs leading-relaxed text-sf-text-primary outline-none focus:border-sf-accent"
+                        className="mt-1 w-full resize-y rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs leading-relaxed text-sf-text-primary outline-hidden focus:border-sf-accent"
                       />
                     </div>
                     <div>
@@ -1914,7 +1914,7 @@ export default function ShortFilmEasyMode({
                         value={shot.motion || ''}
                         onChange={(event) => updateShotPlanShot(shot.id, { motion: event.target.value })}
                         rows={5}
-                        className="mt-1 w-full resize-y rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs leading-relaxed text-sf-text-primary outline-none focus:border-sf-accent"
+                        className="mt-1 w-full resize-y rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs leading-relaxed text-sf-text-primary outline-hidden focus:border-sf-accent"
                       />
                     </div>
                   </div>
@@ -2212,7 +2212,7 @@ export default function ShortFilmEasyMode({
                   value={selectedPrompt}
                   onChange={(event) => updateVideoPromptOverride(selectedShot.id, event.target.value)}
                   rows={9}
-                  className="mt-2 w-full resize-y rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 font-mono text-xs leading-relaxed text-sf-text-primary outline-none focus:border-sf-accent"
+                  className="mt-2 w-full resize-y rounded-lg border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 font-mono text-xs leading-relaxed text-sf-text-primary outline-hidden focus:border-sf-accent"
                   placeholder="Describe the exact visual motion, speech, and sound for this one rerun..."
                 />
               </label>
@@ -2278,7 +2278,7 @@ export default function ShortFilmEasyMode({
                 {Array.from({ length: Number(count) || 1 }).map((_, index) => (
                   <div
                     key={index}
-                    className={`h-7 min-w-[44px] rounded border ${className}`}
+                    className={`h-7 min-w-[44px] rounded-sm border ${className}`}
                     style={{ width: `${48 + ((index % 3) * 18)}px` }}
                   />
                 ))}
@@ -2347,13 +2347,13 @@ export default function ShortFilmEasyMode({
           {packTemplateStatus && (
             <div role="status" data-testid="short-film-pack-template-status" className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-sf-dark-700 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-secondary">
               <span>{packTemplateStatus.message}</span>
-              <span className="flex flex-shrink-0 items-center gap-2">
+              <span className="flex shrink-0 items-center gap-2">
                 {packTemplateStatus.undo && (
-                  <button type="button" onClick={undoPackTemplate} className="rounded border border-sf-dark-600 px-2 py-1 font-semibold text-sf-text-primary hover:bg-sf-dark-700">
+                  <button type="button" onClick={undoPackTemplate} className="rounded-sm border border-sf-dark-600 px-2 py-1 font-semibold text-sf-text-primary hover:bg-sf-dark-700">
                     {t('generate.shortFilmPackTemplates.undo')}
                   </button>
                 )}
-                <button type="button" onClick={() => setPackTemplateStatus(null)} aria-label={t('generate.shortFilmPackTemplates.dismiss')} className="rounded px-1.5 py-1 text-sf-text-muted hover:text-sf-text-primary">×</button>
+                <button type="button" onClick={() => setPackTemplateStatus(null)} aria-label={t('generate.shortFilmPackTemplates.dismiss')} className="rounded-sm px-1.5 py-1 text-sf-text-muted hover:text-sf-text-primary">×</button>
               </span>
             </div>
           )}

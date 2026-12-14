@@ -67,12 +67,12 @@ export default function EditorFileDrop() {
   }, [])
 
   return <>
-    {dragging && <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[80] flex justify-center" data-testid="editor-file-drop-hint">
+    {dragging && <div className="pointer-events-none fixed inset-x-0 bottom-6 z-80 flex justify-center" data-testid="editor-file-drop-hint">
       <div className="flex items-center gap-2 rounded-full border border-sf-accent bg-sf-dark-900/95 px-4 py-2 text-xs text-sf-text-primary shadow-xl">
         <FileUp className="h-4 w-4 text-sf-accent" />Drop on a track to place it, on Assets to import, or anywhere to add it to the bin
       </div>
     </div>}
-    {notice && !dragging && <div role="status" className="pointer-events-none fixed inset-x-0 bottom-6 z-[80] flex justify-center" data-testid="editor-file-drop-notice">
+    {notice && !dragging && <div role="status" className="pointer-events-none fixed inset-x-0 bottom-6 z-80 flex justify-center" data-testid="editor-file-drop-notice">
       <div className="rounded-full border border-sf-dark-600 bg-sf-dark-900/95 px-4 py-2 text-xs text-sf-text-secondary shadow-xl">{notice}</div>
     </div>}
   </>

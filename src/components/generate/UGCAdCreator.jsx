@@ -205,7 +205,7 @@ const UGC_HUMAN_THEME_CSS = `
   .ugc-human-theme [class*="bg-sf-dark-800"] {
     background-color: #23211d !important;
   }
-  .ugc-human-theme [class*="bg-gradient-to-br"] {
+  .ugc-human-theme [class*="bg-linear-to-br"] {
     background: linear-gradient(135deg, #1b1a17 0%, #161512 56%, #23211d 100%) !important;
   }
   .ugc-human-theme [class*="text-sf-text-primary"] {
@@ -2904,7 +2904,7 @@ export default function UGCAdCreator({
               type="button"
               onClick={handleOpenYoloAdCustomKeyframeWorkflowInComfyUi}
               disabled={!canOpenCustomKeyframeWorkflow}
-              className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-accent/50 bg-sf-accent/10 px-2 py-1.5 text-[10px] font-semibold text-sf-accent transition-colors hover:bg-sf-accent/20 disabled:cursor-not-allowed disabled:border-sf-dark-600 disabled:bg-sf-dark-800 disabled:text-sf-text-muted"
+              className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-accent/50 bg-sf-accent/10 px-2 py-1.5 text-[10px] font-semibold text-sf-accent transition-colors hover:bg-sf-accent/20 disabled:cursor-not-allowed disabled:border-sf-dark-600 disabled:bg-sf-dark-800 disabled:text-sf-text-muted"
               title={customKeyframeWorkflowLoaded ? 'Open the loaded custom workflow in the embedded ComfyUI tab.' : 'Load the starter workflow and open it in the embedded ComfyUI tab.'}
             >
               <ExternalLink className="h-3 w-3" />
@@ -2913,7 +2913,7 @@ export default function UGCAdCreator({
             <button
               type="button"
               onClick={handleImportYoloAdCustomKeyframeWorkflow}
-              className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
+              className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
               title="Import the API JSON you exported from ComfyUI."
             >
               <Clipboard className="h-3 w-3" />
@@ -2922,7 +2922,7 @@ export default function UGCAdCreator({
             <button
               type="button"
               onClick={handleClearYoloAdCustomKeyframeWorkflow}
-              className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-muted transition-colors hover:border-red-500/60 hover:text-red-300"
+              className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-muted transition-colors hover:border-red-500/60 hover:text-red-300"
               title="Clear the loaded custom workflow."
             >
               <X className="h-3 w-3" />
@@ -2953,7 +2953,7 @@ export default function UGCAdCreator({
                 type="button"
                 onClick={handleInstallYoloMusicCustomKeyframeBridge}
                 disabled={!canInstallBridge || yoloCustomKeyframeBridgeBusy}
-                className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-accent/50 bg-sf-accent/10 px-2 py-1.5 text-[10px] font-semibold text-sf-accent transition-colors hover:bg-sf-accent/20 disabled:cursor-not-allowed disabled:border-sf-dark-600 disabled:bg-sf-dark-800 disabled:text-sf-text-muted"
+                className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-accent/50 bg-sf-accent/10 px-2 py-1.5 text-[10px] font-semibold text-sf-accent transition-colors hover:bg-sf-accent/20 disabled:cursor-not-allowed disabled:border-sf-dark-600 disabled:bg-sf-dark-800 disabled:text-sf-text-muted"
                 title={bridgeState === 'unavailable' ? 'Choose a ComfyUI folder or configure the launcher first.' : 'Install the bundled Drama Studio Bridge into ComfyUI custom_nodes.'}
               >
                 {yoloCustomKeyframeBridgeBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
@@ -2963,7 +2963,7 @@ export default function UGCAdCreator({
                 type="button"
                 onClick={() => handleCheckYoloMusicCustomKeyframeBridge?.({ silent: false })}
                 disabled={yoloCustomKeyframeBridgeBusy || typeof handleCheckYoloMusicCustomKeyframeBridge !== 'function'}
-                className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-50"
                 title="Re-check whether the bridge is installed."
               >
                 <RefreshCw className={`h-3 w-3 ${yoloCustomKeyframeBridgeBusy ? 'animate-spin' : ''}`} />
@@ -3334,7 +3334,7 @@ export default function UGCAdCreator({
               <div className="text-2xl" aria-hidden="true">🧴</div>
               <div className="mt-2 text-sm font-semibold text-[#f1efe8]">The Product</div>
               <p className="mt-1 text-[11px] leading-4 text-[#95927f]">Packaging shots, close-ups, app screens - anything that locks the product identity.</p>
-              <select value={productAssetId} onChange={(e) => setProductAssetId(e.target.value)} className="mt-3 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none">
+              <select value={productAssetId} onChange={(e) => setProductAssetId(e.target.value)} className="mt-3 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden">
                 <option value="">No product asset selected</option>
                 {imageAssets.map((asset) => <option key={`easy-product-${asset.id}`} value={asset.id}>{asset.name}</option>)}
               </select>
@@ -3349,7 +3349,7 @@ export default function UGCAdCreator({
                 </label>
               </div>
               <p className="mt-1 text-[11px] leading-4 text-[#95927f]">Creator or avatar image with outfit, expressions, social-camera personality.</p>
-              <select disabled={noVisibleTalent} value={talentAssetId} onChange={(e) => setTalentAssetId(e.target.value)} className="mt-3 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none disabled:opacity-50">
+              <select disabled={noVisibleTalent} value={talentAssetId} onChange={(e) => setTalentAssetId(e.target.value)} className="mt-3 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden disabled:opacity-50">
                 <option value="">No creator asset selected</option>
                 {imageAssets.map((asset) => <option key={`easy-creator-${asset.id}`} value={asset.id}>{asset.name}</option>)}
               </select>
@@ -3358,7 +3358,7 @@ export default function UGCAdCreator({
               <div className="text-2xl" aria-hidden="true">🛁</div>
               <div className="mt-2 text-sm font-semibold text-[#f1efe8]">The Room</div>
               <p className="mt-1 text-[11px] leading-4 text-[#95927f]">Bathroom, kitchen, desk, gym - the world the phone lives in.</p>
-              <select value={environmentAssetId} onChange={(e) => setEnvironmentAssetId(e.target.value)} className="mt-3 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none">
+              <select value={environmentAssetId} onChange={(e) => setEnvironmentAssetId(e.target.value)} className="mt-3 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden">
                 <option value="">No room asset selected</option>
                 {imageAssets.map((asset) => <option key={`easy-environment-${asset.id}`} value={asset.id}>{asset.name}</option>)}
               </select>
@@ -3409,14 +3409,14 @@ export default function UGCAdCreator({
               <button
                 type="button"
                 onClick={() => setScriptViewMode('full')}
-                className={`rounded px-3 py-1.5 text-[11px] font-semibold ${scriptViewMode === 'full' ? 'bg-[#ff4b2e] text-white' : 'text-[#95927f] hover:text-[#f1efe8]'}`}
+                className={`rounded-sm px-3 py-1.5 text-[11px] font-semibold ${scriptViewMode === 'full' ? 'bg-[#ff4b2e] text-white' : 'text-[#95927f] hover:text-[#f1efe8]'}`}
               >
                 Full shot
               </button>
               <button
                 type="button"
                 onClick={() => setScriptViewMode('lines')}
-                className={`rounded px-3 py-1.5 text-[11px] font-semibold ${scriptViewMode === 'lines' ? 'bg-[#ff4b2e] text-white' : 'text-[#95927f] hover:text-[#f1efe8]'}`}
+                className={`rounded-sm px-3 py-1.5 text-[11px] font-semibold ${scriptViewMode === 'lines' ? 'bg-[#ff4b2e] text-white' : 'text-[#95927f] hover:text-[#f1efe8]'}`}
               >
                 Just the lines
               </button>
@@ -3436,7 +3436,7 @@ export default function UGCAdCreator({
                       <div className="mt-1 text-sm font-semibold text-[#f1efe8]">{shot.title}</div>
                       <div className="mt-1 text-[11px] text-[#95927f]">{shot.adBeat} / {shot.productMode} / {shot.shotType}</div>
                     </div>
-                    <label className="flex items-center gap-2 rounded border border-[#2e2c26] bg-[#100f0d] px-2 py-1 text-[10px] text-[#c9c6ba]">
+                    <label className="flex items-center gap-2 rounded-sm border border-[#2e2c26] bg-[#100f0d] px-2 py-1 text-[10px] text-[#c9c6ba]">
                       <input
                         type="checkbox"
                         checked={noLine}
@@ -3481,11 +3481,11 @@ export default function UGCAdCreator({
                   </div>
                   {scriptViewMode === 'full' && (
                     <div className="mt-3 grid gap-2 border-t border-[#2e2c26] pt-3 md:grid-cols-2">
-                      <div className="rounded border border-[#2e2c26] bg-[#100f0d] p-2">
+                      <div className="rounded-sm border border-[#2e2c26] bg-[#100f0d] p-2">
                         <div className="font-mono text-[9px] uppercase tracking-wider text-[#95927f]">Keyframe prompt</div>
                         <div className="mt-1 line-clamp-3 text-[11px] leading-4 text-[#c9c6ba]">{shot.keyframe}</div>
                       </div>
-                      <div className="rounded border border-[#2e2c26] bg-[#100f0d] p-2">
+                      <div className="rounded-sm border border-[#2e2c26] bg-[#100f0d] p-2">
                         <div className="font-mono text-[9px] uppercase tracking-wider text-[#95927f]">Motion prompt</div>
                         <div className="mt-1 line-clamp-3 text-[11px] leading-4 text-[#c9c6ba]">{shot.motion}</div>
                       </div>
@@ -3599,7 +3599,7 @@ export default function UGCAdCreator({
                       <select
                         value={voiceId}
                         onChange={(event) => setVoiceId(event.target.value)}
-                        className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
                       >
                         {VOICE_OPTIONS.map((option) => (
                           <option key={option} value={option}>{option}</option>
@@ -3611,7 +3611,7 @@ export default function UGCAdCreator({
                       <select
                         value={voiceModel}
                         onChange={(event) => setVoiceModel(event.target.value)}
-                        className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
                       >
                         {VOICE_MODEL_OPTIONS.map((option) => (
                           <option key={option.id} value={option.id}>{option.label}</option>
@@ -3701,7 +3701,7 @@ export default function UGCAdCreator({
                                   value={voiceDelivery[shot.id] || ''}
                                   onChange={(event) => setVoiceDelivery((prev) => ({ ...prev, [shot.id]: event.target.value }))}
                                   placeholder="Delivery, e.g. excited, breathless / skeptical / warm and amazed"
-                                  className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-1.5 text-[11px] text-sf-text-primary placeholder:italic placeholder:text-sf-text-muted/70 focus:border-sf-accent focus:outline-none"
+                                  className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-1.5 text-[11px] text-sf-text-primary placeholder:italic placeholder:text-sf-text-muted/70 focus:border-sf-accent focus:outline-hidden"
                                 />
                               )}
                               <div className="flex flex-wrap items-center gap-2">
@@ -3791,7 +3791,7 @@ export default function UGCAdCreator({
                 value={oneShotPrompt || ''}
                 onChange={(event) => { setScriptManuallyEdited(true); setDirectorScript(event.target.value) }}
                 rows={12}
-                className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs leading-relaxed text-sf-text-primary focus:border-sf-accent focus:outline-none"
+                className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs leading-relaxed text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
               />
             </label>
 
@@ -3935,7 +3935,7 @@ export default function UGCAdCreator({
                         ) : (
                           <>
                             {cardState.state === 'generating' && (
-                              <span className="absolute inset-0 animate-pulse bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+                              <span className="absolute inset-0 animate-pulse bg-linear-to-r from-transparent via-white/10 to-transparent" />
                             )}
                             <span className={`phone-fill ${fillClass}`}>
                               {cardState.label}
@@ -3974,7 +3974,7 @@ export default function UGCAdCreator({
                       value={selectedShotRow.shot.imageBeat || selectedShotRow.shot.beat || ''}
                       onChange={(e) => handleYoloShotImageBeatChange(selectedShotRow.scene.id, selectedShotRow.shot.id, e.target.value)}
                       rows={4}
-                      className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none"
+                      className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
                     />
                   </label>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -4093,7 +4093,7 @@ export default function UGCAdCreator({
                     ) : (
                       <>
                         {cardState.state === 'generating' && (
-                          <span className="absolute inset-0 animate-pulse bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+                          <span className="absolute inset-0 animate-pulse bg-linear-to-r from-transparent via-white/10 to-transparent" />
                         )}
                         <span className={`phone-fill ${fillClass}`}>
                           {cardState.label}
@@ -4130,7 +4130,7 @@ export default function UGCAdCreator({
                   value={selectedVideoRow.shot.videoBeat || selectedVideoRow.shot.beat || ''}
                   onChange={(e) => handleYoloShotVideoBeatChange(selectedVideoRow.scene.id, selectedVideoRow.shot.id, e.target.value)}
                   rows={4}
-                  className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none"
+                  className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
                 />
               </label>
               <div className="mt-3 flex flex-wrap items-center gap-2">

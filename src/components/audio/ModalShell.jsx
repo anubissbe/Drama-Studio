@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 
-export const buttonClass = 'rounded border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary disabled:opacity-40 hover:bg-sf-dark-700'
+export const buttonClass = 'rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary disabled:opacity-40 hover:bg-sf-dark-700'
 // Text on solid lime is always charcoal (sf-accent-on).
-export const primaryButtonClass = 'rounded px-3 py-2 text-xs font-medium bg-sf-accent text-sf-accent-on hover:bg-sf-accent-hover disabled:opacity-40'
-export const fieldClass = 'block w-full rounded bg-sf-dark-800 border border-sf-dark-600 p-2 text-xs text-sf-text-primary'
+export const primaryButtonClass = 'rounded-sm px-3 py-2 text-xs font-medium bg-sf-accent text-sf-accent-on hover:bg-sf-accent-hover disabled:opacity-40'
+export const fieldClass = 'block w-full rounded-sm bg-sf-dark-800 border border-sf-dark-600 p-2 text-xs text-sf-text-primary'
 
 /** Modal with Escape, a Tab focus trap and keyboard isolation, so timeline
  * shortcuts (Delete, cut, Undo) cannot fire behind it. Focus returns on close. */
@@ -30,7 +30,7 @@ export default function ModalShell({ title, titleId, onClose, children, footer, 
       if (previousFocus?.isConnected) previousFocus.focus()
     }
   }, [])
-  return createPortal(<div className="fixed inset-0 z-[1500] flex items-center justify-center bg-black/70 p-5"
+  return createPortal(<div className="fixed inset-0 z-1500 flex items-center justify-center bg-black/70 p-5"
     onMouseDown={event => event.stopPropagation()}>
     <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} data-testid={testId}
       className={`w-full ${wide ? 'max-w-3xl' : 'max-w-xl'} max-h-[90vh] flex flex-col rounded-xl border border-sf-dark-600 bg-sf-dark-900 text-sf-text-primary shadow-2xl`}

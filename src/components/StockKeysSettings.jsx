@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { getStockApiKey, setStockApiKey } from '../services/pexelsSettings'
 import { STOCK_PROVIDERS } from '../services/stockProviders'
 
-const inputClass = 'w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-3 py-2 text-sm text-sf-text-primary placeholder-sf-text-muted focus:outline-none focus:border-sf-accent'
+const inputClass = 'w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-3 py-2 text-sm text-sf-text-primary placeholder-sf-text-muted focus:outline-hidden focus:border-sf-accent'
 
 /** Settings › Stock: keys for the extra providers (Pexels has its own field
  * above) and the list of sources that need no key. Saved on blur. */
@@ -32,7 +32,7 @@ export default function StockKeysSettings() {
       <p className="text-[10px] text-sf-text-muted mt-1">Free at{' '}
         <a href={provider.keyUrl} target="_blank" rel="noopener noreferrer" className="text-sf-accent hover:underline">{provider.keyUrl.replace(/^https:\/\//, '')}</a>. {provider.note}</p>
     </div>)}
-    <div className="rounded border border-sf-dark-700 p-3 text-[11px] text-sf-text-secondary">
+    <div className="rounded-sm border border-sf-dark-700 p-3 text-[11px] text-sf-text-secondary">
       <p className="mb-1 font-medium text-sf-text-primary">No key needed</p>
       <ul className="space-y-1 text-[10px] text-sf-text-muted">
         {free.map(provider => <li key={provider.id}><span className="text-sf-text-secondary">{provider.label}:</span> {provider.note}</li>)}

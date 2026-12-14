@@ -170,14 +170,14 @@ export default function ProjectSyncSettings() {
           {t('projectSync.help', undefined, 'Move projects between your PCs through a folder both can reach, such as OneDrive, Dropbox or a USB drive. Nothing is overwritten without asking.')}
         </p>
         <div className="mt-2 flex gap-2">
-          <div className="flex-1 min-w-0 bg-sf-dark-800 border border-sf-dark-600 rounded px-3 py-2 text-xs text-sf-text-primary truncate">
+          <div className="flex-1 min-w-0 bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-3 py-2 text-xs text-sf-text-primary truncate">
             {folder || t('common.notSet', undefined, 'Not set')}
           </div>
           <button
             type="button"
             onClick={chooseFolder}
             disabled={Boolean(busy)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-sf-dark-700 hover:bg-sf-dark-600 rounded text-xs text-sf-text-secondary transition-colors flex-shrink-0 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-2 bg-sf-dark-700 hover:bg-sf-dark-600 rounded-sm text-xs text-sf-text-secondary transition-colors shrink-0 disabled:opacity-50"
           >
             <FolderOpen className="w-3.5 h-3.5" />
             {folder ? t('common.change', undefined, 'Change') : t('projectSync.choose', undefined, 'Choose folder')}
@@ -193,7 +193,7 @@ export default function ProjectSyncSettings() {
               onClick={() => { void send() }}
               disabled={Boolean(busy) || !openPath}
               title={openPath ? undefined : t('projectSync.openFirst', undefined, 'Open a project to send it.')}
-              className="inline-flex items-center gap-1.5 rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-accent-on hover:bg-sf-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-accent-on hover:bg-sf-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy === 'send' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
               {t('projectSync.send', undefined, 'Send to sync folder')}
@@ -202,7 +202,7 @@ export default function ProjectSyncSettings() {
               type="button"
               onClick={() => { void refresh() }}
               disabled={Boolean(busy)}
-              className="inline-flex items-center gap-1.5 rounded bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary hover:bg-sf-dark-600 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-sm bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary hover:bg-sf-dark-600 disabled:opacity-50"
             >
               <RefreshCcw className="w-3.5 h-3.5" />
               {t('projectSync.refresh', undefined, 'Refresh')}
@@ -213,23 +213,23 @@ export default function ProjectSyncSettings() {
           )}
 
           {conflict && (
-            <div className="rounded border border-sf-warning/40 bg-sf-warning/10 px-3 py-3" role="alert">
+            <div className="rounded-sm border border-sf-warning/40 bg-sf-warning/10 px-3 py-3" role="alert">
               <p className="text-xs text-sf-text-primary">
                 {conflict.status === 'remote-newer'
                   ? t('projectSync.remoteNewerAsk', { name: conflict.name, machine: conflict.machine || '?' }, 'The sync folder has a newer "{{name}}" from {{machine}}. Sending now would replace it.')
                   : t('projectSync.conflictAsk', { name: conflict.name, machine: conflict.machine || '?' }, '"{{name}}" changed on this PC and on {{machine}} since the last sync. Which version do you want?')}
               </p>
               <div className="mt-2 flex flex-wrap justify-end gap-2">
-                <button type="button" onClick={() => setConflict(null)} disabled={Boolean(busy)} className="rounded bg-sf-dark-800 px-3 py-1.5 text-xs text-sf-text-secondary hover:bg-sf-dark-700 disabled:opacity-50">
+                <button type="button" onClick={() => setConflict(null)} disabled={Boolean(busy)} className="rounded-sm bg-sf-dark-800 px-3 py-1.5 text-xs text-sf-text-secondary hover:bg-sf-dark-700 disabled:opacity-50">
                   {t('common.cancel', undefined, 'Cancel')}
                 </button>
-                <button type="button" onClick={() => resolve('keep-mine')} disabled={Boolean(busy)} className="rounded bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-primary hover:bg-sf-dark-600 disabled:opacity-50">
+                <button type="button" onClick={() => resolve('keep-mine')} disabled={Boolean(busy)} className="rounded-sm bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-primary hover:bg-sf-dark-600 disabled:opacity-50">
                   {t('projectSync.keepMine', undefined, 'Keep mine')}
                 </button>
-                <button type="button" onClick={() => resolve('take-theirs')} disabled={Boolean(busy)} className="rounded bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-primary hover:bg-sf-dark-600 disabled:opacity-50">
+                <button type="button" onClick={() => resolve('take-theirs')} disabled={Boolean(busy)} className="rounded-sm bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-primary hover:bg-sf-dark-600 disabled:opacity-50">
                   {t('projectSync.takeTheirs', undefined, 'Take theirs')}
                 </button>
-                <button type="button" onClick={() => resolve('keep-both')} disabled={Boolean(busy)} className="rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-accent-on hover:bg-sf-accent-hover disabled:opacity-50">
+                <button type="button" onClick={() => resolve('keep-both')} disabled={Boolean(busy)} className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-accent-on hover:bg-sf-accent-hover disabled:opacity-50">
                   {t('projectSync.keepBoth', undefined, 'Keep both')}
                 </button>
               </div>
@@ -247,7 +247,7 @@ export default function ProjectSyncSettings() {
             ) : remote.length === 0 ? (
               <p className="text-[11px] text-sf-text-muted">{t('projectSync.empty', undefined, 'No projects in the sync folder yet.')}</p>
             ) : (
-              <ul className="divide-y divide-sf-dark-800 rounded border border-sf-dark-700">
+              <ul className="divide-y divide-sf-dark-800 rounded-sm border border-sf-dark-700">
                 {remote.map((entry) => {
                   const [labelKey, labelFallback] = STATUS_LABELS[entry.status] || STATUS_LABELS['in-sync']
                   const canGet = entry.status === 'remote-only' || entry.status === 'remote-newer' || entry.status === 'conflict'
@@ -265,7 +265,7 @@ export default function ProjectSyncSettings() {
                         type="button"
                         onClick={() => { void get(entry) }}
                         disabled={Boolean(busy) || !canGet || !projectsDir}
-                        className="inline-flex items-center gap-1.5 rounded bg-sf-dark-700 px-2.5 py-1 text-[11px] text-sf-text-primary hover:bg-sf-dark-600 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="inline-flex items-center gap-1.5 rounded-sm bg-sf-dark-700 px-2.5 py-1 text-[11px] text-sf-text-primary hover:bg-sf-dark-600 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         {busy === entry.folder ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
                         {t('projectSync.get', undefined, 'Get')}

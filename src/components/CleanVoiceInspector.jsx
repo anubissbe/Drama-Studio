@@ -83,7 +83,7 @@ export default function CleanVoiceInspector({ clip }) {
         {STRENGTHS.map(option => (
           <button key={option.id} type="button" role="radio" aria-checked={strength === option.id}
             data-testid={`clean-voice-${option.id}`} disabled={!desktop || busy} onClick={() => chooseStrength(option.id)}
-            className={`rounded px-1 py-1 text-[10px] disabled:opacity-40 ${strength === option.id
+            className={`rounded-sm px-1 py-1 text-[10px] disabled:opacity-40 ${strength === option.id
               ? 'bg-sf-accent text-sf-accent-on' : 'bg-sf-dark-800 text-sf-text-secondary hover:text-sf-text-primary'}`}>
             {option.label}
           </button>
@@ -102,7 +102,7 @@ export default function CleanVoiceInspector({ clip }) {
               <X className="h-3 w-3" aria-hidden="true" />Cancel
             </button>
           </div>
-          <div className="h-1 overflow-hidden rounded bg-sf-dark-600">
+          <div className="h-1 overflow-hidden rounded-sm bg-sf-dark-600">
             <div className="h-full bg-sf-accent transition-all" style={{ width: `${Math.max(2, Number(job.progress) || 0)}%` }} />
           </div>
         </div>

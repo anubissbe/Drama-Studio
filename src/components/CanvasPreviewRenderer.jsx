@@ -2252,7 +2252,7 @@ function CanvasPreviewRenderer({
     {compoundRenderErrors?.length > 0 && <div
       role="alert"
       data-testid="compound-preview-error"
-      className="absolute inset-x-2 top-2 z-20 rounded border border-red-400/60 bg-black/90 p-2 text-xs text-red-200"
+      className="absolute inset-x-2 top-2 z-20 rounded-sm border border-red-400/60 bg-black/90 p-2 text-xs text-red-200"
     >{compoundRenderErrors.join(' ')}</div>}
     </>
   )

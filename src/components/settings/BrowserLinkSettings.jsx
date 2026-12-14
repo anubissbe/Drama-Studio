@@ -54,8 +54,8 @@ export default function BrowserLinkSettings() {
       Perplexity or Manus and the Companion fills it in for you to review. The prompt never goes into the web address.
     </p>
 
-    <div className="flex items-start gap-2 rounded border border-sf-dark-700 p-3 text-xs" data-testid="browser-link-status">
-      <span className={`mt-1 inline-block h-2 w-2 flex-shrink-0 rounded-full ${ready ? 'bg-sf-accent' : 'bg-sf-dark-500'}`} aria-hidden="true" />
+    <div className="flex items-start gap-2 rounded-sm border border-sf-dark-700 p-3 text-xs" data-testid="browser-link-status">
+      <span className={`mt-1 inline-block h-2 w-2 shrink-0 rounded-full ${ready ? 'bg-sf-accent' : 'bg-sf-dark-500'}`} aria-hidden="true" />
       <span className="text-sf-text-secondary">{statusText}</span>
     </div>
 
@@ -73,7 +73,7 @@ export default function BrowserLinkSettings() {
           </button>
         </div>
         : <ul className="space-y-2" data-testid="browser-link-paired">
-          {status.paired.map((browser) => <li key={browser.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-sf-dark-700 px-3 py-2" data-testid="browser-link-paired-item">
+          {status.paired.map((browser) => <li key={browser.id} className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-sf-dark-700 px-3 py-2" data-testid="browser-link-paired-item">
             <div className="min-w-0 text-xs">
               <p className="text-sf-text-primary">{browser.browser}{browser.extVersion ? ` · Companion ${browser.extVersion}` : ''}</p>
               <p className="text-[10px] text-sf-text-muted">
@@ -92,7 +92,7 @@ export default function BrowserLinkSettings() {
         </ul>}
     </div>
 
-    <details className="rounded border border-sf-dark-700 p-3 text-xs">
+    <details className="rounded-sm border border-sf-dark-700 p-3 text-xs">
       <summary className="cursor-pointer text-sf-text-secondary">Developer: extension IDs</summary>
       <div className="mt-2 space-y-2">
         <p className="text-[11px] text-sf-text-muted">

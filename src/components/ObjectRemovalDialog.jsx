@@ -197,7 +197,7 @@ export default function ObjectRemovalDialog({ clipId, onClose }) {
       onContextMenu={(event) => { event.preventDefault(); event.stopPropagation() }}>
       <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="object-removal-title" data-testid="object-removal-dialog" tabIndex={-1}
         className="flex max-h-[90vh] w-full min-w-0 max-w-xl flex-col overflow-hidden rounded-lg border border-sf-dark-600 bg-sf-dark-800 text-sf-text-primary shadow-2xl">
-        <header className="flex flex-shrink-0 items-start gap-3 border-b border-sf-dark-700 px-4 py-3">
+        <header className="flex shrink-0 items-start gap-3 border-b border-sf-dark-700 px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 id="object-removal-title" className="flex items-center gap-1.5 text-sm font-medium"><Eraser className="h-4 w-4 text-sf-accent" />Remove an object</h2>
             <p className="mt-1 text-xs leading-relaxed text-sf-text-muted">Paint an object out of “{clip?.name || 'this clip'}” with Wan VACE on your ComfyUI. The original stays in the project.</p>
@@ -205,7 +205,7 @@ export default function ObjectRemovalDialog({ clipId, onClose }) {
           <button type="button" onClick={onClose} disabled={busy} aria-label="Close object removal" className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40"><X className="h-4 w-4" /></button>
         </header>
         <div className="min-h-0 space-y-4 overflow-y-auto px-4 py-4 text-xs">
-          <div className="relative overflow-hidden rounded border border-sf-dark-600 bg-black" data-testid="object-removal-frame">
+          <div className="relative overflow-hidden rounded-sm border border-sf-dark-600 bg-black" data-testid="object-removal-frame">
             {asset?.url
               ? <video ref={videoRef} src={asset.url} muted playsInline preload="auto" className="block max-h-64 w-full object-contain" />
               : <div className="flex h-40 items-center justify-center text-sf-text-muted">No preview available</div>}
@@ -225,10 +225,10 @@ export default function ObjectRemovalDialog({ clipId, onClose }) {
                     onChange={(event) => { setTextPrompt(event.target.value); setMaskSource('text'); setError('') }}
                     onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void previewMask() } }}
                     placeholder="e.g. red car, boom microphone, person on the left"
-                    className="min-w-0 flex-1 rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 disabled:opacity-50" />
+                    className="min-w-0 flex-1 rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 disabled:opacity-50" />
                   <button type="button" data-testid="object-removal-preview" onClick={previewMask}
                     disabled={!editable || maskSource !== 'text' || !mask.ok || !livePlan.ok}
-                    className="flex items-center gap-1 rounded border border-sf-dark-600 px-2 py-1.5 hover:bg-sf-dark-700 disabled:opacity-40">
+                    className="flex items-center gap-1 rounded-sm border border-sf-dark-600 px-2 py-1.5 hover:bg-sf-dark-700 disabled:opacity-40">
                     <Eye className="h-3 w-3" />Preview mask
                   </button>
                 </span>
@@ -249,7 +249,7 @@ export default function ObjectRemovalDialog({ clipId, onClose }) {
             </label>
           </fieldset>
 
-          <div data-testid="object-removal-summary" className="space-y-1.5 rounded border border-sf-dark-600 bg-sf-dark-900/50 px-3 py-2.5 leading-relaxed">
+          <div data-testid="object-removal-summary" className="space-y-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-900/50 px-3 py-2.5 leading-relaxed">
             {plan.ok ? <>
               <p>Processes {formatSeconds(plan.segmentSeconds)} of source video ({plan.frameCount} frames, the clip plus transition handles) at {plan.width}×{plan.height}. Only the masked area changes; the rest keeps its full quality.</p>
               <p className="text-sf-text-muted">Runs locally on your GPU and takes a few minutes. Free, no credits.</p>
@@ -259,15 +259,15 @@ export default function ObjectRemovalDialog({ clipId, onClose }) {
 
           {(status || error) && (
             <p role={error ? 'alert' : 'status'} aria-live="polite" data-testid="object-removal-status"
-              className={`rounded border px-3 py-2 leading-relaxed ${error ? 'border-amber-500/30 bg-amber-500/10 text-amber-200' : 'border-sf-dark-600 text-sf-text-muted'}`}>
+              className={`rounded-sm border px-3 py-2 leading-relaxed ${error ? 'border-amber-500/30 bg-amber-500/10 text-amber-200' : 'border-sf-dark-600 text-sf-text-muted'}`}>
               {busy && <Loader2 className="mr-1 inline h-3 w-3 animate-spin" />}{error || status}
             </p>
           )}
         </div>
-        <footer className="flex flex-shrink-0 flex-wrap justify-end gap-2 border-t border-sf-dark-700 px-4 py-3">
+        <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-sf-dark-700 px-4 py-3">
           {showShapeCleanup && (
             <button type="button" data-testid="object-removal-clear-shape" onClick={removeMarkingShape}
-              className="mr-auto rounded border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">Remove the shape mask from the clip</button>
+              className="mr-auto rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">Remove the shape mask from the clip</button>
           )}
           <button type="button" onClick={onClose} disabled={busy} className="rounded border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700 disabled:opacity-40">
             {phase === 'ready' ? 'Keep take only' : phase === 'applied' ? 'Done' : 'Cancel'}

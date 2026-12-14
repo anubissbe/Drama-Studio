@@ -94,14 +94,14 @@ test('DevTools are off in packaged builds unless support opts in', () => {
 
 test('the renderer CSP is wired into the production build', () => {
   assert.match(planItemStatus(3), /^Shipped/)
-  const vite = read('vite.config.js')
+  const vite = read('vite.config.mjs')
   assert.match(vite, /import contentSecurityPolicy from '\.\/scripts\/vite-csp-plugin\.mjs'/)
   assert.match(vite, /plugins:\s*\[[^\]]*contentSecurityPolicy\(\)/)
   assert.match(read('scripts/vite-csp-plugin.mjs'), /apply: 'build'/)
 })
 
 test('source maps stay out of the package', () => {
-  assert.match(read('vite.config.js'), /sourcemap: isElectron \? false : true/)
+  assert.match(read('vite.config.mjs'), /sourcemap: isElectron \? false : true/)
   assert.ok(pkg.build.files.includes('!**/*.map'))
   assert.match(read('scripts/package-content-gate.cjs'), /source maps are not shipped/)
 })

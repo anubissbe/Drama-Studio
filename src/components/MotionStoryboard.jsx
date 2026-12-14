@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Film, Image as ImageIcon, RefreshCw, Sparkles, X } from 'lucide-react'
 import { moveShot, removeShot, setSceneOverlay, setSceneSeconds, shotChoices, shotThumbnail, swapShot } from '../utils/motion/storyboard.mjs'
 
-const iconButton = 'inline-flex h-6 w-6 items-center justify-center rounded text-sf-text-muted transition-colors hover:bg-sf-dark-600 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-30'
-const field = 'rounded-md border border-sf-dark-600 bg-sf-dark-900 px-2 py-1 text-xs text-sf-text-primary placeholder:text-sf-text-muted focus:border-sf-accent focus:outline-none'
+const iconButton = 'inline-flex h-6 w-6 items-center justify-center rounded-sm text-sf-text-muted transition-colors hover:bg-sf-dark-600 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-30'
+const field = 'rounded-md border border-sf-dark-600 bg-sf-dark-900 px-2 py-1 text-xs text-sf-text-primary placeholder:text-sf-text-muted focus:border-sf-accent focus:outline-hidden'
 
 /** Text or number field that saves on blur or Enter, so typing is never cut short. */
 function DraftField({ value, onCommit, ...props }) {
@@ -23,7 +23,7 @@ function Thumb({ item, asset }) {
   const thumb = shotThumbnail(asset)
   const Icon = item?.type === 'image' ? ImageIcon : Film
   return (
-    <div className="flex aspect-video w-full items-center justify-center overflow-hidden rounded bg-sf-dark-800">
+    <div className="flex aspect-video w-full items-center justify-center overflow-hidden rounded-sm bg-sf-dark-800">
       {thumb.url
         ? <img src={thumb.url} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" draggable={false} />
         : <Icon className="h-5 w-5 text-sf-text-muted" />}
@@ -94,7 +94,7 @@ export default function MotionStoryboard({ plan, inventory, assetsById, tr, onEd
                       <span className="truncate text-[10px]" title={shot.note ? `${item.name} · ${shot.note}` : item.name}>{item.name}</span>
                     </>
                   ) : (
-                    <div className="flex aspect-video w-full flex-col items-center justify-center gap-1 rounded bg-amber-500/5 px-1.5 text-center">
+                    <div className="flex aspect-video w-full flex-col items-center justify-center gap-1 rounded-sm bg-amber-500/5 px-1.5 text-center">
                       <span className="line-clamp-2 text-[10px] text-amber-200" title={shot.need}>{tr('needs', undefined, 'Needs')}: {shot.need}</span>
                       <button type="button" className="inline-flex items-center gap-1 text-[10px] text-sf-accent hover:underline disabled:opacity-40" disabled={disabled}
                         onClick={() => onMakeInGenerate(shot.need)} data-testid="motion-shot-generate"><Sparkles className="h-3 w-3" />{s('makeInGenerate', undefined, 'Make it in Generate')}</button>

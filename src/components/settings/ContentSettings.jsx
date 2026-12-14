@@ -72,7 +72,7 @@ export default function ContentSettings() {
               type="button"
               data-testid="mature-content-confirm"
               onClick={() => { setConfirming(false); void setEnabled(true, { confirmed: true }) }}
-              className="inline-flex items-center gap-1.5 rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-dark-950 transition-colors hover:bg-sf-accent-hover"
+              className="inline-flex items-center gap-1.5 rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-dark-950 transition-colors hover:bg-sf-accent-hover"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
               {t('settings.content.confirmAction', undefined, 'I am 18 or older — turn it on')}
@@ -80,7 +80,7 @@ export default function ContentSettings() {
             <button
               type="button"
               onClick={() => setConfirming(false)}
-              className="rounded bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600"
+              className="rounded-sm bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600"
             >
               {t('common.cancel', undefined, 'Cancel')}
             </button>

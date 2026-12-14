@@ -109,7 +109,7 @@ export default function BezierEasingEditor({ value, onChange }) {
       <svg
         ref={svgRef}
         viewBox={`0 0 ${PLOT_SIZE} ${PLOT_SIZE}`}
-        className="w-full rounded border border-sf-dark-600 bg-sf-dark-950 touch-none"
+        className="w-full rounded-sm border border-sf-dark-600 bg-sf-dark-950 touch-none"
         style={{ aspectRatio: '1 / 1' }}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -170,7 +170,7 @@ export default function BezierEasingEditor({ value, onChange }) {
               step="0.05"
               value={Number(Number(val).toFixed(3))}
               onChange={handleNumberChange(key)}
-              className="w-full px-1 py-0.5 rounded text-[10px] border border-sf-dark-600 bg-sf-dark-800 text-sf-text-secondary focus:outline-none focus:ring-1 focus:ring-sf-accent/60"
+              className="w-full px-1 py-0.5 rounded-sm text-[10px] border border-sf-dark-600 bg-sf-dark-800 text-sf-text-secondary focus:outline-hidden focus:ring-1 focus:ring-sf-accent/60"
             />
           </label>
         ))}
@@ -182,7 +182,7 @@ export default function BezierEasingEditor({ value, onChange }) {
             key={preset.id}
             type="button"
             onClick={() => commit(preset.points)}
-            className="px-1.5 py-0.5 rounded text-[10px] border border-sf-dark-600 bg-sf-dark-800 text-sf-text-secondary hover:border-sf-accent hover:text-sf-text-primary transition-colors"
+            className="px-1.5 py-0.5 rounded-sm text-[10px] border border-sf-dark-600 bg-sf-dark-800 text-sf-text-secondary hover:border-sf-accent hover:text-sf-text-primary transition-colors"
           >
             {preset.label}
           </button>

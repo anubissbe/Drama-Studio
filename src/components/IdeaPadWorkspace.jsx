@@ -22,16 +22,16 @@ import IdeaBoard from './ideaPad/IdeaBoard'
 const SHORT_FILM_DRAFT_KEY = 'comfystudio-short-film-easy-mode-draft-v1'
 // Story Board (structured, the default) or Relationship map (free canvas).
 const IDEA_VIEW_KEY = 'drama-studio-idea-pad-view'
-const fieldClass = 'w-full rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none'
-const buttonClass = 'inline-flex items-center gap-1.5 rounded border border-sf-dark-600 bg-sf-dark-800 px-2.5 py-1.5 text-xs text-sf-text-primary hover:bg-sf-dark-700 disabled:opacity-40'
+const fieldClass = 'w-full rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden'
+const buttonClass = 'inline-flex items-center gap-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2.5 py-1.5 text-xs text-sf-text-primary hover:bg-sf-dark-700 disabled:opacity-40'
 
 const SCRIPT_FILE = /.(fountain|spmd|fdx|txt)$/i
 const MAX_SCRIPT_BYTES = 2 * 1024 * 1024
 
 const IdeaCard = memo(function IdeaCard({ data, selected }) {
   const isCharacter = data.kind === 'character'
-  return <div className={`w-56 rounded-lg border bg-sf-dark-800 px-3 py-2 shadow ${selected ? 'border-sf-accent' : 'border-sf-dark-600'}`}>
-    <Handle type="target" position={Position.Left} className="!bg-sf-dark-500" />
+  return <div className={`w-56 rounded-lg border bg-sf-dark-800 px-3 py-2 shadow-sm ${selected ? 'border-sf-accent' : 'border-sf-dark-600'}`}>
+    <Handle type="target" position={Position.Left} className="bg-sf-dark-500!" />
     <div className="flex items-start gap-2">
       {isCharacter
         ? <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sf-dark-700 text-sf-accent" title={IDEA_FIGURE_LABELS[data.figure || 'person']}>
@@ -42,12 +42,12 @@ const IdeaCard = memo(function IdeaCard({ data, selected }) {
           {!isCharacter && <IdeaKindIcon kind={data.kind} className="h-3 w-3 text-sf-accent" />}
           <span>{IDEA_NODE_LABELS[data.kind]}{data.role ? ` · ${data.role}` : ''}</span>
         </div>
-        <div className="text-xs font-medium text-sf-text-primary break-words">{data.title || 'Untitled'}</div>
+        <div className="text-xs font-medium text-sf-text-primary wrap-break-word">{data.title || 'Untitled'}</div>
       </div>
     </div>
-    {data.heading && <div className="mt-0.5 font-mono text-[9px] text-sf-text-secondary break-words">{data.heading}</div>}
-    {data.body && <div className="mt-1 line-clamp-3 text-[10px] text-sf-text-muted break-words">{data.body}</div>}
-    <Handle type="source" position={Position.Right} className="!bg-sf-accent" />
+    {data.heading && <div className="mt-0.5 font-mono text-[9px] text-sf-text-secondary wrap-break-word">{data.heading}</div>}
+    {data.body && <div className="mt-1 line-clamp-3 text-[10px] text-sf-text-muted wrap-break-word">{data.body}</div>}
+    <Handle type="source" position={Position.Right} className="bg-sf-accent!" />
   </div>
 })
 const nodeTypes = { idea: IdeaCard }
@@ -265,7 +265,7 @@ export default function IdeaPadWorkspace() {
         <div className="inline-flex rounded-md border border-sf-dark-600 bg-sf-dark-900 p-0.5" role="tablist" aria-label="Idea Pad view">
           {[['board', LayoutGrid, 'Story Board', 'Sections across, plotlines down: build the story in order'], ['map', Network, 'Relationship map', 'A free canvas to link characters, arcs and notes']].map(([id, Icon, label, tip]) => (
             <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)} title={tip} data-testid={`idea-pad-view-${id}`}
-              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs transition-colors ${view === id ? 'bg-sf-accent font-semibold text-sf-accent-on' : 'text-sf-text-secondary hover:bg-sf-dark-700 hover:text-sf-text-primary'}`}>
+              className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs transition-colors ${view === id ? 'bg-sf-accent font-semibold text-sf-accent-on' : 'text-sf-text-secondary hover:bg-sf-dark-700 hover:text-sf-text-primary'}`}>
               <Icon className="h-3.5 w-3.5" />{label}</button>
           ))}
         </div>
@@ -274,7 +274,7 @@ export default function IdeaPadWorkspace() {
           <Plus className="h-3 w-3 text-sf-text-muted" /><IdeaKindIcon kind={kind} className="h-3.5 w-3.5 text-sf-accent" />{IDEA_NODE_LABELS[kind]}</button>)}
         {view === 'map' && <label className="ml-2 flex items-center gap-1.5 text-[11px] text-sf-text-muted">New links
           <select value={linkLabel} onChange={event => setLinkLabel(event.target.value)} aria-label="Label for new links"
-            className="rounded border border-sf-dark-600 bg-sf-dark-800 px-1.5 py-1 text-xs text-sf-text-primary">
+            className="rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-1.5 py-1 text-xs text-sf-text-primary">
             {RELATIONSHIP_LABELS.map(label => <option key={label} value={label}>{label}</option>)}
           </select>
         </label>}
@@ -288,7 +288,7 @@ export default function IdeaPadWorkspace() {
           <button type="button" className={buttonClass} onClick={copyScript} title="Copy the connected story as a Fountain screenplay"><Clipboard className="h-3 w-3" />Copy script</button>
           <button type="button" className={buttonClass} onClick={saveScript}><Download className="h-3 w-3" />Save .fountain</button>
           <button type="button" data-testid="idea-pad-send-short-film" onClick={sendToShortFilm}
-            className="inline-flex items-center gap-1.5 rounded bg-sf-accent px-2.5 py-1.5 text-xs font-medium text-sf-accent-on hover:bg-sf-accent-hover"><Film className="h-3 w-3" />Send to Short Film</button>
+            className="inline-flex items-center gap-1.5 rounded-sm bg-sf-accent px-2.5 py-1.5 text-xs font-medium text-sf-accent-on hover:bg-sf-accent-hover"><Film className="h-3 w-3" />Send to Short Film</button>
         </div>
       </div>
       {view === 'board' && (pad.board || pad.nodes.length > 0) && <div className="min-h-0 flex-1">
@@ -318,7 +318,7 @@ export default function IdeaPadWorkspace() {
               ))}
             </div>
             <button type="button" data-testid="idea-pad-start-blank" onClick={() => { setPad(ensureBoard({ ...padRef.current, nodes: [], edges: [] })); setView('board') }}
-              className="mt-3 inline-flex items-center gap-1.5 rounded border border-sf-dark-600 bg-sf-dark-800 px-2.5 py-1.5 text-xs text-sf-text-primary hover:bg-sf-dark-700">
+              className="mt-3 inline-flex items-center gap-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2.5 py-1.5 text-xs text-sf-text-primary hover:bg-sf-dark-700">
               <LayoutGrid className="h-3 w-3 text-sf-accent" />Start blank: three acts, one plotline</button>
             <p className="mt-1">Drag from a card’s right dot to another card to link them. Use “leads to” for story order and labels like “loves” or “rivals” for relationships. Have a script already? Drop a <span className="text-sf-text-secondary">.fountain</span> file here, or use <span className="text-sf-text-secondary">AI prompt</span> to have ChatGPT write one.</p>
           </div>
@@ -333,7 +333,7 @@ export default function IdeaPadWorkspace() {
               <h3 className="text-xs font-semibold text-sf-text-primary">Write the script with ChatGPT (or any AI)</h3>
               <p className="mt-0.5 text-[10px] text-sf-text-muted">1. Copy the prompt. 2. Paste it into ChatGPT, Claude or Gemini. 3. Save the reply as <span className="font-mono">story.fountain</span>. 4. Drop it on this canvas.</p>
             </div>
-            <button type="button" onClick={() => setPromptOpen(false)} aria-label="Close" className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700"><X className="h-3.5 w-3.5" /></button>
+            <button type="button" onClick={() => setPromptOpen(false)} aria-label="Close" className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700"><X className="h-3.5 w-3.5" /></button>
           </header>
           <div className="space-y-2 overflow-y-auto px-3 py-2">
             <div className="flex items-center justify-between gap-2 text-[10px] text-sf-text-muted">
@@ -352,7 +352,7 @@ export default function IdeaPadWorkspace() {
           <footer className="flex items-center justify-end gap-2 border-t border-sf-dark-700 px-3 py-2">
             <button type="button" className={buttonClass} onClick={() => fileInput.current?.click()}><FileUp className="h-3 w-3" />Import the reply…</button>
             <button type="button" onClick={copyExternalPrompt} data-testid="idea-pad-ai-prompt-copy"
-              className="inline-flex items-center gap-1.5 rounded bg-sf-accent px-2.5 py-1.5 text-xs font-medium text-sf-accent-on hover:bg-sf-accent-hover"><Clipboard className="h-3 w-3" />{promptCopied ? 'Copied' : 'Copy prompt'}</button>
+              className="inline-flex items-center gap-1.5 rounded-sm bg-sf-accent px-2.5 py-1.5 text-xs font-medium text-sf-accent-on hover:bg-sf-accent-hover"><Clipboard className="h-3 w-3" />{promptCopied ? 'Copied' : 'Copy prompt'}</button>
           </footer>
         </section>}
       </div>
@@ -388,7 +388,7 @@ export default function IdeaPadWorkspace() {
               const active = (selectedNode.figure || 'person') === figure
               return <button key={figure} type="button" role="radio" aria-checked={active} title={IDEA_FIGURE_LABELS[figure]}
                 onClick={() => updateNode(selectedNode.id, { figure })} data-testid={`idea-figure-${figure}`}
-                className={`flex flex-col items-center gap-0.5 rounded border px-1 py-1.5 text-[9px] ${active ? 'border-sf-accent bg-sf-accent/15 text-sf-text-primary' : 'border-sf-dark-600 text-sf-text-muted hover:bg-sf-dark-700'}`}>
+                className={`flex flex-col items-center gap-0.5 rounded-sm border px-1 py-1.5 text-[9px] ${active ? 'border-sf-accent bg-sf-accent/15 text-sf-text-primary' : 'border-sf-dark-600 text-sf-text-muted hover:bg-sf-dark-700'}`}>
                 <FigureIcon figure={figure} className={`h-6 w-6 ${active ? 'text-sf-accent' : ''}`} />{IDEA_FIGURE_LABELS[figure]}</button>
             })}
           </div>
@@ -450,7 +450,7 @@ export default function IdeaPadWorkspace() {
         </div>}
         <button type="button" className={buttonClass} onClick={() => { setPad(current => removeIdeaNodes(current, [selectedNode.id])); setSelection({ node: null, edge: null }) }}><Trash2 className="h-3 w-3" />Delete card</button>
       </div>}
-      {message && <p role="status" className="text-xs text-sf-text-secondary break-words">{message}</p>}
+      {message && <p role="status" className="text-xs text-sf-text-secondary wrap-break-word">{message}</p>}
       <p className="text-[10px] text-sf-text-muted"><Send className="mr-1 inline h-3 w-3" />Saved with the project.</p>
     </aside>
   </div>

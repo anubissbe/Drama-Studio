@@ -98,10 +98,10 @@ function VideoCard({ item, onWatch, retryThumbnails }) {
   }, [retryThumbnails, thumbnailUrl])
 
   return (
-    <article className="group overflow-hidden rounded-xl border border-sf-dark-700 bg-sf-dark-900 shadow-sm transition-colors hover:border-sf-dark-500">
+    <article className="group overflow-hidden rounded-xl border border-sf-dark-700 bg-sf-dark-900 shadow-xs transition-colors hover:border-sf-dark-500">
       <button
         type="button"
-        className="relative block aspect-video w-full overflow-hidden bg-sf-dark-800 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sf-accent"
+        className="relative block aspect-video w-full overflow-hidden bg-sf-dark-800 text-left focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sf-accent"
         onClick={() => onWatch(item)}
         disabled={!youtubeId}
         aria-label={t('discover.actions.watch', { title: item.title }, `Watch ${item.title}`)}
@@ -116,11 +116,11 @@ function VideoCard({ item, onWatch, retryThumbnails }) {
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.025]"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-sf-dark-700 to-sf-dark-900">
+          <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-sf-dark-700 to-sf-dark-900">
             <KindIcon className="h-10 w-10 text-sf-text-muted" aria-hidden="true" />
           </div>
         )}
-        <span className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" aria-hidden="true" />
+        <span className="absolute inset-0 bg-linear-to-t from-black/55 via-transparent to-transparent" aria-hidden="true" />
         <span className="absolute inset-0 flex items-center justify-center bg-black/10 transition-colors group-hover:bg-black/25" aria-hidden="true">
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/95 text-sf-dark-950 shadow-lg transition-transform group-hover:scale-105">
             <Play className="ml-0.5 h-5 w-5 fill-current" />
@@ -151,7 +151,7 @@ function VideoCard({ item, onWatch, retryThumbnails }) {
         {item.tags?.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {item.tags.slice(0, 4).map((tag) => (
-              <span key={tag} className="rounded bg-sf-dark-800 px-2 py-0.5 text-[10px] text-sf-text-muted">
+              <span key={tag} className="rounded-sm bg-sf-dark-800 px-2 py-0.5 text-[10px] text-sf-text-muted">
                 {tag}
               </span>
             ))}
@@ -181,7 +181,7 @@ function VideoPlayerModal({ item, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-110 flex items-center justify-center bg-black/85 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="discover-player-title"
@@ -202,7 +202,7 @@ function VideoPlayerModal({ item, onClose }) {
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-sf-dark-600 bg-sf-dark-900 shadow-2xl outline-none"
+        className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-sf-dark-600 bg-sf-dark-900 shadow-2xl outline-hidden"
       >
         <div className="flex items-start gap-3 border-b border-sf-dark-700 px-4 py-3">
           <div className="min-w-0 flex-1">
@@ -219,7 +219,7 @@ function VideoPlayerModal({ item, onClose }) {
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-sf-text-muted transition-colors hover:bg-sf-dark-700 hover:text-sf-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-sf-accent"
+            className="rounded-lg p-2 text-sf-text-muted transition-colors hover:bg-sf-dark-700 hover:text-sf-text-primary focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sf-accent"
             aria-label={t('discover.actions.close', undefined, 'Close')}
           >
             <X className="h-5 w-5" />
@@ -249,7 +249,7 @@ function VideoPlayerModal({ item, onClose }) {
           <button
             type="button"
             onClick={() => { void openYouTubeExternally(youtubeId) }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-1.5 text-xs font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-sf-accent"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-1.5 text-xs font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sf-accent"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             {t('discover.actions.openYouTube', undefined, 'Open on YouTube')}
@@ -349,7 +349,7 @@ function SubmissionModal({ onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-110 flex items-center justify-center bg-black/85 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="discover-submit-title"
@@ -370,7 +370,7 @@ function SubmissionModal({ onClose }) {
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-sf-dark-600 bg-sf-dark-900 shadow-2xl outline-none"
+        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-sf-dark-600 bg-sf-dark-900 shadow-2xl outline-hidden"
       >
         <div className="flex items-start gap-3 border-b border-sf-dark-700 px-5 py-4">
           <div className="min-w-0 flex-1">
@@ -390,7 +390,7 @@ function SubmissionModal({ onClose }) {
             type="button"
             onClick={onClose}
             disabled={sending}
-            className="rounded-lg p-2 text-sf-text-muted transition-colors hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-sf-accent"
+            className="rounded-lg p-2 text-sf-text-muted transition-colors hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sf-accent"
             aria-label={t('discover.actions.close', undefined, 'Close')}
           >
             <X className="h-5 w-5" />
@@ -404,7 +404,7 @@ function SubmissionModal({ onClose }) {
               <h3
                 ref={successHeadingRef}
                 tabIndex={-1}
-                className="mt-4 text-base font-semibold text-sf-text-primary outline-none"
+                className="mt-4 text-base font-semibold text-sf-text-primary outline-hidden"
               >
                 {t('discover.submit.successTitle', undefined, 'Submitted for review')}
               </h3>
@@ -452,7 +452,7 @@ function SubmissionModal({ onClose }) {
                   value={form.youtubeUrl}
                   onChange={(event) => updateField('youtubeUrl', event.target.value)}
                   placeholder={t('discover.submit.youtubePlaceholder', undefined, 'https://www.youtube.com/watch?v=...')}
-                  className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary outline-none transition-colors placeholder:text-sf-text-muted focus:border-sf-accent"
+                  className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary outline-hidden transition-colors placeholder:text-sf-text-muted focus:border-sf-accent"
                 />
               </label>
 
@@ -467,7 +467,7 @@ function SubmissionModal({ onClose }) {
                   value={form.creator}
                   onChange={(event) => updateField('creator', event.target.value)}
                   placeholder={t('discover.submit.creatorPlaceholder', undefined, 'How should we credit you?')}
-                  className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary outline-none transition-colors placeholder:text-sf-text-muted focus:border-sf-accent"
+                  className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary outline-hidden transition-colors placeholder:text-sf-text-muted focus:border-sf-accent"
                 />
               </label>
 
@@ -478,7 +478,7 @@ function SubmissionModal({ onClose }) {
                 <select
                   value={form.category}
                   onChange={(event) => updateField('category', event.target.value)}
-                  className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary outline-none transition-colors focus:border-sf-accent"
+                  className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary outline-hidden transition-colors focus:border-sf-accent"
                 >
                   {SUBMISSION_CATEGORIES.map((category) => (
                     <option key={category} value={category}>
@@ -503,7 +503,7 @@ function SubmissionModal({ onClose }) {
                     undefined,
                     'Tell us briefly which parts of the project you made or edited in Drama Studio.',
                   )}
-                  className="w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary outline-none transition-colors placeholder:text-sf-text-muted focus:border-sf-accent"
+                  className="w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary outline-hidden transition-colors placeholder:text-sf-text-muted focus:border-sf-accent"
                 />
                 <span className="mt-1 block text-right text-[10px] text-sf-text-muted">
                   {form.description.length}/2500
@@ -521,7 +521,7 @@ function SubmissionModal({ onClose }) {
                   value={form.email}
                   onChange={(event) => updateField('email', event.target.value)}
                   placeholder={t('discover.submit.emailPlaceholder', undefined, 'you@example.com')}
-                  className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary outline-none transition-colors placeholder:text-sf-text-muted focus:border-sf-accent"
+                  className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary outline-hidden transition-colors placeholder:text-sf-text-muted focus:border-sf-accent"
                 />
               </label>
             </div>
@@ -673,7 +673,7 @@ export default function DiscoverWorkspace({ onClose }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-sf-dark-950">
-      <header className="flex-shrink-0 border-b border-sf-dark-700 bg-sf-dark-950/95 px-5 py-4">
+      <header className="shrink-0 border-b border-sf-dark-700 bg-sf-dark-950/95 px-5 py-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <h1 className="text-lg font-semibold text-sf-text-primary">
@@ -691,7 +691,7 @@ export default function DiscoverWorkspace({ onClose }) {
             <button
               type="button"
               onClick={() => setSubmissionOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-sf-accent/70 bg-sf-accent/25 px-4 py-2 text-xs font-semibold text-sf-text-primary shadow-md shadow-sf-accent/10 transition-colors hover:bg-sf-accent/35 focus:outline-none focus-visible:ring-2 focus-visible:ring-sf-accent focus-visible:ring-offset-2 focus-visible:ring-offset-sf-dark-950"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sf-accent/70 bg-sf-accent/25 px-4 py-2 text-xs font-semibold text-sf-text-primary shadow-md shadow-sf-accent/10 transition-colors hover:bg-sf-accent/35 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sf-accent focus-visible:ring-offset-2 focus-visible:ring-offset-sf-dark-950"
             >
               <Send className="h-3.5 w-3.5" aria-hidden="true" />
               {t('discover.actions.submit', undefined, 'Submit a YouTube video')}
@@ -700,7 +700,7 @@ export default function DiscoverWorkspace({ onClose }) {
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg border border-sf-dark-700 bg-sf-dark-800 p-2 text-sf-text-muted transition-colors hover:text-sf-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-sf-accent"
+                className="rounded-lg border border-sf-dark-700 bg-sf-dark-800 p-2 text-sf-text-muted transition-colors hover:text-sf-text-primary focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sf-accent"
                 aria-label={t('discover.actions.close', undefined, 'Close')}
               >
                 <X className="h-4 w-4" />
@@ -718,7 +718,7 @@ export default function DiscoverWorkspace({ onClose }) {
                 type="button"
                 onClick={() => setActiveSection(section)}
                 aria-current={active ? 'page' : undefined}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sf-accent ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sf-accent ${
                   active
                     ? 'bg-sf-accent text-white'
                     : 'border border-sf-dark-700 bg-sf-dark-900 text-sf-text-muted hover:border-sf-dark-500 hover:text-sf-text-primary'
@@ -733,8 +733,8 @@ export default function DiscoverWorkspace({ onClose }) {
       </header>
 
       {showOfflineNotice && catalog && (
-        <div className="flex flex-shrink-0 items-center gap-2 border-b border-amber-400/20 bg-amber-400/10 px-5 py-2 text-xs text-amber-200" role="status">
-          <WifiOff className="h-3.5 w-3.5 flex-shrink-0" />
+        <div className="flex shrink-0 items-center gap-2 border-b border-amber-400/20 bg-amber-400/10 px-5 py-2 text-xs text-amber-200" role="status">
+          <WifiOff className="h-3.5 w-3.5 shrink-0" />
           <span className="min-w-0 flex-1">
             {t(
               'discover.states.offline',
@@ -746,7 +746,7 @@ export default function DiscoverWorkspace({ onClose }) {
             type="button"
             onClick={() => { void loadCatalog() }}
             disabled={loading}
-            className="inline-flex items-center gap-1 rounded px-2 py-1 font-medium text-amber-100 hover:bg-amber-300/10 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-sm px-2 py-1 font-medium text-amber-100 hover:bg-amber-300/10 disabled:opacity-50"
           >
             <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
             {t('discover.actions.retry', undefined, 'Retry')}

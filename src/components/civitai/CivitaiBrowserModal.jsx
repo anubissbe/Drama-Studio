@@ -40,8 +40,8 @@ import {
 const SEARCH_DEBOUNCE_MS = 400
 const PAGE_SIZE = 24
 
-const SEARCH_INPUT_CLASS = 'w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 pl-9 text-sm text-sf-text-primary placeholder-sf-text-muted focus:border-sf-accent focus:outline-none'
-const SELECT_CLASS = 'rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-xs text-sf-text-secondary focus:border-sf-accent focus:outline-none'
+const SEARCH_INPUT_CLASS = 'w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 pl-9 text-sm text-sf-text-primary placeholder-sf-text-muted focus:border-sf-accent focus:outline-hidden'
+const SELECT_CLASS = 'rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-xs text-sf-text-secondary focus:border-sf-accent focus:outline-hidden'
 
 const statLabel = (value) => {
   const count = Number(value) || 0
@@ -68,7 +68,7 @@ function LicenseBadge({ model, t }) {
       title={title}
       data-testid="civitai-license-badge"
       data-license={license.status}
-      className={`shrink-0 rounded px-1 py-px text-[9px] font-medium ${
+      className={`shrink-0 rounded-sm px-1 py-px text-[9px] font-medium ${
         allowed ? 'bg-sf-accent/15 text-sf-accent' : 'bg-sf-dark-700 text-sf-text-muted'
       }`}
     >
@@ -89,7 +89,7 @@ function FavoriteButton({ active, onToggle, t, className = '' }) {
       aria-label={label}
       title={label}
       data-testid="civitai-favorite-toggle"
-      className={`rounded p-1 transition-colors ${
+      className={`rounded-sm p-1 transition-colors ${
         active ? 'text-sf-accent' : 'text-sf-text-secondary hover:text-sf-text-primary'
       } ${className}`}
     >
@@ -127,12 +127,12 @@ function ModelCard({ model, nsfwEnabled, favorite, onToggleFavorite, onOpen, t }
             <span className="flex h-full w-full items-center justify-center text-[11px] text-sf-text-muted">{t('civitai.noPreview', undefined, 'No preview')}</span>
           )}
           {level !== 'None' && (
-            <span className="absolute left-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-200">
+            <span className="absolute left-1.5 top-1.5 rounded-sm bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-200">
               {t('civitai.nsfwBadge', undefined, 'NSFW')}
             </span>
           )}
           {flagged && (
-            <span className="absolute inset-x-1.5 bottom-1.5 rounded bg-black/75 px-2 py-1 text-[10px] text-sf-text-secondary">
+            <span className="absolute inset-x-1.5 bottom-1.5 rounded-sm bg-black/75 px-2 py-1 text-[10px] text-sf-text-secondary">
               {t('civitai.nsfwHidden', undefined, 'Hidden while the NSFW toggle is off')}
             </span>
           )}
@@ -172,12 +172,12 @@ function FileRow({ file, busy, installed, onInstall, onChooseFolder, t }) {
             {file.format && <span>{file.format}</span>}
             {file.fp && <span>{file.fp}</span>}
             {scanBadge(file.virusScan) && (
-              <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-1 text-emerald-300">
+              <span className="rounded-sm border border-emerald-500/40 bg-emerald-500/10 px-1 text-emerald-300">
                 {t('civitai.scanClean', undefined, 'Virus scan passed')}
               </span>
             )}
             {scanBadge(file.pickleScan) && (
-              <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-1 text-emerald-300">
+              <span className="rounded-sm border border-emerald-500/40 bg-emerald-500/10 px-1 text-emerald-300">
                 {t('civitai.pickleClean', undefined, 'Pickle scan passed')}
               </span>
             )}
@@ -199,7 +199,7 @@ function FileRow({ file, busy, installed, onInstall, onChooseFolder, t }) {
             type="button"
             onClick={() => onChooseFolder(file)}
             title={t('civitai.chooseFolderTitle', undefined, 'Install into a folder you pick')}
-            className="rounded border border-sf-dark-600 p-1 text-sf-text-secondary transition-colors hover:border-sf-dark-400 hover:text-sf-text-primary"
+            className="rounded-sm border border-sf-dark-600 p-1 text-sf-text-secondary transition-colors hover:border-sf-dark-400 hover:text-sf-text-primary"
           >
             <FolderOpen className="h-3.5 w-3.5" />
           </button>
@@ -209,7 +209,7 @@ function FileRow({ file, busy, installed, onInstall, onChooseFolder, t }) {
               disabled
               data-testid="civitai-installed"
               title={installed.path || undefined}
-              className="inline-flex items-center gap-1 rounded border border-sf-dark-600 px-2 py-1 text-[11px] font-medium text-sf-text-secondary"
+              className="inline-flex items-center gap-1 rounded-sm border border-sf-dark-600 px-2 py-1 text-[11px] font-medium text-sf-text-secondary"
             >
               <CheckCircle2 className="h-3 w-3" />
               {t('civitai.installed', undefined, 'Installed')}
@@ -219,7 +219,7 @@ function FileRow({ file, busy, installed, onInstall, onChooseFolder, t }) {
               type="button"
               onClick={() => onInstall(file)}
               disabled={busy}
-              className="inline-flex items-center gap-1 rounded bg-sf-accent px-2 py-1 text-[11px] font-medium text-sf-dark-950 transition-colors hover:bg-sf-accent-hover disabled:opacity-60"
+              className="inline-flex items-center gap-1 rounded-sm bg-sf-accent px-2 py-1 text-[11px] font-medium text-sf-dark-950 transition-colors hover:bg-sf-accent-hover disabled:opacity-60"
             >
               {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" />}
               {busy ? t('civitai.installing', undefined, 'Installing…') : t('civitai.install', undefined, 'Install')}
@@ -250,7 +250,7 @@ function ExampleRow({ image, nsfwEnabled, importState, onUsePrompt, onImportWork
   return (
     <li className="rounded-lg border border-sf-dark-700 bg-sf-dark-900/70 p-2" data-testid="civitai-example">
       <div className="flex gap-2">
-        <span className="relative block h-16 w-12 shrink-0 overflow-hidden rounded bg-sf-dark-800">
+        <span className="relative block h-16 w-12 shrink-0 overflow-hidden rounded-sm bg-sf-dark-800">
           {image.type === 'image' && image.url && !thumbFailed ? (
             <img
               src={image.url}
@@ -266,7 +266,7 @@ function ExampleRow({ image, nsfwEnabled, importState, onUsePrompt, onImportWork
         </span>
         <div className="min-w-0 flex-1">
           {image.hasPrompt ? (
-            <p className="line-clamp-3 break-words text-[10px] leading-snug text-sf-text-secondary" title={image.prompt}>{image.prompt}</p>
+            <p className="line-clamp-3 wrap-break-word text-[10px] leading-snug text-sf-text-secondary" title={image.prompt}>{image.prompt}</p>
           ) : (
             <p className="text-[10px] italic text-sf-text-muted">{t('civitai.examples.noPrompt', undefined, 'No prompt was saved with this image.')}</p>
           )}
@@ -279,7 +279,7 @@ function ExampleRow({ image, nsfwEnabled, importState, onUsePrompt, onImportWork
             type="button"
             data-testid="civitai-example-use-prompt"
             onClick={() => onUsePrompt(image)}
-            className="inline-flex items-center gap-1 rounded border border-sf-dark-600 px-2 py-0.5 text-[10px] text-sf-text-secondary transition-colors hover:border-sf-accent/60 hover:text-sf-text-primary"
+            className="inline-flex items-center gap-1 rounded-sm border border-sf-dark-600 px-2 py-0.5 text-[10px] text-sf-text-secondary transition-colors hover:border-sf-accent/60 hover:text-sf-text-primary"
           >
             <BookOpen className="h-3 w-3" />
             {t('civitai.examples.usePrompt', undefined, 'Use prompt')}
@@ -291,7 +291,7 @@ function ExampleRow({ image, nsfwEnabled, importState, onUsePrompt, onImportWork
             data-testid="civitai-example-import-workflow"
             disabled={importState.busy}
             onClick={() => onImportWorkflow(image)}
-            className="inline-flex items-center gap-1 rounded border border-sf-dark-600 px-2 py-0.5 text-[10px] text-sf-text-secondary transition-colors hover:border-sf-accent/60 hover:text-sf-text-primary disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-sm border border-sf-dark-600 px-2 py-0.5 text-[10px] text-sf-text-secondary transition-colors hover:border-sf-accent/60 hover:text-sf-text-primary disabled:opacity-50"
           >
             {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Workflow className="h-3 w-3" />}
             {t('civitai.examples.importWorkflow', undefined, 'Import workflow')}
@@ -652,7 +652,7 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
   return (
     <>
       <div
-        className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-5"
+        className="fixed inset-0 z-90 flex items-center justify-center bg-black/80 p-3 backdrop-blur-xs sm:p-5"
         onMouseDown={(event) => {
           if (event.currentTarget === event.target) onClose?.()
         }}
@@ -677,7 +677,7 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
             }
             trapDialogFocus(event, dialogRef.current)
           }}
-          className="flex h-full max-h-[900px] w-full max-w-[1400px] flex-col overflow-hidden rounded-2xl border border-sf-dark-600 bg-sf-dark-950 shadow-2xl outline-none"
+          className="flex h-full max-h-[900px] w-full max-w-[1400px] flex-col overflow-hidden rounded-2xl border border-sf-dark-600 bg-sf-dark-950 shadow-2xl outline-hidden"
         >
           <header className="flex shrink-0 items-center justify-between gap-3 border-b border-sf-dark-700 px-4 py-3">
             <div className="min-w-0">
@@ -703,7 +703,7 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded p-1.5 text-sf-text-muted transition-colors hover:bg-sf-dark-700 hover:text-sf-text-primary"
+                className="rounded-sm p-1.5 text-sf-text-muted transition-colors hover:bg-sf-dark-700 hover:text-sf-text-primary"
                 title={t('common.close', undefined, 'Close')}
               >
                 <X className="h-4 w-4" />
@@ -740,7 +740,7 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
                   onClick={() => { setBaseModelInput(''); setBaseModel('') }}
                   title={t('civitai.clearBaseModel', undefined, 'Clear base model')}
                   aria-label={t('civitai.clearBaseModel', undefined, 'Clear base model')}
-                  className="absolute right-1 rounded p-0.5 text-sf-text-muted hover:text-sf-text-primary"
+                  className="absolute right-1 rounded-sm p-0.5 text-sf-text-muted hover:text-sf-text-primary"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -904,7 +904,7 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
                     <button
                       type="button"
                       onClick={() => setDetail({ model: null, loading: false, error: '', versionId: 0 })}
-                      className="rounded p-1 text-sf-text-muted transition-colors hover:bg-sf-dark-700 hover:text-sf-text-primary"
+                      className="rounded-sm p-1 text-sf-text-muted transition-colors hover:bg-sf-dark-700 hover:text-sf-text-primary"
                       title={t('civitai.closeDetails', undefined, 'Close details')}
                     >
                       <X className="h-3.5 w-3.5" />
@@ -925,7 +925,7 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
                         id="civitai-version"
                         value={detail.versionId}
                         onChange={(event) => setDetail((current) => ({ ...current, versionId: Number(event.target.value) }))}
-                        className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-xs text-sf-text-secondary focus:border-sf-accent focus:outline-none"
+                        className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-xs text-sf-text-secondary focus:border-sf-accent focus:outline-hidden"
                       >
                         {(activeModel.versions || []).map((version) => (
                           <option key={version.id} value={version.id}>
@@ -960,9 +960,9 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
                   {install.fileId !== 0 && progress ? (
                     <div className="rounded-lg border border-sf-dark-700 bg-sf-dark-900 px-2.5 py-2">
                       <p className="truncate text-[10px] text-sf-text-secondary">{progress.message || progress.currentLabel}</p>
-                      <div className="mt-1 h-1.5 overflow-hidden rounded bg-sf-dark-700">
+                      <div className="mt-1 h-1.5 overflow-hidden rounded-sm bg-sf-dark-700">
                         <div
-                          className="h-full rounded bg-sf-accent transition-[width] duration-200"
+                          className="h-full rounded-sm bg-sf-accent transition-[width] duration-200"
                           style={{ width: `${Number.isFinite(progressPercent) ? progressPercent : 0}%` }}
                         />
                       </div>
@@ -994,7 +994,7 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
                             data-testid="civitai-import-workflow"
                             disabled={workflowImport.busy}
                             onClick={() => { void importInstalledWorkflow() }}
-                            className="mt-1.5 inline-flex items-center gap-1.5 rounded bg-sf-accent px-2.5 py-1 text-[11px] font-medium text-sf-accent-on disabled:opacity-50"
+                            className="mt-1.5 inline-flex items-center gap-1.5 rounded-sm bg-sf-accent px-2.5 py-1 text-[11px] font-medium text-sf-accent-on disabled:opacity-50"
                           >
                             {workflowImport.busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" />}
                             {t('civitai.workflowImportAction', undefined, 'Import into Drama Studio')}
@@ -1018,7 +1018,7 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
                             type="button"
                             data-testid="civitai-examples-load"
                             onClick={() => { void loadExamples(activeModel, activeVersion) }}
-                            className="mt-1.5 inline-flex items-center gap-1 rounded border border-sf-dark-600 px-2 py-1 text-[11px] text-sf-text-secondary transition-colors hover:border-sf-accent/60 hover:text-sf-text-primary"
+                            className="mt-1.5 inline-flex items-center gap-1 rounded-sm border border-sf-dark-600 px-2 py-1 text-[11px] text-sf-text-secondary transition-colors hover:border-sf-accent/60 hover:text-sf-text-primary"
                           >
                             <ImageIcon className="h-3 w-3" />
                             {t('civitai.examples.load', undefined, 'Show example prompts')}
@@ -1063,7 +1063,7 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
                   {activeVersion && (activeVersion.trainedWords || []).length > 0 && (
                     <div>
                       <p className="mb-1 text-[10px] uppercase tracking-wide text-sf-text-muted">{t('civitai.triggerWords', undefined, 'Trigger words')}</p>
-                      <p className="break-words text-[10px] text-sf-text-secondary">{activeVersion.trainedWords.join(', ')}</p>
+                      <p className="wrap-break-word text-[10px] text-sf-text-secondary">{activeVersion.trainedWords.join(', ')}</p>
                     </div>
                   )}
 
@@ -1077,7 +1077,7 @@ export default function CivitaiBrowserModal({ isOpen, onClose }) {
                   {(activeModel.tags || []).length > 0 && (
                     <p className="flex flex-wrap gap-1">
                       {activeModel.tags.slice(0, 12).map((tag) => (
-                        <span key={tag} className="rounded bg-sf-dark-800 px-1.5 py-0.5 text-[9px] text-sf-text-muted">{tag}</span>
+                        <span key={tag} className="rounded-sm bg-sf-dark-800 px-1.5 py-0.5 text-[9px] text-sf-text-muted">{tag}</span>
                       ))}
                     </p>
                   )}

@@ -764,7 +764,7 @@ function App() {
       />
 
       {showMediaPreparation && (
-        <div className="pointer-events-none fixed left-1/2 top-1/2 z-50 w-[min(420px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-sf-dark-600 bg-sf-dark-900/95 px-3 py-2 shadow-2xl shadow-black/40 backdrop-blur">
+        <div className="pointer-events-none fixed left-1/2 top-1/2 z-50 w-[min(420px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-sf-dark-600 bg-sf-dark-900/95 px-3 py-2 shadow-2xl shadow-black/40 backdrop-blur-sm">
           <div className="mb-1.5 flex items-center gap-2 text-xs">
             <Loader2 className="h-3.5 w-3.5 animate-spin text-sf-accent" />
             <span className="font-medium text-sf-text-primary">
@@ -803,7 +803,7 @@ function App() {
             return (
               <div
                 key={item.id}
-                className="rounded-xl border border-sf-dark-600 bg-sf-dark-900/95 p-3 shadow-2xl shadow-black/40 backdrop-blur"
+                className="rounded-xl border border-sf-dark-600 bg-sf-dark-900/95 p-3 shadow-2xl shadow-black/40 backdrop-blur-sm"
               >
                 <div className="mb-2 flex items-start gap-2 text-xs">
                   {!item.done && <Loader2 className="mt-0.5 h-3.5 w-3.5 animate-spin text-sf-accent" />}
@@ -837,7 +837,7 @@ function App() {
         {/* Docked AI assistant (left) */}
         {assistantOpen && assistantSide === 'left' && (
           <>
-            <div style={{ width: assistantWidth }} className="flex-shrink-0 min-h-0 border-r border-sf-dark-700" data-tour="assistant-panel">
+            <div style={{ width: assistantWidth }} className="shrink-0 min-h-0 border-r border-sf-dark-700" data-tour="assistant-panel">
               <ChatPanel variant="dock" onClose={() => setAssistantOpen(false)} onOpenSettings={openAssistantSettings} />
             </div>
             <ResizeHandle direction="horizontal" onResize={handleAssistantResize} />
@@ -854,7 +854,7 @@ function App() {
               under it) the user has no way to recover from inside the app.
               Reload remounts the iframe; Open-external pops it in the system
               browser as a fallback diagnostic. */}
-          <div className="flex items-center gap-2 px-3 py-1.5 border-b border-sf-dark-700 bg-sf-dark-900 text-xs text-sf-text-muted flex-shrink-0">
+          <div className="flex items-center gap-2 px-3 py-1.5 border-b border-sf-dark-700 bg-sf-dark-900 text-xs text-sf-text-muted shrink-0">
             <span className="font-mono truncate">{comfyIframeUrl || '—'}</span>
             {(comfySaveState.message || comfySaveState.error) && (
               <span className={`max-w-[420px] truncate ${comfySaveState.error ? 'text-sf-error' : 'text-emerald-300'}`}>
@@ -875,12 +875,12 @@ function App() {
                   ref={comfySaveNameInputRef}
                   autoFocus
                   placeholder="Workflow name"
-                  className="w-56 rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1 text-xs text-sf-text-primary outline-none placeholder:text-sf-text-muted focus:border-sf-accent"
+                  className="w-56 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1 text-xs text-sf-text-primary outline-hidden placeholder:text-sf-text-muted focus:border-sf-accent"
                 />
                 <button
                   type="button"
                   onClick={() => { void handleConfirmSaveComfyGraph() }}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-sf-accent/15 text-sf-accent hover:bg-sf-accent/25 transition-colors"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-sm bg-sf-accent/15 text-sf-accent hover:bg-sf-accent/25 transition-colors"
                 >
                   <BookmarkPlus className="w-3.5 h-3.5" />
                   Save
@@ -888,7 +888,7 @@ function App() {
                 <button
                   type="button"
                   onClick={handleCancelSaveComfyGraph}
-                  className="px-2 py-1 rounded hover:bg-sf-dark-700 hover:text-sf-text-primary transition-colors"
+                  className="px-2 py-1 rounded-sm hover:bg-sf-dark-700 hover:text-sf-text-primary transition-colors"
                 >
                   Cancel
                 </button>
@@ -912,7 +912,7 @@ function App() {
             <button
               type="button"
               onClick={reloadComfyIframe}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded hover:bg-sf-dark-700 hover:text-sf-text-primary transition-colors"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-sm hover:bg-sf-dark-700 hover:text-sf-text-primary transition-colors"
               title="Reload the ComfyUI iframe (useful if it's stuck on a black screen)"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -921,7 +921,7 @@ function App() {
             <button
               type="button"
               onClick={openComfyExternal}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded hover:bg-sf-dark-700 hover:text-sf-text-primary transition-colors"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-sm hover:bg-sf-dark-700 hover:text-sf-text-primary transition-colors"
               title="Open ComfyUI in your default browser"
             >
               <ExternalLink className="w-3.5 h-3.5" />
@@ -1026,11 +1026,11 @@ function App() {
                 (9:16 work), with the transport directly under the viewer. */}
             {editorLayout === 'vertical' && (
               <>
-                <div style={{ width: verticalPreviewWidth }} className="flex-shrink-0 flex flex-col min-h-0">
+                <div style={{ width: verticalPreviewWidth }} className="shrink-0 flex flex-col min-h-0">
                   <div data-tour="editor-preview" className="flex-1 min-h-0">
                     <PreviewPanel />
                   </div>
-                  <div className="flex-shrink-0 flex items-center justify-center py-1 border-t border-sf-dark-700">
+                  <div className="shrink-0 flex items-center justify-center py-1 border-t border-sf-dark-700">
                     <TransportControls />
                   </div>
                 </div>
@@ -1045,7 +1045,7 @@ function App() {
               <>
                 <div data-tour="editor-left-panel" 
                   style={{ width: leftPanelExpanded ? ICON_BAR_WIDTH + leftPanelWidth : ICON_BAR_WIDTH }} 
-                  className="flex-shrink-0 transition-[width] duration-200 ease-out h-full"
+                  className="shrink-0 transition-[width] duration-200 ease-out h-full"
                 >
                   <LeftPanel 
                     isActive={mainTab === 'editor'}
@@ -1081,7 +1081,7 @@ function App() {
                       style={editorLayout === 'vertical' && leftPanelExpanded
                         ? undefined
                         : { width: leftPanelExpanded ? ICON_BAR_WIDTH + leftPanelWidth : ICON_BAR_WIDTH }}
-                      className={`${editorLayout === 'vertical' && leftPanelExpanded ? 'flex-1 min-w-0' : 'flex-shrink-0'} transition-[width] duration-200 ease-out`}
+                      className={`${editorLayout === 'vertical' && leftPanelExpanded ? 'flex-1 min-w-0' : 'shrink-0'} transition-[width] duration-200 ease-out`}
                     >
                       <LeftPanel
                         isActive={mainTab === 'editor'}
@@ -1134,7 +1134,7 @@ function App() {
                     {/* Right Sidebar - Inspector with Icon Toolbar */}
                     <div data-tour="editor-inspector"
                       style={{ width: inspectorExpanded ? inspectorWidth + ICON_BAR_WIDTH : ICON_BAR_WIDTH }}
-                      className="flex-shrink-0 transition-[width] duration-200 ease-out"
+                      className="shrink-0 transition-[width] duration-200 ease-out"
                     >
                       <InspectorPanel
                         selectedItem={selectedItem}
@@ -1156,16 +1156,16 @@ function App() {
               />
 
               {/* Bottom Section - Transport (centered to viewer) + Timeline */}
-              <div style={{ height: timelineHeight }} className="flex-shrink-0 w-full flex flex-col min-h-0">
+              <div style={{ height: timelineHeight }} className="shrink-0 w-full flex flex-col min-h-0">
                 {/* Transport row - same columns as Preview row so play button
                     is centered under viewer. The vertical layout renders the
                     transport inside the preview column instead. */}
                 {editorLayout !== 'vertical' && (
-                <div className="flex-shrink-0 w-full flex min-h-0">
+                <div className="shrink-0 w-full flex min-h-0">
                   {!leftPanelFullHeight && (
                     <div
                       style={{ width: leftPanelExpanded ? ICON_BAR_WIDTH + leftPanelWidth : ICON_BAR_WIDTH }}
-                      className="flex-shrink-0 transition-[width] duration-200 ease-out"
+                      className="shrink-0 transition-[width] duration-200 ease-out"
                       aria-hidden
                     />
                   )}
@@ -1175,14 +1175,14 @@ function App() {
                   {!inspectorFullHeightActive && (
                     <div
                       style={{ width: inspectorExpanded ? inspectorWidth + ICON_BAR_WIDTH : ICON_BAR_WIDTH }}
-                      className="flex-shrink-0 transition-[width] duration-200 ease-out"
+                      className="shrink-0 transition-[width] duration-200 ease-out"
                       aria-hidden
                     />
                   )}
                 </div>
                 )}
                 {/* Bottom editor view switcher */}
-                <div className="flex-shrink-0 h-7 px-2 bg-sf-dark-900 border-y border-sf-dark-700 flex items-center justify-between">
+                <div className="shrink-0 h-7 px-2 bg-sf-dark-900 border-y border-sf-dark-700 flex items-center justify-between">
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => setBottomEditorView('timeline')}
@@ -1269,7 +1269,7 @@ function App() {
                 )}
                 <div data-tour="editor-inspector"
                   style={{ width: inspectorExpanded ? inspectorWidth + ICON_BAR_WIDTH : ICON_BAR_WIDTH }}
-                  className="flex-shrink-0 transition-[width] duration-200 ease-out h-full"
+                  className="shrink-0 transition-[width] duration-200 ease-out h-full"
                 >
                   <InspectorPanel
                     selectedItem={selectedItem}
@@ -1288,7 +1288,7 @@ function App() {
         {assistantOpen && assistantSide === 'right' && (
           <>
             <ResizeHandle direction="horizontal" onResize={handleAssistantResize} />
-            <div style={{ width: assistantWidth }} className="flex-shrink-0 min-h-0 border-l border-sf-dark-700" data-tour="assistant-panel">
+            <div style={{ width: assistantWidth }} className="shrink-0 min-h-0 border-l border-sf-dark-700" data-tour="assistant-panel">
               <ChatPanel variant="dock" onClose={() => setAssistantOpen(false)} onOpenSettings={openAssistantSettings} />
             </div>
           </>

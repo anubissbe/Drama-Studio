@@ -857,12 +857,12 @@ function GeneralTab({ initialSection = null }) {
           <div>
             <label className="block text-xs text-sf-text-muted mb-1">{t('settings.storage.projectsLocation')}</label>
             <div className="flex gap-2">
-              <div className="flex-1 min-w-0 bg-sf-dark-800 border border-sf-dark-600 rounded px-3 py-2 text-xs text-sf-text-primary truncate">
+              <div className="flex-1 min-w-0 bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-3 py-2 text-xs text-sf-text-primary truncate">
                 {defaultProjectsLocation || t('common.notSet')}
               </div>
               <button
                 onClick={selectDefaultProjectsLocation}
-                className="px-3 py-2 bg-sf-dark-700 hover:bg-sf-dark-600 rounded text-xs text-sf-text-secondary transition-colors flex-shrink-0"
+                className="px-3 py-2 bg-sf-dark-700 hover:bg-sf-dark-600 rounded-sm text-xs text-sf-text-secondary transition-colors shrink-0"
               >
                 {t('common.change')}
               </button>
@@ -873,7 +873,7 @@ function GeneralTab({ initialSection = null }) {
           {currentProject && (
             <div>
               <label className="block text-xs text-sf-text-muted mb-1">{t('settings.storage.currentProject')}</label>
-              <div className="bg-sf-dark-800 border border-sf-dark-600 rounded px-3 py-2">
+              <div className="bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-3 py-2">
                 <p className="text-sm text-sf-text-primary truncate">{currentProject.name}</p>
                 <Hint className="mt-0.5">
                   {t('settings.storage.projectSummary', {
@@ -885,7 +885,7 @@ function GeneralTab({ initialSection = null }) {
               </div>
               <button
                 onClick={closeProject}
-                className="mt-2 w-full px-3 py-2 bg-sf-dark-700 hover:bg-sf-dark-600 rounded text-xs text-sf-text-secondary transition-colors"
+                className="mt-2 w-full px-3 py-2 bg-sf-dark-700 hover:bg-sf-dark-600 rounded-sm text-xs text-sf-text-secondary transition-colors"
               >
                 {t('settings.storage.closeProject')}
               </button>
@@ -902,24 +902,24 @@ function GeneralTab({ initialSection = null }) {
                   {t('settings.storage.cache.description')}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5 text-[10px]">
-                  <span className="rounded bg-sf-dark-800 px-2 py-1 text-sf-text-secondary">
+                  <span className="rounded-sm bg-sf-dark-800 px-2 py-1 text-sf-text-secondary">
                     {t('settings.storage.cache.ready', {
                       ready: playbackCacheCoverage.ready,
                       total: playbackCacheCoverage.total,
                     })}
                   </span>
                   {playbackCacheCoverage.encoding > 0 && (
-                    <span className="rounded bg-blue-900/40 px-2 py-1 text-blue-200">
+                    <span className="rounded-sm bg-blue-900/40 px-2 py-1 text-blue-200">
                       {t('settings.storage.cache.encoding', { count: playbackCacheCoverage.encoding })}
                     </span>
                   )}
                   {playbackCacheCoverage.failed > 0 && (
-                    <span className="rounded bg-amber-900/40 px-2 py-1 text-amber-200">
+                    <span className="rounded-sm bg-amber-900/40 px-2 py-1 text-amber-200">
                       {t('settings.storage.cache.failed', { count: playbackCacheCoverage.failed })}
                     </span>
                   )}
                   {playbackCacheCoverage.unavailable > 0 && (
-                    <span className="rounded bg-sf-dark-800 px-2 py-1 text-sf-text-muted">
+                    <span className="rounded-sm bg-sf-dark-800 px-2 py-1 text-sf-text-muted">
                       {t('settings.storage.cache.unavailable', { count: playbackCacheCoverage.unavailable })}
                     </span>
                   )}
@@ -932,7 +932,7 @@ function GeneralTab({ initialSection = null }) {
                   setPlaybackCacheConfirmOpen(true)
                 }}
                 disabled={playbackCacheBusy || !currentProjectHandle || playbackCacheCoverage.rebuildable <= 0}
-                className="inline-flex flex-shrink-0 items-center gap-2 rounded bg-sf-dark-700 px-3 py-2 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex shrink-0 items-center gap-2 rounded-sm bg-sf-dark-700 px-3 py-2 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {playbackCacheBusy ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -944,7 +944,7 @@ function GeneralTab({ initialSection = null }) {
             </div>
 
             {playbackCacheConfirmOpen && !playbackCacheBusy && (
-              <div className="mt-3 rounded border border-amber-700/40 bg-amber-950/30 px-3 py-3">
+              <div className="mt-3 rounded-sm border border-amber-700/40 bg-amber-950/30 px-3 py-3">
                 <p className="text-xs text-amber-100">
                   {t(
                     playbackCacheCoverage.rebuildable === 1
@@ -960,14 +960,14 @@ function GeneralTab({ initialSection = null }) {
                   <button
                     type="button"
                     onClick={() => setPlaybackCacheConfirmOpen(false)}
-                    className="rounded bg-sf-dark-800 px-3 py-1.5 text-xs text-sf-text-secondary hover:bg-sf-dark-700"
+                    className="rounded-sm bg-sf-dark-800 px-3 py-1.5 text-xs text-sf-text-secondary hover:bg-sf-dark-700"
                   >
                     {t('common.cancel')}
                   </button>
                   <button
                     type="button"
                     onClick={() => { void handleRebuildVideoPlaybackCache() }}
-                    className="rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-sf-accent-hover"
+                    className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-sf-accent-hover"
                   >
                     {t('settings.storage.cache.startRebuild')}
                   </button>
@@ -981,7 +981,7 @@ function GeneralTab({ initialSection = null }) {
                   <span className="truncate">
                     {playbackCacheProgress.currentName || t('settings.storage.cache.preparing')}
                   </span>
-                  <span className="flex-shrink-0">
+                  <span className="shrink-0">
                     {playbackCacheProgress.completed}/{playbackCacheProgress.total || playbackCacheCoverage.rebuildable}
                   </span>
                 </div>
@@ -1013,11 +1013,11 @@ function GeneralTab({ initialSection = null }) {
               role="switch"
               aria-checked={showCloudCreditBalance}
               onClick={handleToggleCloudCreditBalance}
-              className={`relative h-5 w-10 flex-shrink-0 rounded-full transition-colors ${showCloudCreditBalance ? 'bg-sf-accent' : 'bg-sf-dark-600'}`}
+              className={`relative h-5 w-10 shrink-0 rounded-full transition-colors ${showCloudCreditBalance ? 'bg-sf-accent' : 'bg-sf-dark-600'}`}
               title={showCloudCreditBalance ? 'Hide cloud credit balance' : 'Show cloud credit balance'}
             >
               <span
-                className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${showCloudCreditBalance ? 'left-[calc(100%-1.25rem)]' : 'left-0.5'}`}
+                className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all ${showCloudCreditBalance ? 'left-[calc(100%-1.25rem)]' : 'left-0.5'}`}
                 aria-hidden
               />
             </button>
@@ -1043,7 +1043,7 @@ function GeneralTab({ initialSection = null }) {
               </div>
               <select id="autosave-interval" value={autoSaveInterval} onChange={(event) => setAutoSaveInterval(Number(event.target.value))}
                 data-testid="autosave-interval"
-                className="rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none">
+                className="rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden">
                 {AUTO_SAVE_INTERVALS_MS.map((ms) => (
                   <option key={ms} value={ms}>{ms < 60000 ? `${ms / 1000} seconds` : `${ms / 60000} minute${ms === 60000 ? '' : 's'}`}</option>
                 ))}
@@ -1090,7 +1090,7 @@ function GeneralTab({ initialSection = null }) {
               onChange={(e) => setPexelsApiKeyLocal(e.target.value)}
               onBlur={handleSavePexelsKey}
               placeholder="Your Pexels API key"
-              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-3 py-2 text-sm text-sf-text-primary placeholder-sf-text-muted focus:outline-none focus:border-sf-accent"
+              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-3 py-2 text-sm text-sf-text-primary placeholder-sf-text-muted focus:outline-hidden focus:border-sf-accent"
             />
             <Hint className="mt-1">
               Free at{' '}
@@ -1133,7 +1133,7 @@ function GeneralTab({ initialSection = null }) {
               onChange={(e) => setComfyPortInput(e.target.value)}
               onBlur={() => { void handleSaveComfyConnection() }}
               placeholder={String(DEFAULT_COMFY_PORT)}
-              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-3 py-2 text-sm text-sf-text-primary focus:outline-none focus:border-sf-accent"
+              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-3 py-2 text-sm text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
             />
             <Hint className="mt-1">
               {t('settings.connection.localOnlyHelp')}
@@ -1155,18 +1155,18 @@ function GeneralTab({ initialSection = null }) {
                 {t(comfyConnectionState.messageKey, comfyConnectionState.values)}
               </span>
             </div>
-            <div className="flex items-center gap-1.5 flex-shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => { void handleResetComfyConnection() }}
-                className="px-3 py-1.5 bg-sf-dark-700 hover:bg-sf-dark-600 rounded text-xs text-sf-text-secondary transition-colors"
+                className="px-3 py-1.5 bg-sf-dark-700 hover:bg-sf-dark-600 rounded-sm text-xs text-sf-text-secondary transition-colors"
               >
                 {t('settings.connection.reset')}
               </button>
               <button
                 type="button"
                 onClick={() => { void handleTestComfyConnection() }}
-                className="px-3 py-1.5 bg-sf-dark-700 hover:bg-sf-dark-600 rounded text-xs text-sf-text-secondary transition-colors"
+                className="px-3 py-1.5 bg-sf-dark-700 hover:bg-sf-dark-600 rounded-sm text-xs text-sf-text-secondary transition-colors"
               >
                 {t('settings.connection.test')}
               </button>
@@ -1176,7 +1176,7 @@ function GeneralTab({ initialSection = null }) {
           <div className="rounded-lg border border-sf-dark-700 bg-sf-dark-900/60 px-3 py-3">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-2.5">
-                <div className="rounded-md bg-sf-dark-800 p-2 flex-shrink-0">
+                <div className="rounded-md bg-sf-dark-800 p-2 shrink-0">
                   <KeyRound className="h-4 w-4 text-sf-accent" />
                 </div>
                 <div className="min-w-0">
@@ -1196,11 +1196,11 @@ function GeneralTab({ initialSection = null }) {
                   </div>
                 </div>
               </div>
-              <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
+              <div className="flex flex-col items-end gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setApiKeyDialogOpen(true)}
-                  className="rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-sf-accent/90"
+                  className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-sf-accent/90"
                 >
                   {comfyOrgApiKey ? t('settings.connection.changeKey') : t('settings.connection.addKey')}
                 </button>
@@ -1228,11 +1228,11 @@ function GeneralTab({ initialSection = null }) {
               role="switch"
               aria-checked={autoImportComfyOutputs}
               onClick={handleToggleAutoImportComfyOutputs}
-              className={`w-10 h-5 rounded-full transition-colors flex-shrink-0 relative ${autoImportComfyOutputs ? 'bg-sf-accent' : 'bg-sf-dark-600'}`}
+              className={`w-10 h-5 rounded-full transition-colors shrink-0 relative ${autoImportComfyOutputs ? 'bg-sf-accent' : 'bg-sf-dark-600'}`}
               title={autoImportComfyOutputs ? t('settings.connection.disableAutoImport') : t('settings.connection.enableAutoImport')}
             >
               <span
-                className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${autoImportComfyOutputs ? 'left-[calc(100%-1.25rem)]' : 'left-0.5'}`}
+                className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-all ${autoImportComfyOutputs ? 'left-[calc(100%-1.25rem)]' : 'left-0.5'}`}
                 aria-hidden
               />
             </button>
@@ -1260,7 +1260,7 @@ function GeneralTab({ initialSection = null }) {
                   External agent connections are off by default. The built-in Assistant works without them. To enable authenticated local connections, follow docs/MCP.md in the repository.
                 </p>
               </div>
-              <span className={`inline-flex flex-shrink-0 items-center gap-1.5 rounded px-2 py-1 text-[10px] font-medium ${
+              <span className={`inline-flex shrink-0 items-center gap-1.5 rounded px-2 py-1 text-[10px] font-medium ${
                 mcpStatus?.running
                   ? 'bg-green-900/30 text-green-300'
                   : 'bg-red-900/30 text-red-300'
@@ -1270,14 +1270,14 @@ function GeneralTab({ initialSection = null }) {
               </span>
             </div>
 
-            <div className="mt-3 rounded border border-sf-dark-700 bg-black/30 px-3 py-2">
+            <div className="mt-3 rounded-sm border border-sf-dark-700 bg-black/30 px-3 py-2">
               <div className="mb-1 text-[10px] uppercase text-sf-text-muted">Local endpoint</div>
               <div className="flex items-center gap-2">
                 <code className="min-w-0 flex-1 truncate text-xs text-sf-text-primary">{mcpUrl}</code>
                 <button
                   type="button"
                   onClick={() => { void handleCopyMcpText('url', mcpUrl) }}
-                  className="inline-flex flex-shrink-0 items-center gap-1 rounded bg-sf-dark-700 px-2 py-1 text-[11px] text-sf-text-secondary hover:bg-sf-dark-600"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-sf-dark-700 px-2 py-1 text-[11px] text-sf-text-secondary hover:bg-sf-dark-600"
                 >
                   <Copy className="h-3 w-3" />
                   {mcpCopied === 'url' ? 'Copied' : 'Copy'}
@@ -1311,7 +1311,7 @@ function GeneralTab({ initialSection = null }) {
                 value={outputPath}
                 onChange={(e) => setOutputPath(e.target.value)}
                 placeholder={OUTPUT_DIRECTORY_PLACEHOLDER}
-                className="flex-1 min-w-0 bg-sf-dark-800 border border-sf-dark-600 rounded px-3 py-2 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent truncate"
+                className="flex-1 min-w-0 bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-3 py-2 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent truncate"
               />
               <button
                 type="button"
@@ -1322,7 +1322,7 @@ function GeneralTab({ initialSection = null }) {
                     onSelect: setOutputPath,
                   })
                 }}
-                className="px-3 py-2 bg-sf-dark-700 hover:bg-sf-dark-600 rounded text-xs text-sf-text-secondary transition-colors flex-shrink-0"
+                className="px-3 py-2 bg-sf-dark-700 hover:bg-sf-dark-600 rounded-sm text-xs text-sf-text-secondary transition-colors shrink-0"
               >
                 ...
               </button>
@@ -1336,7 +1336,7 @@ function GeneralTab({ initialSection = null }) {
                 value={workflowPath}
                 onChange={(e) => setWorkflowPath(e.target.value)}
                 placeholder={WORKFLOWS_DIRECTORY_PLACEHOLDER}
-                className="flex-1 min-w-0 bg-sf-dark-800 border border-sf-dark-600 rounded px-3 py-2 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent truncate"
+                className="flex-1 min-w-0 bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-3 py-2 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent truncate"
               />
               <button
                 type="button"
@@ -1347,7 +1347,7 @@ function GeneralTab({ initialSection = null }) {
                     onSelect: setWorkflowPath,
                   })
                 }}
-                className="px-3 py-2 bg-sf-dark-700 hover:bg-sf-dark-600 rounded text-xs text-sf-text-secondary transition-colors flex-shrink-0"
+                className="px-3 py-2 bg-sf-dark-700 hover:bg-sf-dark-600 rounded-sm text-xs text-sf-text-secondary transition-colors shrink-0"
               >
                 ...
               </button>
@@ -1362,7 +1362,7 @@ function GeneralTab({ initialSection = null }) {
                   Advanced: choose an FFmpeg build with NVENC on Linux. It is used only for final H.264/H.265 hardware video encoding; Drama Studio keeps its bundled FFmpeg for media tools and as the safe CPU fallback.
                 </p>
               </div>
-              <span className="flex-shrink-0 rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1 text-[10px] text-sf-text-secondary">
+              <span className="shrink-0 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1 text-[10px] text-sf-text-secondary">
                 {hardwareExportFfmpegStatus?.source === 'environment'
                   ? 'Environment'
                   : hardwareExportFfmpegStatus?.source === 'setting'
@@ -1382,13 +1382,13 @@ function GeneralTab({ initialSection = null }) {
                   setHardwareExportFfmpegMessage('')
                 }}
                 placeholder={window.electronAPI?.platform === 'win32' ? 'C:\\path\\to\\ffmpeg.exe' : '/usr/bin/ffmpeg'}
-                className="flex-1 min-w-0 bg-sf-dark-800 border border-sf-dark-600 rounded px-3 py-2 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent truncate"
+                className="flex-1 min-w-0 bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-3 py-2 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent truncate"
               />
               <button
                 type="button"
                 onClick={() => { void handleChooseHardwareExportFfmpeg() }}
                 disabled={Boolean(hardwareExportFfmpegBusy)}
-                className="px-3 py-2 bg-sf-dark-700 hover:bg-sf-dark-600 rounded text-xs text-sf-text-secondary transition-colors flex-shrink-0 disabled:cursor-wait disabled:opacity-50"
+                className="px-3 py-2 bg-sf-dark-700 hover:bg-sf-dark-600 rounded-sm text-xs text-sf-text-secondary transition-colors shrink-0 disabled:cursor-wait disabled:opacity-50"
               >
                 Browse
               </button>
@@ -1399,7 +1399,7 @@ function GeneralTab({ initialSection = null }) {
                 type="button"
                 onClick={() => { void handleSaveHardwareExportFfmpeg() }}
                 disabled={Boolean(hardwareExportFfmpegBusy) || !hardwareExportFfmpegPath.trim()}
-                className="rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-sf-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-sf-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {hardwareExportFfmpegBusy === 'saving' ? 'Validating...' : 'Save path'}
               </button>
@@ -1407,7 +1407,7 @@ function GeneralTab({ initialSection = null }) {
                 type="button"
                 onClick={() => { void handleTestHardwareExportFfmpeg() }}
                 disabled={Boolean(hardwareExportFfmpegBusy)}
-                className="inline-flex items-center gap-1 rounded bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600 disabled:cursor-wait disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-sm bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600 disabled:cursor-wait disabled:opacity-50"
               >
                 <RefreshCcw className={`h-3 w-3 ${hardwareExportFfmpegBusy === 'testing' ? 'animate-spin' : ''}`} />
                 Test active FFmpeg
@@ -1416,16 +1416,16 @@ function GeneralTab({ initialSection = null }) {
                 type="button"
                 onClick={() => { void handleResetHardwareExportFfmpeg() }}
                 disabled={Boolean(hardwareExportFfmpegBusy) || (!hardwareExportFfmpegPath && hardwareExportFfmpegStatus?.source !== 'setting')}
-                className="rounded bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-sm bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {hardwareExportFfmpegStatus?.source === 'environment' ? 'Clear saved path' : 'Use bundled FFmpeg'}
               </button>
             </div>
 
             {hardwareExportFfmpegStatus?.activePath && (
-              <div className="mt-3 rounded border border-sf-dark-700 bg-black/20 px-2.5 py-2 text-[10px] text-sf-text-muted">
+              <div className="mt-3 rounded-sm border border-sf-dark-700 bg-black/20 px-2.5 py-2 text-[10px] text-sf-text-muted">
                 <div className="flex gap-1">
-                  <span className="flex-shrink-0 uppercase tracking-wider">Active:</span>
+                  <span className="shrink-0 uppercase tracking-wider">Active:</span>
                   <code className="min-w-0 break-all text-sf-text-secondary">{hardwareExportFfmpegStatus.activePath}</code>
                 </div>
                 {hardwareExportFfmpegStatus.version && (
@@ -1449,10 +1449,10 @@ function GeneralTab({ initialSection = null }) {
             )}
             {hardwareExportFfmpegTest && (
               <div className="mt-2 flex flex-wrap gap-1.5">
-                <span className={`rounded border px-1.5 py-0.5 text-[10px] ${hardwareExportFfmpegTest.h264 ? 'border-green-500/40 bg-green-500/10 text-green-300' : 'border-sf-dark-600 text-sf-text-muted'}`}>
+                <span className={`rounded-sm border px-1.5 py-0.5 text-[10px] ${hardwareExportFfmpegTest.h264 ? 'border-green-500/40 bg-green-500/10 text-green-300' : 'border-sf-dark-600 text-sf-text-muted'}`}>
                   H.264 {hardwareExportFfmpegTest.kind === 'videotoolbox' ? 'VideoToolbox' : 'NVENC'}
                 </span>
-                <span className={`rounded border px-1.5 py-0.5 text-[10px] ${hardwareExportFfmpegTest.h265 ? 'border-green-500/40 bg-green-500/10 text-green-300' : 'border-sf-dark-600 text-sf-text-muted'}`}>
+                <span className={`rounded-sm border px-1.5 py-0.5 text-[10px] ${hardwareExportFfmpegTest.h265 ? 'border-green-500/40 bg-green-500/10 text-green-300' : 'border-sf-dark-600 text-sf-text-muted'}`}>
                   H.265 {hardwareExportFfmpegTest.kind === 'videotoolbox' ? 'VideoToolbox' : 'NVENC'}
                 </span>
               </div>
@@ -1478,7 +1478,7 @@ function GeneralTab({ initialSection = null }) {
               id="drama-studio-display-language"
               value={language}
               onChange={(event) => setLanguage(event.target.value)}
-              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-3 py-2 text-sm text-sf-text-primary focus:outline-none focus:border-sf-accent"
+              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-3 py-2 text-sm text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
             >
               {languages.map((item) => (
                 <option key={item.code} value={item.code}>{item.name}</option>
@@ -1513,11 +1513,11 @@ function GeneralTab({ initialSection = null }) {
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
-                      <div className="flex gap-0.5 flex-shrink-0">
-                        <div className="w-4 h-4 rounded-sm" style={{ backgroundColor: theme.preview.bg }} />
-                        <div className="w-4 h-4 rounded-sm" style={{ backgroundColor: theme.preview.surface }} />
-                        <div className="w-4 h-4 rounded-sm" style={{ backgroundColor: theme.preview.accent }} />
-                        <div className="w-4 h-4 rounded-sm border border-white/10" style={{ backgroundColor: theme.preview.text }} />
+                      <div className="flex gap-0.5 shrink-0">
+                        <div className="w-4 h-4 rounded-xs" style={{ backgroundColor: theme.preview.bg }} />
+                        <div className="w-4 h-4 rounded-xs" style={{ backgroundColor: theme.preview.surface }} />
+                        <div className="w-4 h-4 rounded-xs" style={{ backgroundColor: theme.preview.accent }} />
+                        <div className="w-4 h-4 rounded-xs border border-white/10" style={{ backgroundColor: theme.preview.text }} />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
@@ -1578,7 +1578,7 @@ function GeneralTab({ initialSection = null }) {
                 <label className="text-sm text-sf-text-primary">{t('settings.notifications.volume')}</label>
                 <Hint>{t('settings.notifications.volumeHelp')}</Hint>
               </div>
-              <div className="rounded bg-sf-dark-800 px-2 py-1 text-xs text-sf-text-secondary">
+              <div className="rounded-sm bg-sf-dark-800 px-2 py-1 text-xs text-sf-text-secondary">
                 {soundVolume === 0 ? t('settings.notifications.off') : `${soundVolume}/10`}
               </div>
             </div>
@@ -1604,7 +1604,7 @@ function GeneralTab({ initialSection = null }) {
                 type="button"
                 disabled={!soundEnabled || soundVolume <= 0}
                 onClick={() => playGenerationCompletionSound(generationCompletionSoundSettings)}
-                className="inline-flex items-center gap-1.5 rounded bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-sm bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Play className="h-3.5 w-3.5" />
                 {t('settings.notifications.preview')}
@@ -1644,7 +1644,7 @@ function GeneralTab({ initialSection = null }) {
     case 'hotkeys':
       activeSectionContent = (
         <div className="space-y-5">
-          <div className="rounded border border-sf-dark-700 bg-sf-dark-800/60 px-3 py-2">
+          <div className="rounded-sm border border-sf-dark-700 bg-sf-dark-800/60 px-3 py-2">
             <p className="text-xs text-sf-text-secondary">
               {t('settings.hotkeys.introBefore')} <code>Space</code>, <code>Arrow Left/Right</code>, <code>Undo/Redo</code>, <code>Delete</code>, {t('settings.hotkeys.introAfter')}
             </p>
@@ -1653,7 +1653,7 @@ function GeneralTab({ initialSection = null }) {
             </p>
           </div>
 
-          <div className="rounded border border-sf-dark-700 bg-sf-dark-800/60 px-3 py-3">
+          <div className="rounded-sm border border-sf-dark-700 bg-sf-dark-800/60 px-3 py-3">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-sm text-sf-text-primary">{t('settings.hotkeys.presets')}</p>
@@ -1661,7 +1661,7 @@ function GeneralTab({ initialSection = null }) {
                   {t('settings.hotkeys.presetsHelp')}
                 </Hint>
               </div>
-              <div className="rounded bg-sf-dark-900 px-2 py-1 text-[10px] text-sf-text-secondary">
+              <div className="rounded-sm bg-sf-dark-900 px-2 py-1 text-[10px] text-sf-text-secondary">
                 {t('settings.hotkeys.currentPreset')}: {currentHotkeyPresetId === 'custom'
                   ? t('settings.hotkeys.custom')
                   : (EDITOR_HOTKEY_PRESETS.find((preset) => preset.id === currentHotkeyPresetId)?.label || t('settings.hotkeys.custom'))}
@@ -1703,14 +1703,14 @@ function GeneralTab({ initialSection = null }) {
             {EDITOR_HOTKEY_DEFINITIONS.map((definition) => (
               <div
                 key={definition.id}
-                className="flex items-center justify-between gap-3 rounded border border-sf-dark-700 bg-sf-dark-800 px-3 py-2"
+                className="flex items-center justify-between gap-3 rounded-sm border border-sf-dark-700 bg-sf-dark-800 px-3 py-2"
               >
                 <div className="min-w-0">
                   <div className="text-sm text-sf-text-primary">{t(`settings.hotkeys.actions.${definition.id}`)}</div>
                   <div className="text-[10px] text-sf-text-muted">{t(`settings.hotkeys.categories.${HOTKEY_CATEGORY_KEY[definition.description]}`)}</div>
                 </div>
 
-                <div className="flex items-center gap-2 flex-shrink-0">
+                <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => {
@@ -1731,7 +1731,7 @@ function GeneralTab({ initialSection = null }) {
                       setEditorHotkeysState((prev) => assignEditorHotkeyBinding(prev, definition.id, definition.defaultBinding || ''))
                       setHotkeysError('')
                     }}
-                    className="rounded bg-sf-dark-700 px-2.5 py-1.5 text-[10px] text-sf-text-muted transition-colors hover:bg-sf-dark-600"
+                    className="rounded-sm bg-sf-dark-700 px-2.5 py-1.5 text-[10px] text-sf-text-muted transition-colors hover:bg-sf-dark-600"
                     title={t('settings.hotkeys.restoreAction')}
                   >
                     {t('settings.hotkeys.default')}
@@ -1753,7 +1753,7 @@ function GeneralTab({ initialSection = null }) {
                 setRecordingHotkeyId(null)
                 setHotkeysError('')
               }}
-              className="rounded bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600"
+              className="rounded-sm bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600"
             >
               {t('settings.hotkeys.restoreAll')}
             </button>
@@ -1769,7 +1769,7 @@ function GeneralTab({ initialSection = null }) {
             <select
               value={defaultResolution || 'HD 1080p'}
               onChange={(e) => setDefaultProjectSettings(e.target.value, defaultFps)}
-              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-3 py-2 text-sm text-sf-text-primary focus:outline-none focus:border-sf-accent"
+              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-3 py-2 text-sm text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
             >
               {RESOLUTION_PRESETS.map((preset) => (
                 <option key={preset.name} value={preset.name}>
@@ -1788,7 +1788,7 @@ function GeneralTab({ initialSection = null }) {
             <select
               value={defaultFps ?? 24}
               onChange={(e) => setDefaultProjectSettings(defaultResolution, Number(e.target.value))}
-              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-3 py-2 text-sm text-sf-text-primary focus:outline-none focus:border-sf-accent"
+              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-3 py-2 text-sm text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
             >
               {FPS_PRESETS.map((fps) => (
                 <option key={fps.value} value={fps.value}>
@@ -1811,8 +1811,8 @@ function GeneralTab({ initialSection = null }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        <aside className="flex w-[250px] min-h-0 flex-shrink-0 flex-col border-r border-sf-dark-700 bg-sf-dark-950/60">
-          <div className="flex-shrink-0 border-b border-sf-dark-700 px-4 py-4">
+        <aside className="flex w-[250px] min-h-0 shrink-0 flex-col border-r border-sf-dark-700 bg-sf-dark-950/60">
+          <div className="shrink-0 border-b border-sf-dark-700 px-4 py-4">
             <div className="text-[10px] uppercase tracking-[0.18em] text-sf-text-muted">{t('settings.categories')}</div>
             <p className="mt-1 text-xs text-sf-text-secondary">{t('settings.pickArea')}</p>
           </div>
@@ -1831,7 +1831,7 @@ function GeneralTab({ initialSection = null }) {
         </aside>
 
         <section className="flex flex-1 min-w-0 min-h-0 flex-col">
-          <div className="flex-shrink-0 border-b border-sf-dark-700 px-5 py-4">
+          <div className="shrink-0 border-b border-sf-dark-700 px-5 py-4">
             <div className="flex items-start gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sf-dark-800 text-sf-text-secondary">
                 <ActiveSectionIcon className="h-5 w-5" />
@@ -1858,7 +1858,7 @@ function GeneralTab({ initialSection = null }) {
         onSaved={(value) => setComfyOrgApiKey(value || '')}
       />
 
-      <div className="flex flex-shrink-0 items-center justify-between gap-4 border-t border-sf-dark-700 px-5 py-4">
+      <div className="flex shrink-0 items-center justify-between gap-4 border-t border-sf-dark-700 px-5 py-4">
         <p className="text-[11px] text-sf-text-muted">
           {isWorkflowSetupActive
             ? t('settings.saveHelpWorkflow')
@@ -1866,7 +1866,7 @@ function GeneralTab({ initialSection = null }) {
         </p>
         <button
           onClick={handleSaveAllSettings}
-          className={`flex flex-shrink-0 items-center justify-center gap-2 rounded px-4 py-2.5 text-sm transition-colors min-w-[180px] ${
+          className={`flex shrink-0 items-center justify-center gap-2 rounded px-4 py-2.5 text-sm transition-colors min-w-[180px] ${
             isWorkflowSetupActive
               ? 'border border-sf-dark-600 bg-sf-dark-800 text-sf-text-secondary hover:border-sf-dark-500 hover:bg-sf-dark-700 hover:text-sf-text-primary'
               : 'bg-sf-accent text-white hover:bg-sf-accent-hover'
@@ -1890,10 +1890,10 @@ export default function SettingsModal({ isOpen, onClose, initialSection = null }
       onClick={onClose}
     >
       <div
-        className="bg-sf-dark-900 border border-sf-dark-600 rounded-xl w-full max-w-6xl h-[calc(100vh-2rem)] overflow-hidden shadow-2xl flex flex-col flex-shrink-0"
+        className="bg-sf-dark-900 border border-sf-dark-600 rounded-xl w-full max-w-6xl h-[calc(100vh-2rem)] overflow-hidden shadow-2xl flex flex-col shrink-0"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between p-4 border-b border-sf-dark-700 flex-shrink-0">
+        <div className="flex items-center justify-between p-4 border-b border-sf-dark-700 shrink-0">
           <h2 className="text-lg font-medium text-sf-text-primary">{t('settings.title')}</h2>
           <button
             onClick={onClose}

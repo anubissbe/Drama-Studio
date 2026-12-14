@@ -208,7 +208,7 @@ function GenerationMonitorChip({ onOpenGenerate }) {
           <Sparkles className="h-3.5 w-3.5 text-sf-accent" />
         )}
         <span className="truncate whitespace-nowrap">{title}</span>
-        <ChevronDown className="h-3 w-3 flex-shrink-0 text-sf-text-muted" />
+        <ChevronDown className="h-3 w-3 shrink-0 text-sf-text-muted" />
       </button>
 
       {open && (
@@ -245,7 +245,7 @@ function GenerationMonitorChip({ onOpenGenerate }) {
               return (
                 <div key={job.id} className="border-b border-sf-dark-800/80 px-3.5 py-2 last:border-b-0">
                   <div className="flex items-start gap-2">
-                    <div className="mt-0.5 flex-shrink-0">
+                    <div className="mt-0.5 shrink-0">
                       <JobStatusIcon job={job} />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -269,7 +269,7 @@ function GenerationMonitorChip({ onOpenGenerate }) {
                             <button
                               type="button"
                               onClick={() => dismissDirectJob(job.id)}
-                              className="flex-shrink-0 rounded px-1.5 py-0.5 text-[10px] text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary"
+                              className="shrink-0 rounded-sm px-1.5 py-0.5 text-[10px] text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary"
                             >
                               Dismiss
                             </button>

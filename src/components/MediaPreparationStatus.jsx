@@ -47,7 +47,7 @@ export default function MediaPreparationStatus() {
             <>
               <div className="mt-0.5 flex min-w-0 items-baseline gap-2 text-sf-text-secondary">
                 <span className="min-w-0 flex-1 truncate" title={view.label}>{view.label}</span>
-                {view.processor && <span tabIndex={0} title={view.processorDescription} aria-label={`${view.processor}. ${view.processorDescription}`} className="shrink-0 rounded focus:outline-none focus-visible:ring-1 focus-visible:ring-sf-accent">{view.processor}</span>}
+                {view.processor && <span tabIndex={0} title={view.processorDescription} aria-label={`${view.processor}. ${view.processorDescription}`} className="shrink-0 rounded-sm focus:outline-hidden focus-visible:ring-1 focus-visible:ring-sf-accent">{view.processor}</span>}
                 {percentage !== null && <span className="shrink-0 tabular-nums">{percentage}%</span>}
               </div>
               <div
@@ -70,7 +70,7 @@ export default function MediaPreparationStatus() {
             type="button"
             aria-label="Dismiss media preparation status"
             onClick={() => setState((previous) => dismissMediaPreparationSummary(previous, summaryId))}
-            className="-mr-0.5 shrink-0 rounded p-0.5 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sf-accent"
+            className="-mr-0.5 shrink-0 rounded-sm p-0.5 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-sf-accent"
           >
             <X aria-hidden="true" className="h-3 w-3" />
           </button>

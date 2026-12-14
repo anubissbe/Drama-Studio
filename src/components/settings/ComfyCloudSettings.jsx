@@ -8,9 +8,9 @@ import {
   testComfyCloudKey,
 } from '../../services/comfyCloud'
 
-const INPUT_CLASS = 'w-full rounded border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary placeholder-sf-text-muted focus:border-sf-accent focus:outline-none'
-const BUTTON_CLASS = 'rounded bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600 disabled:opacity-60'
-const PRIMARY_BUTTON_CLASS = 'rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-dark-950 transition-colors hover:bg-sf-accent-hover disabled:opacity-60'
+const INPUT_CLASS = 'w-full rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary placeholder-sf-text-muted focus:border-sf-accent focus:outline-hidden'
+const BUTTON_CLASS = 'rounded-sm bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600 disabled:opacity-60'
+const PRIMARY_BUTTON_CLASS = 'rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-dark-950 transition-colors hover:bg-sf-accent-hover disabled:opacity-60'
 
 /**
  * Settings › ComfyUI Connection › Comfy Cloud: the API key for running a

@@ -57,7 +57,7 @@ function LeftPanel({ isActive = true, isExpanded, onToggleExpanded, activeTab, o
   return (
     <div className="h-full flex">
       {/* Icon Toolbar - Always Visible */}
-      <div className="w-12 flex-shrink-0 bg-sf-dark-950 border-r border-sf-dark-700 flex flex-col">
+      <div className="w-12 shrink-0 bg-sf-dark-950 border-r border-sf-dark-700 flex flex-col">
         {/* Tab Icons */}
         <div className="flex-1 flex flex-col pt-2">
           {tabs.map((tab) => {
@@ -82,7 +82,7 @@ function LeftPanel({ isActive = true, isExpanded, onToggleExpanded, activeTab, o
                 <Icon className="w-5 h-5" />
                 
                 {/* Tooltip */}
-                <div className="absolute left-full ml-2 px-2 py-1 bg-sf-dark-700 text-sf-text-primary text-xs rounded opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap z-50 transition-opacity">
+                <div className="absolute left-full ml-2 px-2 py-1 bg-sf-dark-700 text-sf-text-primary text-xs rounded-sm opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap z-50 transition-opacity">
                   {tab.label}
                 </div>
               </button>
@@ -128,7 +128,7 @@ function LeftPanel({ isActive = true, isExpanded, onToggleExpanded, activeTab, o
       {isExpanded && (
         <div className="flex-1 bg-sf-dark-900 border-r border-sf-dark-700 flex flex-col min-w-0 overflow-hidden">
           {/* Panel Header */}
-          <div className="flex-shrink-0 h-9 bg-sf-dark-800 border-b border-sf-dark-700 flex items-center px-3">
+          <div className="shrink-0 h-9 bg-sf-dark-800 border-b border-sf-dark-700 flex items-center px-3">
             <span className="text-xs font-medium text-sf-text-primary">
               {tabs.find(t => t.id === activeTab)?.label}
             </span>

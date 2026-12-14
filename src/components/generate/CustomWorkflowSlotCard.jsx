@@ -69,7 +69,7 @@ export default function CustomWorkflowSlotCard({
             <button
               type="button"
               onClick={() => setChangingWorkflow((current) => !current)}
-              className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
+              className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
               title="Pick a different saved workflow."
             >
               {changingWorkflow ? 'Cancel' : 'Change'}
@@ -78,7 +78,7 @@ export default function CustomWorkflowSlotCard({
               type="button"
               onClick={onOpenInComfyUi}
               disabled={!canOpenInComfyUi}
-              className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-accent/50 bg-sf-accent/10 px-2 py-1.5 text-[10px] font-semibold text-sf-accent transition-colors hover:bg-sf-accent/20 disabled:cursor-not-allowed disabled:border-sf-dark-600 disabled:bg-sf-dark-800 disabled:text-sf-text-muted"
+              className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-accent/50 bg-sf-accent/10 px-2 py-1.5 text-[10px] font-semibold text-sf-accent transition-colors hover:bg-sf-accent/20 disabled:cursor-not-allowed disabled:border-sf-dark-600 disabled:bg-sf-dark-800 disabled:text-sf-text-muted"
               title="Open the loaded custom workflow in the embedded ComfyUI tab."
             >
               <ExternalLink className="h-3 w-3" />
@@ -90,7 +90,7 @@ export default function CustomWorkflowSlotCard({
                 setChangingWorkflow(false)
                 onClear?.()
               }}
-              className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-muted transition-colors hover:border-red-500/60 hover:text-red-300"
+              className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-muted transition-colors hover:border-red-500/60 hover:text-red-300"
               title="Clear the loaded custom workflow."
             >
               <X className="h-3 w-3" />
@@ -151,7 +151,7 @@ export default function CustomWorkflowSlotCard({
               <button
                 type="button"
                 onClick={onImportJson}
-                className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
+                className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
                 title="Import the API JSON you exported from ComfyUI."
               >
                 <Clipboard className="h-3 w-3" />
@@ -168,7 +168,7 @@ export default function CustomWorkflowSlotCard({
                     type="button"
                     onClick={onInstallBridge}
                     disabled={bridgeBusy || typeof onInstallBridge !== 'function'}
-                    className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-50"
                     title="Copy the latest bundled bridge files into ComfyUI custom_nodes. Restart ComfyUI afterwards."
                   >
                     {bridgeBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
@@ -178,7 +178,7 @@ export default function CustomWorkflowSlotCard({
                     type="button"
                     onClick={() => onCheckBridge?.({ silent: false })}
                     disabled={bridgeBusy || typeof onCheckBridge !== 'function'}
-                    className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-50"
                     title="Re-check whether the bridge is installed."
                   >
                     <RefreshCw className={`h-3 w-3 ${bridgeBusy ? 'animate-spin' : ''}`} />
@@ -187,7 +187,7 @@ export default function CustomWorkflowSlotCard({
                 </span>
               </div>
             ) : (
-              <div className="rounded border border-sf-dark-700 bg-sf-dark-950/40 p-2.5">
+              <div className="rounded-sm border border-sf-dark-700 bg-sf-dark-950/40 p-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-sf-text-muted">Drama Studio bridge</span>
                   <span className={`rounded-full border px-2 py-0.5 text-[10px] ${bridgeBadge.className}`}>
@@ -207,7 +207,7 @@ export default function CustomWorkflowSlotCard({
                     type="button"
                     onClick={onInstallBridge}
                     disabled={!canInstallBridge || bridgeBusy}
-                    className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-accent/50 bg-sf-accent/10 px-2 py-1.5 text-[10px] font-semibold text-sf-accent transition-colors hover:bg-sf-accent/20 disabled:cursor-not-allowed disabled:border-sf-dark-600 disabled:bg-sf-dark-800 disabled:text-sf-text-muted"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-accent/50 bg-sf-accent/10 px-2 py-1.5 text-[10px] font-semibold text-sf-accent transition-colors hover:bg-sf-accent/20 disabled:cursor-not-allowed disabled:border-sf-dark-600 disabled:bg-sf-dark-800 disabled:text-sf-text-muted"
                     title={bridgeState === 'unavailable' ? 'Choose a ComfyUI folder or configure the launcher first.' : 'Install the bundled Drama Studio Bridge into ComfyUI custom_nodes.'}
                   >
                     {bridgeBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
@@ -217,7 +217,7 @@ export default function CustomWorkflowSlotCard({
                     type="button"
                     onClick={() => onCheckBridge?.({ silent: false })}
                     disabled={bridgeBusy || typeof onCheckBridge !== 'function'}
-                    className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-50"
                     title="Re-check whether the bridge is installed."
                   >
                     <RefreshCw className={`h-3 w-3 ${bridgeBusy ? 'animate-spin' : ''}`} />

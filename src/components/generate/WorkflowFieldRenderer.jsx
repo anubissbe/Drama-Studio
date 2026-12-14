@@ -115,7 +115,7 @@ export default function WorkflowFieldRenderer({ field, workflow, values, actions
         <div className="rounded-lg border border-sf-dark-700 bg-sf-dark-800/70 p-3">
           {selectedAsset ? (
             <div className="flex items-center gap-3">
-              <div className="h-14 w-20 overflow-hidden rounded bg-sf-dark-900">
+              <div className="h-14 w-20 overflow-hidden rounded-sm bg-sf-dark-900">
                 {selectedAsset.type === 'video' ? (
                   <video src={selectedAsset.url} className="h-full w-full object-cover" muted />
                 ) : selectedAsset.type === 'image' ? (
@@ -131,7 +131,7 @@ export default function WorkflowFieldRenderer({ field, workflow, values, actions
               <button
                 type="button"
                 onClick={() => actions.onSelectAsset?.(null)}
-                className="rounded border border-sf-dark-600 px-2 py-1 text-[10px] text-sf-text-muted hover:text-sf-text-primary"
+                className="rounded-sm border border-sf-dark-600 px-2 py-1 text-[10px] text-sf-text-muted hover:text-sf-text-primary"
               >
                 Clear
               </button>
@@ -160,7 +160,7 @@ export default function WorkflowFieldRenderer({ field, workflow, values, actions
               const nextAsset = compatibleAssets.find((asset) => asset.id === event.target.value) || null
               actions.onSelectAssetField?.(field.id, nextAsset)
             }}
-            className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary outline-none transition-colors focus:border-sf-accent"
+            className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary outline-hidden transition-colors focus:border-sf-accent"
           >
             <option value="">Select {field.assetType || 'asset'}...</option>
             {compatibleAssets.map((asset) => {
@@ -238,7 +238,7 @@ export default function WorkflowFieldRenderer({ field, workflow, values, actions
               <button
                 type="button"
                 onClick={() => actions.onOpenCustomWorkflow?.(customKind)}
-                className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-accent/50 bg-sf-accent/10 px-2 py-1.5 text-[10px] font-semibold text-sf-accent transition-colors hover:bg-sf-accent/20"
+                className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-accent/50 bg-sf-accent/10 px-2 py-1.5 text-[10px] font-semibold text-sf-accent transition-colors hover:bg-sf-accent/20"
                 title={hasWorkflow ? 'Open the loaded workflow in the embedded ComfyUI tab.' : 'Load the starter workflow and open it in the embedded ComfyUI tab.'}
               >
                 <ExternalLink className="h-3 w-3" />
@@ -247,7 +247,7 @@ export default function WorkflowFieldRenderer({ field, workflow, values, actions
               <button
                 type="button"
                 onClick={() => actions.onImportCustomWorkflow?.(customKind)}
-                className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
+                className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
                 title="Import the API JSON exported from ComfyUI."
               >
                 <Clipboard className="h-3 w-3" />
@@ -256,7 +256,7 @@ export default function WorkflowFieldRenderer({ field, workflow, values, actions
               <button
                 type="button"
                 onClick={() => actions.onClearCustomWorkflow?.(customKind)}
-                className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-[10px] font-medium text-sf-text-muted transition-colors hover:border-red-500/60 hover:text-red-300"
+                className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-[10px] font-medium text-sf-text-muted transition-colors hover:border-red-500/60 hover:text-red-300"
                 title="Clear the loaded custom workflow."
               >
                 <X className="h-3 w-3" />
@@ -282,7 +282,7 @@ export default function WorkflowFieldRenderer({ field, workflow, values, actions
                   type="button"
                   onClick={() => actions.onInstallCustomBridge?.()}
                   disabled={customState.bridge.installed || customState.bridge.busy}
-                  className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-accent/50 bg-sf-accent/10 px-2 py-1.5 text-[10px] font-semibold text-sf-accent transition-colors hover:bg-sf-accent/20 disabled:cursor-not-allowed disabled:border-sf-dark-600 disabled:bg-sf-dark-900 disabled:text-sf-text-muted"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-accent/50 bg-sf-accent/10 px-2 py-1.5 text-[10px] font-semibold text-sf-accent transition-colors hover:bg-sf-accent/20 disabled:cursor-not-allowed disabled:border-sf-dark-600 disabled:bg-sf-dark-900 disabled:text-sf-text-muted"
                 >
                   <CheckCircle2 className="h-3 w-3" />
                   {customState.bridge.installed ? 'Installed' : 'Install'}
@@ -291,7 +291,7 @@ export default function WorkflowFieldRenderer({ field, workflow, values, actions
                   type="button"
                   onClick={() => actions.onCheckCustomBridge?.()}
                   disabled={customState.bridge.busy}
-                  className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <RefreshCw className={`h-3 w-3 ${customState.bridge.busy ? 'animate-spin' : ''}`} />
                   Re-check
@@ -324,7 +324,7 @@ export default function WorkflowFieldRenderer({ field, workflow, values, actions
           onChange={(event) => actions.setValue(stateKey, event.target.value)}
           rows={field.rows || 3}
           placeholder={placeholder || (stateKey === 'prompt' ? 'Describe what you want to generate...' : '')}
-          className="w-full resize-y rounded-lg border border-sf-dark-700 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary outline-none transition-colors placeholder:text-sf-text-muted focus:border-sf-accent"
+          className="w-full resize-y rounded-lg border border-sf-dark-700 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary outline-hidden transition-colors placeholder:text-sf-text-muted focus:border-sf-accent"
         />
       </div>
     )
@@ -353,7 +353,7 @@ export default function WorkflowFieldRenderer({ field, workflow, values, actions
                   : raw
             )
           }}
-          className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary outline-none transition-colors focus:border-sf-accent"
+          className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary outline-hidden transition-colors focus:border-sf-accent"
         />
         {helper && (
           <Hint>{helper}</Hint>
@@ -372,7 +372,7 @@ export default function WorkflowFieldRenderer({ field, workflow, values, actions
           value={value}
           placeholder={placeholder || ''}
           onChange={(event) => actions.setValue(field.id, event.target.value)}
-          className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary outline-none transition-colors placeholder:text-sf-text-muted focus:border-sf-accent"
+          className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary outline-hidden transition-colors placeholder:text-sf-text-muted focus:border-sf-accent"
         />
         {helper && (
           <Hint>{helper}</Hint>
@@ -398,7 +398,7 @@ export default function WorkflowFieldRenderer({ field, workflow, values, actions
           <select
             value={value}
             onChange={(event) => actions.setValue(field.id, event.target.value)}
-            className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary outline-none transition-colors focus:border-sf-accent"
+            className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary outline-hidden transition-colors focus:border-sf-accent"
           >
             {options.map((option) => (
               <option key={option.value} value={option.value}>{option.label}</option>
@@ -535,10 +535,10 @@ export default function WorkflowFieldRenderer({ field, workflow, values, actions
             role="switch"
             aria-checked={checked}
             onClick={() => actions.setValue(field.id, !checked)}
-            className={`relative h-5 w-10 flex-shrink-0 rounded-full transition-colors ${checked ? 'bg-sf-accent' : 'bg-sf-dark-600'}`}
+            className={`relative h-5 w-10 shrink-0 rounded-full transition-colors ${checked ? 'bg-sf-accent' : 'bg-sf-dark-600'}`}
           >
             <span
-              className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${checked ? 'left-[calc(100%-1.25rem)]' : 'left-0.5'}`}
+              className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all ${checked ? 'left-[calc(100%-1.25rem)]' : 'left-0.5'}`}
               aria-hidden
             />
           </button>
@@ -556,7 +556,7 @@ export default function WorkflowFieldRenderer({ field, workflow, values, actions
             type="number"
             value={values.seed}
             onChange={(event) => actions.setValue('seed', Number(event.target.value))}
-            className="min-w-0 flex-1 rounded-lg border border-sf-dark-700 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+            className="min-w-0 flex-1 rounded-lg border border-sf-dark-700 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
           />
           <button
             type="button"

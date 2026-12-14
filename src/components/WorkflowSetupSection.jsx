@@ -237,7 +237,7 @@ function WorkflowSetupExpandedBody({
   return (
     <div className="border-t border-sf-dark-700 px-3 py-3 space-y-3 bg-sf-dark-950/40">
       {longDescription && (
-        <div className="rounded border border-sf-dark-700 bg-sf-dark-950/70 p-3 space-y-2">
+        <div className="rounded-sm border border-sf-dark-700 bg-sf-dark-950/70 p-3 space-y-2">
           <div className="flex items-center gap-2 text-xs font-medium text-sf-text-primary">
             <Boxes className="h-3.5 w-3.5 text-sf-text-secondary" />
             About this workflow
@@ -265,7 +265,7 @@ function WorkflowSetupExpandedBody({
       )}
 
       {result.hasActionableInstalls && (
-        <div className="rounded border border-sf-dark-700 bg-sf-dark-950/70 p-3 space-y-2">
+        <div className="rounded-sm border border-sf-dark-700 bg-sf-dark-950/70 p-3 space-y-2">
           <div className="flex items-center gap-2 text-xs text-sf-text-primary">
             <Download className="w-3.5 h-3.5 text-orange-300" />
             Actionable installs
@@ -289,7 +289,7 @@ function WorkflowSetupExpandedBody({
       )}
 
       {result.coreUpdateNodes.length > 0 && (
-        <div className="rounded border border-sf-dark-700 bg-sf-dark-950/70 p-3 space-y-2">
+        <div className="rounded-sm border border-sf-dark-700 bg-sf-dark-950/70 p-3 space-y-2">
           <div className="flex items-center gap-2 text-xs text-sf-text-primary">
             <Settings className="w-3.5 h-3.5 text-yellow-300" />
             Update ComfyUI first
@@ -315,7 +315,7 @@ function WorkflowSetupExpandedBody({
       )}
 
       {result.manualNodes.length > 0 && (
-        <div className="rounded border border-sf-dark-700 bg-sf-dark-950/70 p-3 space-y-2">
+        <div className="rounded-sm border border-sf-dark-700 bg-sf-dark-950/70 p-3 space-y-2">
           <div className="flex items-center gap-2 text-xs text-sf-text-primary">
             <Boxes className="w-3.5 h-3.5 text-yellow-300" />
             Manual node setup
@@ -330,7 +330,7 @@ function WorkflowSetupExpandedBody({
       )}
 
       {result.manualModels.length > 0 && (
-        <div className="rounded border border-sf-dark-700 bg-sf-dark-950/70 p-3 space-y-2">
+        <div className="rounded-sm border border-sf-dark-700 bg-sf-dark-950/70 p-3 space-y-2">
           <div className="flex items-center gap-2 text-xs text-sf-text-primary">
             <AlertTriangle className="w-3.5 h-3.5 text-yellow-300" />
             Manual model setup
@@ -346,7 +346,7 @@ function WorkflowSetupExpandedBody({
       )}
 
       {result.missingAuth && (
-        <div className="rounded border border-yellow-400/30 bg-yellow-400/5 p-3">
+        <div className="rounded-sm border border-yellow-400/30 bg-yellow-400/5 p-3">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-2">
               <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0 text-yellow-300" />
@@ -361,7 +361,7 @@ function WorkflowSetupExpandedBody({
               <button
                 type="button"
                 onClick={(event) => { event.stopPropagation(); onConfigureApiKey() }}
-                className="shrink-0 rounded bg-sf-accent px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-sf-accent/90"
+                className="shrink-0 rounded-sm bg-sf-accent px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-sf-accent/90"
               >
                 Set up key
               </button>
@@ -371,13 +371,13 @@ function WorkflowSetupExpandedBody({
       )}
 
       {(result.unresolvedModels?.length || 0) > 0 && (
-        <div className="rounded border border-sf-dark-700 bg-sf-dark-950/70 p-3 text-[11px] text-yellow-300">
+        <div className="rounded-sm border border-sf-dark-700 bg-sf-dark-950/70 p-3 text-[11px] text-yellow-300">
           {result.unresolvedModels.length} model check(s) could not be verified from ComfyUI metadata and may still need manual confirmation.
         </div>
       )}
 
       {result.hasActionableInstalls && !rootValidation.isValid && (
-        <div className="rounded border border-amber-500/30 bg-amber-500/10 p-3 text-[11px] text-amber-100">
+        <div className="rounded-sm border border-amber-500/30 bg-amber-500/10 p-3 text-[11px] text-amber-100">
           {rootValidation.error
             || 'Point Drama Studio at your ComfyUI folder so it can download these files for you.'}
         </div>
@@ -387,14 +387,14 @@ function WorkflowSetupExpandedBody({
         <button
           type="button"
           onClick={() => { void onCopySetup(result) }}
-          className="rounded border border-sf-dark-600 px-3 py-1.5 text-xs text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-500 transition-colors"
+          className="rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-500 transition-colors"
         >
           Copy setup notes
         </button>
         <button
           type="button"
           onClick={() => { void onOpenComfy(result.workflowId) }}
-          className="rounded border border-sf-dark-600 px-3 py-1.5 text-xs text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-500 transition-colors"
+          className="rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-500 transition-colors"
         >
           Load in ComfyUI
         </button>
@@ -403,7 +403,7 @@ function WorkflowSetupExpandedBody({
             href={result.pack.docsUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 rounded border border-sf-dark-600 px-3 py-1.5 text-xs text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-500 transition-colors"
+            className="inline-flex items-center gap-1 rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-500 transition-colors"
           >
             Open docs
             <ExternalLink className="w-3 h-3" />
@@ -427,7 +427,7 @@ function WorkflowSetupExpandedBody({
           <button
             type="button"
             onClick={() => { void onChooseFolder() }}
-            className="inline-flex items-center gap-1 rounded border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-xs font-medium text-amber-100 transition-colors hover:bg-amber-500/25"
+            className="inline-flex items-center gap-1 rounded-sm border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-xs font-medium text-amber-100 transition-colors hover:bg-amber-500/25"
           >
             <FolderSearch className="w-3 h-3" />
             Choose your ComfyUI folder
@@ -440,7 +440,7 @@ function WorkflowSetupExpandedBody({
 
 function InstallSummaryRow({ label, value, tone = 'text-sf-text-secondary' }) {
   return (
-    <div className="flex items-center justify-between gap-2 rounded border border-sf-dark-700 bg-sf-dark-900/60 px-3 py-2">
+    <div className="flex items-center justify-between gap-2 rounded-sm border border-sf-dark-700 bg-sf-dark-900/60 px-3 py-2">
       <span className="text-xs text-sf-text-muted">{label}</span>
       <span className={`text-xs font-medium ${tone}`}>{value}</span>
     </div>
@@ -1206,7 +1206,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
   return (
     <div className="space-y-3">
       {showInstallOverlay && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/78 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-70 flex items-center justify-center bg-black/78 backdrop-blur-xs p-4">
           <div className="w-full max-w-xl rounded-2xl border border-sf-dark-600 bg-sf-dark-900/95 shadow-2xl">
             <div className="border-b border-sf-dark-700 px-5 py-4">
               <div className="flex items-center gap-3">
@@ -1279,7 +1279,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
                   </div>
                 )}
                 {isInstallNeedsRestartState && launcherIsExternal && (
-                  <div className="mt-3 rounded border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-[11.5px] text-sky-100">
+                  <div className="mt-3 rounded-sm border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-[11.5px] text-sky-100">
                     ComfyUI is running outside Drama Studio — restart it in that window, or stop it and let Drama Studio manage the next launch (the header chip has Start/Stop/Restart).
                   </div>
                 )}
@@ -1292,7 +1292,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
                 </div>
                 <div className="h-3 overflow-hidden rounded-full bg-sf-dark-700">
                   <div
-                    className={`h-full rounded-full bg-gradient-to-r from-sf-accent to-cyan-400 transition-[width] duration-300 ${
+                    className={`h-full rounded-full bg-linear-to-r from-sf-accent to-cyan-400 transition-[width] duration-300 ${
                       (currentInstallPercent == null && !isInstallSuccessState && !isInstallNeedsRestartState) || isInstallRestartingState ? 'animate-pulse' : ''
                     }`}
                     style={{ width: `${isInstallRestartingState ? 100 : overlayProgressPercent}%` }}
@@ -1321,7 +1321,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
                   <button
                     type="button"
                     onClick={handleDismissRestartOverlay}
-                    className="rounded px-3 py-2 text-xs font-medium text-sf-text-secondary hover:bg-sf-dark-700 transition-colors"
+                    className="rounded-sm px-3 py-2 text-xs font-medium text-sf-text-secondary hover:bg-sf-dark-700 transition-colors"
                   >
                     I&apos;ll restart later
                   </button>
@@ -1385,7 +1385,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
 
       {pendingRestart && !showInstallOverlay && (
         <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 flex items-start gap-3">
-          <AlertTriangle className="w-4 h-4 text-amber-300 mt-0.5 flex-shrink-0" />
+          <AlertTriangle className="w-4 h-4 text-amber-300 mt-0.5 shrink-0" />
           <div className="flex-1 min-w-0 text-[12px] text-amber-100">
             <div className="font-semibold">
               {pendingRestartCount > 1
@@ -1405,7 +1405,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
               )}
             </div>
           </div>
-          <div className="flex items-center gap-1.5 flex-shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => { void handleRestartAfterInstall() }}
@@ -1421,7 +1421,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
             <button
               type="button"
               onClick={handleDismissPendingRestart}
-              className="p-1 rounded text-amber-100/70 hover:text-amber-100 hover:bg-amber-500/20 transition-colors"
+              className="p-1 rounded-sm text-amber-100/70 hover:text-amber-100 hover:bg-amber-500/20 transition-colors"
               title="Dismiss"
             >
               <X className="w-3.5 h-3.5" />
@@ -1441,7 +1441,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
               type="button"
               data-testid="workflow-setup-civitai"
               onClick={() => requestCivitaiBrowser()}
-              className="inline-flex shrink-0 items-center gap-1 rounded border border-sf-dark-600 px-2 py-1 text-[11px] text-sf-text-secondary transition-colors hover:border-sf-dark-400 hover:text-sf-text-primary"
+              className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-sf-dark-600 px-2 py-1 text-[11px] text-sf-text-secondary transition-colors hover:border-sf-dark-400 hover:text-sf-text-primary"
             >
               <Sparkles className="h-3 w-3" />
               {t('civitai.browseModels', undefined, 'Browse CivitAI models')}
@@ -1460,19 +1460,19 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
             onChange={(event) => setComfyRootPath(event.target.value)}
             onBlur={() => { void handleSaveRootPath() }}
             placeholder="C:\\ComfyUI"
-            className="flex-1 min-w-0 bg-sf-dark-800 border border-sf-dark-600 rounded px-3 py-2 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+            className="flex-1 min-w-0 bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-3 py-2 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
           />
           <button
             type="button"
             onClick={() => { void handleChooseRoot() }}
-            className="px-3 py-2 rounded bg-sf-dark-700 hover:bg-sf-dark-600 text-xs text-sf-text-secondary transition-colors"
+            className="px-3 py-2 rounded-sm bg-sf-dark-700 hover:bg-sf-dark-600 text-xs text-sf-text-secondary transition-colors"
           >
             {t('settings.workflowSetup.choose')}
           </button>
           <button
             type="button"
             onClick={() => { void handleClearRootPath() }}
-            className="px-3 py-2 rounded bg-sf-dark-700 hover:bg-sf-dark-600 text-xs text-sf-text-secondary transition-colors"
+            className="px-3 py-2 rounded-sm bg-sf-dark-700 hover:bg-sf-dark-600 text-xs text-sf-text-secondary transition-colors"
           >
             {t('settings.workflowSetup.clear')}
           </button>
@@ -1530,7 +1530,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
         </div>
 
         {installPlan.hasActionableTasks && (
-          <div className="mt-3 rounded border border-sf-dark-700 bg-sf-dark-950/70 p-3 text-[11px] text-sf-text-secondary space-y-1.5">
+          <div className="mt-3 rounded-sm border border-sf-dark-700 bg-sf-dark-950/70 p-3 text-[11px] text-sf-text-secondary space-y-1.5">
             {installPlan.models.length > 0 && (
               <div>{`Will download ${installPlan.models.length} model${installPlan.models.length === 1 ? '' : 's'} into your ComfyUI models folders.`}</div>
             )}
@@ -1586,7 +1586,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
             type="button"
             onClick={handleSelectVisibleInstallable}
             disabled={visibleWorkflowResults.length === 0}
-            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded border border-sf-dark-600 px-3 py-2 text-xs font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-sm border border-sf-dark-600 px-3 py-2 text-xs font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Wrench className="h-3.5 w-3.5" />
             {t('settings.workflowSetup.selectVisible')}
@@ -1621,7 +1621,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
           ))}
         </div>
         {activeWorkflowFilter && (
-          <div className="mt-3 rounded border border-sf-dark-700 bg-sf-dark-950/60 px-3 py-2 text-[11px] text-sf-text-secondary">
+          <div className="mt-3 rounded-sm border border-sf-dark-700 bg-sf-dark-950/60 px-3 py-2 text-[11px] text-sf-text-secondary">
             <span className="font-medium text-sf-text-primary">{t(`settings.workflowSetup.filterLabels.${activeWorkflowFilter.id}`)}:</span> {t(`settings.workflowSetup.filterTaglines.${activeWorkflowFilter.id}`)}
           </div>
         )}
@@ -1692,12 +1692,12 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
                     aria-expanded={isExpanded}
                     onClick={handleCardActivate}
                     onKeyDown={handleCardKeyDown}
-                    className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border bg-sf-dark-900/65 text-left shadow-sm transition-colors hover:border-sf-dark-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-sf-accent ${
+                    className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border bg-sf-dark-900/65 text-left shadow-xs transition-colors hover:border-sf-dark-500 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sf-accent ${
                       isExpanded ? 'border-sf-accent/60 ring-1 ring-sf-accent/30' : 'border-sf-dark-700'
                     }`}
                     title={isExpanded ? 'Hide details' : 'Open details'}
                   >
-                    <div className={`relative aspect-[16/10] bg-gradient-to-br ${galleryMeta.gradient}`}>
+                    <div className={`relative aspect-16/10 bg-linear-to-br ${galleryMeta.gradient}`}>
                       <div
                         className="absolute left-2 top-2 z-20"
                         onClick={(event) => event.stopPropagation()}
@@ -1708,7 +1708,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
                           checked={isSelected}
                           disabled={!result.hasActionableInstalls}
                           onChange={() => toggleWorkflowSelected(result.workflowId)}
-                          className="rounded border-sf-dark-500 bg-sf-dark-800"
+                          className="rounded-sm border-sf-dark-500 bg-sf-dark-800"
                           title={result.hasActionableInstalls ? 'Include in batch install' : 'No curated installs for this workflow'}
                         />
                       </div>
@@ -1729,8 +1729,8 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
                             style={galleryMeta.invertColors ? { filter: 'invert(1)' } : undefined}
                             className="absolute inset-0 h-full w-full object-cover"
                           />
-                          <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-14 bg-gradient-to-b from-black/55 to-transparent" />
-                          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-16 bg-gradient-to-t from-black/65 to-transparent" />
+                          <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-14 bg-linear-to-b from-black/55 to-transparent" />
+                          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-16 bg-linear-to-t from-black/65 to-transparent" />
                         </>
                       ) : (
                         <div className="absolute inset-0 flex items-center justify-center">
@@ -1802,7 +1802,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
                                 event.stopPropagation()
                                 void handleChooseRoot()
                               }}
-                              className="inline-flex items-center gap-1 rounded border border-amber-500/50 bg-amber-500/15 px-2.5 py-1.5 text-[10px] font-medium text-amber-100 transition-colors hover:bg-amber-500/25"
+                              className="inline-flex items-center gap-1 rounded-sm border border-amber-500/50 bg-amber-500/15 px-2.5 py-1.5 text-[10px] font-medium text-amber-100 transition-colors hover:bg-amber-500/25"
                               title="Downloads run into your own ComfyUI install, so Drama Studio needs to know where it is"
                             >
                               <FolderSearch className="h-3 w-3" />
@@ -1850,7 +1850,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
                       checked={isSelected}
                       disabled={!result.hasActionableInstalls}
                       onChange={() => toggleWorkflowSelected(result.workflowId)}
-                      className="rounded border-sf-dark-500 bg-sf-dark-800"
+                      className="rounded-sm border-sf-dark-500 bg-sf-dark-800"
                     />
                     <button
                       type="button"
@@ -1858,7 +1858,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
                       className="flex min-w-0 flex-1 items-center gap-2 text-left"
                     >
                       {isExpanded ? <ChevronDown className="h-4 w-4 shrink-0 text-sf-text-muted" /> : <ChevronRight className="h-4 w-4 shrink-0 text-sf-text-muted" />}
-                      <div className={`relative h-9 w-14 shrink-0 overflow-hidden rounded border border-sf-dark-700 bg-gradient-to-br ${galleryMeta.gradient}`}>
+                      <div className={`relative h-9 w-14 shrink-0 overflow-hidden rounded-sm border border-sf-dark-700 bg-linear-to-br ${galleryMeta.gradient}`}>
                         {galleryMeta.thumbnailSrc ? (
                           <img
                             src={galleryMeta.thumbnailSrc}
@@ -1888,7 +1888,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
                         type="button"
                         onClick={() => { void handleInstallWorkflow(result) }}
                         disabled={!canInstallWorkflow}
-                        className={`inline-flex flex-shrink-0 items-center gap-1 rounded px-2.5 py-1.5 text-[10px] font-medium transition-colors ${
+                        className={`inline-flex shrink-0 items-center gap-1 rounded px-2.5 py-1.5 text-[10px] font-medium transition-colors ${
                           canInstallWorkflow
                             ? 'border border-orange-400/35 bg-orange-400/15 text-orange-200 hover:border-orange-300/45 hover:bg-orange-400/20'
                             : 'cursor-not-allowed border border-sf-dark-600 bg-sf-dark-800 text-sf-text-muted'
@@ -1902,7 +1902,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
                       <button
                         type="button"
                         onClick={() => { void handleChooseRoot() }}
-                        className="inline-flex flex-shrink-0 items-center gap-1 rounded border border-amber-500/50 bg-amber-500/15 px-2.5 py-1.5 text-[10px] font-medium text-amber-100 transition-colors hover:bg-amber-500/25"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-amber-500/50 bg-amber-500/15 px-2.5 py-1.5 text-[10px] font-medium text-amber-100 transition-colors hover:bg-amber-500/25"
                         title="Downloads run into your own ComfyUI install, so Drama Studio needs to know where it is"
                       >
                         <FolderSearch className="h-3 w-3" />
@@ -1940,7 +1940,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
             <div className="text-[11px] text-sf-text-secondary">{statusMessage}</div>
           )}
           {installLogs.length > 0 && (
-            <div className="max-h-48 overflow-y-auto rounded border border-sf-dark-700 bg-sf-dark-950/70 p-2 space-y-1">
+            <div className="max-h-48 overflow-y-auto rounded-sm border border-sf-dark-700 bg-sf-dark-950/70 p-2 space-y-1">
               {installLogs.map((entry) => (
                 <div
                   key={entry.id}

@@ -32,7 +32,7 @@ export default function PromptLibraryButtons({ value = '', onChange, category = 
 
   const saveField = () => openPromptLibrary({ category, fieldLabel, draftText: text, draftCategory: category })
 
-  const buttonClass = 'inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[10px] normal-case tracking-normal text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40 disabled:hover:bg-transparent'
+  const buttonClass = 'inline-flex items-center gap-0.5 rounded-sm px-1 py-0.5 text-[10px] normal-case tracking-normal text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40 disabled:hover:bg-transparent'
   return (
     <span className={`inline-flex items-center gap-0.5 ${className}`}>
       <button type="button" className={buttonClass} onClick={openForField} title={tr('fieldOpenHint')} data-testid={`${testId}-open`}>

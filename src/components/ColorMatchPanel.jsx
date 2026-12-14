@@ -102,7 +102,7 @@ export default function ColorMatchPanel() {
       ) : (
         <div className="space-y-1" role="radiogroup" aria-label="Reference shot">
           {candidates.references.map(({ clip, source }) => (
-            <label key={`${source}-${clip.id}`} className={`flex items-center gap-2 rounded px-1.5 py-1 text-[11px] cursor-pointer ${referenceId === clip.id ? 'bg-sf-dark-700 text-sf-text-primary' : 'text-sf-text-secondary hover:bg-sf-dark-700/60'}`}>
+            <label key={`${source}-${clip.id}`} className={`flex items-center gap-2 rounded-sm px-1.5 py-1 text-[11px] cursor-pointer ${referenceId === clip.id ? 'bg-sf-dark-700 text-sf-text-primary' : 'text-sf-text-secondary hover:bg-sf-dark-700/60'}`}>
               <input type="radio" name="color-match-reference" className="accent-sf-accent" checked={referenceId === clip.id} onChange={() => setReferenceId(clip.id)} />
               <span className="truncate flex-1">{clip.name || 'Untitled clip'}</span>
               <span className="text-[9px] text-sf-text-muted shrink-0">{trackName(clip.trackId)} · {source === 'playhead' ? 'at playhead' : 'selected'}</span>

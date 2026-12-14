@@ -92,7 +92,7 @@ export default function CutToBeatsDialog({ initialClipIds = [], onClose }) {
           onChange={() => { setScope('track'); setMessage('') }} className="accent-sf-accent" />
         Every clip on
         <select aria-label="Track to cut" value={trackId} disabled={scope !== 'track'}
-          onChange={event => { setTrackId(event.target.value); setMessage('') }} className={`${fieldClass} !w-44`}>
+          onChange={event => { setTrackId(event.target.value); setMessage('') }} className={`${fieldClass} w-44!`}>
           {tracks.filter(track => track.role !== 'captions').map(track => <option key={track.id} value={track.id}>{track.name || track.id}</option>)}
         </select>
       </label>
@@ -102,7 +102,7 @@ export default function CutToBeatsDialog({ initialClipIds = [], onClose }) {
       <legend className="mb-2 text-[10px] uppercase tracking-wider text-sf-text-muted">Cut on</legend>
       <label className="flex items-center gap-2 text-xs">
         Every
-        <select aria-label="Cut every" value={every} onChange={event => { setEvery(Number(event.target.value)); setMessage('') }} className={`${fieldClass} !w-32`}>
+        <select aria-label="Cut every" value={every} onChange={event => { setEvery(Number(event.target.value)); setMessage('') }} className={`${fieldClass} w-32!`}>
           {EVERY_OPTIONS.map(n => <option key={n} value={n}>{n === 1 ? (downbeats ? 'bar' : 'beat') : `${n} ${downbeats ? 'bars' : 'beats'}`}</option>)}
         </select>
       </label>
@@ -112,7 +112,7 @@ export default function CutToBeatsDialog({ initialClipIds = [], onClose }) {
       </label>
     </fieldset>
 
-    <div className="rounded border border-sf-dark-700 bg-sf-dark-950 p-3 text-xs space-y-1" data-testid="cut-to-beats-preview">
+    <div className="rounded-sm border border-sf-dark-700 bg-sf-dark-950 p-3 text-xs space-y-1" data-testid="cut-to-beats-preview">
       <p className={plan.ok ? 'text-sf-text-primary' : 'text-sf-warning'}>{describeCutToBeatsPlan(plan)}</p>
       {message && <p role="alert" className="text-sf-error">{message}</p>}
     </div>
@@ -126,7 +126,7 @@ export default function CutToBeatsDialog({ initialClipIds = [], onClose }) {
       {pacing.longShots.length > 0 && <ul className="space-y-1">
         {pacing.longShots.slice(0, 6).map(shot => <li key={shot.clipId}>
           <button type="button" onClick={() => jumpTo(shot)}
-            className="flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-left text-xs hover:bg-sf-dark-700">
+            className="flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1 text-left text-xs hover:bg-sf-dark-700">
             <span className="truncate">{shot.name}</span>
             <span className="whitespace-nowrap text-sf-text-muted">
               {formatTime(shot.startTime)} · {shot.duration.toFixed(1)}s{shot.beats != null ? ` · ${shot.beats} beats` : ''}

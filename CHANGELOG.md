@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Under the hood: the app is now built with Vite 8 and Tailwind CSS 4. The look and theme colors are unchanged, apart from a few subtle tints that were always meant to show: active toolbar toggles and the audio meter ticks.
 - New "Clean voice" switch for dialogue: one click removes background noise and room echo from an audio or video clip (Light, Medium or Strong, or Studio with ComfyUI), and turning it off brings back the original sound.
 - New: Stabilize shaky footage. Select a video clip and turn on Stabilize in Inspector > Motion (or run "Stabilize shaky footage" from the command palette). Smoothing and "Crop to fill" can be adjusted, the result is kept in the project cache, speed changes keep working, and toggling it off brings back the original.
 - New: Auto-reframe in a video clip's AI tools keeps the subject in frame on a vertical or square timeline (AI tracking with ComfyUI, or Quick track without it), adds position keyframes you can edit, and is one undo step; assistant batch exports can use "Follow subject" instead of center crop.

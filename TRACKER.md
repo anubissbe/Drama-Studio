@@ -104,7 +104,7 @@ Plan: `docs/PLAN_BROWSER_EXTENSIONS.md`. Code: `extensions/companion`.
   - [ ] Review internal docs before publishing (payments plan, MSIX notes, AI handoffs with local paths, `PLAN_BROWSER_EXTENSIONS.md`) — S
   - [ ] Label or make configurable the Learn AI partner link; decide CLA vs the contribution-rights checkbox — S
 - [x] Merge `drama-studio-rebrand-agent-setup` into `main` and cut a tagged release — S *(done 2026-10-18: v0.1.31, GitHub draft release; Windows unsigned and macOS skipped until signing secrets exist — see `docs/CI_SECRETS.md`)*
-- [ ] Dependency majors from the audit triage (`docs/OPEN_SOURCE_AUDIT.md` §7): Vite 5 → 8, Tailwind 3 → 4, icon-gen 2.1; build-time only, none ship in the app — M
+- [x] Dependency majors from the audit triage (`docs/OPEN_SOURCE_AUDIT.md` §7): Vite 5 → 8, Tailwind 3 → 4, icon-gen 2.1; build-time only, none ship in the app — M (Vite 8 and Tailwind 4 landed; icon-gen 6 waits for Node 24 on CI, see the audit) (done 2026-12-13, agent)
 - [ ] Signing secrets for GitHub releases: Azure Trusted Signing (Windows) and Apple Developer ID + notarization (macOS) — S, owner task
 - [ ] Publish the Mac caption engine: run `whisper-mac-engine.yml` with publish=true, then pin the zip's SHA-256 in `electron/captionWhisper.js` (darwin `sha256`). Until then Mac captions use ComfyUI — S, owner OK needed (creates a public prerelease)
 - [x] State that macOS 13+ is required (Electron 44) in the README, setup guide and Help Center — S (done 2026-12-13, agent)

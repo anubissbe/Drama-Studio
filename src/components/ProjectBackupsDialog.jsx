@@ -73,7 +73,7 @@ export default function ProjectBackupsDialog({ project, onClose }) {
             type="button"
             onClick={onClose}
             disabled={Boolean(busy)}
-            className="p-1 rounded hover:bg-sf-dark-700 text-sf-text-muted disabled:opacity-50"
+            className="p-1 rounded-sm hover:bg-sf-dark-700 text-sf-text-muted disabled:opacity-50"
             title={t('common.close', undefined, 'Close')}
           >
             <X className="w-4 h-4" />
@@ -84,7 +84,7 @@ export default function ProjectBackupsDialog({ project, onClose }) {
             {t('backups.help', undefined, 'Drama Studio keeps the last 10 saves, at least 5 minutes apart. Open one as a copy to look first, or replace the project with it; the current version is kept as a backup.')}
           </p>
           {error && (
-            <div className="rounded border border-sf-error/40 bg-sf-error/10 px-3 py-2 text-[11px] text-sf-error">{error}</div>
+            <div className="rounded-sm border border-sf-error/40 bg-sf-error/10 px-3 py-2 text-[11px] text-sf-error">{error}</div>
           )}
           {backups === null ? (
             <div className="flex items-center gap-2 py-4 text-xs text-sf-text-muted">
@@ -108,7 +108,7 @@ export default function ProjectBackupsDialog({ project, onClose }) {
                       type="button"
                       disabled={Boolean(busy)}
                       onClick={() => restore(backup, 'copy')}
-                      className="px-2.5 py-1 rounded bg-sf-dark-700 hover:bg-sf-dark-600 text-[11px] text-sf-text-primary disabled:opacity-50"
+                      className="px-2.5 py-1 rounded-sm bg-sf-dark-700 hover:bg-sf-dark-600 text-[11px] text-sf-text-primary disabled:opacity-50"
                     >
                       {busy === backup.name && !confirmReplace ? <Loader2 className="w-3 h-3 animate-spin" /> : t('backups.openCopy', undefined, 'Open as copy')}
                     </button>
@@ -116,13 +116,13 @@ export default function ProjectBackupsDialog({ project, onClose }) {
                       type="button"
                       disabled={Boolean(busy)}
                       onClick={() => setConfirmReplace(backup.name)}
-                      className="px-2.5 py-1 rounded bg-sf-dark-700 hover:bg-sf-dark-600 text-[11px] text-sf-text-secondary disabled:opacity-50"
+                      className="px-2.5 py-1 rounded-sm bg-sf-dark-700 hover:bg-sf-dark-600 text-[11px] text-sf-text-secondary disabled:opacity-50"
                     >
                       {t('backups.replace', undefined, 'Replace project')}
                     </button>
                   </div>
                   {confirmReplace === backup.name && (
-                    <div className="mt-2 rounded border border-sf-dark-600 bg-sf-dark-800/70 px-3 py-2">
+                    <div className="mt-2 rounded-sm border border-sf-dark-600 bg-sf-dark-800/70 px-3 py-2">
                       <p className="text-[11px] text-sf-text-primary">
                         {t('backups.confirmReplace', undefined, 'Replace the project with this backup? The current version is kept as a backup, so you can go back.')}
                       </p>
@@ -131,7 +131,7 @@ export default function ProjectBackupsDialog({ project, onClose }) {
                           type="button"
                           disabled={Boolean(busy)}
                           onClick={() => setConfirmReplace(null)}
-                          className="px-2.5 py-1 rounded bg-sf-dark-700 hover:bg-sf-dark-600 text-[11px] text-sf-text-secondary disabled:opacity-50"
+                          className="px-2.5 py-1 rounded-sm bg-sf-dark-700 hover:bg-sf-dark-600 text-[11px] text-sf-text-secondary disabled:opacity-50"
                         >
                           {t('common.cancel', undefined, 'Cancel')}
                         </button>
@@ -139,7 +139,7 @@ export default function ProjectBackupsDialog({ project, onClose }) {
                           type="button"
                           disabled={Boolean(busy)}
                           onClick={() => restore(backup, 'replace')}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-sf-accent hover:bg-sf-accent-hover text-[11px] font-medium text-sf-accent-on disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-sf-accent hover:bg-sf-accent-hover text-[11px] font-medium text-sf-accent-on disabled:opacity-50"
                         >
                           {busy === backup.name && <Loader2 className="w-3 h-3 animate-spin" />}
                           {t('backups.replaceConfirm', undefined, 'Replace and open')}

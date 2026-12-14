@@ -138,7 +138,7 @@ function NewTimelineDialog({ isOpen, onClose, onCreated }) {
               onChange={(e) => setTimelineName(e.target.value)}
               placeholder={t('timelineDialog.namePlaceholder')}
               disabled={isCreating}
-              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-4 py-2.5 text-sm text-sf-text-primary placeholder-sf-text-muted focus:outline-none focus:border-sf-accent disabled:opacity-50"
+              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-4 py-2.5 text-sm text-sf-text-primary placeholder-sf-text-muted focus:outline-hidden focus:border-sf-accent disabled:opacity-50"
               autoFocus
             />
           </div>
@@ -233,7 +233,7 @@ function NewTimelineDialog({ isOpen, onClose, onCreated }) {
                       min="1"
                       max="7680"
                       disabled={isCreating}
-                      className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-sm text-sf-text-primary focus:outline-none focus:border-sf-accent disabled:opacity-50"
+                      className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-sm text-sf-text-primary focus:outline-hidden focus:border-sf-accent disabled:opacity-50"
                       placeholder={t('projectDialog.width')}
                     />
                     <span className="text-sf-text-muted">×</span>
@@ -244,7 +244,7 @@ function NewTimelineDialog({ isOpen, onClose, onCreated }) {
                       min="1"
                       max="4320"
                       disabled={isCreating}
-                      className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-sm text-sf-text-primary focus:outline-none focus:border-sf-accent disabled:opacity-50"
+                      className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-sm text-sf-text-primary focus:outline-hidden focus:border-sf-accent disabled:opacity-50"
                       placeholder={t('projectDialog.height')}
                     />
                     <span className="text-xs text-sf-text-muted w-16 text-right">

@@ -79,7 +79,7 @@ function TextPanel() {
           <textarea
             value={textContent}
             onChange={(e) => setTextContent(e.target.value)}
-            className="w-full h-24 bg-sf-dark-800 border border-sf-dark-600 rounded-lg p-2 text-xs text-sf-text-primary placeholder-sf-text-muted resize-none focus:outline-none focus:border-sf-accent transition-colors"
+            className="w-full h-24 bg-sf-dark-800 border border-sf-dark-600 rounded-lg p-2 text-xs text-sf-text-primary placeholder-sf-text-muted resize-none focus:outline-hidden focus:border-sf-accent transition-colors"
             placeholder={t('textPanel.placeholder')}
           />
         </div>
@@ -92,7 +92,7 @@ function TextPanel() {
               value={textFontFamily}
               onChange={setTextFontFamily}
               ariaLabel={t('textPanel.fontFamily')}
-              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
             />
           </div>
 
@@ -116,7 +116,7 @@ function TextPanel() {
               <select
                 value={textFontWeight}
                 onChange={(e) => setTextFontWeight(e.target.value)}
-                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-[10px] text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-[10px] text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
               >
                 <option value="normal">{t('textPanel.weights.normal')}</option>
                 <option value="bold">{t('textPanel.weights.bold')}</option>
@@ -169,13 +169,13 @@ function TextPanel() {
                   type="color"
                   value={textColor}
                   onChange={(e) => setTextColor(e.target.value)}
-                  className="w-8 h-8 rounded border border-sf-dark-600 cursor-pointer bg-transparent"
+                  className="w-8 h-8 rounded-sm border border-sf-dark-600 cursor-pointer bg-transparent"
                 />
                 <input
                   type="text"
                   value={textColor}
                   onChange={(e) => setTextColor(e.target.value)}
-                  className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-[10px] text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                  className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-[10px] text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                 />
               </div>
             </div>
@@ -188,13 +188,13 @@ function TextPanel() {
                   type="color"
                   value={textStrokeColor}
                   onChange={(e) => setTextStrokeColor(e.target.value)}
-                  className="w-8 h-8 rounded border border-sf-dark-600 cursor-pointer bg-transparent"
+                  className="w-8 h-8 rounded-sm border border-sf-dark-600 cursor-pointer bg-transparent"
                 />
                 <input
                   type="text"
                   value={textStrokeColor}
                   onChange={(e) => setTextStrokeColor(e.target.value)}
-                  className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-[10px] text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                  className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-[10px] text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                 />
               </div>
             </div>
@@ -230,13 +230,13 @@ function TextPanel() {
                   type="color"
                   value={textBackgroundColor}
                   onChange={(e) => setTextBackgroundColor(e.target.value)}
-                  className="w-8 h-8 rounded border border-sf-dark-600 cursor-pointer bg-transparent"
+                  className="w-8 h-8 rounded-sm border border-sf-dark-600 cursor-pointer bg-transparent"
                 />
                 <input
                   type="text"
                   value={textBackgroundColor}
                   onChange={(e) => setTextBackgroundColor(e.target.value)}
-                  className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-[10px] text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                  className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-[10px] text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                 />
               </div>
             </div>
@@ -266,7 +266,7 @@ function TextPanel() {
             id="textShadow"
             checked={textShadow}
             onChange={(e) => setTextShadow(e.target.checked)}
-            className="w-3.5 h-3.5 rounded border-sf-dark-600 bg-sf-dark-700 text-sf-accent focus:ring-sf-accent focus:ring-offset-0 cursor-pointer"
+            className="w-3.5 h-3.5 rounded-sm border-sf-dark-600 bg-sf-dark-700 text-sf-accent focus:ring-sf-accent focus:ring-offset-0 cursor-pointer"
           />
           <label htmlFor="textShadow" className="text-[11px] text-sf-text-secondary cursor-pointer flex-1">
             {t('textPanel.dropShadow')}
@@ -346,7 +346,7 @@ function TextPanel() {
         <div className="bg-sf-dark-800 rounded-lg p-4 relative overflow-hidden">
           <label className="text-[10px] text-sf-text-muted uppercase tracking-wider block mb-2">{t('textPanel.preview')}</label>
           <div 
-            className="min-h-[80px] flex items-center justify-center rounded"
+            className="min-h-[80px] flex items-center justify-center rounded-sm"
             style={{
               backgroundColor: textBackgroundOpacity > 0 
                 ? `${textBackgroundColor}${Math.round(textBackgroundOpacity * 2.55).toString(16).padStart(2, '0')}`
@@ -412,7 +412,7 @@ function TextPanel() {
                   if (preset.stroke) setTextStrokeWidth(preset.stroke)
                   if (preset.bg) setTextBackgroundOpacity(preset.bg)
                 }}
-                className="px-2 py-1 bg-sf-dark-700 hover:bg-sf-dark-600 rounded text-[10px] text-sf-text-secondary transition-colors"
+                className="px-2 py-1 bg-sf-dark-700 hover:bg-sf-dark-600 rounded-sm text-[10px] text-sf-text-secondary transition-colors"
               >
                 {t(`textPanel.stylePresets.${preset.name.replaceAll(' ', '')}`, undefined, preset.name)}
               </button>

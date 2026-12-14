@@ -131,7 +131,7 @@ export function CompoundClipInspector({ clip, track }) {
           if (event.key === 'Enter') { event.preventDefault(); if (commitName()) event.currentTarget.blur() }
           if (event.key === 'Escape') { event.preventDefault(); editRef.current = null; setName(clip.name || 'Compound Clip'); setError(''); event.currentTarget.blur() }
         }}
-        className="mt-1 w-full min-w-0 rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-sf-text-primary disabled:opacity-50" />
+        className="mt-1 w-full min-w-0 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-sf-text-primary disabled:opacity-50" />
     </label>
     <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-sf-text-muted">
       <dt>Timeline start</dt><dd className="text-right text-sf-text-primary">{seconds(clip.startTime)}</dd>
@@ -143,15 +143,15 @@ export function CompoundClipInspector({ clip, track }) {
       const current = useTimelineStore.getState().clips.find(candidate => candidate.id === clip.id)
       const result = current ? navigateCompoundContents(current) : { ok: false, reason: 'The compound changed. Select it again.' }
       if (!result.ok) setError(result.reason || 'The compound could not be opened.')
-    }} className="w-full rounded border border-violet-400/40 bg-violet-400/10 px-2 py-2 font-medium text-violet-200 hover:bg-violet-400/20 disabled:opacity-50">Open Contents</button>
+    }} className="w-full rounded-sm border border-violet-400/40 bg-violet-400/10 px-2 py-2 font-medium text-violet-200 hover:bg-violet-400/20 disabled:opacity-50">Open Contents</button>
     <button type="button" data-testid="compound-inspector-uncompound" onClick={event => {
       if (!commitName()) return
       const session = captureUncompoundSession(useTimelineStore.getState(), clip.id, event.currentTarget, document.querySelector('[data-compound-timeline-focus]'))
       if (session) setUncompoundSession(session)
       else setError('Select just this compound on the parent timeline to uncompound it.')
-    }} className="w-full rounded border border-sf-dark-600 px-2 py-2 text-sf-text-primary hover:bg-sf-dark-700">Uncompound…</button>
+    }} className="w-full rounded-sm border border-sf-dark-600 px-2 py-2 text-sf-text-primary hover:bg-sf-dark-700">Uncompound…</button>
     <p className="leading-relaxed text-sf-text-muted">Move or trim this clip on the parent timeline. Open its contents to edit the original clips, effects and audio. One level of compounds is supported.</p>
-    {(error || disabled) && <p data-testid="compound-inspector-status" role="alert" className="break-words text-amber-200">{error || 'Unlock the compound and its track to edit its contents.'}</p>}
+    {(error || disabled) && <p data-testid="compound-inspector-status" role="alert" className="wrap-break-word text-amber-200">{error || 'Unlock the compound and its track to edit its contents.'}</p>}
     {uncompoundSession && <UncompoundDialog session={uncompoundSession} onClose={closeUncompound} />}
   </div>
 }
@@ -191,20 +191,20 @@ export default function CompoundClipDialog({ session, onClose }) {
     if (result?.ok) onClose()
     else { applyingRef.current = false; setError(result?.reason || 'The compound could not be created. Nothing was changed.') }
   }
-  return createPortal(<div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-3" data-testid="compound-create-backdrop"
+  return createPortal(<div className="fixed inset-0 z-90 flex items-center justify-center bg-black/60 p-3" data-testid="compound-create-backdrop"
     onMouseDown={event => { event.stopPropagation(); if (event.target === event.currentTarget) onClose() }} onClick={event => event.stopPropagation()}
     onContextMenu={event => { event.preventDefault(); event.stopPropagation() }}>
     <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="compound-create-title" tabIndex={-1} data-testid="compound-create-dialog"
       className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-sf-dark-600 bg-sf-dark-800 text-sf-text-primary shadow-2xl">
-      <header className="flex items-center gap-2 border-b border-sf-dark-700 px-4 py-3"><Layers className="h-4 w-4 text-violet-300" /><h2 id="compound-create-title" className="min-w-0 flex-1 text-sm font-medium">Create Compound Clip</h2><button type="button" onClick={onClose} aria-label="Close Create Compound Clip" className="rounded p-1 hover:bg-sf-dark-700"><X className="h-4 w-4" /></button></header>
+      <header className="flex items-center gap-2 border-b border-sf-dark-700 px-4 py-3"><Layers className="h-4 w-4 text-violet-300" /><h2 id="compound-create-title" className="min-w-0 flex-1 text-sm font-medium">Create Compound Clip</h2><button type="button" onClick={onClose} aria-label="Close Create Compound Clip" className="rounded-sm p-1 hover:bg-sf-dark-700"><X className="h-4 w-4" /></button></header>
       <form onSubmit={apply}>
         <div className="space-y-3 px-4 py-4 text-xs">
-          <label className="block">Name<input ref={inputRef} data-testid="compound-create-name" value={name} maxLength={160} disabled={stale} onChange={event => { setName(event.target.value); setError('') }} className="mt-1.5 w-full min-w-0 rounded border border-sf-dark-600 bg-sf-dark-900 px-2.5 py-2 disabled:opacity-50" /></label>
-          <p data-testid="compound-create-summary" className="rounded border border-sf-dark-600 px-3 py-2 leading-relaxed">{preview?.summary?.clipCount ?? selected.length} clips · {seconds(preview?.summary?.duration ?? duration)} · starts at {seconds(preview?.summary?.startTime ?? start)}<br /><span className="text-sf-text-muted">{session.width} × {session.height} · Original track order, timing and clip settings are retained.</span></p>
+          <label className="block">Name<input ref={inputRef} data-testid="compound-create-name" value={name} maxLength={160} disabled={stale} onChange={event => { setName(event.target.value); setError('') }} className="mt-1.5 w-full min-w-0 rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2.5 py-2 disabled:opacity-50" /></label>
+          <p data-testid="compound-create-summary" className="rounded-sm border border-sf-dark-600 px-3 py-2 leading-relaxed">{preview?.summary?.clipCount ?? selected.length} clips · {seconds(preview?.summary?.duration ?? duration)} · starts at {seconds(preview?.summary?.startTime ?? start)}<br /><span className="text-sf-text-muted">{session.width} × {session.height} · Original track order, timing and clip settings are retained.</span></p>
           <p className="leading-relaxed text-sf-text-muted">The selection becomes one clip on the parent timeline. Double-click it to edit the contents. Compounds cannot contain another compound.</p>
-          <p data-testid="compound-create-status" role={stale || error || !preview?.ok ? 'alert' : 'status'} aria-live="polite" className={`break-words leading-relaxed ${stale || error || !preview?.ok ? 'text-amber-200' : 'text-sf-text-muted'}`}>{status}</p>
+          <p data-testid="compound-create-status" role={stale || error || !preview?.ok ? 'alert' : 'status'} aria-live="polite" className={`wrap-break-word leading-relaxed ${stale || error || !preview?.ok ? 'text-amber-200' : 'text-sf-text-muted'}`}>{status}</p>
         </div>
-        <footer className="flex flex-wrap justify-end gap-2 border-t border-sf-dark-700 px-4 py-3"><button type="button" data-testid="compound-create-cancel" onClick={onClose} className="rounded border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">Cancel</button><button type="submit" data-testid="compound-create-apply" disabled={!canApply} className="rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-black disabled:opacity-40">Create Compound</button></footer>
+        <footer className="flex flex-wrap justify-end gap-2 border-t border-sf-dark-700 px-4 py-3"><button type="button" data-testid="compound-create-cancel" onClick={onClose} className="rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">Cancel</button><button type="submit" data-testid="compound-create-apply" disabled={!canApply} className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-black disabled:opacity-40">Create Compound</button></footer>
       </form>
     </section>
   </div>, document.body)
@@ -244,25 +244,25 @@ export function UncompoundDialog({ session, onClose }) {
   }
   const start = summary?.startTime ?? session.clip.startTime
   const duration = summary?.duration ?? session.clip.duration
-  return createPortal(<div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-3" data-testid="compound-uncompound-backdrop"
+  return createPortal(<div className="fixed inset-0 z-90 flex items-center justify-center bg-black/60 p-3" data-testid="compound-uncompound-backdrop"
     onMouseDown={event => { event.stopPropagation(); if (event.target === event.currentTarget) onClose() }} onClick={event => event.stopPropagation()}
     onContextMenu={event => { event.preventDefault(); event.stopPropagation() }}>
     <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="compound-uncompound-title" aria-describedby="compound-uncompound-description" tabIndex={-1} data-testid="compound-uncompound-dialog"
       className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-lg border border-sf-dark-600 bg-sf-dark-800 text-sf-text-primary shadow-2xl">
-      <header className="flex items-center gap-2 border-b border-sf-dark-700 px-4 py-3"><Layers className="h-4 w-4 text-violet-300" /><h2 id="compound-uncompound-title" className="min-w-0 flex-1 text-sm font-medium">Uncompound</h2><button type="button" onClick={onClose} aria-label="Close Uncompound" className="rounded p-1 hover:bg-sf-dark-700"><X className="h-4 w-4" /></button></header>
+      <header className="flex items-center gap-2 border-b border-sf-dark-700 px-4 py-3"><Layers className="h-4 w-4 text-violet-300" /><h2 id="compound-uncompound-title" className="min-w-0 flex-1 text-sm font-medium">Uncompound</h2><button type="button" onClick={onClose} aria-label="Close Uncompound" className="rounded-sm p-1 hover:bg-sf-dark-700"><X className="h-4 w-4" /></button></header>
       <form onSubmit={apply}>
         <div className="space-y-3 px-4 py-4 text-xs">
-          <div data-testid="compound-uncompound-summary" className="space-y-1 rounded border border-sf-dark-600 px-3 py-2 leading-relaxed">
-            <p className="break-words font-medium">{summary?.compoundName || session.clip.name || 'Compound Clip'}</p>
+          <div data-testid="compound-uncompound-summary" className="space-y-1 rounded-sm border border-sf-dark-600 px-3 py-2 leading-relaxed">
+            <p className="wrap-break-word font-medium">{summary?.compoundName || session.clip.name || 'Compound Clip'}</p>
             <p className="text-sf-text-muted">Visible range: {seconds(start)} – {seconds(start + duration)} · {seconds(duration)}</p>
             {summary && <p>{summary.clipCount} clip{summary.clipCount === 1 ? '' : 's'} on {summary.trackCount} fresh track{summary.trackCount === 1 ? '' : 's'}</p>}
           </div>
           <p id="compound-uncompound-description" className="leading-relaxed text-sf-text-muted">Replace the compound with its visible child sections, keeping their current timeline position, trims and edits. Existing tracks and other clips stay in place.</p>
           <p className="leading-relaxed text-sf-text-muted">Only visible portions are restored. Use Undo to recover cropped-out contents and the complete compound. Media files are not deleted.</p>
-          {warnings.length > 0 && <ul data-testid="compound-uncompound-warnings" className="list-disc space-y-1 pl-4 text-amber-200">{warnings.map(warning => <li className="break-words leading-relaxed" key={warning}>{warning}</li>)}</ul>}
-          <p data-testid="compound-uncompound-status" role={stale || error || !preview?.ok ? 'alert' : 'status'} aria-live="polite" className={`break-words leading-relaxed ${stale || error || !preview?.ok ? 'text-amber-200' : 'text-sf-text-muted'}`}>{status}</p>
+          {warnings.length > 0 && <ul data-testid="compound-uncompound-warnings" className="list-disc space-y-1 pl-4 text-amber-200">{warnings.map(warning => <li className="wrap-break-word leading-relaxed" key={warning}>{warning}</li>)}</ul>}
+          <p data-testid="compound-uncompound-status" role={stale || error || !preview?.ok ? 'alert' : 'status'} aria-live="polite" className={`wrap-break-word leading-relaxed ${stale || error || !preview?.ok ? 'text-amber-200' : 'text-sf-text-muted'}`}>{status}</p>
         </div>
-        <footer className="flex flex-wrap justify-end gap-2 border-t border-sf-dark-700 px-4 py-3"><button ref={cancelRef} type="button" data-testid="compound-uncompound-cancel" onClick={onClose} className="rounded border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">Cancel</button><button type="submit" data-testid="compound-uncompound-apply" disabled={!canApply} className="rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-black disabled:opacity-40">Uncompound</button></footer>
+        <footer className="flex flex-wrap justify-end gap-2 border-t border-sf-dark-700 px-4 py-3"><button ref={cancelRef} type="button" data-testid="compound-uncompound-cancel" onClick={onClose} className="rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">Cancel</button><button type="submit" data-testid="compound-uncompound-apply" disabled={!canApply} className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-black disabled:opacity-40">Uncompound</button></footer>
       </form>
     </section>
   </div>, document.body)

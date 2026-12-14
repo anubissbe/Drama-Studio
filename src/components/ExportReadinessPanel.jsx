@@ -82,7 +82,7 @@ export default function ExportReadinessPanel({ active = true, rangeStart = 0, ra
 
   if (!active) return null
   return <details data-export-readiness className="group border-t border-sf-dark-700 bg-sf-dark-950 text-xs">
-    <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-sf-text-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-sf-accent">
+    <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 text-sf-text-secondary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sf-accent">
       <ChevronDown size={13} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180" />
       <span className="min-w-0 flex-1 font-medium">{t('export.readiness.title', undefined, 'Before you export')}</span>
       <span className="text-[11px] text-sf-text-muted" aria-live="polite">{status}</span>
@@ -118,7 +118,7 @@ export default function ExportReadinessPanel({ active = true, rangeStart = 0, ra
               <AlertTriangle size={12} aria-hidden="true" className="mt-0.5 shrink-0 text-sf-text-muted" />
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-medium text-sf-text-secondary">{t(`export.readiness.warning.${warning.code}.title`, warning, title)}</p>
-                <p className="break-words text-[11px] leading-relaxed text-sf-text-muted">{t(`export.readiness.warning.${warning.code}.detail`, warning, detail)}</p>
+                <p className="wrap-break-word text-[11px] leading-relaxed text-sf-text-muted">{t(`export.readiness.warning.${warning.code}.detail`, warning, detail)}</p>
                 {Number.isFinite(warning.time) && <span className="font-mono text-[11px] tabular-nums text-sf-text-muted">
                   {timecode(warning.time)}{Number.isFinite(warning.endTime) ? ` – ${timecode(warning.endTime)}` : ''}
                 </span>}

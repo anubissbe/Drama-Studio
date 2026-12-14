@@ -92,7 +92,7 @@ function MasterAudioMeter({ height, className = '' }) {
       {/* Layout: left bar | scale (centered) | right bar */}
       <div className="flex-1 flex items-stretch gap-0 min-h-0 w-full max-w-[92px] px-1">
         {/* Left channel */}
-        <div className="flex-1 min-w-0 min-h-0 relative bg-black/50 rounded-l-sm overflow-hidden border border-sf-dark-600 border-r-0">
+        <div className="flex-1 min-w-0 min-h-0 relative bg-black/50 rounded-l-xs overflow-hidden border border-sf-dark-600 border-r-0">
           <div className="absolute inset-0 pointer-events-none">
             {meterTicks.map(({ db, top, isMajor }) => (
               <div
@@ -134,7 +134,7 @@ function MasterAudioMeter({ height, className = '' }) {
         </div>
 
         {/* Right channel */}
-        <div className="flex-1 min-w-0 min-h-0 relative bg-black/50 rounded-r-sm overflow-hidden border border-sf-dark-600 border-l-0">
+        <div className="flex-1 min-w-0 min-h-0 relative bg-black/50 rounded-r-xs overflow-hidden border border-sf-dark-600 border-l-0">
           <div className="absolute inset-0 pointer-events-none">
             {meterTicks.map(({ db, top, isMajor }) => (
               <div

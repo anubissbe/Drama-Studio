@@ -20,7 +20,7 @@ import {
   parseModelKey,
 } from '../../utils/directGeneration.mjs'
 
-const FIELD_CLASS = 'w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary placeholder-sf-text-muted focus:border-sf-accent focus:outline-none'
+const FIELD_CLASS = 'w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-sm text-sf-text-primary placeholder-sf-text-muted focus:border-sf-accent focus:outline-hidden'
 const LABEL_CLASS = 'mb-1 block text-[11px] font-semibold uppercase tracking-[0.12em] text-sf-text-muted'
 const LAST_MODEL_KEY = 'drama-studio-direct-model'
 const ACTIVE_STATUSES = new Set(['uploading', 'queued', 'running', 'saving'])
@@ -320,7 +320,7 @@ export default function DirectGeneratePanel({ onOpenSettings = requestSettingsSe
               <button
                 type="button"
                 onClick={() => { void cancelDirectGeneration(job.id).catch(() => {}) }}
-                className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary"
+                className="inline-flex items-center gap-1 rounded-sm px-2 py-1 text-[11px] text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary"
               >
                 <X className="h-3 w-3" />
                 {t('common.cancel', undefined, 'Cancel')}

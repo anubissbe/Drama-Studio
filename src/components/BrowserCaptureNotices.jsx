@@ -12,7 +12,7 @@ function Notice({ notice }) {
   }, [dismiss, notice.id, notice.tone])
   const accent = notice.tone === 'error' ? 'bg-red-500' : notice.tone === 'success' ? 'bg-sf-accent' : 'bg-sf-dark-500'
   return (
-    <div role="status" className="pointer-events-auto flex items-start gap-2 rounded-xl border border-sf-dark-600 bg-sf-dark-900/95 p-3 text-xs shadow-2xl shadow-black/40 backdrop-blur">
+    <div role="status" className="pointer-events-auto flex items-start gap-2 rounded-xl border border-sf-dark-600 bg-sf-dark-900/95 p-3 text-xs shadow-2xl shadow-black/40 backdrop-blur-sm">
       <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${accent}`} />
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium text-sf-text-primary">{notice.title}</div>

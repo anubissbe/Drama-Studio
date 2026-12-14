@@ -25,7 +25,7 @@ const formatTime = (seconds) => {
   const total = Math.max(0, Number(seconds) || 0)
   return `${Math.floor(total / 60)}:${(total % 60).toFixed(1).padStart(4, '0')}`
 }
-const field = 'w-full rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 disabled:opacity-50'
+const field = 'w-full rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 disabled:opacity-50'
 const sectionTitle = 'mb-1.5 block font-medium text-sf-text-primary'
 
 /**
@@ -196,12 +196,12 @@ export default function DubbingWizard({ clipId, onClose }) {
       onContextMenu={(event) => { event.preventDefault(); event.stopPropagation() }}>
       <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="dubbing-title" data-testid="dubbing-wizard" tabIndex={-1}
         className="flex max-h-[90vh] w-full min-w-0 max-w-xl flex-col overflow-hidden rounded-lg border border-sf-dark-600 bg-sf-dark-800 text-sf-text-primary shadow-2xl">
-        <header className="flex flex-shrink-0 items-start gap-3 border-b border-sf-dark-700 px-4 py-3">
+        <header className="flex shrink-0 items-start gap-3 border-b border-sf-dark-700 px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 id="dubbing-title" className="flex items-center gap-1.5 text-sm font-medium"><Mic2 className="h-4 w-4 text-sf-accent" />Dub this video</h2>
             <p className="mt-1 text-xs leading-relaxed text-sf-text-muted">Speaks every caption line in another language on a new track, timed to the captions. Nothing changes on the timeline until you apply it.</p>
           </div>
-          <button type="button" onClick={onClose} disabled={busy} aria-label="Close dubbing" className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} disabled={busy} aria-label="Close dubbing" className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40"><X className="h-4 w-4" /></button>
         </header>
 
         <div className="min-h-0 space-y-4 overflow-y-auto px-4 py-4 text-xs">
@@ -226,7 +226,7 @@ export default function DubbingWizard({ clipId, onClose }) {
                   </select>
                   {languageChoice === 'translate' && translation?.code !== translateCode && (
                     <button type="button" data-testid="dubbing-translate" onClick={translate} disabled={busy}
-                      className="rounded border border-sf-dark-600 px-2.5 py-1.5 hover:bg-sf-dark-700 disabled:opacity-40">
+                      className="rounded-sm border border-sf-dark-600 px-2.5 py-1.5 hover:bg-sf-dark-700 disabled:opacity-40">
                       {phase === 'translating' ? `Translating… ${percent}%` : 'Translate'}
                     </button>
                   )}
@@ -301,7 +301,7 @@ export default function DubbingWizard({ clipId, onClose }) {
             </div>
 
             {spends && (
-              <label data-testid="dubbing-spend" className="flex gap-2 rounded border border-amber-500/30 bg-amber-500/10 px-3 py-2 leading-relaxed text-amber-200">
+              <label data-testid="dubbing-spend" className="flex gap-2 rounded-sm border border-amber-500/30 bg-amber-500/10 px-3 py-2 leading-relaxed text-amber-200">
                 <input type="checkbox" checked={spendConfirmed} disabled={busy} onChange={(event) => setSpendConfirmed(event.target.checked)} />
                 <span><Cloud className="mr-1 inline h-3 w-3" />This spends Comfy.org credits
                   {lipSyncIds.length ? `: lip-sync about ${formatUsd(lipSyncUsd)} (sync.so, ${formatUsd(SYNC_SO_USD_PER_SECOND)} per second)` : ''}
@@ -312,7 +312,7 @@ export default function DubbingWizard({ clipId, onClose }) {
 
           {phase === 'running' && (
             <div data-testid="dubbing-progress" className="space-y-2">
-              <div className="h-1.5 overflow-hidden rounded bg-sf-dark-700"><div className="h-full bg-sf-accent transition-all" style={{ width: `${percent}%` }} /></div>
+              <div className="h-1.5 overflow-hidden rounded-sm bg-sf-dark-700"><div className="h-full bg-sf-accent transition-all" style={{ width: `${percent}%` }} /></div>
               <p className="text-sf-text-muted">Each line is its own ComfyUI job; long videos take a while. Cancel keeps the timeline as it is.</p>
             </div>
           )}
@@ -321,7 +321,7 @@ export default function DubbingWizard({ clipId, onClose }) {
             <div data-testid="dubbing-review" className="space-y-2">
               <p>{result.trackPlan.clips.length} of {lines.length} lines are ready for “{result.trackPlan.trackName}”{result.lipSyncs.length ? `, with ${result.lipSyncs.length} lip-synced shot${result.lipSyncs.length === 1 ? '' : 's'}` : ''}.</p>
               {fitWarnings.length > 0 && (
-                <ul className="max-h-40 space-y-1 overflow-y-auto rounded border border-sf-dark-600 bg-sf-dark-900/50 px-3 py-2">
+                <ul className="max-h-40 space-y-1 overflow-y-auto rounded-sm border border-sf-dark-600 bg-sf-dark-900/50 px-3 py-2">
                   {fitWarnings.map((warning) => (
                     <li key={warning.lineIndex} className="leading-relaxed text-amber-200">
                       <span className="text-sf-text-secondary">{formatTime(lines[warning.lineIndex]?.start)} “{warning.text}”</span> — {warning.message}
@@ -335,26 +335,26 @@ export default function DubbingWizard({ clipId, onClose }) {
 
           {(status || error) && (
             <p role={error ? 'alert' : 'status'} aria-live="polite" data-testid="dubbing-status"
-              className={`rounded border px-3 py-2 leading-relaxed ${error ? 'border-amber-500/30 bg-amber-500/10 text-amber-200' : 'border-sf-dark-600 text-sf-text-muted'}`}>
+              className={`rounded-sm border px-3 py-2 leading-relaxed ${error ? 'border-amber-500/30 bg-amber-500/10 text-amber-200' : 'border-sf-dark-600 text-sf-text-muted'}`}>
               {busy && <Loader2 className="mr-1 inline h-3 w-3 animate-spin" />}{error || status}
             </p>
           )}
         </div>
 
-        <footer className="flex flex-shrink-0 flex-wrap justify-end gap-2 border-t border-sf-dark-700 px-4 py-3">
+        <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-sf-dark-700 px-4 py-3">
           <button type="button" data-testid="dubbing-cancel" onClick={() => (busy ? abortRef.current?.abort() : onClose())}
-            className="rounded border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">
+            className="rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">
             {phase === 'applied' ? 'Done' : phase === 'review' ? 'Discard' : 'Cancel'}
           </button>
           {(phase === 'setup' || phase === 'translating' || phase === 'running') && (
             <button type="button" data-testid="dubbing-run" onClick={dub} disabled={!canDub}
-              className="rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-accent-on hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
+              className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-accent-on hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
               {phase === 'running' ? 'Dubbing…' : (lines.length ? `Dub ${lines.length} line${lines.length === 1 ? '' : 's'}` : 'Dub')}
             </button>
           )}
           {phase === 'review' && (
             <button type="button" data-testid="dubbing-apply" onClick={apply}
-              className="rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-accent-on hover:brightness-110">Add dub to timeline</button>
+              className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-accent-on hover:brightness-110">Add dub to timeline</button>
           )}
         </footer>
       </section>

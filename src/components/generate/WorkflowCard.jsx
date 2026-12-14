@@ -20,7 +20,7 @@ export default function WorkflowCard({ workflow, selected = false, onSelect, sho
         selected ? 'border-sf-accent ring-1 ring-sf-accent/70' : 'border-sf-dark-700'
       }`}
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-sf-dark-800">
+      <div className="relative aspect-4/3 overflow-hidden bg-sf-dark-800">
         {workflow.cover && coverIsVideo ? (
           <video
             src={workflow.cover}
@@ -43,14 +43,14 @@ export default function WorkflowCard({ workflow, selected = false, onSelect, sho
             No cover
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/65" />
+        <div className="absolute inset-0 bg-linear-to-b from-black/35 via-transparent to-black/65" />
         {showRouteBadge && (
           <span className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${routeClass}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${workflow.route === 'cloud' ? 'bg-fuchsia-300' : workflow.route === 'custom' ? 'bg-amber-300' : 'bg-emerald-300'}`} />
             {routeLabel}
           </span>
         )}
-        <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur">
+        <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
           {workflow.badge || workflow.provider}
         </span>
         {showMature && workflow.mature === true && (
@@ -76,7 +76,7 @@ export default function WorkflowCard({ workflow, selected = false, onSelect, sho
         <div className="truncate text-[11px] text-sf-text-secondary">{workflow.subtitle}</div>
         <div className="line-clamp-2 text-[11px] leading-relaxed text-sf-text-muted">{workflow.description}</div>
         <div className="flex items-center justify-between gap-2 pt-1">
-          <span className="rounded border border-sf-dark-600 bg-sf-dark-800 px-1.5 py-0.5 text-[10px] text-sf-text-secondary">
+          <span className="rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-1.5 py-0.5 text-[10px] text-sf-text-secondary">
             {workflow.provider}
           </span>
           <span className="truncate text-[10px] text-sf-text-muted">{workflow.runtimeLabel}</span>

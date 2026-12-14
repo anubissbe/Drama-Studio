@@ -1211,7 +1211,7 @@ export default function MusicVideoEasyMode({
         event.stopPropagation()
         onPreview()
       }}
-      className="absolute right-2 top-2 z-10 inline-flex items-center gap-1 rounded-md border border-white/20 bg-sf-dark-950/85 px-2 py-1 text-[10px] font-semibold text-white shadow-sm backdrop-blur transition-colors hover:bg-sf-dark-800 focus:outline-none focus:ring-2 focus:ring-sf-accent"
+      className="absolute right-2 top-2 z-10 inline-flex items-center gap-1 rounded-md border border-white/20 bg-sf-dark-950/85 px-2 py-1 text-[10px] font-semibold text-white shadow-xs backdrop-blur-sm transition-colors hover:bg-sf-dark-800 focus:outline-hidden focus:ring-2 focus:ring-sf-accent"
       title="Preview"
     >
       <Maximize2 className="h-3 w-3" />
@@ -1359,7 +1359,7 @@ export default function MusicVideoEasyMode({
           event.stopPropagation()
           void handleCopyShotPrompt(prompt, successMessage, statusSetter)
         }}
-        className="inline-flex shrink-0 items-center gap-1 rounded-md border border-sf-dark-600 bg-sf-dark-900/85 px-2 py-1 text-[10px] font-semibold text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary focus:outline-none focus:ring-2 focus:ring-sf-accent"
+        className="inline-flex shrink-0 items-center gap-1 rounded-md border border-sf-dark-600 bg-sf-dark-900/85 px-2 py-1 text-[10px] font-semibold text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary focus:outline-hidden focus:ring-2 focus:ring-sf-accent"
         title="Copy prompt"
       >
         <Clipboard className="h-3 w-3" />
@@ -1494,7 +1494,7 @@ export default function MusicVideoEasyMode({
                       [`referenceAssetId${slot}`]: event.target.value || '',
                     })}
                     disabled={!hasImages}
-                    className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-2 py-1.5 text-xs text-sf-text-primary outline-none focus:border-sf-accent disabled:cursor-not-allowed disabled:opacity-60"
+                    className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-2 py-1.5 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <option value="">{slot === 1 ? 'No reference / prompt only' : 'No second reference'}</option>
                     {replacementImageAssets.map((asset) => (
@@ -2109,7 +2109,7 @@ export default function MusicVideoEasyMode({
             <select
               value={yoloMusicAudioAssetId || ''}
               onChange={(event) => setYoloMusicAudioAssetId(event.target.value || null)}
-              className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+              className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
             >
               <option value="">Select audio from this project</option>
               {yoloMusicAudioAssets.map((asset) => (
@@ -2127,7 +2127,7 @@ export default function MusicVideoEasyMode({
               value={yoloMusicStyleNotes || ''}
               onChange={(event) => setYoloMusicStyleNotes?.(event.target.value)}
               rows={3}
-              className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent resize-y"
+              className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent resize-y"
               placeholder="e.g. symphonic metal, operatic female vocal, dark fantasy, huge drums, gothic cathedral atmosphere."
             />
             <p className="mt-1 text-[10px] leading-4 text-sf-text-muted">
@@ -2168,7 +2168,7 @@ export default function MusicVideoEasyMode({
               <select
                 value={yoloMusicAsrLanguage || 'English'}
                 onChange={(event) => setYoloMusicAsrLanguage?.(event.target.value || 'English')}
-                className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
               >
                 {ASR_LANGUAGE_OPTIONS.map((language) => (
                   <option key={language} value={language}>{language}</option>
@@ -2223,7 +2223,7 @@ export default function MusicVideoEasyMode({
                   value={yoloMusicProvidedLyrics || ''}
                   onChange={(event) => setYoloMusicProvidedLyrics?.(event.target.value)}
                   placeholder={'Paste plain lyrics here, one line per row.\n\n[Rose]\nYou paint your eyelids with correction fluid moons\nChewed up saints on the floor\n\n[Jake]\nSwollen sound inside my head'}
-                  className="mt-1 min-h-[160px] w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 font-mono text-xs leading-5 text-sf-text-primary outline-none focus:border-sf-accent"
+                  className="mt-1 min-h-[160px] w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 font-mono text-xs leading-5 text-sf-text-primary outline-hidden focus:border-sf-accent"
                 />
               </label>
             </div>
@@ -2241,7 +2241,7 @@ export default function MusicVideoEasyMode({
                 onChange={(event) => setYoloMusicLyrics(event.target.value)}
                 placeholder="Timed lyrics will appear here after transcription or alignment."
                 readOnly={!yoloMusicAlignProvidedLyrics}
-                className={`mt-1 min-h-[220px] w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 font-mono text-xs leading-5 text-sf-text-primary outline-none focus:border-sf-accent ${!yoloMusicAlignProvidedLyrics ? 'opacity-90' : ''}`}
+                className={`mt-1 min-h-[220px] w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 font-mono text-xs leading-5 text-sf-text-primary outline-hidden focus:border-sf-accent ${!yoloMusicAlignProvidedLyrics ? 'opacity-90' : ''}`}
               />
             </label>
           </div>
@@ -2389,7 +2389,7 @@ export default function MusicVideoEasyMode({
                         value={peopleWizard.name}
                         required
                         onChange={(event) => handlePeopleWizardFieldChange('name', event.target.value)}
-                        className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                        className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                         placeholder="Ava"
                       />
                     </div>
@@ -2400,7 +2400,7 @@ export default function MusicVideoEasyMode({
                         value={peopleWizard.slug}
                         required
                         onChange={(event) => handlePeopleWizardFieldChange('slug', event.target.value)}
-                        className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 font-mono text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                        className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 font-mono text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                         placeholder="ava"
                       />
                     </div>
@@ -2409,7 +2409,7 @@ export default function MusicVideoEasyMode({
                       <select
                         value={peopleWizard.role}
                         onChange={(event) => handlePeopleWizardFieldChange('role', event.target.value)}
-                        className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                        className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                       >
                         {MUSIC_VIDEO_CAST_ROLE_OPTIONS.map((role) => (
                           <option key={role.id} value={role.id}>{role.label}</option>
@@ -2423,7 +2423,7 @@ export default function MusicVideoEasyMode({
                       type="text"
                       value={peopleWizard.assetPrefix}
                       onChange={(event) => handlePeopleWizardFieldChange('assetPrefix', normalizeCastSlug(event.target.value) || '')}
-                      className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 font-mono text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                      className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 font-mono text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                       placeholder="ava_headshot"
                     />
                     <p className="mt-1 text-[10px] text-sf-text-muted">
@@ -2436,7 +2436,7 @@ export default function MusicVideoEasyMode({
                       value={peopleWizard.notes || ''}
                       onChange={(event) => handlePeopleWizardFieldChange('notes', event.target.value)}
                       rows={2}
-                      className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent resize-y"
+                      className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent resize-y"
                       placeholder="Optional: female voice, harsh vocal, guitarist, never sings, lead performer energy."
                     />
                     <p className="mt-1 text-[10px] text-sf-text-muted">
@@ -2469,7 +2469,7 @@ export default function MusicVideoEasyMode({
                       <select
                         value={peopleWizard.assetId || ''}
                         onChange={(event) => handlePeopleWizardSelectAsset(event.target.value || '')}
-                        className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                        className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                       >
                         <option value="">Select image asset</option>
                         {imageAssets.map((asset) => (
@@ -2492,7 +2492,7 @@ export default function MusicVideoEasyMode({
                           value={peopleWizard.imagePrompt}
                           onChange={(event) => handlePeopleWizardFieldChange('imagePrompt', event.target.value)}
                           rows={4}
-                          className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                          className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                           placeholder="Describe the character portrait."
                         />
                       </div>
@@ -2507,7 +2507,7 @@ export default function MusicVideoEasyMode({
                                 onClick={() => handlePeopleWizardFieldChange('imageSize', option.id)}
                                 title={`${option.label} image size`}
                                 aria-label={`${option.label} image size`}
-                                className={`inline-flex h-10 min-w-[3.25rem] items-center justify-center rounded-lg border px-3 text-xs font-semibold transition-colors ${buttonClass(peopleWizard.imageSize === option.id)}`}
+                                className={`inline-flex h-10 min-w-13 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition-colors ${buttonClass(peopleWizard.imageSize === option.id)}`}
                               >
                                 <span>{option.label}</span>
                               </button>
@@ -2527,7 +2527,7 @@ export default function MusicVideoEasyMode({
                                 className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border text-xs font-semibold transition-all duration-300 ease-out ${buttonClass(peopleWizard.imageOrientation === option.id)}`}
                               >
                                 <span
-                                  className={`flex items-center justify-center rounded-sm border ${
+                                  className={`flex items-center justify-center rounded-xs border ${
                                     option.id === 'portrait'
                                       ? 'h-5 w-4'
                                       : 'h-4 w-6'
@@ -2553,7 +2553,7 @@ export default function MusicVideoEasyMode({
                             type="number"
                             value={peopleWizard.imageSeed}
                             onChange={(event) => handlePeopleWizardFieldChange('imageSeed', Number(event.target.value))}
-                            className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                            className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                           />
                         </div>
                         <div className="flex items-end">
@@ -2610,7 +2610,7 @@ export default function MusicVideoEasyMode({
                     <select
                       value={peopleWizard.sheetAssetId || ''}
                       onChange={(event) => handlePeopleWizardSelectSheetAsset(event.target.value || '')}
-                      className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                      className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                     >
                       <option value="">Select finished character sheet</option>
                       {imageAssets.map((asset) => (
@@ -2630,7 +2630,7 @@ export default function MusicVideoEasyMode({
                         type="number"
                         value={peopleWizard.sheetSeed}
                         onChange={(event) => handlePeopleWizardFieldChange('sheetSeed', Number(event.target.value))}
-                        className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                        className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                       />
                     </div>
                     <div className="flex items-end">
@@ -2667,7 +2667,7 @@ export default function MusicVideoEasyMode({
                     </div>
                   </div>
                 </div>
-                <div className="mt-3 aspect-[4/5] overflow-hidden rounded-lg border border-sf-dark-700 bg-sf-dark-950">
+                <div className="mt-3 aspect-4/5 overflow-hidden rounded-lg border border-sf-dark-700 bg-sf-dark-950">
                   {selectedPreviewAsset?.url ? (
                     <img
                       src={selectedPreviewAsset.url}
@@ -2796,7 +2796,7 @@ export default function MusicVideoEasyMode({
                     value={entry?.label || ''}
                     onChange={(event) => handleYoloMusicCastLabelChange(entry.id, event.target.value)}
                     placeholder="Ava"
-                    className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                    className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                   />
                 </div>
                 <div>
@@ -2806,7 +2806,7 @@ export default function MusicVideoEasyMode({
                     value={entry?.slug || ''}
                     onChange={(event) => handleYoloMusicCastSlugChange(entry.id, event.target.value)}
                     placeholder="ava"
-                    className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 font-mono text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                    className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 font-mono text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                   />
                 </div>
                 <div>
@@ -2819,7 +2819,7 @@ export default function MusicVideoEasyMode({
                   <select
                     value={entry?.role || 'lead'}
                     onChange={(event) => handleYoloMusicCastRoleChange(entry.id, event.target.value)}
-                    className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                    className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                   >
                     {MUSIC_VIDEO_CAST_ROLE_OPTIONS.map((role) => (
                       <option key={role.id} value={role.id}>{role.label}</option>
@@ -2850,7 +2850,7 @@ export default function MusicVideoEasyMode({
                     value={entry?.notes || ''}
                     onChange={(event) => handleYoloMusicCastNotesChange?.(entry.id, event.target.value)}
                     placeholder="Optional: female voice, harsh vocal, guitarist, never sings"
-                    className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                    className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                   />
                 </div>
               </div>
@@ -3007,7 +3007,7 @@ export default function MusicVideoEasyMode({
             value={yoloMusicScript}
             onChange={(event) => setYoloMusicScript(event.target.value)}
             placeholder="Paste the LLM director script here."
-            className="mt-4 min-h-[330px] w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 font-mono text-xs leading-5 text-sf-text-primary outline-none focus:border-sf-accent"
+            className="mt-4 min-h-[330px] w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 font-mono text-xs leading-5 text-sf-text-primary outline-hidden focus:border-sf-accent"
           />
           {lyricSnapResult && (
             <div
@@ -3216,11 +3216,11 @@ export default function MusicVideoEasyMode({
                     selectedShotIndexSet.has(index)
                       ? `border-sf-accent bg-sf-accent/10 ${selectedShotIndex === index ? 'ring-1 ring-sf-accent/50' : ''}`
                       : 'border-sf-dark-700 bg-sf-dark-950/70 hover:border-sf-dark-500'
-                  } focus:outline-none focus:ring-2 focus:ring-sf-accent/70`}
+                  } focus:outline-hidden focus:ring-2 focus:ring-sf-accent/70`}
                 >
                   <div className={`relative flex h-28 items-center justify-center overflow-hidden ${
                     cardState.state === 'generating'
-                      ? 'bg-gradient-to-br from-sf-accent/20 via-sf-dark-800 to-blue-500/20'
+                      ? 'bg-linear-to-br from-sf-accent/20 via-sf-dark-800 to-blue-500/20'
                       : cardState.state === 'error'
                         ? 'bg-red-950/30'
                         : 'bg-sf-dark-800'
@@ -3235,7 +3235,7 @@ export default function MusicVideoEasyMode({
                     ) : (
                       <>
                         {cardState.state === 'generating' && (
-                          <div className="absolute inset-0 animate-pulse bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+                          <div className="absolute inset-0 animate-pulse bg-linear-to-r from-transparent via-white/10 to-transparent" />
                         )}
                         <span className={`relative text-[10px] ${
                           cardState.state === 'error' ? 'text-red-200' : 'text-sf-text-muted'
@@ -3330,7 +3330,7 @@ export default function MusicVideoEasyMode({
                     value={selectedShotRow.shot.imageBeat || selectedShotRow.shot.beat || ''}
                     onChange={(event) => handleYoloShotImageBeatChange?.(selectedShotRow.scene.id, selectedShotRow.shot.id, event.target.value)}
                     rows={4}
-                    className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                    className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                   />
                   {renderNanoBananaShotReferences(selectedShotRow)}
                 </div>
@@ -3559,18 +3559,18 @@ export default function MusicVideoEasyMode({
                     selectedShotIndexSet.has(index)
                       ? `border-sf-accent bg-sf-accent/10 ${selectedShotIndex === index ? 'ring-1 ring-sf-accent/50' : ''}`
                       : 'border-sf-dark-700 bg-sf-dark-950/70 hover:border-sf-dark-500'
-                  } focus:outline-none focus:ring-2 focus:ring-sf-accent/70`}
+                  } focus:outline-hidden focus:ring-2 focus:ring-sf-accent/70`}
                 >
                   <div className={`relative flex h-28 items-center justify-center overflow-hidden ${
                     cardState.state === 'generating'
-                      ? 'bg-gradient-to-br from-sf-accent/20 via-sf-dark-800 to-blue-500/20'
+                      ? 'bg-linear-to-br from-sf-accent/20 via-sf-dark-800 to-blue-500/20'
                       : cardState.state === 'error'
                         ? 'bg-red-950/30'
                         : 'bg-sf-dark-800'
                   }`}>
                     <ShotVideoPreview videoUrl={videoUrl} keyframeUrl={keyframeUrl} />
                     {cardState.state === 'generating' && (
-                      <div className="absolute inset-0 animate-pulse bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+                      <div className="absolute inset-0 animate-pulse bg-linear-to-r from-transparent via-white/10 to-transparent" />
                     )}
                     {videoUrl && renderPreviewButton(() => {
                       setSelectedShotIndex(index)
@@ -3690,7 +3690,7 @@ export default function MusicVideoEasyMode({
                             value={selectedShotRow.shot.videoBeat || selectedShotRow.shot.beat || selectedShotRow.shot.shotPrompt || ''}
                             onChange={(event) => handleYoloShotVideoBeatChange?.(selectedShotRow.scene.id, selectedShotRow.shot.id, event.target.value)}
                             rows={5}
-                            className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs leading-5 text-sf-text-primary outline-none focus:border-sf-accent"
+                            className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs leading-5 text-sf-text-primary outline-hidden focus:border-sf-accent"
                             placeholder="Describe the motion/action for this one video rerun..."
                           />
                         </div>
@@ -3754,7 +3754,7 @@ export default function MusicVideoEasyMode({
 
     return (
       <div
-        className="fixed inset-0 z-50 overflow-y-auto bg-black/80 px-4 py-6 backdrop-blur-sm"
+        className="fixed inset-0 z-50 overflow-y-auto bg-black/80 px-4 py-6 backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         aria-label={mediaPreview.title || 'Media preview'}
@@ -3775,7 +3775,7 @@ export default function MusicVideoEasyMode({
               <button
                 type="button"
                 onClick={() => setMediaPreview(null)}
-                className="rounded-md p-1.5 text-sf-text-muted transition-colors hover:bg-sf-dark-800 hover:text-sf-text-primary focus:outline-none focus:ring-2 focus:ring-sf-accent"
+                className="rounded-md p-1.5 text-sf-text-muted transition-colors hover:bg-sf-dark-800 hover:text-sf-text-primary focus:outline-hidden focus:ring-2 focus:ring-sf-accent"
                 title="Close preview"
                 aria-label="Close preview"
               >
@@ -3860,7 +3860,7 @@ export default function MusicVideoEasyMode({
                     }
                   }}
                   rows={4}
-                  className="mt-2 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs leading-5 text-sf-text-primary outline-none focus:border-sf-accent"
+                  className="mt-2 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs leading-5 text-sf-text-primary outline-hidden focus:border-sf-accent"
                 />
                 {editableKeyframePrompt && previewShotRow ? renderNanoBananaShotReferences(previewShotRow, true) : null}
               </div>
@@ -3881,7 +3881,7 @@ export default function MusicVideoEasyMode({
 
     return (
       <div
-        className="fixed inset-0 z-50 overflow-y-auto bg-black/80 px-4 py-6 backdrop-blur-sm"
+        className="fixed inset-0 z-50 overflow-y-auto bg-black/80 px-4 py-6 backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         aria-label="Replace keyframe"
@@ -3901,7 +3901,7 @@ export default function MusicVideoEasyMode({
                 type="button"
                 onClick={closeReplaceKeyframeDialog}
                 disabled={replacementBusy}
-                className="rounded-md p-1.5 text-sf-text-muted transition-colors hover:bg-sf-dark-800 hover:text-sf-text-primary focus:outline-none focus:ring-2 focus:ring-sf-accent disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-md p-1.5 text-sf-text-muted transition-colors hover:bg-sf-dark-800 hover:text-sf-text-primary focus:outline-hidden focus:ring-2 focus:ring-sf-accent disabled:cursor-not-allowed disabled:opacity-50"
                 title="Close"
                 aria-label="Close replace keyframe"
               >
@@ -3941,7 +3941,7 @@ export default function MusicVideoEasyMode({
                       value={replacementAssetId}
                       onChange={(event) => setReplacementAssetId(event.target.value)}
                       disabled={replacementBusy || replacementImageAssets.length === 0}
-                      className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent disabled:cursor-not-allowed disabled:opacity-50"
+                      className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <option value="">{replacementImageAssets.length === 0 ? 'No image assets found' : 'Choose image...'}</option>
                       {replacementImageAssets.map((asset) => (
@@ -3982,7 +3982,7 @@ export default function MusicVideoEasyMode({
 
     return (
       <div
-        className="fixed inset-0 z-50 overflow-y-auto bg-black/80 px-4 py-6 backdrop-blur-sm"
+        className="fixed inset-0 z-50 overflow-y-auto bg-black/80 px-4 py-6 backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         aria-label="Replace video"
@@ -4002,7 +4002,7 @@ export default function MusicVideoEasyMode({
                 type="button"
                 onClick={closeReplaceVideoDialog}
                 disabled={videoReplacementBusy}
-                className="rounded-md p-1.5 text-sf-text-muted transition-colors hover:bg-sf-dark-800 hover:text-sf-text-primary focus:outline-none focus:ring-2 focus:ring-sf-accent disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-md p-1.5 text-sf-text-muted transition-colors hover:bg-sf-dark-800 hover:text-sf-text-primary focus:outline-hidden focus:ring-2 focus:ring-sf-accent disabled:cursor-not-allowed disabled:opacity-50"
                 title="Close"
                 aria-label="Close replace video"
               >
@@ -4042,7 +4042,7 @@ export default function MusicVideoEasyMode({
                       value={videoReplacementAssetId}
                       onChange={(event) => setVideoReplacementAssetId(event.target.value)}
                       disabled={videoReplacementBusy || replacementVideoAssets.length === 0}
-                      className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent disabled:cursor-not-allowed disabled:opacity-50"
+                      className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <option value="">{replacementVideoAssets.length === 0 ? 'No video assets found' : 'Choose video...'}</option>
                       {replacementVideoAssets.map((asset) => (

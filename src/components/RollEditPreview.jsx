@@ -17,7 +17,7 @@ function RollFrame({ feedback, fps, side }) {
           <div data-testid={`roll-edit-${side}-name`} className="truncate font-medium" title={name}>{name}</div>
         </header>
         {frame}
-        <p data-testid={`roll-edit-${side}-status`} className="shrink-0 break-words px-3 py-1.5 text-[10px] leading-relaxed text-gray-400">{status}</p>
+        <p data-testid={`roll-edit-${side}-status`} className="shrink-0 wrap-break-word px-3 py-1.5 text-[10px] leading-relaxed text-gray-400">{status}</p>
       </section>
     }}
   </TrimPreviewFrame>
@@ -53,17 +53,17 @@ export default function RollEditPreview({ feedback, anchor, fps = 24, reason = n
   const left = Math.max(8, Math.min((Number(anchor?.x) || 8) - width / 2, viewport.width - width - 8))
   const top = Math.max(8, Math.min((Number(anchor?.y) || height + 24) - height - 16, viewport.height - height - 8))
   if (reason) return createPortal(<aside ref={panelRef} data-testid="roll-edit-refusal" role="status" aria-live="polite"
-    className="fixed z-[10000] overflow-hidden rounded-lg border border-amber-400/40 bg-[#10131d] px-3 py-2 text-white shadow-2xl"
+    className="fixed z-10000 overflow-hidden rounded-lg border border-amber-400/40 bg-[#10131d] px-3 py-2 text-white shadow-2xl"
     style={{ width, left, top, pointerEvents: 'none', maxHeight: Math.max(1, viewport.height - 16) }}>
     <p className="mb-1 text-xs font-medium text-amber-200">Cannot roll this cut</p>
-    <p className="break-words text-[11px] leading-relaxed text-gray-300">{reason}</p>
+    <p className="wrap-break-word text-[11px] leading-relaxed text-gray-300">{reason}</p>
   </aside>, document.body)
   const frameDelta = Math.round(Number(feedback.deltaFrames) || 0)
   const delta = `${frameDelta > 0 ? '+' : frameDelta < 0 ? '−' : ''}${Math.abs(frameDelta)} frame${Math.abs(frameDelta) === 1 ? '' : 's'}`
   const constraintClip = [feedback.outgoing.clip, feedback.incoming.clip].find(clip => clip.id === feedback.limit?.clipId)
   return createPortal(<aside ref={panelRef} data-testid="roll-edit-preview" data-layout={stacked ? 'stacked' : 'two-up'}
     aria-label="Rolling edit source preview"
-    className="fixed z-[10000] flex flex-col overflow-hidden rounded-lg border border-accent/60 bg-[#10131d] text-white shadow-2xl"
+    className="fixed z-10000 flex flex-col overflow-hidden rounded-lg border border-accent/60 bg-[#10131d] text-white shadow-2xl"
     style={{ width, left, top, pointerEvents: 'none', maxHeight: Math.max(1, viewport.height - 16) }}>
     <header className="shrink-0 border-b border-white/10 px-3 py-1.5 text-center text-xs font-medium">Rolling edit · source preview</header>
     <div className="grid min-h-0 gap-px bg-white/10" style={{
@@ -78,7 +78,7 @@ export default function RollEditPreview({ feedback, anchor, fps = 24, reason = n
         <span className="text-gray-400">Cut <span data-testid="roll-edit-cut-time" className="font-mono tabular-nums text-white">{formatTimecode(feedback.cutTime, fps)}</span></span>
         <span data-testid="roll-edit-delta" className="font-medium text-accent">{delta}</span>
       </div>
-      {feedback.limit && <p data-testid="roll-edit-limit" className="break-words text-center leading-relaxed text-amber-300">{feedback.limit.label}{constraintClip?.name ? ` · ${constraintClip.name}` : ''}</p>}
+      {feedback.limit && <p data-testid="roll-edit-limit" className="wrap-break-word text-center leading-relaxed text-amber-300">{feedback.limit.label}{constraintClip?.name ? ` · ${constraintClip.name}` : ''}</p>}
     </footer>
   </aside>, document.body)
 }

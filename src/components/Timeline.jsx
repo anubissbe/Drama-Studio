@@ -1606,11 +1606,11 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
     active ? activeClass : 'text-sf-text-muted hover:bg-sf-dark-600 hover:text-sf-text-secondary'
   }`
   const overflowMenuHeadingClass = 'px-2 pb-0.5 pt-1.5 font-mono text-[9px] uppercase tracking-[0.14em] text-sf-text-muted first:pt-0.5'
-  const overflowMenuItemClass = 'flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[11px] text-sf-text-secondary transition-colors hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-45'
+  const overflowMenuItemClass = 'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-[11px] text-sf-text-secondary transition-colors hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-45'
 
   const toolbarSectionClass = 'inline-flex h-6 items-center gap-0.5 rounded-md border border-sf-dark-700/80 bg-sf-dark-900/55 px-0.5'
-  const toolbarButtonClass = 'inline-flex h-6 items-center gap-1 rounded px-1.5 text-[10px] text-sf-text-secondary transition-colors hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent disabled:hover:text-sf-text-secondary'
-  const toolbarDangerButtonClass = 'inline-flex h-6 items-center gap-1 rounded px-1.5 text-[10px] text-sf-error transition-colors hover:bg-sf-error/15 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent'
+  const toolbarButtonClass = 'inline-flex h-6 items-center gap-1 rounded-sm px-1.5 text-[10px] text-sf-text-secondary transition-colors hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent disabled:hover:text-sf-text-secondary'
+  const toolbarDangerButtonClass = 'inline-flex h-6 items-center gap-1 rounded-sm px-1.5 text-[10px] text-sf-error transition-colors hover:bg-sf-error/15 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent'
   const toolbarToggleClass = (active) => `inline-flex h-6 items-center gap-1 rounded px-1.5 text-[10px] transition-colors ${
     active
       ? 'border border-sf-accent/55 bg-sf-accent/18 text-sf-accent'
@@ -1798,7 +1798,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
         return (
           <div
             key={i}
-            className="flex-shrink-0 h-full relative overflow-hidden"
+            className="shrink-0 h-full relative overflow-hidden"
             style={{ width: `${tileWidth}px` }}
           >
             <div
@@ -1833,7 +1833,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
     return (
       <div className="absolute inset-0 top-[3px] flex items-center overflow-hidden bg-[#162226]">
         <div className="flex h-full w-full items-center gap-2 px-2 text-[9px] uppercase tracking-[0.16em] text-white/35">
-          <Video className="h-3 w-3 flex-shrink-0" />
+          <Video className="h-3 w-3 shrink-0" />
           <span className="truncate">Video</span>
         </div>
       </div>
@@ -2181,7 +2181,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
 
     return (
       <div
-        className="absolute top-0.5 bottom-0.5 rounded-sm border border-dashed pointer-events-none z-30 overflow-hidden"
+        className="absolute top-0.5 bottom-0.5 rounded-xs border border-dashed pointer-events-none z-30 overflow-hidden"
         style={{
           left: `${previewLeft}px`,
           width: `${previewWidth}px`,
@@ -2191,26 +2191,26 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
         }}
       >
         <div className="absolute inset-x-0 top-0 h-[3px]" style={{ backgroundColor: tone.accent }} />
-        <div className="absolute inset-0 bg-gradient-to-b from-white/15 to-transparent" />
+        <div className="absolute inset-0 bg-linear-to-b from-white/15 to-transparent" />
         <div className="absolute top-[5px] left-1 right-1 flex items-center gap-1 min-w-0">
           <span className="text-[8px] uppercase tracking-wide font-semibold text-white/90">{typeLabel}</span>
           <span className="text-[9px] text-white/90 truncate">{assetDropPreview.name}</span>
         </div>
-        <div className="absolute bottom-1 right-1 text-[8px] text-white/85 bg-black/45 rounded px-1 py-0.5 font-mono">
+        <div className="absolute bottom-1 right-1 text-[8px] text-white/85 bg-black/45 rounded-sm px-1 py-0.5 font-mono">
           {assetDropPreview.duration.toFixed(1)}s
         </div>
         {assetDropPreview.willCreateTrack && (
-          <div className="absolute bottom-1 left-1 text-[8px] text-white/85 bg-black/45 rounded px-1 py-0.5">
+          <div className="absolute bottom-1 left-1 text-[8px] text-white/85 bg-black/45 rounded-sm px-1 py-0.5">
             + track on drop
           </div>
         )}
         {!assetDropPreview.willCreateTrack && assetDropPreview.landingMode && assetDropPreview.landingMode !== 'layer' && (
-          <div className="absolute bottom-1 left-1 text-[8px] text-white/85 bg-black/45 rounded px-1 py-0.5">
+          <div className="absolute bottom-1 left-1 text-[8px] text-white/85 bg-black/45 rounded-sm px-1 py-0.5">
             {assetDropPreview.landingMode === 'overwrite' ? 'Overwrite' : 'Insert'}
           </div>
         )}
         {assetDropPreview.newLayerAnchorTrackId && (
-          <div className="absolute bottom-1 left-1 text-[8px] text-white/85 bg-black/45 rounded px-1 py-0.5">
+          <div className="absolute bottom-1 left-1 text-[8px] text-white/85 bg-black/45 rounded-sm px-1 py-0.5">
             New layer {assetDropPreview.newLayerEdge === 'bottom' ? 'below' : 'above'}
           </div>
         )}
@@ -2246,7 +2246,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
           >
             {index === 0 && (
               <span
-                className={`absolute ${strip.edge === 'bottom' ? 'bottom-[3px]' : 'top-[3px]'} rounded-sm bg-sf-accent px-1 text-[8px] font-semibold text-black whitespace-nowrap`}
+                className={`absolute ${strip.edge === 'bottom' ? 'bottom-[3px]' : 'top-[3px]'} rounded-xs bg-sf-accent px-1 text-[8px] font-semibold text-black whitespace-nowrap`}
                 style={{ left: `${Math.max(0, strip.startTime * pixelsPerSecond)}px` }}
               >
                 New layer
@@ -2258,7 +2258,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
           <div
             key={`ghost-${ghost.clipId}`}
             data-testid="timeline-layer-landing-preview"
-            className="absolute top-0.5 bottom-0.5 rounded-sm border border-dashed border-sf-accent bg-sf-accent/10 pointer-events-none z-30"
+            className="absolute top-0.5 bottom-0.5 rounded-xs border border-dashed border-sf-accent bg-sf-accent/10 pointer-events-none z-30"
             style={{ left: `${ghost.startTime * pixelsPerSecond}px`, width: `${Math.max(4, ghost.duration * pixelsPerSecond)}px` }}
           />
         ))}
@@ -6511,19 +6511,19 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
 
   return (
     <div className="h-full bg-sf-dark-900 border-t border-sf-dark-700 flex flex-col">
-      {compoundEditContext && <div data-testid="compound-breadcrumb" className="flex flex-shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-violet-400/20 bg-violet-400/10 px-3 py-1.5 text-xs text-sf-text-primary">
-        <button type="button" data-testid="compound-back" onClick={backFromCompound} className="flex items-center gap-1 rounded px-1 py-0.5 text-violet-200 hover:bg-violet-400/15"><ArrowLeft className="h-3 w-3" />Back to Timeline</button>
-        <span className="min-w-0 break-words">Editing: {compoundEditContext.compoundName || 'Compound Clip'}</span>
+      {compoundEditContext && <div data-testid="compound-breadcrumb" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-violet-400/20 bg-violet-400/10 px-3 py-1.5 text-xs text-sf-text-primary">
+        <button type="button" data-testid="compound-back" onClick={backFromCompound} className="flex items-center gap-1 rounded-sm px-1 py-0.5 text-violet-200 hover:bg-violet-400/15"><ArrowLeft className="h-3 w-3" />Back to Timeline</button>
+        <span className="min-w-0 wrap-break-word">Editing: {compoundEditContext.compoundName || 'Compound Clip'}</span>
         <span className="text-[10px] text-sf-text-muted">Original clips · one level only</span>
       </div>}
-      {compoundNavigationError && <p data-testid="compound-navigation-status" role="alert" className="flex-shrink-0 break-words border-b border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-200">{compoundNavigationError}</p>}
-      {timelineNotice && <div data-testid="timeline-notice" role={timelineNotice.tone === 'error' ? 'alert' : 'status'} className={`flex flex-shrink-0 items-start gap-2 border-b px-3 py-2 text-xs leading-relaxed ${timelineNotice.tone === 'error' ? 'border-amber-500/20 bg-amber-500/10 text-amber-200' : 'border-sf-dark-700 bg-sf-dark-800 text-sf-text-secondary'}`}>
-        <p className="min-w-0 flex-1 break-words">{timelineNotice.text}</p>
-        {timelineNotice.tone === 'error' && <button type="button" onClick={() => setTimelineNotice(null)} aria-label="Dismiss timeline message" className="rounded p-0.5 hover:bg-amber-500/15"><X className="h-3 w-3" /></button>}
+      {compoundNavigationError && <p data-testid="compound-navigation-status" role="alert" className="shrink-0 wrap-break-word border-b border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-200">{compoundNavigationError}</p>}
+      {timelineNotice && <div data-testid="timeline-notice" role={timelineNotice.tone === 'error' ? 'alert' : 'status'} className={`flex shrink-0 items-start gap-2 border-b px-3 py-2 text-xs leading-relaxed ${timelineNotice.tone === 'error' ? 'border-amber-500/20 bg-amber-500/10 text-amber-200' : 'border-sf-dark-700 bg-sf-dark-800 text-sf-text-secondary'}`}>
+        <p className="min-w-0 flex-1 wrap-break-word">{timelineNotice.text}</p>
+        {timelineNotice.tone === 'error' && <button type="button" onClick={() => setTimelineNotice(null)} aria-label="Dismiss timeline message" className="rounded-sm p-0.5 hover:bg-amber-500/15"><X className="h-3 w-3" /></button>}
       </div>}
-      {gapDeleteError && <div data-testid="gap-delete-status" role="alert" className="flex flex-shrink-0 items-start gap-2 border-b border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-200">
-        <p className="min-w-0 flex-1 break-words">{gapDeleteError}</p>
-        <button type="button" onClick={() => setGapDeleteError('')} aria-label="Dismiss gap message" className="rounded p-0.5 hover:bg-amber-500/15"><X className="h-3 w-3" /></button>
+      {gapDeleteError && <div data-testid="gap-delete-status" role="alert" className="flex shrink-0 items-start gap-2 border-b border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-200">
+        <p className="min-w-0 flex-1 wrap-break-word">{gapDeleteError}</p>
+        <button type="button" onClick={() => setGapDeleteError('')} aria-label="Dismiss gap message" className="rounded-sm p-0.5 hover:bg-amber-500/15"><X className="h-3 w-3" /></button>
       </div>}
       {clipAiMenu && <ClipAiMenu position={clipAiMenu} onClose={() => setClipAiMenu(null)} />}
       {isMusicPopoverOpen && (
@@ -6534,7 +6534,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
       )}
       {/* Timeline Header - compact editor toolbar and zoom controls */}
       <div className="h-8 bg-sf-dark-800 border-b border-sf-dark-700 flex items-center px-2 gap-2 overflow-hidden">
-        <div ref={toolbarScrollRef} className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
+        <div ref={toolbarScrollRef} className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto overflow-y-hidden scrollbar-none">
           {/* Tools: how a drag on the timeline behaves */}
           <div className="inline-flex h-7 items-center gap-0.5 rounded-md border border-sf-dark-600 bg-sf-dark-950/80 p-0.5 shadow-inner" aria-label="Timeline edit tools" data-testid="toolbar-tools">
             {timelineToolOptions.map((tool) => {
@@ -6806,7 +6806,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
           )}
           <button
             onClick={handleFrameAll}
-            className="p-1.5 hover:bg-sf-dark-600 rounded text-sf-text-muted"
+            className="p-1.5 hover:bg-sf-dark-600 rounded-sm text-sf-text-muted"
             title={`${t('timelineEditor.tooltips.frameAll')}${frameAllHotkeyHint}`}
           >
             <Maximize2 className="w-3.5 h-3.5" />
@@ -6835,7 +6835,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
           <div className="flex items-center gap-1">
             <button
               onClick={() => applyZoomWithPlayheadPivot(zoom - 50)}
-              className="p-0.5 hover:bg-sf-dark-600 rounded text-sf-text-muted"
+              className="p-0.5 hover:bg-sf-dark-600 rounded-sm text-sf-text-muted"
               title={`${t('timelineEditor.tooltips.zoomOut')}${zoomOutHotkeyHint}`}
             >
               <span className="text-xs">−</span>
@@ -6850,7 +6850,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
             />
             <button
               onClick={() => applyZoomWithPlayheadPivot(zoom + 50)}
-              className="p-0.5 hover:bg-sf-dark-600 rounded text-sf-text-muted"
+              className="p-0.5 hover:bg-sf-dark-600 rounded-sm text-sf-text-muted"
               title={`${t('timelineEditor.tooltips.zoomIn')}${zoomInHotkeyHint}`}
             >
               <span className="text-xs">+</span>
@@ -6864,11 +6864,11 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
       <div className="flex-1 flex overflow-hidden">
         {/* Track Headers - Resizable */}
         <div 
-          className="flex-shrink-0 border-r border-sf-dark-700 flex flex-col relative"
+          className="shrink-0 border-r border-sf-dark-700 flex flex-col relative"
           style={{ width: `${trackHeadersWidth}px` }}
         >
           {/* Time ruler header spacer */}
-          <div className="h-5 flex-shrink-0 border-b border-sf-dark-700 bg-sf-dark-800" />
+          <div className="h-5 shrink-0 border-b border-sf-dark-700 bg-sf-dark-800" />
           
           {/* Resize handle */}
           <div
@@ -6881,14 +6881,14 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
             }}
           >
             {/* Visual indicator on hover */}
-            <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-sf-dark-500 rounded opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-sf-dark-500 rounded-sm opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
           
           {/* Scrollable track headers container */}
           <div 
             ref={trackHeadersRef}
             data-testid="timeline-track-headers"
-            className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-track-sf-dark-900 scrollbar-thumb-sf-dark-600"
+            className="flex-1 overflow-y-auto overflow-x-hidden"
             onScroll={(e) => {
               // Sync scroll with track content
               if (trackContentRef.current) {
@@ -6902,14 +6902,14 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
               className="relative flex items-center px-2 gap-1.5 border-b border-dashed border-sf-accent/70 bg-sf-accent/8"
               style={{ minHeight: autoCreateVideoTrackIndicatorHeight, height: autoCreateVideoTrackIndicatorHeight }}
             >
-              <div className="w-5 h-5 rounded flex items-center justify-center flex-shrink-0 bg-sf-accent/20 text-sf-accent border border-sf-accent/40">
+              <div className="w-5 h-5 rounded-sm flex items-center justify-center shrink-0 bg-sf-accent/20 text-sf-accent border border-sf-accent/40">
                 <Video className="w-3 h-3" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="text-[11px] text-sf-text-primary font-medium">Release to add video track</div>
                 <div className="text-[9px] text-sf-text-muted uppercase tracking-[0.16em]">New top track</div>
               </div>
-              <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-sf-accent/15 text-sf-accent text-[10px] font-medium">
+              <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-sf-accent/15 text-sf-accent text-[10px] font-medium">
                 <Plus className="w-3 h-3" />
                 <span>Add</span>
               </div>
@@ -6933,7 +6933,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
               style={{ minHeight: headerHeight, height: headerHeight }}
             >
               <div
-                className={`p-0.5 rounded hover:bg-sf-dark-600 ${track.locked ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'}`}
+                className={`p-0.5 rounded-sm hover:bg-sf-dark-600 ${track.locked ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'}`}
                 onMouseDown={(e) => {
                   e.stopPropagation()
                   !track.locked && handleTrackDragStart(e, track, index)
@@ -6943,7 +6943,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
               </div>
               {/* Track type box — red outline when active (Resolve style) */}
               <div
-                className={`w-5 h-5 rounded flex items-center justify-center flex-shrink-0 ${getTrackColor(track)} ${
+                className={`w-5 h-5 rounded flex items-center justify-center shrink-0 ${getTrackColor(track)} ${
                   activeTrackId === track.id ? 'ring-2 ring-red-500 ring-offset-1 ring-offset-sf-dark-800' : ''
                 }`}
               >
@@ -6962,12 +6962,12 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                       if (e.key === 'Escape') handleCancelRename()
                     }}
                     autoFocus
-                    className="w-full bg-sf-dark-700 text-[11px] text-sf-text-primary px-1 py-0.5 rounded border border-sf-accent outline-none"
+                    className="w-full bg-sf-dark-700 text-[11px] text-sf-text-primary px-1 py-0.5 rounded-sm border border-sf-accent outline-hidden"
                   />
-                  <button onClick={(e) => { e.stopPropagation(); handleFinishRename() }} className="p-0.5 hover:bg-sf-dark-600 rounded">
+                  <button onClick={(e) => { e.stopPropagation(); handleFinishRename() }} className="p-0.5 hover:bg-sf-dark-600 rounded-sm">
                     <Check className="w-3 h-3 text-green-400" />
                   </button>
-                  <button onClick={(e) => { e.stopPropagation(); handleCancelRename() }} className="p-0.5 hover:bg-sf-dark-600 rounded">
+                  <button onClick={(e) => { e.stopPropagation(); handleCancelRename() }} className="p-0.5 hover:bg-sf-dark-600 rounded-sm">
                     <X className="w-3 h-3 text-sf-text-muted" />
                   </button>
                 </div>
@@ -6985,14 +6985,14 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                 {/* Rename button */}
                 <button 
                   onClick={(e) => { e.stopPropagation(); handleStartRename(track) }}
-                  className="p-0.5 hover:bg-sf-dark-600 rounded opacity-0 group-hover/track:opacity-100 transition-opacity"
+                  className="p-0.5 hover:bg-sf-dark-600 rounded-sm opacity-0 group-hover/track:opacity-100 transition-opacity"
                   title="Rename track"
                 >
                   <Pencil className="w-3 h-3 text-sf-text-muted" />
                 </button>
                 <button 
                   onClick={(e) => { e.stopPropagation(); toggleTrackVisibility(track.id) }}
-                  className="p-0.5 hover:bg-sf-dark-600 rounded"
+                  className="p-0.5 hover:bg-sf-dark-600 rounded-sm"
                   title={track.visible ? 'Hide this video track' : 'Show this video track'}
                   aria-pressed={track.visible === false}
                   aria-label={`${track.visible ? 'Hide' : 'Show'} track ${track.name}`}
@@ -7014,7 +7014,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                 </button>
                 <button 
                   onClick={(e) => { e.stopPropagation(); toggleTrackLock(track.id) }}
-                  className="p-0.5 hover:bg-sf-dark-600 rounded"
+                  className="p-0.5 hover:bg-sf-dark-600 rounded-sm"
                   title={track.locked ? 'Locked: clips on this track cannot be changed. Click to unlock.' : 'Lock this track so its clips cannot be changed'}
                   aria-pressed={track.locked === true}
                   aria-label={`${track.locked ? 'Unlock' : 'Lock'} track ${track.name}`}
@@ -7029,7 +7029,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                 {canDeleteTrack(track) && (
                   <button 
                     onClick={(e) => { e.stopPropagation(); handleDeleteTrack(track) }}
-                    className="p-0.5 hover:bg-sf-error/30 rounded opacity-0 group-hover/track:opacity-100 transition-opacity"
+                    className="p-0.5 hover:bg-sf-error/30 rounded-sm opacity-0 group-hover/track:opacity-100 transition-opacity"
                     title="Delete track"
                   >
                     <X className="w-3 h-3 text-sf-error" />
@@ -7069,7 +7069,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                   setIsMusicPopoverOpen(true)
                 }
               }}
-              className="ml-auto p-0.5 hover:bg-sf-dark-700 rounded"
+              className="ml-auto p-0.5 hover:bg-sf-dark-700 rounded-sm"
               title="Generate music with ACE-Step"
             >
               <MusicIcon className="w-3 h-3 text-sf-accent" />
@@ -7100,7 +7100,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
             >
               <div className="flex-1 flex items-center gap-1 min-h-0">
                 <div
-                  className={`p-0.5 rounded hover:bg-sf-dark-600 ${track.locked ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'}`}
+                  className={`p-0.5 rounded-sm hover:bg-sf-dark-600 ${track.locked ? 'cursor-not-allowed' : 'cursor-grab active:cursor-grabbing'}`}
                   onMouseDown={(e) => {
                     e.stopPropagation()
                     !track.locked && handleTrackDragStart(e, track, index)
@@ -7109,7 +7109,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                   <GripVertical className={`w-3 h-3 ${track.locked ? 'text-sf-dark-600' : 'text-sf-dark-500'}`} />
                 </div>
                 <div
-                  className={`w-5 h-5 rounded flex items-center justify-center flex-shrink-0 ${getTrackColor(track)} ${
+                  className={`w-5 h-5 rounded flex items-center justify-center shrink-0 ${getTrackColor(track)} ${
                     activeTrackId === track.id ? 'ring-2 ring-red-500 ring-offset-1 ring-offset-sf-dark-800' : ''
                   }`}
                 >
@@ -7126,12 +7126,12 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                         if (e.key === 'Escape') handleCancelRename()
                       }}
                       autoFocus
-                      className="w-full bg-sf-dark-700 text-[11px] text-sf-text-primary px-1 py-0.5 rounded border border-sf-accent outline-none"
+                      className="w-full bg-sf-dark-700 text-[11px] text-sf-text-primary px-1 py-0.5 rounded-sm border border-sf-accent outline-hidden"
                     />
-                    <button onClick={(e) => { e.stopPropagation(); handleFinishRename() }} className="p-0.5 hover:bg-sf-dark-600 rounded">
+                    <button onClick={(e) => { e.stopPropagation(); handleFinishRename() }} className="p-0.5 hover:bg-sf-dark-600 rounded-sm">
                       <Check className="w-3 h-3 text-green-400" />
                     </button>
-                    <button onClick={(e) => { e.stopPropagation(); handleCancelRename() }} className="p-0.5 hover:bg-sf-dark-600 rounded">
+                    <button onClick={(e) => { e.stopPropagation(); handleCancelRename() }} className="p-0.5 hover:bg-sf-dark-600 rounded-sm">
                       <X className="w-3 h-3 text-sf-text-muted" />
                     </button>
                   </div>
@@ -7141,14 +7141,14 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                     onDoubleClick={(e) => { e.stopPropagation(); handleStartRename(track) }}
                     title={`${track.name} · ${channelLabels.join(' + ')} (double-click to rename)`}
                   >
-                    <span className="min-w-[3.5rem] text-[11px] text-sf-text-primary truncate leading-tight hover:text-sf-accent">
+                    <span className="min-w-14 text-[11px] text-sf-text-primary truncate leading-tight hover:text-sf-accent">
                       {track.name}
                     </span>
                     {/* Channel badges only when the header has room; the name comes first. */}
-                    {trackHeadersWidth >= 270 && <div className="flex items-center gap-1.5 flex-shrink-0">
+                    {trackHeadersWidth >= 270 && <div className="flex items-center gap-1.5 shrink-0">
                       {isStereo && (
                         <Link
-                          className="w-2.5 h-2.5 text-sf-text-muted/60 flex-shrink-0"
+                          className="w-2.5 h-2.5 text-sf-text-muted/60 shrink-0"
                           title="Stereo pair"
                         />
                       )}
@@ -7156,7 +7156,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                         {channelLabels.map((label) => (
                           <span
                             key={label}
-                            className="px-1 py-0.5 rounded border border-sf-dark-500 bg-sf-dark-700/70 text-[9px] text-sf-text-muted leading-none"
+                            className="px-1 py-0.5 rounded-sm border border-sf-dark-500 bg-sf-dark-700/70 text-[9px] text-sf-text-muted leading-none"
                           >
                             {label}
                           </span>
@@ -7170,14 +7170,14 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                 {/* Rename button */}
                 <button 
                   onClick={(e) => { e.stopPropagation(); handleStartRename(track) }}
-                  className="p-0.5 hover:bg-sf-dark-600 rounded opacity-0 group-hover/track:opacity-100 transition-opacity"
+                  className="p-0.5 hover:bg-sf-dark-600 rounded-sm opacity-0 group-hover/track:opacity-100 transition-opacity"
                   title="Rename track"
                 >
                   <Pencil className="w-3 h-3 text-sf-text-muted" />
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); toggleTrackMute(track.id) }}
-                  className="p-0.5 hover:bg-sf-dark-600 rounded"
+                  className="p-0.5 hover:bg-sf-dark-600 rounded-sm"
                   title={track.muted ? 'Muted. Click to hear this track again.' : 'Mute this track'}
                   aria-pressed={track.muted === true}
                   aria-label={`${track.muted ? 'Unmute' : 'Mute'} track ${track.name}`}
@@ -7204,7 +7204,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                 )}
                 <button
                   onClick={(e) => { e.stopPropagation(); toggleTrackLock(track.id) }}
-                  className="p-0.5 hover:bg-sf-dark-600 rounded"
+                  className="p-0.5 hover:bg-sf-dark-600 rounded-sm"
                   title={track.locked ? 'Locked: clips on this track cannot be changed. Click to unlock.' : 'Lock this track so its clips cannot be changed'}
                   aria-pressed={track.locked === true}
                   aria-label={`${track.locked ? 'Unlock' : 'Lock'} track ${track.name}`}
@@ -7219,7 +7219,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                 {canDeleteTrack(track) && (
                   <button 
                     onClick={(e) => { e.stopPropagation(); handleDeleteTrack(track) }}
-                    className="p-0.5 hover:bg-sf-error/30 rounded opacity-0 group-hover/track:opacity-100 transition-opacity"
+                    className="p-0.5 hover:bg-sf-error/30 rounded-sm opacity-0 group-hover/track:opacity-100 transition-opacity"
                     title="Delete track"
                   >
                     <X className="w-3 h-3 text-sf-error" />
@@ -7270,7 +7270,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
           <div className="min-w-full flex flex-col flex-1 min-h-0" style={{ width: `max(100%, ${duration * pixelsPerSecond}px)` }}>
             {/* Time Ruler - professional timecode style */}
             <div
-              className="h-5 flex-shrink-0 bg-gradient-to-b from-sf-dark-800 to-sf-dark-900 border-b border-sf-dark-700 relative select-none"
+              className="h-5 shrink-0 bg-linear-to-b from-sf-dark-800 to-sf-dark-900 border-b border-sf-dark-700 relative select-none"
               onMouseDown={handleTimelineRulerMouseDown}
               data-testid="timeline-scrub-ruler"
               onDoubleClick={(e) => {
@@ -7310,7 +7310,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
           >
           {autoCreateVideoTrackIndicatorVisible && (
             <div
-              className="border-b border-dashed border-sf-accent/70 bg-gradient-to-b from-sf-accent/10 to-sf-accent/5 relative pointer-events-none"
+              className="border-b border-dashed border-sf-accent/70 bg-linear-to-b from-sf-accent/10 to-sf-accent/5 relative pointer-events-none"
               style={{ minHeight: autoCreateVideoTrackIndicatorHeight, height: autoCreateVideoTrackIndicatorHeight }}
             >
               <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 px-3">
@@ -7352,7 +7352,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
               >
                 {selectedGap?.trackId === track.id && selectedGap.endTime > selectedGap.startTime && (
                   <div
-                    className="absolute top-1 bottom-1 rounded-sm border border-dashed border-sf-accent/80 bg-sf-accent/12 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] pointer-events-none"
+                    className="absolute top-1 bottom-1 rounded-xs border border-dashed border-sf-accent/80 bg-sf-accent/12 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] pointer-events-none"
                     style={{
                       left: `${selectedGap.startTime * pixelsPerSecond}px`,
                       width: `${Math.max(2, (selectedGap.endTime - selectedGap.startTime) * pixelsPerSecond)}px`,
@@ -7418,7 +7418,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                         : { ...def.defaults }
                       addEffect(clip.id, { type: payload.effectType, settings })
                     }}
-                    className={`absolute top-0.5 bottom-0.5 rounded-sm group ${
+                    className={`absolute top-0.5 bottom-0.5 rounded-xs group ${
                       isRazorToolActive
                         ? 'cursor-crosshair'
                         : isSlipToolActive || isSlideToolActive
@@ -7440,7 +7440,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                     {aiButtonClipId === clip.id && !track.locked && renderedClipWidth >= 80
                       && CLIP_AI_BUTTON_TYPES.includes(clip.type) && <ClipAiButton onOpen={setClipAiMenu} />}
                     <div
-                      className={`absolute top-0 bottom-0 rounded-sm overflow-hidden ${
+                      className={`absolute top-0 bottom-0 rounded-xs overflow-hidden ${
                         selectedClipIds.includes(clip.id) ? 'ring-2 ring-white ring-offset-1 ring-offset-sf-dark-900' : ''
                       } ${trimState?.targetClipIds?.includes(clip.id) || rippleTrimState?.targetClipIds?.includes(clip.id) ? 'ring-2 ring-sf-accent' : ''} ${
                         slipState?.clipId === clip.id || slideState?.clipId === clip.id ? 'ring-2 ring-yellow-400 cursor-ew-resize z-30' : ''
@@ -7486,10 +7486,10 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                       return (
                         <>
                           {hasIn && (
-                            <div className="absolute left-0 top-0 bottom-0 w-2 bg-gradient-to-r from-purple-500/50 to-transparent pointer-events-none" />
+                            <div className="absolute left-0 top-0 bottom-0 w-2 bg-linear-to-r from-purple-500/50 to-transparent pointer-events-none" />
                           )}
                           {hasOut && (
-                            <div className="absolute right-0 top-0 bottom-0 w-2 bg-gradient-to-l from-purple-500/50 to-transparent pointer-events-none" />
+                            <div className="absolute right-0 top-0 bottom-0 w-2 bg-linear-to-l from-purple-500/50 to-transparent pointer-events-none" />
                           )}
                         </>
                       )
@@ -7497,14 +7497,14 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                     {/* Text Clip Rendering */}
                     {clip.type === 'compound' ? (
                       <div data-testid="compound-tile" data-compound-clip-id={clip.id} className="absolute inset-0 overflow-hidden border-t-[3px] border-violet-400/60 bg-violet-950/60 text-violet-100">
-                        <div className="absolute inset-x-1.5 top-1 flex min-w-0 items-center gap-1.5"><Layers className="h-3 w-3 flex-shrink-0" /><span className="truncate text-[10px] font-medium">{clip.name || 'Compound Clip'}</span></div>
-                        <div className="absolute inset-x-1.5 bottom-1 flex items-center justify-between gap-1 text-[8px] text-violet-200/80"><span className="truncate">{clip.compound?.document?.clips?.length || 0} clips · Compound</span><span className="flex-shrink-0">{Number(clip.duration).toFixed(1)}s</span></div>
+                        <div className="absolute inset-x-1.5 top-1 flex min-w-0 items-center gap-1.5"><Layers className="h-3 w-3 shrink-0" /><span className="truncate text-[10px] font-medium">{clip.name || 'Compound Clip'}</span></div>
+                        <div className="absolute inset-x-1.5 bottom-1 flex items-center justify-between gap-1 text-[8px] text-violet-200/80"><span className="truncate">{clip.compound?.document?.clips?.length || 0} clips · Compound</span><span className="shrink-0">{Number(clip.duration).toFixed(1)}s</span></div>
                       </div>
                     ) : isTextClip ? (
                       <>
                         {/* Text clip background with accent color bar */}
                         <div 
-                          className="absolute inset-0 bg-gradient-to-b from-sf-accent/30 to-sf-accent-muted/40"
+                          className="absolute inset-0 bg-linear-to-b from-sf-accent/30 to-sf-accent-muted/40"
                           style={{ borderTop: `3px solid ${clip.color}` }}
                         />
                         
@@ -7535,14 +7535,14 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                         
                         {/* Text icon badge - top left */}
                         <div className="absolute top-1 left-1 z-10 flex items-center gap-1">
-                          <div className="bg-sf-accent/80 rounded px-1 py-0.5 flex items-center gap-0.5">
+                          <div className="bg-sf-accent/80 rounded-sm px-1 py-0.5 flex items-center gap-0.5">
                             <Type className="w-2.5 h-2.5 text-white" />
                             <span className="text-[8px] text-white font-medium">TEXT</span>
                           </div>
                         </div>
                         
                         {/* Duration badge - bottom right */}
-                        <div className="absolute bottom-1 right-1 px-1 py-0.5 bg-black/60 rounded text-[8px] text-white/90 font-mono">
+                        <div className="absolute bottom-1 right-1 px-1 py-0.5 bg-black/60 rounded-sm text-[8px] text-white/90 font-mono">
                           {clip.duration.toFixed(1)}s
                         </div>
                         
@@ -7573,23 +7573,23 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                           }}
                         />
 
-                        <div className="absolute inset-x-0 top-[3px] h-6 bg-gradient-to-b from-black/55 to-transparent pointer-events-none" />
+                        <div className="absolute inset-x-0 top-[3px] h-6 bg-linear-to-b from-black/55 to-transparent pointer-events-none" />
 
                         <div className="absolute top-1 left-1 z-10 flex items-center gap-1">
-                          <div className="bg-purple-600/85 rounded px-1 py-0.5 flex items-center gap-0.5">
+                          <div className="bg-purple-600/85 rounded-sm px-1 py-0.5 flex items-center gap-0.5">
                             <Square className="w-2.5 h-2.5 text-white" />
                             <span className="text-[8px] text-white font-medium">ADJ</span>
                           </div>
                         </div>
 
                         <div className="absolute inset-x-0 bottom-0 h-[14px] bg-[#4d2f69]/95 border-t border-black/45 pointer-events-none" />
-                        <div className="absolute bottom-[1px] left-1.5 right-12 z-10">
-                          <span className="text-[10px] text-white/95 font-medium truncate block leading-none drop-shadow-sm">
+                        <div className="absolute bottom-px left-1.5 right-12 z-10">
+                          <span className="text-[10px] text-white/95 font-medium truncate block leading-none drop-shadow-xs">
                             {clip.name || 'Adjustment Layer'}
                           </span>
                         </div>
 
-                        <div className="absolute bottom-[1px] right-1 px-1 py-0 rounded bg-black/55 text-[8px] text-white/90 font-mono leading-none">
+                        <div className="absolute bottom-px right-1 px-1 py-0 rounded-sm bg-black/55 text-[8px] text-white/90 font-mono leading-none">
                           {clip.duration.toFixed(1)}s
                         </div>
 
@@ -7637,11 +7637,11 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                         )}
                         
                         {/* Gradient overlay for top badges readability */}
-                        <div className="absolute inset-x-0 top-[3px] h-6 bg-gradient-to-b from-black/60 to-transparent pointer-events-none" />
+                        <div className="absolute inset-x-0 top-[3px] h-6 bg-linear-to-b from-black/60 to-transparent pointer-events-none" />
                         
                         {/* Image badge + AI/IMP tag - top left */}
                         <div className="absolute top-1 left-1 z-10 flex items-center gap-1">
-                          <div className="bg-purple-500/80 rounded px-1 py-0.5 flex items-center gap-0.5">
+                          <div className="bg-purple-500/80 rounded-sm px-1 py-0.5 flex items-center gap-0.5">
                             <ImageIcon className="w-2.5 h-2.5 text-white" />
                             <span className="text-[8px] text-white font-medium">IMG</span>
                           </div>
@@ -7649,7 +7649,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                             const asset = getAssetById(clip.assetId)
                             if (!asset) return null
                             return (
-                              <div className={`rounded px-1 py-0.5 text-[8px] text-white font-medium ${asset.isImported ? 'bg-sf-dark-700/90' : 'bg-sf-accent/90'}`} title={asset.isImported ? 'Imported' : 'AI Generated'}>
+                              <div className={`rounded-sm px-1 py-0.5 text-[8px] text-white font-medium ${asset.isImported ? 'bg-sf-dark-700/90' : 'bg-sf-accent/90'}`} title={asset.isImported ? 'Imported' : 'AI Generated'}>
                                 {asset.isImported ? 'IMP' : 'AI'}
                               </div>
                             )
@@ -7658,14 +7658,14 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                         
                         {/* Bottom name strip (Resolve-style) */}
                         <div className="absolute inset-x-0 bottom-0 h-[14px] bg-[#3a6584]/95 border-t border-black/45 pointer-events-none" />
-                        <div className="absolute bottom-[1px] left-1.5 right-12 z-10">
-                          <span className="text-[10px] text-white/95 font-medium truncate block leading-none drop-shadow-sm">
+                        <div className="absolute bottom-px left-1.5 right-12 z-10">
+                          <span className="text-[10px] text-white/95 font-medium truncate block leading-none drop-shadow-xs">
                             {clip.name}
                           </span>
                         </div>
 
                         {/* Duration badge - bottom right */}
-                        <div className="absolute bottom-[1px] right-1 px-1 py-0 rounded bg-black/55 text-[8px] text-white/90 font-mono leading-none">
+                        <div className="absolute bottom-px right-1 px-1 py-0 rounded-sm bg-black/55 text-[8px] text-white/90 font-mono leading-none">
                           {clip.duration.toFixed(1)}s
                         </div>
                         
@@ -7704,7 +7704,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                         )}
                         
                         {/* Gradient overlay for top badges readability */}
-                        <div className="absolute inset-x-0 top-[3px] h-6 bg-gradient-to-b from-black/60 to-transparent pointer-events-none" />
+                        <div className="absolute inset-x-0 top-[3px] h-6 bg-linear-to-b from-black/60 to-transparent pointer-events-none" />
                         
                         {/* AI/IMP tag - top left */}
                         <div className="absolute top-1 left-1.5 right-6 z-10 flex items-center gap-1.5 flex-wrap">
@@ -7712,13 +7712,13 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                             const asset = getAssetById(clip.assetId)
                             if (!asset) return null
                             return (
-                              <div className={`rounded px-1 py-0.5 text-[8px] text-white font-medium flex-shrink-0 ${asset.isImported ? 'bg-sf-dark-700/90' : 'bg-sf-accent/90'}`} title={asset.isImported ? 'Imported' : 'AI Generated'}>
+                              <div className={`rounded-sm px-1 py-0.5 text-[8px] text-white font-medium shrink-0 ${asset.isImported ? 'bg-sf-dark-700/90' : 'bg-sf-accent/90'}`} title={asset.isImported ? 'Imported' : 'AI Generated'}>
                                 {asset.isImported ? 'IMP' : 'AI'}
                               </div>
                             )
                           })()}
                           {isSyncLockedClip(clip) && (
-                            <div className="rounded bg-emerald-500/85 px-1 py-0.5 text-[8px] text-white font-medium flex items-center gap-0.5 flex-shrink-0" title="Locked to song timing">
+                            <div className="rounded-sm bg-emerald-500/85 px-1 py-0.5 text-[8px] text-white font-medium flex items-center gap-0.5 shrink-0" title="Locked to song timing">
                               <Lock className="w-2.5 h-2.5" />
                               <span>SYNC</span>
                             </div>
@@ -7729,22 +7729,22 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                         {(clip.effects?.length > 0) && (
                           <div className="absolute top-1 right-8 z-10 flex items-center gap-1">
                             {/* Effect badge */}
-                            <div className="bg-purple-500/80 rounded px-1 py-0.5 flex items-center gap-0.5" title="Has effects">
+                            <div className="bg-purple-500/80 rounded-sm px-1 py-0.5 flex items-center gap-0.5" title="Has effects">
                               <Zap className="w-2.5 h-2.5 text-white" />
                             </div>
                             {/* Cache status indicator */}
                             {clip.cacheStatus === 'cached' && (
-                              <div className="bg-green-500/80 rounded px-1 py-0.5" title="Cached">
+                              <div className="bg-green-500/80 rounded-sm px-1 py-0.5" title="Cached">
                                 <Check className="w-2.5 h-2.5 text-white" />
                               </div>
                             )}
                             {clip.cacheStatus === 'invalid' && (
-                              <div className="bg-yellow-500/80 rounded px-1 py-0.5" title="Cache outdated">
+                              <div className="bg-yellow-500/80 rounded-sm px-1 py-0.5" title="Cache outdated">
                                 <AlertTriangle className="w-2.5 h-2.5 text-white" />
                               </div>
                             )}
                             {clip.cacheStatus === 'rendering' && (
-                              <div className="bg-blue-500/80 rounded px-1 py-0.5 animate-pulse" title={`Rendering ${clip.cacheProgress || 0}%`}>
+                              <div className="bg-blue-500/80 rounded-sm px-1 py-0.5 animate-pulse" title={`Rendering ${clip.cacheProgress || 0}%`}>
                                 <Loader2 className="w-2.5 h-2.5 text-white animate-spin" />
                               </div>
                             )}
@@ -7753,14 +7753,14 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                         
                         {/* Bottom name strip (Resolve-style) */}
                         <div className="absolute inset-x-0 bottom-0 h-[14px] bg-[#3a6584]/95 border-t border-black/45 pointer-events-none" />
-                        <div className="absolute bottom-[1px] left-1.5 right-12 z-10">
-                          <span className="text-[10px] text-white/95 font-medium truncate block leading-none drop-shadow-sm">
+                        <div className="absolute bottom-px left-1.5 right-12 z-10">
+                          <span className="text-[10px] text-white/95 font-medium truncate block leading-none drop-shadow-xs">
                             {clip.name}
                           </span>
                         </div>
 
                         {/* Duration badge - bottom right */}
-                        <div className="absolute bottom-[1px] right-1 px-1 py-0 rounded bg-black/55 text-[8px] text-white/90 font-mono leading-none">
+                        <div className="absolute bottom-px right-1 px-1 py-0 rounded-sm bg-black/55 text-[8px] text-white/90 font-mono leading-none">
                           {clip.duration.toFixed(1)}s
                         </div>
                         
@@ -7785,7 +7785,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                     {!clipEnabled && (
                       <>
                         <div className="absolute inset-0 bg-slate-950/35 pointer-events-none z-10" />
-                        <div className="absolute top-1 right-1 z-20 flex items-center gap-1 rounded bg-slate-950/85 border border-white/10 px-1 py-0.5 text-[8px] text-slate-100 uppercase tracking-[0.14em] pointer-events-none">
+                        <div className="absolute top-1 right-1 z-20 flex items-center gap-1 rounded-sm bg-slate-950/85 border border-white/10 px-1 py-0.5 text-[8px] text-slate-100 uppercase tracking-[0.14em] pointer-events-none">
                           <EyeOff className="w-2.5 h-2.5" />
                           <span>Off</span>
                         </div>
@@ -7795,14 +7795,14 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                     {clipLabelColor && (
                       <>
                         <div
-                          className="absolute inset-0 z-[6] pointer-events-none"
+                          className="absolute inset-0 z-6 pointer-events-none"
                           style={{
                             backgroundColor: clipLabelColor,
                             opacity: getClipLabelTintOpacity(clip),
                           }}
                         />
                         <div
-                          className="absolute inset-x-0 bottom-0 z-[7] h-[14px] pointer-events-none"
+                          className="absolute inset-x-0 bottom-0 z-7 h-[14px] pointer-events-none"
                           style={{
                             backgroundColor: clipLabelColor,
                             opacity: getClipLabelFooterOpacity(clip),
@@ -7891,7 +7891,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                       <div
                         key={`transition-${clipA.id}-${clipB.id}`}
                         data-gap-ignore="true"
-                        className="absolute top-0 bottom-[14px] z-[35] pointer-events-auto cursor-pointer group/trans"
+                        className="absolute top-0 bottom-[14px] z-35 pointer-events-auto cursor-pointer group/trans"
                         style={{ left: `${transitionHitX}px`, width: `${transitionHitWidth}px` }}
                         onClick={(e) => {
                           e.stopPropagation()
@@ -7913,11 +7913,11 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                           <div className="absolute inset-0 flex">
                             <div className="relative h-full w-1/2 overflow-hidden">
                               {renderTransitionPreviewPane(clipA, 'left')}
-                              <div className="absolute inset-0 bg-gradient-to-r from-black/30 to-transparent pointer-events-none" />
+                              <div className="absolute inset-0 bg-linear-to-r from-black/30 to-transparent pointer-events-none" />
                             </div>
                             <div className="relative h-full w-1/2 overflow-hidden">
                               {renderTransitionPreviewPane(clipB, 'right')}
-                              <div className="absolute inset-0 bg-gradient-to-l from-black/30 to-transparent pointer-events-none" />
+                              <div className="absolute inset-0 bg-linear-to-l from-black/30 to-transparent pointer-events-none" />
                             </div>
                           </div>
 
@@ -7929,7 +7929,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                             }}
                           />
                           <div
-                            className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-[1px] bg-white/80 pointer-events-none"
+                            className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-px bg-white/80 pointer-events-none"
                             style={{ boxShadow: '0 0 0 1px rgba(0,0,0,0.3)' }}
                           />
 
@@ -7940,7 +7940,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
 
                           {/* Resolve-style top bar + vertical handle */}
                           <div className="absolute top-0 left-0 right-0 h-1.5 bg-white/95 rounded-t-[2px] pointer-events-none flex justify-center">
-                            <div className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-1 h-2 bg-white rounded-sm shadow-sm" />
+                            <div className="absolute -top-0.5 left-1/2 -translate-x-1/2 w-1 h-2 bg-white rounded-xs shadow-xs" />
                           </div>
 
                           {/* Transition name - white text, prominent like Resolve */}
@@ -7972,7 +7972,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                           }}
                           title="Drag to adjust transition duration"
                         >
-                          <div className="w-1 h-7 bg-white/90 rounded-r shadow-sm" />
+                          <div className="w-1 h-7 bg-white/90 rounded-r shadow-xs" />
                         </div>
                         <div
                           className={`absolute top-0 bottom-0 w-3 flex items-center justify-end z-40 cursor-ew-resize ${
@@ -7991,7 +7991,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                           }}
                           title="Drag to adjust transition duration"
                         >
-                          <div className="w-1 h-7 bg-white/90 rounded-l shadow-sm" />
+                          <div className="w-1 h-7 bg-white/90 rounded-l shadow-xs" />
                         </div>
 
                         {/* Remove transition button (hover/selected). */}
@@ -8025,7 +8025,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                       style={{ left: `${editPointX - 4}px`, width: '8px' }}
                     >
                       {isDropTarget && (
-                        <div data-testid="transition-drop-highlight" className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-6 rounded-sm border-2 border-purple-400 bg-purple-500/25 pointer-events-none" />
+                        <div data-testid="transition-drop-highlight" className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-6 rounded-xs border-2 border-purple-400 bg-purple-500/25 pointer-events-none" />
                       )}
                       {canRollEdit && (
                         <div
@@ -8073,7 +8073,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
               >
                 {selectedGap?.trackId === track.id && selectedGap.endTime > selectedGap.startTime && (
                   <div
-                    className="absolute top-1 bottom-1 rounded-sm border border-dashed border-sf-accent/80 bg-sf-accent/12 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] pointer-events-none"
+                    className="absolute top-1 bottom-1 rounded-xs border border-dashed border-sf-accent/80 bg-sf-accent/12 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] pointer-events-none"
                     style={{
                       left: `${selectedGap.startTime * pixelsPerSecond}px`,
                       width: `${Math.max(2, (selectedGap.endTime - selectedGap.startTime) * pixelsPerSecond)}px`,
@@ -8132,7 +8132,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                     onMouseDown={(e) => handleClipDragStart(e, clip)}
                     onClick={(e) => handleClipClick(e, clip)}
                     onContextMenu={(e) => handleClipContextMenu(e, clip)}
-                    className={`absolute top-0.5 bottom-0.5 rounded-sm group ${
+                    className={`absolute top-0.5 bottom-0.5 rounded-xs group ${
                       isRazorToolActive
                         ? 'cursor-crosshair'
                         : isSlipToolActive || isSlideToolActive
@@ -8154,7 +8154,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                     {aiButtonClipId === clip.id && !track.locked && renderedClipWidth >= 80
                       && CLIP_AI_BUTTON_TYPES.includes(clip.type) && <ClipAiButton onOpen={setClipAiMenu} />}
                     <div
-                      className={`absolute top-0 bottom-0 rounded-sm overflow-hidden ${
+                      className={`absolute top-0 bottom-0 rounded-xs overflow-hidden ${
                         selectedClipIds.includes(clip.id) ? 'ring-2 ring-white ring-offset-1 ring-offset-sf-dark-900' : ''
                       } ${slipState?.clipId === clip.id || slideState?.clipId === clip.id ? 'ring-2 ring-yellow-400 cursor-ew-resize z-30' : ''} ${clipDragState?.movingClipIds?.includes(clip.id)
                           ? (clipDragState?.isDuplicating
@@ -8220,7 +8220,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                         className="absolute top-[22px] z-30 -translate-x-1/2 pointer-events-none"
                         style={{ left: `${fadeBadgeX}px` }}
                       >
-                        <div className="rounded bg-black/80 border border-white/10 px-1.5 py-0.5 text-[9px] text-white/95 font-mono whitespace-nowrap shadow-lg backdrop-blur-[2px]">
+                        <div className="rounded-sm bg-black/80 border border-white/10 px-1.5 py-0.5 text-[9px] text-white/95 font-mono whitespace-nowrap shadow-lg backdrop-blur-[2px]">
                           {fadeDragState.edge === 'in' ? 'Fade In' : 'Fade Out'} {formatSecondsFrames(activeFadeDuration, timecodeFps)}
                         </div>
                       </div>
@@ -8229,7 +8229,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                     {/* Clip label - top left with background */}
                     <div className="absolute top-[4px] left-1 right-5 z-10">
                       <span 
-                        className="text-[9px] text-white font-medium truncate block px-1 py-0.5 rounded"
+                        className="text-[9px] text-white font-medium truncate block px-1 py-0.5 rounded-sm"
                         style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
                       >
                         {clip.name}
@@ -8239,7 +8239,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                     {!clipEnabled && (
                       <>
                         <div className="absolute inset-0 bg-slate-950/35 pointer-events-none z-10" />
-                        <div className="absolute top-[4px] right-1 z-20 flex items-center gap-1 rounded bg-slate-950/85 border border-white/10 px-1 py-0.5 text-[8px] text-slate-100 uppercase tracking-[0.14em] pointer-events-none">
+                        <div className="absolute top-[4px] right-1 z-20 flex items-center gap-1 rounded-sm bg-slate-950/85 border border-white/10 px-1 py-0.5 text-[8px] text-slate-100 uppercase tracking-[0.14em] pointer-events-none">
                           <EyeOff className="w-2.5 h-2.5" />
                           <span>Off</span>
                         </div>
@@ -8249,14 +8249,14 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                     {clipLabelColor && (
                       <>
                         <div
-                          className="absolute inset-0 z-[6] pointer-events-none"
+                          className="absolute inset-0 z-6 pointer-events-none"
                           style={{
                             backgroundColor: clipLabelColor,
                             opacity: getClipLabelTintOpacity(clip),
                           }}
                         />
                         <div
-                          className="absolute inset-x-0 bottom-0 z-[7] h-[14px] pointer-events-none"
+                          className="absolute inset-x-0 bottom-0 z-7 h-[14px] pointer-events-none"
                           style={{
                             backgroundColor: clipLabelColor,
                             opacity: getClipLabelFooterOpacity(clip),
@@ -8316,7 +8316,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                           <path d="M2 8C5.5 8 5.5 2 12 2" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
                         </svg>
                       </div>
-                      <div className="absolute top-4 left-1/2 -translate-x-1/2 rounded bg-black/80 border border-white/10 px-1 py-0.5 text-[8px] text-white/90 opacity-0 group-hover/fade:opacity-100 pointer-events-none transition-opacity whitespace-nowrap">
+                      <div className="absolute top-4 left-1/2 -translate-x-1/2 rounded-sm bg-black/80 border border-white/10 px-1 py-0.5 text-[8px] text-white/90 opacity-0 group-hover/fade:opacity-100 pointer-events-none transition-opacity whitespace-nowrap">
                         Fade
                       </div>
                     </div>
@@ -8338,7 +8338,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                           <path d="M2 8C5.5 8 5.5 2 12 2" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
                         </svg>
                       </div>
-                      <div className="absolute top-4 left-1/2 -translate-x-1/2 rounded bg-black/80 border border-white/10 px-1 py-0.5 text-[8px] text-white/90 opacity-0 group-hover/fade:opacity-100 pointer-events-none transition-opacity whitespace-nowrap">
+                      <div className="absolute top-4 left-1/2 -translate-x-1/2 rounded-sm bg-black/80 border border-white/10 px-1 py-0.5 text-[8px] text-white/90 opacity-0 group-hover/fade:opacity-100 pointer-events-none transition-opacity whitespace-nowrap">
                         Fade
                       </div>
                     </div>
@@ -8403,7 +8403,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
             return (
               <div
                 key={marker.id}
-                className="absolute top-0 bottom-0 z-[18] pointer-events-none"
+                className="absolute top-0 bottom-0 z-18 pointer-events-none"
                 style={{ left: `${marker.time * pixelsPerSecond}px` }}
               >
                 <div
@@ -8452,7 +8452,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                   style={isSelected ? undefined : { backgroundColor: markerColor }}
                 />
                 {isSelected && (
-                  <div className="absolute top-5 left-2 text-[9px] px-1.5 py-0.5 rounded border border-cyan-400/35 bg-slate-950/92 text-cyan-100 whitespace-nowrap pointer-events-none font-mono shadow-[0_6px_14px_rgba(0,0,0,0.35)]">
+                  <div className="absolute top-5 left-2 text-[9px] px-1.5 py-0.5 rounded-sm border border-cyan-400/35 bg-slate-950/92 text-cyan-100 whitespace-nowrap pointer-events-none font-mono shadow-[0_6px_14px_rgba(0,0,0,0.35)]">
                     {markerLabel}
                   </div>
                 )}
@@ -8591,9 +8591,9 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
         </div>
         
         {/* Audio Meter Panel - Right side, full height of track panel, resizes with it */}
-        <div className="flex-shrink-0 flex flex-col border-l border-sf-dark-700 w-[72px] min-h-0">
+        <div className="shrink-0 flex flex-col border-l border-sf-dark-700 w-[72px] min-h-0">
           {/* Time ruler header spacer - aligns with time ruler */}
-          <div className="h-5 flex-shrink-0 border-b border-sf-dark-700 bg-sf-dark-800" />
+          <div className="h-5 shrink-0 border-b border-sf-dark-700 bg-sf-dark-800" />
           
           {/* Meter fills remaining height and resizes with track panel */}
           <div className="flex-1 min-h-0 flex flex-col">
@@ -8626,7 +8626,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
               <button
                 type="button"
                 onClick={handleSelectTransition}
-                className="w-full px-3 py-2.5 text-left text-xs text-sf-text-primary hover:bg-sf-dark-700 focus-visible:bg-sf-dark-700 focus-visible:outline-none flex items-center gap-2 transition-colors"
+                className="w-full px-3 py-2.5 text-left text-xs text-sf-text-primary hover:bg-sf-dark-700 focus-visible:bg-sf-dark-700 focus-visible:outline-hidden flex items-center gap-2 transition-colors"
               >
                 <span>Add transition</span>
               </button>
@@ -9109,7 +9109,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                     aria-label={option.label}
                   >
                     {!option.color && <X className="w-3 h-3 text-sf-text-muted" />}
-                    {option.color && isActive && <Check className="w-3 h-3 text-white drop-shadow" />}
+                    {option.color && isActive && <Check className="w-3 h-3 text-white drop-shadow-sm" />}
                   </button>
                 )
               })}
@@ -9232,7 +9232,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
 
       {moveOffsetDialogOpen && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/55"
+          className="fixed inset-0 z-80 flex items-center justify-center bg-black/55"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) {
               closeMoveOffsetDialog()
@@ -9257,7 +9257,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                 applyMoveOffset()
               }}
             >
-              <div className="flex items-center gap-1 rounded bg-sf-dark-900 p-1">
+              <div className="flex items-center gap-1 rounded-sm bg-sf-dark-900 p-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -9307,7 +9307,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                     if (moveOffsetError) setMoveOffsetError('')
                   }}
                   placeholder={moveOffsetMode === 'frames' ? '+12' : '+00:00:02:12'}
-                  className="w-full rounded border border-sf-dark-600 bg-sf-dark-700 px-3 py-2 font-mono text-sm text-sf-text-primary focus:border-sf-accent focus:outline-none"
+                  className="w-full rounded-sm border border-sf-dark-600 bg-sf-dark-700 px-3 py-2 font-mono text-sm text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
                 />
                 <p className="mt-1 text-[11px] text-sf-text-muted">
                   {moveOffsetMode === 'frames'
@@ -9345,14 +9345,14 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                 <button
                   type="button"
                   onClick={closeMoveOffsetDialog}
-                  className="rounded bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600"
+                  className="rounded-sm bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   onMouseDown={(e) => { moveOffsetOverwriteRef.current = Boolean(e.ctrlKey || e.metaKey) }}
-                  className="rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-black transition-colors hover:bg-sf-accent/90"
+                  className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-black transition-colors hover:bg-sf-accent/90"
                 >
                   Move Clips
                 </button>
@@ -9364,7 +9364,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
 
       {durationDeltaDialogOpen && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/55"
+          className="fixed inset-0 z-80 flex items-center justify-center bg-black/55"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) {
               closeDurationDeltaDialog()
@@ -9386,7 +9386,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                 applyDurationDelta()
               }}
             >
-              <div className="flex items-center gap-1 rounded bg-sf-dark-900 p-1">
+              <div className="flex items-center gap-1 rounded-sm bg-sf-dark-900 p-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -9436,7 +9436,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                     if (durationDeltaError) setDurationDeltaError('')
                   }}
                   placeholder={durationDeltaMode === 'frames' ? '+12' : '+00:00:00:12'}
-                  className="w-full rounded border border-sf-dark-600 bg-sf-dark-700 px-3 py-2 font-mono text-sm text-sf-text-primary focus:border-sf-accent focus:outline-none"
+                  className="w-full rounded-sm border border-sf-dark-600 bg-sf-dark-700 px-3 py-2 font-mono text-sm text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
                 />
                 <p className="mt-1 text-[11px] text-sf-text-muted">
                   {durationDeltaMode === 'frames'
@@ -9470,13 +9470,13 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
                 <button
                   type="button"
                   onClick={closeDurationDeltaDialog}
-                  className="rounded bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600"
+                  className="rounded-sm bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-black transition-colors hover:bg-sf-accent/90"
+                  className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-black transition-colors hover:bg-sf-accent/90"
                 >
                   Change Duration
                 </button>

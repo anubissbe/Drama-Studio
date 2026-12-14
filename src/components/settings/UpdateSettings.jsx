@@ -72,10 +72,10 @@ export default function UpdateSettings() {
             role="switch"
             aria-checked={autoDownload}
             onClick={() => setAutoDownload(!autoDownload)}
-            className={`w-10 h-5 rounded-full transition-colors flex-shrink-0 relative ${autoDownload ? 'bg-sf-accent' : 'bg-sf-dark-600'}`}
+            className={`w-10 h-5 rounded-full transition-colors shrink-0 relative ${autoDownload ? 'bg-sf-accent' : 'bg-sf-dark-600'}`}
             title={autoDownload ? t('updates.autoDownloadTurnOff', undefined, 'Turn off automatic downloads') : t('updates.autoDownloadTurnOn', undefined, 'Turn on automatic downloads')}
           >
-            <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${autoDownload ? 'left-[calc(100%-1.25rem)]' : 'left-0.5'}`} aria-hidden />
+            <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-all ${autoDownload ? 'left-[calc(100%-1.25rem)]' : 'left-0.5'}`} aria-hidden />
           </button>
         </div>
       )}

@@ -276,7 +276,7 @@ function ComfyLauncherChip() {
               onClick={handleRefresh}
               disabled={busy}
               title={t('launcherChip.reprobeHelp')}
-              className="p-1 rounded hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary disabled:opacity-50"
+              className="p-1 rounded-sm hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary disabled:opacity-50"
             >
               <Loader2 className={`w-3.5 h-3.5 ${busy ? 'animate-spin' : ''}`} />
             </button>
@@ -315,7 +315,7 @@ function ComfyLauncherChip() {
 
             {state.state === 'external' && (
               <div className="flex items-start gap-2 rounded-md bg-sky-500/10 border border-sky-500/30 px-2.5 py-2 text-[11px] text-sky-200">
-                <ExternalLink className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                <ExternalLink className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                 <div className="flex-1">
                   <div>
                     ComfyUI is already running but Drama Studio can't identify its process, so Stop and Restart are disabled. This usually means netstat/lsof isn't available. Try "Take control" to retry, or stop it from the window you started it from.
@@ -325,7 +325,7 @@ function ComfyLauncherChip() {
                       type="button"
                       onClick={() => wrap(connectComfyLauncherExternal)}
                       disabled={busy}
-                      className="px-2 py-1 rounded bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-50 text-[10.5px] font-semibold disabled:opacity-50"
+                      className="px-2 py-1 rounded-sm bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-50 text-[10.5px] font-semibold disabled:opacity-50"
                     >
                       Take control
                     </button>
@@ -335,14 +335,14 @@ function ComfyLauncherChip() {
             )}
             {error && (
               <div className="flex items-start gap-2 rounded-md bg-red-500/10 border border-red-500/30 px-2.5 py-2 text-[11px] text-red-200">
-                <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
-                <div className="flex-1 break-words">{error}</div>
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                <div className="flex-1 wrap-break-word">{error}</div>
               </div>
             )}
             {state.error === 'port-in-use' && (
               <div className="rounded-md bg-amber-500/10 border border-amber-500/30 px-2.5 py-2 text-[11px] text-amber-100">
                 <div className="flex items-start gap-2">
-                  <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-amber-300" />
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-300" />
                   <div className="flex-1">
                     <div className="font-semibold">
                       Port {portOwner?.port || 8188} is already in use.
@@ -357,7 +357,7 @@ function ComfyLauncherChip() {
                         type="button"
                         onClick={() => wrap(connectComfyLauncherExternal)}
                         disabled={busy}
-                        className="px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-50 text-[10.5px] font-semibold disabled:opacity-50"
+                        className="px-2 py-1 rounded-sm bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-50 text-[10.5px] font-semibold disabled:opacity-50"
                       >
                         Connect as external
                       </button>
@@ -365,7 +365,7 @@ function ComfyLauncherChip() {
                         type="button"
                         onClick={handleStart}
                         disabled={busy || !canStart}
-                        className="px-2 py-1 rounded bg-sf-dark-800 hover:bg-sf-dark-700 border border-sf-dark-600 text-sf-text-primary text-[10.5px] font-semibold disabled:opacity-50"
+                        className="px-2 py-1 rounded-sm bg-sf-dark-800 hover:bg-sf-dark-700 border border-sf-dark-600 text-sf-text-primary text-[10.5px] font-semibold disabled:opacity-50"
                       >
                         Retry start
                       </button>
@@ -373,7 +373,7 @@ function ComfyLauncherChip() {
                         type="button"
                         onClick={handleRefresh}
                         disabled={busy}
-                        className="px-2 py-1 rounded bg-sf-dark-800 hover:bg-sf-dark-700 border border-sf-dark-600 text-sf-text-primary text-[10.5px] font-semibold disabled:opacity-50"
+                        className="px-2 py-1 rounded-sm bg-sf-dark-800 hover:bg-sf-dark-700 border border-sf-dark-600 text-sf-text-primary text-[10.5px] font-semibold disabled:opacity-50"
                       >
                         Re-probe
                       </button>
@@ -420,14 +420,14 @@ function ComfyLauncherChip() {
                   <button
                     type="button"
                     onClick={() => { void updateComfyLauncherConfig({ launcherMode: 'mac-app', macAppPath: '/Applications/ComfyUI.app' }); setConfig((prev) => ({ ...prev, launcherMode: 'mac-app', macAppPath: '/Applications/ComfyUI.app' })) }}
-                    className="flex items-center gap-1 px-2 py-0.5 rounded bg-sf-dark-800 hover:bg-sf-dark-700 text-[10px] text-sf-text-primary"
+                    className="flex items-center gap-1 px-2 py-0.5 rounded-sm bg-sf-dark-800 hover:bg-sf-dark-700 text-[10px] text-sf-text-primary"
                   >
                     Default
                   </button>
                   <button
                     type="button"
                     onClick={handlePickMacApp}
-                    className="flex items-center gap-1 px-2 py-0.5 rounded bg-sf-dark-800 hover:bg-sf-dark-700 text-[10px] text-sf-text-primary"
+                    className="flex items-center gap-1 px-2 py-0.5 rounded-sm bg-sf-dark-800 hover:bg-sf-dark-700 text-[10px] text-sf-text-primary"
                     title="Pick ComfyUI.app"
                   >
                     <FolderOpen className="w-3 h-3" />
@@ -452,7 +452,7 @@ function ComfyLauncherChip() {
                 <button
                   type="button"
                   onClick={handlePickLauncher}
-                  className="flex items-center gap-1 px-2 py-0.5 rounded bg-sf-dark-800 hover:bg-sf-dark-700 text-[10px] text-sf-text-primary"
+                  className="flex items-center gap-1 px-2 py-0.5 rounded-sm bg-sf-dark-800 hover:bg-sf-dark-700 text-[10px] text-sf-text-primary"
                   title={t('launcherChip.pickScript')}
                 >
                   <FolderOpen className="w-3 h-3" />
@@ -532,7 +532,7 @@ function ComfyLauncherChip() {
                 logs.slice(-200).map((entry, idx) => (
                   <div
                     key={`${entry.ts}-${idx}`}
-                    className={`whitespace-pre-wrap break-words ${entry.stream === 'stderr' ? 'text-amber-300/90' : entry.stream === 'system' ? 'text-sky-300/80' : ''}`}
+                    className={`whitespace-pre-wrap wrap-break-word ${entry.stream === 'stderr' ? 'text-amber-300/90' : entry.stream === 'system' ? 'text-sky-300/80' : ''}`}
                   >
                     {entry.text}
                   </div>

@@ -6,7 +6,7 @@ import useProjectStore from '../stores/projectStore'
 import { useI18n } from '../i18n/I18nContext'
 import { archiveProgressPercent, formatArchiveSize, listMissingNames } from '../utils/projectArchive.mjs'
 
-const choiceClass = (active) => `flex-1 rounded border px-3 py-2 text-xs text-left transition-colors ${
+const choiceClass = (active) => `flex-1 rounded-sm border px-3 py-2 text-xs text-left transition-colors ${
   active
     ? 'border-sf-accent bg-sf-accent/10 text-sf-text-primary'
     : 'border-sf-dark-600 bg-sf-dark-800 text-sf-text-secondary hover:bg-sf-dark-700'
@@ -141,7 +141,7 @@ function ProjectArchiveForm({ target, onClose }) {
             <Loader2 className="h-4 w-4 animate-spin text-sf-text-muted" aria-hidden />
             {t('projectArchive.running', { name: target.name }, 'Archiving “{{name}}”…')}
           </p>
-          <div className="h-2 w-full overflow-hidden rounded bg-sf-dark-700" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+          <div className="h-2 w-full overflow-hidden rounded-sm bg-sf-dark-700" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
             <div className="h-full bg-sf-accent transition-[width] duration-150" style={{ width: `${percent}%` }} />
           </div>
           <p className="text-xs text-sf-text-muted tabular-nums">
@@ -173,7 +173,7 @@ function ProjectArchiveForm({ target, onClose }) {
           <div>
             <p className="mb-1 text-xs font-medium text-sf-text-secondary">{t('projectArchive.destinationLabel', undefined, 'Save to')}</p>
             <div className="flex items-center gap-2">
-              <p className="min-w-0 flex-1 truncate rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-2 text-xs text-sf-text-primary" title={destinationDir}>
+              <p className="min-w-0 flex-1 truncate rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-2 text-xs text-sf-text-primary" title={destinationDir}>
                 {destinationDir || t('projectArchive.noDestination', undefined, 'Choose a folder')}
               </p>
               <button type="button" className={buttonClass} onClick={chooseDestination}>{t('projectArchive.choose', undefined, 'Choose…')}</button>
@@ -195,7 +195,7 @@ function ProjectArchiveForm({ target, onClose }) {
             </span>
           </label>
 
-          <div className="space-y-1.5 rounded border border-sf-dark-700 bg-sf-dark-950/60 px-3 py-2 text-xs" aria-live="polite">
+          <div className="space-y-1.5 rounded-sm border border-sf-dark-700 bg-sf-dark-950/60 px-3 py-2 text-xs" aria-live="polite">
             {preview.loading && !summary ? (
               <p className="flex items-center gap-2 text-sf-text-muted"><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> {t('projectArchive.checking', undefined, 'Checking the project…')}</p>
             ) : preview.error ? (
@@ -218,7 +218,7 @@ function ProjectArchiveForm({ target, onClose }) {
                 {summary.missingCount > 0 && (
                   <div className="text-sf-warning">
                     <p className="flex items-center gap-1.5">
-                      <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0" aria-hidden />
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
                       {t('projectArchive.missing', { count: summary.missingCount }, '{{count}} media files are missing and will not be in the archive:')}
                     </p>
                     <ul className="ml-5 mt-0.5 list-disc text-[11px] text-sf-text-muted">

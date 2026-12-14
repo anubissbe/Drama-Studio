@@ -59,7 +59,7 @@ function Flow({ children }) {
 function Frame({ caption, children }) {
   const tr = useTr()
   return (
-    <figure className="my-4 overflow-hidden rounded-2xl border border-sf-dark-700 bg-gradient-to-b from-sf-dark-800/60 to-sf-dark-900/60 p-4">
+    <figure className="my-4 overflow-hidden rounded-2xl border border-sf-dark-700 bg-linear-to-b from-sf-dark-800/60 to-sf-dark-900/60 p-4">
       {children}
       {caption && <figcaption className="mt-3 text-[11px] leading-relaxed text-sf-text-muted">{tr(caption)}</figcaption>}
     </figure>
@@ -112,14 +112,14 @@ function ScreenMap() {
       <div className="grid gap-1.5" style={{ gridTemplateColumns: '1fr 2fr 1fr', gridTemplateRows: 'auto 92px 72px' }}>
         <div className="col-span-3 flex flex-wrap items-center justify-between gap-1 rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-2 py-1.5 text-[10px]">
           <span className="flex flex-wrap gap-1">
-            <span className="rounded bg-sf-dark-600 px-1.5 py-0.5 font-medium text-sf-text-primary shadow-[inset_0_-2px_0_rgb(var(--sf-accent))]">{tr('Editor')}</span>
+            <span className="rounded-sm bg-sf-dark-600 px-1.5 py-0.5 font-medium text-sf-text-primary shadow-[inset_0_-2px_0_rgb(var(--sf-accent))]">{tr('Editor')}</span>
             {['Idea Pad', 'Motion Studio', 'Generate', 'Stock'].map((tab) => <span key={tab} className="px-1 py-0.5 text-sf-text-muted">{tr(tab)}</span>)}
           </span>
           <span className="flex flex-wrap items-center gap-1 text-sf-text-muted">
-            <span className="rounded border border-sf-accent/50 px-1.5 text-sf-text-primary">{tr('Help')}</span>
+            <span className="rounded-sm border border-sf-accent/50 px-1.5 text-sf-text-primary">{tr('Help')}</span>
             <span>{tr('Assistant')}</span>
-            <span className="rounded border border-sf-dark-600 px-1">{tr('Cast')} · {tr('Prompts')} · ComfyUI</span>
-            <span className="rounded bg-sf-accent px-1.5 py-0.5 font-medium text-sf-accent-on">{tr('Export')}</span>
+            <span className="rounded-sm border border-sf-dark-600 px-1">{tr('Cast')} · {tr('Prompts')} · ComfyUI</span>
+            <span className="rounded-sm bg-sf-accent px-1.5 py-0.5 font-medium text-sf-accent-on">{tr('Export')}</span>
           </span>
         </div>
         <div className={box}><span><FolderOpen className="mx-auto mb-1 h-4 w-4 text-sf-accent" />{tr('Assets, effects, text, sounds')}</span></div>

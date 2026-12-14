@@ -124,15 +124,15 @@ export default function FillerRemovalDialog({ clipId, onClose }) {
       onClick={(event) => event.stopPropagation()}
       onContextMenu={(event) => { event.preventDefault(); event.stopPropagation() }}>
       <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="filler-removal-title" data-testid="filler-removal-dialog" tabIndex={-1}
-        className="flex max-h-[90vh] w-full min-w-0 max-w-xl flex-col overflow-hidden rounded-xl border border-sf-dark-600 bg-sf-dark-800 text-sf-text-primary shadow-2xl focus:outline-none">
-        <header className="flex flex-shrink-0 items-start gap-3 border-b border-sf-dark-700 px-4 py-3">
+        className="flex max-h-[90vh] w-full min-w-0 max-w-xl flex-col overflow-hidden rounded-xl border border-sf-dark-600 bg-sf-dark-800 text-sf-text-primary shadow-2xl focus:outline-hidden">
+        <header className="flex shrink-0 items-start gap-3 border-b border-sf-dark-700 px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 id="filler-removal-title" className="flex items-center gap-1.5 text-sm font-semibold"><Scissors className="h-4 w-4 text-sf-accent" />Remove fillers and silences</h2>
             <p className="mt-1 text-xs leading-relaxed text-sf-text-muted">
               Find the “um”s, “uh”s and long pauses in <span className="text-sf-text-secondary">{clip.name || 'this clip'}</span>, check the list, then cut them out. Linked sound and captions stay in sync.
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close remove fillers and silences" className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} aria-label="Close remove fillers and silences" className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary"><X className="h-4 w-4" /></button>
         </header>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 text-xs">
@@ -145,12 +145,12 @@ export default function FillerRemovalDialog({ clipId, onClose }) {
                 </label>
                 <div className="grid gap-2 sm:grid-cols-[120px_1fr]">
                   <select aria-label="Filler language" value={language} disabled={running || !removeFillers} onChange={(event) => changeLanguage(event.target.value)}
-                    className="rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 disabled:opacity-50">
+                    className="rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 disabled:opacity-50">
                     {FILLER_LANGUAGES.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
                   </select>
                   <input type="text" aria-label="Filler words to remove" value={fillerText} disabled={running || !removeFillers}
                     onChange={(event) => setFillerText(event.target.value)}
-                    className="min-w-0 rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 disabled:opacity-50" />
+                    className="min-w-0 rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 disabled:opacity-50" />
                 </div>
                 <p className="leading-relaxed text-sf-text-muted">
                   Separate words with commas. Add phrases like “you know” if you want those gone too.
@@ -227,22 +227,22 @@ export default function FillerRemovalDialog({ clipId, onClose }) {
 
           {(status || error) && (
             <p role={error ? 'alert' : 'status'} aria-live="polite" data-testid="filler-status"
-              className={`rounded border px-3 py-2 leading-relaxed ${error ? 'border-sf-warning/40 bg-sf-warning/10 text-sf-warning' : 'border-sf-dark-600 text-sf-text-muted'}`}>
+              className={`rounded-sm border px-3 py-2 leading-relaxed ${error ? 'border-sf-warning/40 bg-sf-warning/10 text-sf-warning' : 'border-sf-dark-600 text-sf-text-muted'}`}>
               {error || status}
             </p>
           )}
         </div>
 
-        <footer className="flex flex-shrink-0 flex-wrap items-center justify-end gap-2 border-t border-sf-dark-700 px-4 py-3">
+        <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-sf-dark-700 px-4 py-3">
           <button type="button" onClick={phase === 'review' ? () => { setPhase('choose'); setResult(null); setStatus('') } : onClose}
-            className="rounded border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">{phase === 'review' ? 'Back' : 'Close'}</button>
+            className="rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">{phase === 'review' ? 'Back' : 'Close'}</button>
           {phase === 'review'
             ? <button type="button" data-testid="filler-apply" onClick={apply} disabled={!selected.size}
-                className="rounded bg-sf-accent px-3 py-1.5 text-xs font-semibold text-sf-accent-on hover:bg-sf-accent-hover disabled:cursor-not-allowed disabled:opacity-40">
+                className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-semibold text-sf-accent-on hover:bg-sf-accent-hover disabled:cursor-not-allowed disabled:opacity-40">
                 Cut {selected.size} part{selected.size === 1 ? '' : 's'}
               </button>
             : <button type="button" data-testid="filler-find" onClick={() => void find()} disabled={running || nothingChosen}
-                className="rounded bg-sf-accent px-3 py-1.5 text-xs font-semibold text-sf-accent-on hover:bg-sf-accent-hover disabled:cursor-not-allowed disabled:opacity-40">
+                className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-semibold text-sf-accent-on hover:bg-sf-accent-hover disabled:cursor-not-allowed disabled:opacity-40">
                 {running ? 'Checking…' : 'Find parts to cut'}
               </button>}
         </footer>

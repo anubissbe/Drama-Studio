@@ -17,9 +17,9 @@ import {
   suggestionsForBlank,
 } from '../../utils/promptLibrary.mjs'
 
-const fieldClass = 'w-full rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-xs text-sf-text-primary placeholder:text-sf-text-muted focus:border-sf-accent focus:outline-none'
-const quietButton = 'inline-flex items-center gap-1 rounded border border-sf-dark-600 px-2 py-1 text-[11px] text-sf-text-secondary hover:border-sf-dark-500 hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40'
-const primaryButton = 'inline-flex items-center gap-1 rounded bg-sf-accent px-2.5 py-1 text-[11px] font-medium text-sf-dark-900 hover:brightness-110 disabled:opacity-40'
+const fieldClass = 'w-full rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-xs text-sf-text-primary placeholder:text-sf-text-muted focus:border-sf-accent focus:outline-hidden'
+const quietButton = 'inline-flex items-center gap-1 rounded-sm border border-sf-dark-600 px-2 py-1 text-[11px] text-sf-text-secondary hover:border-sf-dark-500 hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40'
+const primaryButton = 'inline-flex items-center gap-1 rounded-sm bg-sf-accent px-2.5 py-1 text-[11px] font-medium text-sf-dark-900 hover:brightness-110 disabled:opacity-40'
 
 const SOURCE_VIEWS = ['all', 'favorites', 'recent', 'mine', 'pack', 'starter']
 
@@ -142,13 +142,13 @@ export default function PromptLibraryDialog() {
   const sourceLabel = (prompt) => (prompt.source === 'pack' ? tr('source.pack', { name: prompt.packName }) : tr(`source.${prompt.source}`))
 
   return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-3 sm:p-4"
+    <div className="fixed inset-0 z-90 flex items-center justify-center bg-black/60 p-3 sm:p-4"
       onMouseDown={(event) => { event.stopPropagation(); if (event.target === event.currentTarget) closeLibrary() }}
       onClick={(event) => event.stopPropagation()}
       onContextMenu={(event) => event.stopPropagation()}>
       <section role="dialog" aria-modal="true" aria-labelledby="prompt-library-title" data-testid="prompt-library-dialog"
         className="flex h-[85vh] max-h-[760px] w-full min-w-0 max-w-5xl flex-col overflow-hidden rounded-lg border border-sf-dark-600 bg-sf-dark-800 text-sf-text-primary shadow-2xl">
-        <header className="flex flex-shrink-0 flex-wrap items-center gap-3 border-b border-sf-dark-700 px-4 py-3">
+        <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-sf-dark-700 px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 id="prompt-library-title" className="flex items-center gap-1.5 text-sm font-medium">
               <BookMarked className="h-4 w-4 text-sf-accent" />
@@ -166,7 +166,7 @@ export default function PromptLibraryDialog() {
           {!editing && (
             <button type="button" className={primaryButton} onClick={() => startEdit(null)} data-testid="prompt-library-new"><Plus className="h-3.5 w-3.5" />{tr('newPrompt')}</button>
           )}
-          <button type="button" onClick={closeLibrary} aria-label={tr('close')} className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={closeLibrary} aria-label={tr('close')} className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary"><X className="h-4 w-4" /></button>
         </header>
 
         {editing ? (
@@ -190,7 +190,7 @@ export default function PromptLibraryDialog() {
               <textarea className={`${fieldClass} mt-1 min-h-[220px] resize-y font-mono leading-relaxed`} maxLength={MAX_PROMPT_TEXT} value={editing.text}
                 onChange={(event) => setEditing({ ...editing, text: event.target.value })} placeholder={tr('fields.textPlaceholder')} data-testid="prompt-library-edit-text" />
             </label>
-            <p className="rounded border border-sf-dark-700 bg-sf-dark-900/60 px-2.5 py-2 text-[11px] leading-relaxed text-sf-text-muted">{tr('blanksHelp')}</p>
+            <p className="rounded-sm border border-sf-dark-700 bg-sf-dark-900/60 px-2.5 py-2 text-[11px] leading-relaxed text-sf-text-muted">{tr('blanksHelp')}</p>
             {extractBlanks(editing.text).length > 0 && (
               <p className="text-[11px] text-sf-text-secondary">{tr('blanksFound', { list: extractBlanks(editing.text).map((item) => item.label).join(', ') })}</p>
             )}
@@ -202,26 +202,26 @@ export default function PromptLibraryDialog() {
           </div>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
-            <nav aria-label={tr('viewsLabel')} className="flex flex-shrink-0 gap-1 overflow-x-auto border-b border-sf-dark-700 p-2 sm:w-48 sm:flex-col sm:overflow-y-auto sm:border-b-0 sm:border-r">
+            <nav aria-label={tr('viewsLabel')} className="flex shrink-0 gap-1 overflow-x-auto border-b border-sf-dark-700 p-2 sm:w-48 sm:flex-col sm:overflow-y-auto sm:border-b-0 sm:border-r">
               {[...SOURCE_VIEWS, null, ...PROMPT_CATEGORIES.map((item) => item.id)].map((id, index) => (id === null
                 ? <div key={`sep-${index}`} className="mx-1 my-1 hidden border-t border-sf-dark-700 sm:block" />
                 : (
                   <button key={id} type="button" onClick={() => { setView(id); setSelectedId(null) }} data-testid={`prompt-library-view-${id}`}
-                    className={`flex flex-shrink-0 items-center justify-between gap-2 rounded px-2 py-1 text-left text-[11px] ${view === id ? 'bg-sf-dark-700 text-sf-text-primary' : 'text-sf-text-secondary hover:bg-sf-dark-700/60'}`}>
+                    className={`flex shrink-0 items-center justify-between gap-2 rounded-sm px-2 py-1 text-left text-[11px] ${view === id ? 'bg-sf-dark-700 text-sf-text-primary' : 'text-sf-text-secondary hover:bg-sf-dark-700/60'}`}>
                     <span className="truncate">{viewLabel(id)}</span>
                     <span className="text-[10px] text-sf-text-muted">{countFor(id)}</span>
                   </button>
                 )))}
             </nav>
 
-            <div className="flex min-h-0 flex-shrink-0 flex-col border-b border-sf-dark-700 sm:w-72 sm:border-b-0 sm:border-r">
+            <div className="flex min-h-0 shrink-0 flex-col border-b border-sf-dark-700 sm:w-72 sm:border-b-0 sm:border-r">
               <ul className="max-h-48 min-h-0 flex-1 overflow-y-auto p-1 sm:max-h-none" data-testid="prompt-library-list">
                 {results.map((prompt) => (
                   <li key={prompt.id}>
                     <button type="button" onClick={() => setSelectedId(prompt.id)} data-testid="prompt-library-item" data-prompt-id={prompt.id}
-                      className={`w-full rounded px-2 py-1.5 text-left ${selected?.id === prompt.id ? 'bg-sf-dark-700' : 'hover:bg-sf-dark-700/60'}`}>
+                      className={`w-full rounded-sm px-2 py-1.5 text-left ${selected?.id === prompt.id ? 'bg-sf-dark-700' : 'hover:bg-sf-dark-700/60'}`}>
                       <span className="flex items-center gap-1 text-xs text-sf-text-primary">
-                        {favorites.includes(prompt.id) && <Star className="h-3 w-3 flex-shrink-0 fill-sf-accent text-sf-accent" />}
+                        {favorites.includes(prompt.id) && <Star className="h-3 w-3 shrink-0 fill-sf-accent text-sf-accent" />}
                         <span className="truncate">{prompt.title}</span>
                       </span>
                       <span className="mt-0.5 block truncate text-[10px] text-sf-text-muted">{tr(`categories.${prompt.category}`)} · {sourceLabel(prompt)}</span>
@@ -244,13 +244,13 @@ export default function PromptLibraryDialog() {
                     </div>
                     <button type="button" onClick={() => toggleFavorite(selected.id)} aria-pressed={favorites.includes(selected.id)} data-testid="prompt-library-favorite"
                       aria-label={favorites.includes(selected.id) ? tr('unfavorite') : tr('favorite')} title={favorites.includes(selected.id) ? tr('unfavorite') : tr('favorite')}
-                      className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary">
+                      className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary">
                       <Star className={`h-4 w-4 ${favorites.includes(selected.id) ? 'fill-sf-accent text-sf-accent' : ''}`} />
                     </button>
                   </div>
 
                   {blanks.length > 0 && (
-                    <fieldset className="space-y-2 rounded border border-sf-dark-700 bg-sf-dark-900/50 p-2.5">
+                    <fieldset className="space-y-2 rounded-sm border border-sf-dark-700 bg-sf-dark-900/50 p-2.5">
                       <legend className="px-1 text-[11px] text-sf-text-secondary">{tr('fillBlanks')}</legend>
                       <div className="grid gap-2 sm:grid-cols-2">
                         {blanks.map((blank) => {
@@ -269,7 +269,7 @@ export default function PromptLibraryDialog() {
                     </fieldset>
                   )}
 
-                  <pre className="max-h-[38vh] overflow-y-auto whitespace-pre-wrap break-words rounded border border-sf-dark-700 bg-sf-dark-900 px-3 py-2 font-sans text-xs leading-relaxed text-sf-text-primary" data-testid="prompt-library-preview">{filled.text}</pre>
+                  <pre className="max-h-[38vh] overflow-y-auto whitespace-pre-wrap wrap-break-word rounded-sm border border-sf-dark-700 bg-sf-dark-900 px-3 py-2 font-sans text-xs leading-relaxed text-sf-text-primary" data-testid="prompt-library-preview">{filled.text}</pre>
                   {blanks.length > 0 && filled.missing.length > 0 && (
                     <p className="text-[11px] text-sf-text-muted">{tr('stillEmpty', { list: filled.missing.join(', ') })}</p>
                   )}

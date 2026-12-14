@@ -194,7 +194,7 @@ function NewProjectDialog({ isOpen, onClose }) {
               onChange={(e) => setProjectName(e.target.value)}
               placeholder={t('projectDialog.namePlaceholder')}
               disabled={isCreating}
-              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-4 py-2.5 text-sm text-sf-text-primary placeholder-sf-text-muted focus:outline-none focus:border-sf-accent disabled:opacity-50"
+              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-4 py-2.5 text-sm text-sf-text-primary placeholder-sf-text-muted focus:outline-hidden focus:border-sf-accent disabled:opacity-50"
               autoFocus
             />
             {projectName && !isValidName && (
@@ -248,11 +248,11 @@ function NewProjectDialog({ isOpen, onClose }) {
                               if (e.key === 'Enter') { e.preventDefault(); commitRename() }
                               if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setRenaming(null) }
                             }}
-                            className="flex-1 min-w-0 bg-transparent text-xs text-sf-text-primary focus:outline-none"
+                            className="flex-1 min-w-0 bg-transparent text-xs text-sf-text-primary focus:outline-hidden"
                             aria-label={t('projectTemplates.rename', undefined, 'Rename template')}
                             autoFocus
                           />
-                          <button type="button" onClick={commitRename} className="p-1 rounded hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary" title={t('common.save', undefined, 'Save')}>
+                          <button type="button" onClick={commitRename} className="p-1 rounded-sm hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary" title={t('common.save', undefined, 'Save')}>
                             <Check className="w-3.5 h-3.5" />
                           </button>
                         </div>
@@ -275,7 +275,7 @@ function NewProjectDialog({ isOpen, onClose }) {
                             className={`w-full pr-12 ${chipClass(active)}`}
                             title={template.description || template.name}
                           >
-                            <p className="text-xs font-medium flex items-center gap-1.5 truncate"><LayoutTemplate className="w-3.5 h-3.5 flex-shrink-0" aria-hidden /><span className="truncate">{template.name}</span></p>
+                            <p className="text-xs font-medium flex items-center gap-1.5 truncate"><LayoutTemplate className="w-3.5 h-3.5 shrink-0" aria-hidden /><span className="truncate">{template.name}</span></p>
                             <p className={`text-[11px] truncate ${active ? 'opacity-80' : 'text-sf-text-secondary'}`}>
                               {template.description || size || t('projectTemplates.template', undefined, 'Template')}
                             </p>
@@ -285,7 +285,7 @@ function NewProjectDialog({ isOpen, onClose }) {
                               type="button"
                               onClick={() => { setConfirmDeleteId(null); setRenaming({ id: template.id, name: template.name }) }}
                               disabled={isCreating}
-                              className="p-1 rounded bg-sf-dark-900/90 hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary"
+                              className="p-1 rounded-sm bg-sf-dark-900/90 hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary"
                               title={t('projectTemplates.rename', undefined, 'Rename template')}
                               aria-label={t('projectTemplates.rename', undefined, 'Rename template')}
                             >
@@ -295,7 +295,7 @@ function NewProjectDialog({ isOpen, onClose }) {
                               type="button"
                               onClick={() => { setRenaming(null); setConfirmDeleteId(template.id) }}
                               disabled={isCreating}
-                              className="p-1 rounded bg-sf-dark-900/90 hover:bg-sf-error/80 text-sf-text-muted hover:text-sf-text-primary"
+                              className="p-1 rounded-sm bg-sf-dark-900/90 hover:bg-sf-error/80 text-sf-text-muted hover:text-sf-text-primary"
                               title={t('projectTemplates.deleteTitle', undefined, 'Delete template')}
                               aria-label={t('projectTemplates.deleteTitle', undefined, 'Delete template')}
                             >
@@ -373,7 +373,7 @@ function NewProjectDialog({ isOpen, onClose }) {
                   min="1"
                   max="7680"
                   disabled={isCreating}
-                  className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-sm text-sf-text-primary focus:outline-none focus:border-sf-accent disabled:opacity-50"
+                  className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-sm text-sf-text-primary focus:outline-hidden focus:border-sf-accent disabled:opacity-50"
                   placeholder={t('projectDialog.width')}
                 />
                 <span className="text-sf-text-muted">×</span>
@@ -384,7 +384,7 @@ function NewProjectDialog({ isOpen, onClose }) {
                   min="1"
                   max="4320"
                   disabled={isCreating}
-                  className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-sm text-sf-text-primary focus:outline-none focus:border-sf-accent disabled:opacity-50"
+                  className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-sm text-sf-text-primary focus:outline-hidden focus:border-sf-accent disabled:opacity-50"
                   placeholder={t('projectDialog.height')}
                 />
                 <span className="text-xs text-sf-text-muted w-16 text-right">

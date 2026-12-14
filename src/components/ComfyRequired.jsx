@@ -36,20 +36,20 @@ export function ComfyRequiredDialog() {
 
   if (!prompt) return null
   return createPortal(
-    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) dismissPrompt() }}>
+    <div className="fixed inset-0 z-110 flex items-center justify-center bg-black/60 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) dismissPrompt() }}>
       <section role="dialog" aria-modal="true" aria-labelledby="comfy-required-title" data-testid="comfy-required-dialog"
         className="w-full max-w-md overflow-hidden rounded-xl border border-sf-dark-600 bg-sf-dark-800 text-sf-text-primary shadow-2xl">
         <header className="flex items-start gap-3 border-b border-sf-dark-700 px-4 py-3">
           <h2 id="comfy-required-title" className="flex-1 text-sm font-semibold">{t('comfyRequired.title', { feature: prompt.feature }, `${prompt.feature} needs ComfyUI`)}</h2>
-          <button type="button" onClick={dismissPrompt} aria-label={t('common.close', undefined, 'Close')} className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={dismissPrompt} aria-label={t('common.close', undefined, 'Close')} className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary"><X className="h-4 w-4" /></button>
         </header>
         <div className="px-4 py-4"><Explanation feature={prompt.feature} /></div>
         <footer className="flex flex-wrap justify-end gap-2 border-t border-sf-dark-700 px-4 py-3">
-          <button type="button" onClick={() => { dismissPrompt(); useHelpStore.getState().openHelp('local-vs-cloud') }} className="mr-auto rounded px-2 py-1.5 text-xs text-sf-text-muted hover:text-sf-text-primary">
+          <button type="button" onClick={() => { dismissPrompt(); useHelpStore.getState().openHelp('local-vs-cloud') }} className="mr-auto rounded-sm px-2 py-1.5 text-xs text-sf-text-muted hover:text-sf-text-primary">
             {t('comfyRequired.learn', undefined, 'Local or cloud?')}
           </button>
-          <button type="button" onClick={dismissPrompt} className="rounded border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">{t('comfyRequired.notNow', undefined, 'Not now')}</button>
-          <button type="button" onClick={requestSetup} data-testid="comfy-required-setup" className="rounded bg-sf-accent px-3 py-1.5 text-xs font-semibold text-sf-accent-on hover:bg-sf-accent-hover">
+          <button type="button" onClick={dismissPrompt} className="rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">{t('comfyRequired.notNow', undefined, 'Not now')}</button>
+          <button type="button" onClick={requestSetup} data-testid="comfy-required-setup" className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-semibold text-sf-accent-on hover:bg-sf-accent-hover">
             {t('comfyRequired.setup', undefined, 'Set up ComfyUI')}
           </button>
         </footer>
@@ -64,7 +64,7 @@ export function ComfyRequiredPanel({ feature, title = null, onBack, altLabel = '
   const requestSetup = useComfySetupStore((state) => state.requestSetup)
   return (
     <div className="flex flex-1 items-center justify-center bg-sf-dark-950 p-6" data-testid="comfy-required-panel">
-      <div className="w-full max-w-lg rounded-2xl border border-sf-dark-600 bg-gradient-to-b from-sf-dark-800 to-sf-dark-900 p-6 shadow-2xl">
+      <div className="w-full max-w-lg rounded-2xl border border-sf-dark-600 bg-linear-to-b from-sf-dark-800 to-sf-dark-900 p-6 shadow-2xl">
         <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-sf-accent text-sf-accent-on"><Wand2 className="h-5 w-5" /></div>
         <h2 className="font-display text-xl font-bold tracking-tight">{title || t('comfyRequired.title', { feature }, `${feature} needs ComfyUI`)}</h2>
         <div className="mt-2"><Explanation feature={feature} /></div>

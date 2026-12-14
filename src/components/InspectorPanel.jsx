@@ -496,7 +496,7 @@ function DraggableNumberInput({ inspectorProperty, value, onChange, onCommit, mi
         onBlur={handleInputBlur}
         onKeyDown={handleInputKeyDown}
         autoFocus
-        className={`w-full bg-sf-dark-700 border border-sf-accent rounded px-2 py-1 text-xs text-sf-text-primary focus:outline-none ${className}`}
+        className={`w-full bg-sf-dark-700 border border-sf-accent rounded-sm px-2 py-1 text-xs text-sf-text-primary focus:outline-hidden ${className}`}
       />
     )
   }
@@ -508,7 +508,7 @@ function DraggableNumberInput({ inspectorProperty, value, onChange, onCommit, mi
       aria-disabled={disabled || undefined}
       onMouseDown={handleMouseDown}
       onDoubleClick={handleDoubleClick}
-      className={`w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary cursor-ew-resize select-none hover:border-sf-dark-500 transition-colors ${className}`}
+      className={`w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary cursor-ew-resize select-none hover:border-sf-dark-500 transition-colors ${className}`}
       style={disabled ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
       title={field?.blockedReason || (mixed ? `Mixed values. Drag from ${value}${suffix} to set selected clips together, or double-click to type.` : resetValue === undefined ? 'Drag to adjust, double-click to edit' : 'Drag to adjust, double-click to edit, Alt/Shift-click to reset')}
     >
@@ -564,7 +564,7 @@ function KeyframeButton({ clipId, property, clip, playheadPosition }) {
       {hasKeyframesForProperty && (
         <button
           onClick={handlePrev}
-          className="p-0.5 hover:bg-sf-dark-600 rounded transition-colors opacity-60 hover:opacity-100"
+          className="p-0.5 hover:bg-sf-dark-600 rounded-sm transition-colors opacity-60 hover:opacity-100"
           title="Go to previous keyframe"
         >
           <ChevronFirst className="w-3 h-3 text-sf-text-muted" />
@@ -598,7 +598,7 @@ function KeyframeButton({ clipId, property, clip, playheadPosition }) {
       {hasKeyframesForProperty && (
         <button
           onClick={handleNext}
-          className="p-0.5 hover:bg-sf-dark-600 rounded transition-colors opacity-60 hover:opacity-100"
+          className="p-0.5 hover:bg-sf-dark-600 rounded-sm transition-colors opacity-60 hover:opacity-100"
           title="Go to next keyframe"
         >
           <ChevronLast className="w-3 h-3 text-sf-text-muted" />
@@ -1872,7 +1872,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                 {maskEffect && (() => {
                   const maskAsset = getAssetById(maskEffect.maskAssetId)
                   return (
-                    <div className="flex items-center gap-2 p-2 bg-sf-dark-900 rounded">
+                    <div className="flex items-center gap-2 p-2 bg-sf-dark-900 rounded-sm">
                       <Wand2 className="w-3.5 h-3.5 text-purple-400" />
                       <div className="flex-1 min-w-0">
                         <p className="text-[10px] text-sf-text-primary truncate">{maskAsset?.name || 'Mask asset not found'}</p>
@@ -1884,7 +1884,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                       </div>
                       <button
                         onClick={() => toggleEffect(selectedClip.id, maskEffect.id)}
-                        className={`p-1 rounded transition-colors ${maskEffect.enabled !== false ? 'text-purple-400' : 'text-sf-text-muted'}`}
+                        className={`p-1 rounded-sm transition-colors ${maskEffect.enabled !== false ? 'text-purple-400' : 'text-sf-text-muted'}`}
                         title={maskEffect.enabled !== false ? 'Bypass the image mask' : 'Enable the image mask'}
                       >
                         {maskEffect.enabled !== false ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
@@ -1907,7 +1907,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                   <div className="relative">
                     <button
                       onClick={() => setShowMaskPicker(!showMaskPicker)}
-                      className="w-full flex items-center justify-center gap-2 py-1.5 border border-dashed border-purple-500/50 rounded text-[10px] text-purple-400 hover:border-purple-500 hover:bg-purple-500/10 transition-colors"
+                      className="w-full flex items-center justify-center gap-2 py-1.5 border border-dashed border-purple-500/50 rounded-sm text-[10px] text-purple-400 hover:border-purple-500 hover:bg-purple-500/10 transition-colors"
                     >
                       <Wand2 className="w-3 h-3" />
                       {maskEffect ? 'Swap Mask Image' : 'Pick a Mask Image'}
@@ -2018,7 +2018,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
       <fieldset disabled className="rounded-md border border-sf-dark-700 bg-sf-dark-800/50 p-3 space-y-2">
         <div className="text-[11px] font-medium text-sf-text-primary">Look (LUT)</div>
         <p className="text-[10px] text-sf-text-muted">Select one clip to change its LUT. Existing looks are preserved when grading together.</p>
-        <select aria-label="Look (LUT)" className="w-full rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-[11px] text-sf-text-muted"><option>Individual clip looks</option></select>
+        <select aria-label="Look (LUT)" className="w-full rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-[11px] text-sf-text-muted"><option>Individual clip looks</option></select>
       </fieldset>
     )
     const currentLut = values?.lut || null
@@ -2036,7 +2036,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
           <button
             type="button"
             onClick={() => lutFileInputRef.current?.click()}
-            className="shrink-0 rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1 text-[10px] text-sf-text-primary hover:bg-sf-dark-700"
+            className="shrink-0 rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1 text-[10px] text-sf-text-primary hover:bg-sf-dark-700"
             title="Import a .cube 3D LUT into the app library"
           >
             Import .cube…
@@ -2052,8 +2052,8 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
         <div className="grid grid-cols-4 gap-1" role="radiogroup" aria-label="Filters" data-testid="inspector-filters">
           <button type="button" role="radio" aria-checked={!currentLutId} title="No filter"
             onClick={() => applyLutUpdate(null)}
-            className={`flex flex-col items-center gap-0.5 rounded border p-1 text-[10px] ${!currentLutId ? 'border-sf-accent text-sf-text-primary' : 'border-sf-dark-600 text-sf-text-muted hover:bg-sf-dark-700'}`}>
-            <span className="h-5 w-full rounded-sm" style={{ background: 'linear-gradient(90deg, rgb(217,140,107), rgb(77,140,191), rgb(242,230,204), rgb(51,64,51))' }} />None
+            className={`flex flex-col items-center gap-0.5 rounded-sm border p-1 text-[10px] ${!currentLutId ? 'border-sf-accent text-sf-text-primary' : 'border-sf-dark-600 text-sf-text-muted hover:bg-sf-dark-700'}`}>
+            <span className="h-5 w-full rounded-xs" style={{ background: 'linear-gradient(90deg, rgb(217,140,107), rgb(77,140,191), rgb(242,230,204), rgb(51,64,51))' }} />None
           </button>
           {BUILTIN_LOOKS.map((look) => {
             const id = `${BUILTIN_LUT_PREFIX}${look.id}`
@@ -2062,8 +2062,8 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
               <button key={id} type="button" role="radio" aria-checked={active} title={`${look.name} filter`}
                 onClick={() => applyLutUpdate({ lutId: id, amount: active ? currentAmount : 100 })}
                 data-testid={`inspector-filter-${look.id}`}
-                className={`flex flex-col items-center gap-0.5 rounded border p-1 text-[10px] leading-tight ${active ? 'border-sf-accent text-sf-text-primary' : 'border-sf-dark-600 text-sf-text-muted hover:bg-sf-dark-700'}`}>
-                <span className="h-5 w-full rounded-sm" style={{ background: lookSwatchGradient(look) }} />
+                className={`flex flex-col items-center gap-0.5 rounded-sm border p-1 text-[10px] leading-tight ${active ? 'border-sf-accent text-sf-text-primary' : 'border-sf-dark-600 text-sf-text-muted hover:bg-sf-dark-700'}`}>
+                <span className="h-5 w-full rounded-xs" style={{ background: lookSwatchGradient(look) }} />
                 <span className="w-full truncate text-center">{look.name}</span>
               </button>
             )
@@ -2076,7 +2076,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
             applyLutUpdate(id ? { lutId: id, amount: currentAmount } : null)
           }}
           aria-label="Look (LUT)"
-          className="w-full rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-[11px] text-sf-text-primary"
+          className="w-full rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-[11px] text-sf-text-primary"
         >
           <option value="">None</option>
           <optgroup label="Filters">
@@ -2833,7 +2833,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                     handleTransformChange('blendMode', e.target.value)
                     handleTransformCommit('blendMode', e.target.value)
                   }}
-                  className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                  className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                 >
                   {BLEND_MODES.map(({ value, label }) => (
                     <option key={value} value={value}>{label}</option>
@@ -2854,7 +2854,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                   disabled={isMultiSelection}
                   title={isMultiSelection ? 'Select one clip to set its track matte' : undefined}
                   onChange={(e) => updateClipTrackMatte(selectedClip.id, e.target.value)}
-                  className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                  className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                 >
                   {TRACK_MATTE_OPTIONS.map(({ value, label }) => (
                     <option key={value} value={value}>{label}</option>
@@ -2971,7 +2971,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
               value={mode}
               onChange={(e) => handleTransformCommit('motionBlurMode', e.target.value)}
               title={selectedMode.description}
-              className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+              className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
             >
               {MOTION_BLUR_MODE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
@@ -3093,7 +3093,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
               <select
                 value={shapeProps.shapeType}
                 onChange={(e) => handleShapeTypeCommit(e.target.value)}
-                className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
               >
                 {SHAPE_TYPES.map((shape) => (
                   <option key={shape.value} value={shape.value}>{shape.label}</option>
@@ -3109,7 +3109,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                 {!isLineShape && (
                   <button
                     onClick={() => handleShapePropertyCommit('sizeLinked', !shapeProps.sizeLinked)}
-                    className={`p-1 rounded transition-colors ${shapeProps.sizeLinked ? 'bg-sf-accent/30 text-sf-accent' : 'hover:bg-sf-dark-700 text-sf-text-muted'}`}
+                    className={`p-1 rounded-sm transition-colors ${shapeProps.sizeLinked ? 'bg-sf-accent/30 text-sf-accent' : 'hover:bg-sf-dark-700 text-sf-text-muted'}`}
                     title={shapeProps.sizeLinked ? 'Unlink Width/Height' : 'Link Width/Height'}
                   >
                     {shapeProps.sizeLinked ? <Link className="w-3 h-3" /> : <Unlink className="w-3 h-3" />}
@@ -3172,7 +3172,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                 <select
                   value={shapeProps.fillType}
                   onChange={(e) => handleShapePropertyCommit('fillType', e.target.value)}
-                  className="bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-[10px] text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                  className="bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-[10px] text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                 >
                   {SHAPE_FILL_TYPES.map((fillType) => (
                     <option key={fillType.value} value={fillType.value}>{fillType.label}</option>
@@ -3185,14 +3185,14 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                   value={shapeProps.fillColor}
                   onChange={(e) => handleShapePropertyChange('fillColor', e.target.value)}
                   onBlur={(e) => handleShapePropertyCommit('fillColor', e.target.value)}
-                  className="w-8 h-8 rounded border border-sf-dark-600 cursor-pointer bg-transparent"
+                  className="w-8 h-8 rounded-sm border border-sf-dark-600 cursor-pointer bg-transparent"
                 />
                 <input
                   type="text"
                   value={shapeProps.fillColor}
                   onChange={(e) => handleShapePropertyChange('fillColor', e.target.value)}
                   onBlur={(e) => handleShapePropertyCommit('fillColor', e.target.value)}
-                  className="flex-1 bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                  className="flex-1 bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                 />
               </div>
               {shapeProps.fillType !== 'solid' && (
@@ -3203,14 +3203,14 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                       value={shapeProps.fillColorB}
                       onChange={(e) => handleShapePropertyChange('fillColorB', e.target.value)}
                       onBlur={(e) => handleShapePropertyCommit('fillColorB', e.target.value)}
-                      className="w-8 h-8 rounded border border-sf-dark-600 cursor-pointer bg-transparent"
+                      className="w-8 h-8 rounded-sm border border-sf-dark-600 cursor-pointer bg-transparent"
                     />
                     <input
                       type="text"
                       value={shapeProps.fillColorB}
                       onChange={(e) => handleShapePropertyChange('fillColorB', e.target.value)}
                       onBlur={(e) => handleShapePropertyCommit('fillColorB', e.target.value)}
-                      className="flex-1 bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                      className="flex-1 bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                     />
                   </div>
                   {shapeProps.fillType === 'linearGradient' && (
@@ -3309,14 +3309,14 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                   value={shapeProps.strokeColor}
                   onChange={(e) => handleShapePropertyChange('strokeColor', e.target.value)}
                   onBlur={(e) => handleShapePropertyCommit('strokeColor', e.target.value)}
-                  className="w-8 h-8 rounded border border-sf-dark-600 cursor-pointer bg-transparent"
+                  className="w-8 h-8 rounded-sm border border-sf-dark-600 cursor-pointer bg-transparent"
                 />
                 <input
                   type="text"
                   value={shapeProps.strokeColor}
                   onChange={(e) => handleShapePropertyChange('strokeColor', e.target.value)}
                   onBlur={(e) => handleShapePropertyCommit('strokeColor', e.target.value)}
-                  className="flex-1 bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                  className="flex-1 bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                 />
               </div>
               <div className="mt-2 flex items-center gap-2">
@@ -3768,7 +3768,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                   />
                   <button
                     onClick={() => handleTransformCommit('scaleLinked', !transform.scaleLinked)}
-                    className={`p-1 rounded transition-colors ${transform.scaleLinked ? 'bg-sf-accent/30 text-sf-accent' : 'hover:bg-sf-dark-700 text-sf-text-muted'}`}
+                    className={`p-1 rounded-sm transition-colors ${transform.scaleLinked ? 'bg-sf-accent/30 text-sf-accent' : 'hover:bg-sf-dark-700 text-sf-text-muted'}`}
                     title={transform.scaleLinked ? 'Unlink X/Y Scale' : 'Link X/Y Scale'}
                    {...batchFieldProps('scaleLinked')}>
                     {transform.scaleLinked ? <Link className="w-3 h-3" /> : <Unlink className="w-3 h-3" />}
@@ -3856,7 +3856,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                     onBlur={(e) => handleTransformCommit('rotation', parseFloat(e.target.value) || 0)}
                     onDoubleClick={() => handleSliderReset('rotation', 0)}
                     title="Double-click to reset to 0deg"
-                    className="w-14 bg-sf-dark-700 border border-sf-dark-600 rounded px-1.5 py-0.5 text-[10px] text-sf-text-primary focus:outline-none focus:border-sf-accent text-right"
+                    className="w-14 bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-1.5 py-0.5 text-[10px] text-sf-text-primary focus:outline-hidden focus:border-sf-accent text-right"
                   />
                   <span className="text-[10px] text-sf-text-secondary">°</span>
                 </div>
@@ -4072,7 +4072,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                         })
                         handleTransformCommit('cornerPinEnabled', true)
                       }}
-                      className="px-1.5 py-0.5 rounded text-[10px] border border-sf-dark-600 bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary hover:border-sf-dark-500 transition-colors"
+                      className="px-1.5 py-0.5 rounded-sm text-[10px] border border-sf-dark-600 bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary hover:border-sf-dark-500 transition-colors"
                      {...batchFieldProps('cornerPinEnabled')}>
                       Reset Corners
                     </button>
@@ -4270,7 +4270,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                     min="0"
                     value={selectedClip.startTime?.toFixed(2)}
                     disabled
-                    className="w-full bg-sf-dark-800 border border-sf-dark-700 rounded px-2 py-1 text-xs text-sf-text-muted cursor-not-allowed"
+                    className="w-full bg-sf-dark-800 border border-sf-dark-700 rounded-sm px-2 py-1 text-xs text-sf-text-muted cursor-not-allowed"
                   />
                   <span className="ml-1 text-[10px] text-sf-text-muted">s</span>
                 </div>
@@ -4287,7 +4287,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                       const parsed = parseFloat(e.target.value)
                       if (Number.isFinite(parsed)) resizeClip(selectedClip.id, parsed)
                     }}
-                    className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                    className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                   />
                   <span className="ml-1 text-[10px] text-sf-text-muted">s</span>
                 </div>
@@ -4339,7 +4339,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                       value={(Number.isFinite(Number(selectedClip.speed)) ? Number(selectedClip.speed) : 1).toFixed(2)}
                       onChange={(e) => updateClipSpeed(selectedClip.id, parseFloat(e.target.value) || 1, false)}
                       onBlur={(e) => updateClipSpeed(selectedClip.id, parseFloat(e.target.value) || 1, true)}
-                      className="w-16 bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                      className="w-16 bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                     />
                     <span className="text-[10px] text-sf-text-muted">x</span>
                   </div>
@@ -4375,7 +4375,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                       Reverse
                     </label>
 
-                    <div className="rounded border border-sf-dark-600 bg-sf-dark-800/60 p-2 space-y-2">
+                    <div className="rounded-sm border border-sf-dark-600 bg-sf-dark-800/60 p-2 space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <label htmlFor={`frame-sampling-${selectedClip.id}`} className="text-[10px] font-medium text-sf-text-secondary">
                           Frame Sampling
@@ -4387,7 +4387,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                             setOpticalFlowUiError(null)
                             updateClipFrameSampling(selectedClip.id, event.target.value, true)
                           }}
-                          className="min-w-0 flex-1 max-w-36 bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-[10px] text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                          className="min-w-0 flex-1 max-w-36 bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-[10px] text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                         >
                           <option value={FRAME_SAMPLING_MODE.FRAME}>Frame</option>
                           <option value={FRAME_SAMPLING_MODE.BLEND}>Frame Blend</option>
@@ -4413,7 +4413,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
 
                           {opticalFlowUnsupportedReason ? (
                             <div className="flex items-start gap-1.5 text-[10px] text-amber-300">
-                              <AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0" aria-hidden="true" />
+                              <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" aria-hidden="true" />
                               <span>{opticalFlowUnsupportedReason}</span>
                             </div>
                           ) : opticalFlowStatus.state === 'hydrating' ? (
@@ -4434,13 +4434,13 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                                 </span>
                                 <span>{Math.round(opticalFlowProgress)}%</span>
                               </div>
-                              <div className="h-1 overflow-hidden rounded bg-sf-dark-600">
+                              <div className="h-1 overflow-hidden rounded-sm bg-sf-dark-600">
                                 <div className="h-full bg-sf-accent transition-[width]" style={{ width: `${opticalFlowProgress}%` }} />
                               </div>
                               <button
                                 type="button"
                                 onClick={() => void handleCancelOpticalFlow()}
-                                className="w-full rounded border border-sf-dark-600 px-2 py-1 text-[10px] text-sf-text-secondary hover:border-sf-dark-500 hover:text-sf-text-primary"
+                                className="w-full rounded-sm border border-sf-dark-600 px-2 py-1 text-[10px] text-sf-text-secondary hover:border-sf-dark-500 hover:text-sf-text-primary"
                               >
                                 Cancel
                               </button>
@@ -4455,7 +4455,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                               )}
                               {(opticalFlowUiError || selectedClip.opticalFlowCache?.error) && (
                                 <div className="flex items-start gap-1.5 text-[10px] text-red-300" role="alert">
-                                  <AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0" aria-hidden="true" />
+                                  <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" aria-hidden="true" />
                                   <span>{opticalFlowUiError || selectedClip.opticalFlowCache.error}</span>
                                 </div>
                               )}
@@ -4466,7 +4466,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                                 type="button"
                                 onClick={() => void handleBuildOpticalFlow()}
                                 disabled={!!opticalFlowUnsupportedReason}
-                                className="w-full rounded border border-sf-accent/50 bg-sf-accent/15 px-2 py-1.5 text-[10px] font-medium text-sf-text-primary hover:bg-sf-accent/25 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="w-full rounded-sm border border-sf-accent/50 bg-sf-accent/15 px-2 py-1.5 text-[10px] font-medium text-sf-text-primary hover:bg-sf-accent/25 disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 {opticalFlowStatus.state === 'ready' ? 'Rebuild Optical Flow' : 'Build Optical Flow Cache'}
                               </button>
@@ -4493,7 +4493,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                     min="0"
                     value={selectedClip.trimStart?.toFixed(2)}
                     disabled
-                    className="w-full bg-sf-dark-800 border border-sf-dark-700 rounded px-2 py-1 text-xs text-sf-text-muted cursor-not-allowed"
+                    className="w-full bg-sf-dark-800 border border-sf-dark-700 rounded-sm px-2 py-1 text-xs text-sf-text-muted cursor-not-allowed"
                   />
                   <span className="ml-1 text-[10px] text-sf-text-muted">s</span>
                 </div>
@@ -4506,7 +4506,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                     step="0.1"
                     value={selectedClip.trimEnd?.toFixed(2)}
                     disabled
-                    className="w-full bg-sf-dark-800 border border-sf-dark-700 rounded px-2 py-1 text-xs text-sf-text-muted cursor-not-allowed"
+                    className="w-full bg-sf-dark-800 border border-sf-dark-700 rounded-sm px-2 py-1 text-xs text-sf-text-muted cursor-not-allowed"
                   />
                   <span className="ml-1 text-[10px] text-sf-text-muted">s</span>
                 </div>
@@ -4562,7 +4562,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
             {/* Non-managed effects inline (managed effects handled by EffectsStack
                 above; mask effects live in the Mask section now) */}
             {!isMultiSelection && (selectedClip.effects || []).filter((e) => !isManagedEffectType(e?.type) && e?.type !== 'mask').map((effect, index) => (
-              <div key={effect.id} className="bg-sf-dark-800 rounded overflow-hidden">
+              <div key={effect.id} className="bg-sf-dark-800 rounded-sm overflow-hidden">
                 {/* Effect Header */}
                 <div className="flex items-center gap-2 px-2 py-1.5 bg-sf-dark-700">
                   <button
@@ -4579,7 +4579,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                   </span>
                   <button
                     onClick={() => removeEffect(selectedClip.id, effect.id)}
-                    className="p-1 hover:bg-sf-dark-600 rounded text-sf-text-muted hover:text-sf-error transition-colors"
+                    className="p-1 hover:bg-sf-dark-600 rounded-sm text-sf-text-muted hover:text-sf-error transition-colors"
                     title="Remove effect"
                   >
                     <Trash2 className="w-3 h-3" />
@@ -4591,7 +4591,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
             
             {/* Render Cache Section - Only show if clip has non-managed (mask) effects enabled */}
             {!isMultiSelection && (selectedClip.effects || []).some(e => e.enabled && !isManagedEffectType(e?.type)) && (
-              <div className="bg-sf-dark-800 rounded p-3 space-y-2">
+              <div className="bg-sf-dark-800 rounded-sm p-3 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] text-sf-text-secondary uppercase tracking-wider">Render Cache</span>
                   {/* Cache Status Badge */}
@@ -4646,7 +4646,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                       <button
                         onClick={handleRenderCache}
                         disabled={normalizeFrameSamplingMode(selectedClip.frameSampling) === FRAME_SAMPLING_MODE.OPTICAL_FLOW}
-                        className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-purple-600 hover:bg-purple-500 text-white text-[10px] rounded transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-purple-600 hover:bg-purple-500 text-white text-[10px] rounded-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Play className="w-3 h-3" />
                         {selectedClip.cacheStatus === 'cached' ? 'Re-render' : 
@@ -4655,7 +4655,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                       {selectedClip.cacheStatus === 'cached' && (
                         <button
                           onClick={handleClearCache}
-                          className="px-2 py-1.5 bg-sf-dark-600 hover:bg-sf-dark-500 text-sf-text-muted hover:text-sf-text-primary text-[10px] rounded transition-colors"
+                          className="px-2 py-1.5 bg-sf-dark-600 hover:bg-sf-dark-500 text-sf-text-muted hover:text-sf-text-primary text-[10px] rounded-sm transition-colors"
                           title="Clear cache"
                         >
                           <Trash2 className="w-3 h-3" />
@@ -4665,7 +4665,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                   ) : (
                     <button
                       onClick={handleCancelRender}
-                      className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-red-600 hover:bg-red-500 text-white text-[10px] rounded transition-colors"
+                      className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-red-600 hover:bg-red-500 text-white text-[10px] rounded-sm transition-colors"
                     >
                       <X className="w-3 h-3" />
                       Cancel
@@ -5048,7 +5048,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                   handleTransformChange('blendMode', e.target.value)
                   handleTransformCommit('blendMode', e.target.value)
                 }}
-                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
               >
                 {BLEND_MODES.map(({ value, label }) => (
                   <option key={value} value={value}>{label}</option>
@@ -5251,7 +5251,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                     min="0"
                     value={selectedClip.startTime?.toFixed(2)}
                     disabled
-                    className="w-full bg-sf-dark-800 border border-sf-dark-700 rounded px-2 py-1 text-xs text-sf-text-muted cursor-not-allowed"
+                    className="w-full bg-sf-dark-800 border border-sf-dark-700 rounded-sm px-2 py-1 text-xs text-sf-text-muted cursor-not-allowed"
                   />
                   <span className="ml-1 text-[10px] text-sf-text-muted">s</span>
                 </div>
@@ -5268,7 +5268,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                       const parsed = parseFloat(e.target.value)
                       if (Number.isFinite(parsed)) resizeClip(selectedClip.id, parsed)
                     }}
-                    className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                    className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                   />
                   <span className="ml-1 text-[10px] text-sf-text-muted">s</span>
                 </div>
@@ -5316,14 +5316,14 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
               </p>
             )}
             {!commitRenderState.busy && commitRenderState.error && (
-              <div className="flex items-start gap-1.5 text-[10px] text-red-300 bg-red-900/20 border border-red-800/40 rounded px-2 py-1.5">
-                <AlertTriangle className="w-3 h-3 flex-shrink-0 mt-[1px]" />
-                <span className="break-words">{commitRenderState.error}</span>
+              <div className="flex items-start gap-1.5 text-[10px] text-red-300 bg-red-900/20 border border-red-800/40 rounded-sm px-2 py-1.5">
+                <AlertTriangle className="w-3 h-3 shrink-0 mt-px" />
+                <span className="wrap-break-word">{commitRenderState.error}</span>
               </div>
             )}
             {!commitRenderState.busy && !commitRenderState.error && commitRenderState.lastSuccessAt > 0 && (
-              <div className="flex items-start gap-1.5 text-[10px] text-emerald-300 bg-emerald-900/20 border border-emerald-800/40 rounded px-2 py-1.5">
-                <Check className="w-3 h-3 flex-shrink-0 mt-[1px]" />
+              <div className="flex items-start gap-1.5 text-[10px] text-emerald-300 bg-emerald-900/20 border border-emerald-800/40 rounded-sm px-2 py-1.5">
+                <Check className="w-3 h-3 shrink-0 mt-px" />
                 <span>Commit layer added on top. Delete it to edit again.</span>
               </div>
             )}
@@ -5521,7 +5521,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                 value={textProps.text}
                 onChange={(e) => handleTextPropertyChange('text', e.target.value)}
                 onBlur={(e) => handleTextPropertyCommit('text', e.target.value)}
-                className="w-full h-20 bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary resize-none focus:outline-none focus:border-sf-accent"
+                className="w-full h-20 bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary resize-none focus:outline-hidden focus:border-sf-accent"
                 placeholder="Enter text..."
               />
             </div>
@@ -5532,7 +5532,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
               <FontFamilyPicker
                 value={textProps.fontFamily}
                 onCommit={(value) => handleTextPropertyCommit('fontFamily', value)}
-                className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
               />
             </div>
 
@@ -5556,7 +5556,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                 <select
                   value={textProps.fontWeight}
                   onChange={(e) => handleTextPropertyCommit('fontWeight', e.target.value)}
-                  className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                  className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                 >
                   <option value="normal">Normal</option>
                   <option value="bold">Bold</option>
@@ -5633,14 +5633,14 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                   value={textProps.textColor}
                   onChange={(e) => handleTextPropertyChange('textColor', e.target.value)}
                   onBlur={(e) => handleTextPropertyCommit('textColor', e.target.value)}
-                  className="w-8 h-8 rounded border border-sf-dark-600 cursor-pointer bg-transparent"
+                  className="w-8 h-8 rounded-sm border border-sf-dark-600 cursor-pointer bg-transparent"
                 />
                 <input
                   type="text"
                   value={textProps.textColor}
                   onChange={(e) => handleTextPropertyChange('textColor', e.target.value)}
                   onBlur={(e) => handleTextPropertyCommit('textColor', e.target.value)}
-                  className="flex-1 bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                  className="flex-1 bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                 />
               </div>
             </div>
@@ -5657,7 +5657,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                   value={textProps.strokeColor}
                   onChange={(e) => handleTextPropertyChange('strokeColor', e.target.value)}
                   onBlur={(e) => handleTextPropertyCommit('strokeColor', e.target.value)}
-                  className="w-8 h-8 rounded border border-sf-dark-600 cursor-pointer bg-transparent"
+                  className="w-8 h-8 rounded-sm border border-sf-dark-600 cursor-pointer bg-transparent"
                 />
                 <input
                   type="range"
@@ -5683,7 +5683,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                   value={textProps.backgroundColor}
                   onChange={(e) => handleTextPropertyChange('backgroundColor', e.target.value)}
                   onBlur={(e) => handleTextPropertyCommit('backgroundColor', e.target.value)}
-                  className="w-8 h-8 rounded border border-sf-dark-600 cursor-pointer bg-transparent"
+                  className="w-8 h-8 rounded-sm border border-sf-dark-600 cursor-pointer bg-transparent"
                 />
                 <input
                   type="range"
@@ -5698,13 +5698,13 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
             </div>
 
             {/* Shadow Toggle */}
-            <div className="flex items-center gap-2 p-2 bg-sf-dark-800 rounded">
+            <div className="flex items-center gap-2 p-2 bg-sf-dark-800 rounded-sm">
               <input
                 type="checkbox"
                 id="textShadowInspector"
                 checked={textProps.shadow}
                 onChange={(e) => handleTextPropertyCommit('shadow', e.target.checked)}
-                className="w-3.5 h-3.5 rounded border-sf-dark-600 bg-sf-dark-700 text-sf-accent focus:ring-sf-accent cursor-pointer"
+                className="w-3.5 h-3.5 rounded-sm border-sf-dark-600 bg-sf-dark-700 text-sf-accent focus:ring-sf-accent cursor-pointer"
               />
               <label htmlFor="textShadowInspector" className="text-[11px] text-sf-text-secondary cursor-pointer flex-1">
                 Drop shadow
@@ -5946,7 +5946,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                     min="0"
                     value={selectedClip.startTime?.toFixed(2)}
                     disabled
-                    className="w-full bg-sf-dark-800 border border-sf-dark-700 rounded px-2 py-1 text-xs text-sf-text-muted cursor-not-allowed"
+                    className="w-full bg-sf-dark-800 border border-sf-dark-700 rounded-sm px-2 py-1 text-xs text-sf-text-muted cursor-not-allowed"
                   />
                   <span className="ml-1 text-[10px] text-sf-text-muted">s</span>
                 </div>
@@ -5963,7 +5963,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                       const parsed = parseFloat(e.target.value)
                       if (Number.isFinite(parsed)) resizeClip(selectedClip.id, parsed)
                     }}
-                    className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                    className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                   />
                   <span className="ml-1 text-[10px] text-sf-text-muted">s</span>
                 </div>
@@ -6015,7 +6015,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
               step="0.5"
               value={audioData.gainDb}
               onChange={(e) => handleAudioGainChange(e.target.value)}
-              className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-right text-sf-text-primary focus:outline-none focus:border-sf-accent"
+              className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-right text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
             />
           </div>
         </div>
@@ -6077,7 +6077,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                     updateAudioClipProperties(selectedClip.id, { fadeIn: value }, true)
                   }
                 }}
-                className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
               />
               <span className="ml-1 text-[10px] text-sf-text-muted">s</span>
             </div>
@@ -6098,7 +6098,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                     updateAudioClipProperties(selectedClip.id, { fadeOut: value }, true)
                   }
                 }}
-                className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
               />
               <span className="ml-1 text-[10px] text-sf-text-muted">s</span>
             </div>
@@ -6342,7 +6342,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
 
     return (
       <div className="sticky top-0 z-30 h-[42px] px-3 flex items-center gap-2 border-b border-sf-dark-700 bg-sf-dark-800">
-        <div className={`w-6 h-6 rounded-md ${iconBgClassName} flex items-center justify-center flex-shrink-0`}>
+        <div className={`w-6 h-6 rounded-md ${iconBgClassName} flex items-center justify-center shrink-0`}>
           <Icon className={`w-3.5 h-3.5 ${iconToneClassName}`} />
         </div>
         <div className="flex-1 min-w-0">
@@ -6354,11 +6354,11 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
           </p>
         </div>
         {badges.length > 0 && (
-          <div className="flex justify-end gap-1 flex-shrink-0">
+          <div className="flex justify-end gap-1 shrink-0">
             {badges.map((badge) => (
               <span
                 key={`${badge.label}-${badge.value}`}
-                className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${badge.className || 'bg-sf-dark-700 text-sf-text-secondary'}`}
+                className={`inline-flex items-center rounded-sm px-1.5 py-0.5 text-[10px] font-medium ${badge.className || 'bg-sf-dark-700 text-sf-text-secondary'}`}
               >
                 {badge.value}
               </span>
@@ -6370,7 +6370,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
           onClick={() => setClipInfoMenuOpen((open) => !open)}
           disabled={isMultiSelection}
           title="Clip details"
-          className={`p-1 rounded flex-shrink-0 transition-colors ${
+          className={`p-1 rounded shrink-0 transition-colors ${
             clipInfoMenuOpen
               ? 'bg-sf-dark-600 text-sf-text-primary'
               : 'text-sf-text-muted hover:text-sf-text-primary hover:bg-sf-dark-700'
@@ -6384,7 +6384,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
             <div className="absolute left-2 right-2 top-full mt-1 z-40 rounded-md border border-sf-dark-600 bg-sf-dark-800 shadow-xl p-2 space-y-2">
               <div className="grid grid-cols-2 gap-2">
                 {infoItems.map((item) => (
-                  <div key={`${item.label}-${item.value}`} className="rounded border border-sf-dark-700 bg-sf-dark-900/70 px-2 py-1.5 min-w-0">
+                  <div key={`${item.label}-${item.value}`} className="rounded-sm border border-sf-dark-700 bg-sf-dark-900/70 px-2 py-1.5 min-w-0">
                     <div className="text-[10px] uppercase tracking-wider text-sf-text-muted">{item.label}</div>
                     <div className="mt-0.5 truncate text-[11px] font-medium text-sf-text-primary" title={item.value}>
                       {item.value}
@@ -6441,7 +6441,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
         {/* Asset Info Header */}
         <div className="p-3 border-b border-sf-dark-700">
           <div className="flex items-center gap-2 mb-3">
-            <div className={`w-10 h-10 ${typeBgColor} rounded flex items-center justify-center flex-shrink-0`}>
+            <div className={`w-10 h-10 ${typeBgColor} rounded-sm flex items-center justify-center shrink-0`}>
               <TypeIcon className="w-5 h-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
@@ -6566,7 +6566,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
               <select
                 value={letterboxAspectPreset}
                 onChange={(e) => setLetterboxAspectPreset(e.target.value)}
-                className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
               >
                 {LETTERBOX_ASPECT_PRESETS.map((preset) => (
                   <option key={preset.id} value={preset.id}>{preset.label}</option>
@@ -6584,7 +6584,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                   step={0.01}
                   value={letterboxCustomAspect}
                   onChange={(e) => setLetterboxCustomAspect(e.target.value)}
-                  className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                  className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                 />
               </div>
             )}
@@ -6596,13 +6596,13 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                   type="color"
                   value={letterboxBarColor}
                   onChange={(e) => setLetterboxBarColor(e.target.value)}
-                  className="w-10 h-8 rounded border border-sf-dark-600 cursor-pointer bg-transparent"
+                  className="w-10 h-8 rounded-sm border border-sf-dark-600 cursor-pointer bg-transparent"
                 />
                 <input
                   type="text"
                   value={letterboxBarColor}
                   onChange={(e) => setLetterboxBarColor(e.target.value)}
-                  className="flex-1 bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary font-mono focus:outline-none focus:border-sf-accent"
+                  className="flex-1 bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary font-mono focus:outline-hidden focus:border-sf-accent"
                 />
               </div>
             </div>
@@ -6610,10 +6610,10 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
             <div>
               <label className="text-[10px] text-sf-text-muted block mb-1">Preview</label>
               <div
-                className="relative w-full rounded border border-sf-dark-600 overflow-hidden bg-sf-dark-900"
+                className="relative w-full rounded-sm border border-sf-dark-600 overflow-hidden bg-sf-dark-900"
                 style={{ aspectRatio: `${letterboxPreviewDimensions.width} / ${letterboxPreviewDimensions.height}` }}
               >
-                <div className="absolute inset-0 bg-gradient-to-br from-sf-accent/30 via-sf-dark-700 to-purple-500/25" />
+                <div className="absolute inset-0 bg-linear-to-br from-sf-accent/30 via-sf-dark-700 to-purple-500/25" />
                 {letterboxPreviewBars && (
                   <>
                     {letterboxPreviewBars.topPct > 0.001 && (
@@ -6630,7 +6630,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                     )}
                   </>
                 )}
-                <div className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/60 text-[10px] text-white">
+                <div className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-sm bg-black/60 text-[10px] text-white">
                   {hasValidLetterboxAspect ? `${resolvedLetterboxAspect.toFixed(2)}:1` : 'Invalid ratio'}
                 </div>
               </div>
@@ -6644,7 +6644,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
               type="button"
               onClick={() => { void handleApplyLetterboxOverlay() }}
               disabled={isUpdatingLetterbox || !hasValidLetterboxAspect}
-              className="w-full px-3 py-1.5 text-xs text-white rounded bg-sf-accent hover:bg-sf-accent/90 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full px-3 py-1.5 text-xs text-white rounded-sm bg-sf-accent hover:bg-sf-accent/90 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isUpdatingLetterbox ? 'Updating overlay…' : 'Update Letterbox Overlay'}
             </button>
@@ -6681,7 +6681,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
             {asset.path && (
               <div>
                 <span className="text-[11px] text-sf-text-muted block mb-1">Path</span>
-                <span className="text-[10px] text-sf-text-secondary block break-all bg-sf-dark-800 rounded px-2 py-1">
+                <span className="text-[10px] text-sf-text-secondary block break-all bg-sf-dark-800 rounded-sm px-2 py-1">
                   {asset.path}
                 </span>
               </div>
@@ -6701,7 +6701,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
               {/* Prompt */}
               <div>
                 <span className="text-[11px] text-sf-text-muted block mb-1">Prompt</span>
-                <p className="text-[11px] text-sf-text-primary bg-sf-dark-800 rounded px-2 py-1.5 leading-relaxed">
+                <p className="text-[11px] text-sf-text-primary bg-sf-dark-800 rounded-sm px-2 py-1.5 leading-relaxed">
                   {asset.prompt}
                 </p>
               </div>
@@ -6710,7 +6710,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
               {asset.negativePrompt && (
                 <div>
                   <span className="text-[11px] text-sf-text-muted block mb-1">Negative Prompt</span>
-                  <p className="text-[10px] text-sf-text-secondary bg-sf-dark-800 rounded px-2 py-1.5">
+                  <p className="text-[10px] text-sf-text-secondary bg-sf-dark-800 rounded-sm px-2 py-1.5">
                     {asset.negativePrompt}
                   </p>
                 </div>
@@ -6793,7 +6793,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
             <h3 className="text-sm font-medium text-sf-text-primary">
               Transition - {transitionMeta?.name || selectedTransition.type}
             </h3>
-            <span className="text-[10px] px-2 py-0.5 rounded bg-sf-dark-700 text-sf-text-muted">
+            <span className="text-[10px] px-2 py-0.5 rounded-sm bg-sf-dark-700 text-sf-text-muted">
               {transitionKindLabel}
             </span>
           </div>
@@ -6808,7 +6808,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
             <select
               value={selectedTransition.type}
               onChange={(e) => handleTypeChange(e.target.value)}
-              className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+              className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
             >
               {TRANSITION_TYPES.map(type => (
                 <option key={type.id} value={type.id}>
@@ -6827,7 +6827,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                 max={maxFrames}
                 value={durationFrames}
                 onChange={(e) => handleDurationFramesChange(e.target.value)}
-                className="w-20 bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                className="w-20 bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
               />
               <span className="text-xs text-sf-text-secondary">frames</span>
               <span className="text-xs text-sf-text-muted">
@@ -6839,7 +6839,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
             </div>
             <button
               onClick={handleSetDefaultDuration}
-              className="mt-1 w-full px-2 py-1 rounded border border-sf-dark-600 bg-sf-dark-700 hover:bg-sf-dark-600 text-[10px] text-sf-text-secondary transition-colors"
+              className="mt-1 w-full px-2 py-1 rounded-sm border border-sf-dark-600 bg-sf-dark-700 hover:bg-sf-dark-600 text-[10px] text-sf-text-secondary transition-colors"
             >
               Set as Default Duration
             </button>
@@ -6926,7 +6926,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
                 type="color"
                 value={settings.color || colorDefault}
                 onChange={(e) => handleSettingChange('color', e.target.value)}
-                className="h-7 w-10 bg-sf-dark-700 border border-sf-dark-600 rounded cursor-pointer p-0.5"
+                className="h-7 w-10 bg-sf-dark-700 border border-sf-dark-600 rounded-sm cursor-pointer p-0.5"
               />
               <span className="text-[10px] text-sf-text-muted font-mono uppercase">
                 {settings.color || colorDefault}
@@ -6937,7 +6937,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
 
         <button
           onClick={() => removeTransition(selectedTransition.id)}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-sf-error/20 border border-sf-error/30 hover:bg-sf-error/30 text-sf-error rounded text-xs transition-colors"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-sf-error/20 border border-sf-error/30 hover:bg-sf-error/30 text-sf-error rounded-sm text-xs transition-colors"
         >
           <Trash2 className="w-3.5 h-3.5" />
           Remove Transition
@@ -7044,7 +7044,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
             {[[multiSelection.visual, 'Video'], [multiSelection.audio, 'Audio']].map(([targets, label]) => (
               <button key={label} type="button" aria-pressed={label === 'Audio' ? isAudioClip : !isAudioClip}
                 onClick={() => { endBatchGesture(); setInspectorClipId(targets[0].id) }}
-                className={`px-2 py-1 rounded text-[10px] ${(label === 'Audio' ? isAudioClip : !isAudioClip) ? 'bg-sf-accent text-white' : 'text-sf-text-muted bg-sf-dark-800'}`}>
+                className={`px-2 py-1 rounded-sm text-[10px] ${(label === 'Audio' ? isAudioClip : !isAudioClip) ? 'bg-sf-accent text-white' : 'text-sf-text-muted bg-sf-dark-800'}`}>
                 {label} ({targets.length})
               </button>
             ))}
@@ -7064,7 +7064,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
       {isExpanded && (
         <div className="flex-1 bg-sf-dark-900 border-l border-sf-dark-700 flex flex-col min-w-0 overflow-hidden">
           {/* Panel Header */}
-          <div className="flex-shrink-0 h-9 bg-sf-dark-800 border-b border-sf-dark-700 flex items-center justify-between gap-2 px-3">
+          <div className="shrink-0 h-9 bg-sf-dark-800 border-b border-sf-dark-700 flex items-center justify-between gap-2 px-3">
             <span className="text-xs font-medium text-sf-text-primary">{t('inspector.title')}</span>
             <div className="flex items-center gap-1">
               {renderInspectorSettingsHeaderActions()}
@@ -7080,7 +7080,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
       )}
       
       {/* Icon Toolbar - Always Visible (on the right edge) */}
-      <div className="w-12 flex-shrink-0 bg-sf-dark-950 border-l border-sf-dark-700 flex flex-col">
+      <div className="w-12 shrink-0 bg-sf-dark-950 border-l border-sf-dark-700 flex flex-col">
         {/* Inspector Icon */}
         <div className="flex-1 flex flex-col pt-2">
           <button
@@ -7099,7 +7099,7 @@ function InspectorPanel({ isExpanded, onToggleExpanded, isFullHeight = false, on
             <SlidersHorizontal className="w-5 h-5" />
             
             {/* Tooltip */}
-            <div className="absolute right-full mr-2 px-2 py-1 bg-sf-dark-700 text-sf-text-primary text-xs rounded opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap z-50 transition-opacity">
+            <div className="absolute right-full mr-2 px-2 py-1 bg-sf-dark-700 text-sf-text-primary text-xs rounded-sm opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap z-50 transition-opacity">
               Inspector
             </div>
           </button>

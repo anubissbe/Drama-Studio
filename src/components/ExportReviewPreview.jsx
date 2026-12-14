@@ -10,7 +10,7 @@ import { getPlaybackReviewRange } from '../utils/playbackReviewRange.mjs'
 import { attachReviewTransportKeyboard } from '../utils/reviewTransportKeyboard.mjs'
 import PreviewPanel from './PreviewPanel'
 
-const transportButtonClass = 'rounded-md p-2 text-sf-text-secondary transition-colors hover:bg-sf-dark-600 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sf-accent'
+const transportButtonClass = 'rounded-md p-2 text-sf-text-secondary transition-colors hover:bg-sf-dark-600 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-sf-accent'
 
 function ActiveExportReview({ rangeStart, rangeEnd }) {
   const { playheadPosition, isPlaying, playbackRate, timelineFps, timelineSessionId, clips, getTimelineEndTime } = useTimelineStore()
@@ -110,7 +110,7 @@ function ActiveExportReview({ rangeStart, rangeEnd }) {
           <button type="button" className={transportButtonClass} disabled={!hasContent} onClick={() => stepFrame(-1)} title="Previous frame · Left arrow" aria-label="Previous frame" aria-keyshortcuts="ArrowLeft">
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <button type="button" data-testid="export-review-play" className={`${transportButtonClass} mx-1 bg-sf-dark-600 !px-3 !text-sf-text-primary`} disabled={!hasContent} onClick={togglePlayback}
+          <button type="button" data-testid="export-review-play" className={`${transportButtonClass} mx-1 bg-sf-dark-600 px-3! text-sf-text-primary!`} disabled={!hasContent} onClick={togglePlayback}
             title={`${isPlaying ? 'Pause review' : 'Play range'} · Space/Enter · J/L shuttle · Shift+J/L slow shuttle · K pause`}
             aria-label={isPlaying ? 'Pause review' : 'Play range'} aria-keyshortcuts="Space Enter J K L Shift+J Shift+L">
             {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}

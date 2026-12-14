@@ -117,7 +117,7 @@ export default function StabilizeInspector({ clip }) {
               value={settings.cropMode}
               disabled={status.state === 'working'}
               onChange={(event) => void run(() => updateStabilizationSettings(clip.id, { cropMode: event.target.value }))}
-              className="min-w-0 flex-1 max-w-36 bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-[10px] text-sf-text-primary focus:outline-none focus:border-sf-accent disabled:opacity-50"
+              className="min-w-0 flex-1 max-w-36 bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-[10px] text-sf-text-primary focus:outline-hidden focus:border-sf-accent disabled:opacity-50"
             >
               <option value={STABILIZATION_CROP_MODE.FILL}>Crop to fill</option>
               <option value={STABILIZATION_CROP_MODE.BORDERS}>Show borders</option>
@@ -133,13 +133,13 @@ export default function StabilizeInspector({ clip }) {
                 </span>
                 <span>{progress}%</span>
               </div>
-              <div className="h-1 overflow-hidden rounded bg-sf-dark-600">
+              <div className="h-1 overflow-hidden rounded-sm bg-sf-dark-600">
                 <div className="h-full bg-sf-accent transition-[width]" style={{ width: `${progress}%` }} />
               </div>
               <button
                 type="button"
                 onClick={() => void cancelStabilization(clip.id)}
-                className="w-full rounded border border-sf-dark-600 px-2 py-1 text-[10px] text-sf-text-secondary hover:border-sf-dark-500 hover:text-sf-text-primary"
+                className="w-full rounded-sm border border-sf-dark-600 px-2 py-1 text-[10px] text-sf-text-secondary hover:border-sf-dark-500 hover:text-sf-text-primary"
               >
                 Cancel
               </button>
@@ -170,7 +170,7 @@ export default function StabilizeInspector({ clip }) {
             <div className="space-y-1.5">
               {status.state === 'missing' && (
                 <div className="flex items-start gap-1.5 text-[10px] text-amber-300">
-                  <AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0" aria-hidden="true" />
+                  <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" aria-hidden="true" />
                   <span>The stabilized file is not on this computer. The original plays for now.</span>
                 </div>
               )}
@@ -181,14 +181,14 @@ export default function StabilizeInspector({ clip }) {
               )}
               {error && (
                 <div className="flex items-start gap-1.5 text-[10px] text-red-300" role="alert">
-                  <AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0" aria-hidden="true" />
+                  <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" aria-hidden="true" />
                   <span>{error}</span>
                 </div>
               )}
               <button
                 type="button"
                 onClick={() => void run(() => prepareStabilizedMedia(clip.id, { allowBuild: true }))}
-                className="w-full rounded border border-sf-accent/50 bg-sf-accent/15 px-2 py-1.5 text-[10px] font-medium text-sf-text-primary hover:bg-sf-accent/25"
+                className="w-full rounded-sm border border-sf-accent/50 bg-sf-accent/15 px-2 py-1.5 text-[10px] font-medium text-sf-text-primary hover:bg-sf-accent/25"
               >
                 Stabilize again
               </button>
@@ -203,7 +203,7 @@ export default function StabilizeInspector({ clip }) {
 
       {!settings.enabled && uiError && (
         <div className="flex items-start gap-1.5 text-[10px] text-red-300" role="alert">
-          <AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0" aria-hidden="true" />
+          <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" aria-hidden="true" />
           <span>{uiError}</span>
         </div>
       )}

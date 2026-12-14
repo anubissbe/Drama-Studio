@@ -35,7 +35,7 @@ import { formatTimestamp } from '../utils/motion/renderedReview.mjs'
 const button = 'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40'
 const primary = `${button} bg-sf-accent text-sf-dark-900 hover:brightness-110`
 const quiet = `${button} border border-sf-dark-600 text-sf-text-secondary hover:border-sf-dark-500 hover:bg-sf-dark-700 hover:text-sf-text-primary`
-const field = 'w-full rounded-md border border-sf-dark-600 bg-sf-dark-900 px-2.5 py-1.5 text-xs text-sf-text-primary placeholder:text-sf-text-muted focus:border-sf-accent focus:outline-none'
+const field = 'w-full rounded-md border border-sf-dark-600 bg-sf-dark-900 px-2.5 py-1.5 text-xs text-sf-text-primary placeholder:text-sf-text-muted focus:border-sf-accent focus:outline-hidden'
 const ROLE_ICON = { footage: Film, image: ImageIcon, voice: Mic, music: Music2, sfx: Volume2 }
 const fmt = (seconds) => {
   const s = Math.max(0, Math.round(Number(seconds) || 0))
@@ -234,7 +234,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
 
   return (
     <div className="flex min-h-0 flex-1 bg-sf-dark-950 text-sf-text-primary" data-testid="motion-studio">
-      <aside className="flex w-64 flex-shrink-0 flex-col border-r border-sf-dark-700 bg-sf-dark-900">
+      <aside className="flex w-64 shrink-0 flex-col border-r border-sf-dark-700 bg-sf-dark-900">
         <div className="flex items-center justify-between gap-2 border-b border-sf-dark-700 px-3 py-3">
           <div className="min-w-0">
             <h1 className="flex items-center gap-1.5 font-display text-sm font-semibold"><Clapperboard className="h-4 w-4 text-sf-accent" />{tr('title', undefined, 'Motion Studio')}</h1>
@@ -253,7 +253,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
                 </span>
                 <span role="button" tabIndex={0} aria-label={tr('delete', undefined, 'Delete')} onClick={(event) => { event.stopPropagation(); removeProduction(item.id) }}
                   onKeyDown={(event) => { if (event.key === 'Enter') { event.stopPropagation(); removeProduction(item.id) } }}
-                  className="rounded p-1 text-sf-text-muted opacity-0 hover:bg-sf-dark-600 hover:text-sf-text-primary group-hover:opacity-100"><Trash2 className="h-3 w-3" /></span>
+                  className="rounded-sm p-1 text-sf-text-muted opacity-0 hover:bg-sf-dark-600 hover:text-sf-text-primary group-hover:opacity-100"><Trash2 className="h-3 w-3" /></span>
               </button>
             </li>
           ))}
@@ -267,7 +267,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
       <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
         {!picking && production && !recipe ? (
           <section className="mx-auto max-w-2xl space-y-3 px-6 py-8" data-testid="motion-missing-recipe">
-            <p className="flex items-start gap-2 rounded-md border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-sm text-sf-text-secondary"><Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-sf-accent" />{tr('missingRecipe', undefined, 'This production uses a recipe from a pack that is not installed. Import the pack again to keep working on it, or start a new production.')}</p>
+            <p className="flex items-start gap-2 rounded-md border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-sm text-sf-text-secondary"><Info className="mt-0.5 h-4 w-4 shrink-0 text-sf-accent" />{tr('missingRecipe', undefined, 'This production uses a recipe from a pack that is not installed. Import the pack again to keep working on it, or start a new production.')}</p>
             <button type="button" className={quiet} onClick={() => setPicking(true)}><Plus className="h-3.5 w-3.5" />{tr('newProduction', undefined, 'New production')}</button>
           </section>
         ) : picking || !production ? (
@@ -280,7 +280,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
               {recipes.map((item) => (
                 <button key={item.id} type="button" onClick={() => createProduction(item.id)} data-testid={`motion-recipe-${item.id}`}
                   className="rounded-lg border border-sf-dark-600 bg-sf-dark-800 p-4 text-left transition-colors hover:border-sf-accent/60 hover:bg-sf-dark-700">
-                  <span className="flex items-center justify-between gap-2"><span className="text-sm font-semibold">{recipeText(item, 'title')}</span><span className="rounded border border-sf-dark-600 px-1.5 py-0.5 font-mono text-[10px] text-sf-text-muted">{item.defaults.aspect}</span></span>
+                  <span className="flex items-center justify-between gap-2"><span className="text-sm font-semibold">{recipeText(item, 'title')}</span><span className="rounded-sm border border-sf-dark-600 px-1.5 py-0.5 font-mono text-[10px] text-sf-text-muted">{item.defaults.aspect}</span></span>
                   <span className="mt-1 block text-xs text-sf-text-secondary">{recipeText(item, 'blurb')}</span>
                   {item.pack && <span className="mt-2 block truncate text-[10px] text-sf-text-muted" data-testid="motion-recipe-pack">{tr('fromPack', { pack: item.pack }, 'From pack: {{pack}}')}</span>}
                 </button>
@@ -297,7 +297,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
         ) : (
           <div className="mx-auto max-w-5xl space-y-5 px-6 py-6">
             <header className="flex flex-wrap items-center gap-3">
-              <input className="min-w-0 flex-1 bg-transparent font-display text-lg font-semibold outline-none" value={production.title} aria-label={tr('productionTitle', undefined, 'Production name')}
+              <input className="min-w-0 flex-1 bg-transparent font-display text-lg font-semibold outline-hidden" value={production.title} aria-label={tr('productionTitle', undefined, 'Production name')}
                 onChange={(event) => save({ title: event.target.value })} data-testid="motion-title" />
               <span className="text-xs text-sf-text-muted">{recipeText(recipe, 'title')}</span>
             </header>
@@ -312,7 +312,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
               ))}
             </nav>
 
-            {error && <p className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200" role="alert"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />{error}</p>}
+            {error && <p className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200" role="alert"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{error}</p>}
 
             {production.stage === 'elements' && (
               <section className="space-y-3" data-testid="motion-elements">
@@ -325,7 +325,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
                     return (
                       <label key={asset.id} className="flex items-center gap-3 border-b border-sf-dark-700 px-3 py-2 text-xs last:border-b-0 hover:bg-sf-dark-900">
                         <input type="checkbox" checked={checked} data-testid="motion-element" onChange={() => save({ elementIds: checked ? production.elementIds.filter((id) => id !== asset.id) : [...production.elementIds, asset.id] })} />
-                        <Icon className="h-3.5 w-3.5 flex-shrink-0 text-sf-text-muted" />
+                        <Icon className="h-3.5 w-3.5 shrink-0 text-sf-text-muted" />
                         <span className="min-w-0 flex-1 truncate">{asset.name}</span>
                         <span className="w-14 text-right font-mono text-[10px] text-sf-text-muted">{asset.type === 'image' ? '—' : fmt(assetDuration(asset))}</span>
                         <select className={`${field} w-28`} value={role} aria-label={tr('role', undefined, 'Role')} onChange={(event) => save({ roles: { ...production.roles, [asset.id]: event.target.value } })}
@@ -434,7 +434,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
                 <ul className="space-y-1.5" data-testid="motion-findings">
                   {findings.map((finding, index) => (
                     <li key={index} className="flex items-start gap-2 rounded-md border border-sf-dark-700 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-secondary">
-                      {finding.level === 'info' ? <Info className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-sf-text-muted" /> : <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-amber-300" />}{finding.text}
+                      {finding.level === 'info' ? <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sf-text-muted" /> : <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />}{finding.text}
                     </li>
                   ))}
                   {!findings.length && <li className="text-xs text-sf-text-muted">{tr('noFindings', undefined, 'No problems found.')}</li>}
@@ -459,12 +459,12 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
                         <button type="button" className={quiet} onClick={doCheckCut} disabled={Boolean(busy)} data-testid="motion-cut-check-run"><ScanSearch className="h-3.5 w-3.5" />{cutCheckHere.status === 'done' ? tr('cutCheck.again', undefined, 'Check again') : tr('cutCheck.run', undefined, 'Check the finished cut')}</button>
                       )}
                     </div>
-                    {cutCheckHere.status === 'error' && <p className="flex items-start gap-2 text-xs text-amber-200" role="alert"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />{cutCheckHere.error}</p>}
+                    {cutCheckHere.status === 'error' && <p className="flex items-start gap-2 text-xs text-amber-200" role="alert"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{cutCheckHere.error}</p>}
                     {cutCheckHere.status === 'done' && (
                       <ul className="space-y-1.5" data-testid="motion-cut-findings">
                         {cutCheckHere.findings.map((finding, index) => (
                           <li key={index} className="flex items-start gap-2 rounded-md border border-sf-dark-700 bg-sf-dark-950 px-3 py-2 text-xs text-sf-text-secondary">
-                            {finding.level === 'info' ? <Info className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-sf-text-muted" /> : <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-amber-300" />}
+                            {finding.level === 'info' ? <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sf-text-muted" /> : <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />}
                             <span className="min-w-0">
                               {finding.text}
                               {finding.spans?.length > 0 && (
@@ -472,7 +472,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
                                   {finding.spans.map((span) => (
                                     <button key={`${finding.id}-${span.start}`} type="button" onClick={() => goTo(span.start)} data-testid="motion-cut-timestamp"
                                       title={tr('cutCheck.goTo', undefined, 'Move the playhead here')}
-                                      className="rounded border border-sf-dark-600 px-1.5 py-0.5 font-mono text-[10px] text-sf-text-primary hover:border-sf-accent hover:text-sf-accent">
+                                      className="rounded-sm border border-sf-dark-600 px-1.5 py-0.5 font-mono text-[10px] text-sf-text-primary hover:border-sf-accent hover:text-sf-accent">
                                       {formatTimestamp(span.start)}–{formatTimestamp(span.end)}
                                     </button>
                                   ))}

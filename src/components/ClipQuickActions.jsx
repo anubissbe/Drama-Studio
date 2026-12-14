@@ -58,7 +58,7 @@ export default function ClipQuickActions() {
       <div className="mb-1.5 flex items-center justify-between">
         <span className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-sf-text-muted">{t('quickActions.title', undefined, 'Quick actions')}</span>
         <button type="button" onClick={openPalette} title={t('commandPalette.buttonTitle', undefined, 'Search all actions (Ctrl+Shift+P)')}
-          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary">
+          className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[10px] text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary">
           <Search className="h-3 w-3" aria-hidden="true" />{t('quickActions.more', undefined, 'More')}
         </button>
       </div>
@@ -81,10 +81,10 @@ export default function ClipQuickActions() {
           return (
             <button key={option.label} type="button" title={option.label} aria-label={option.label}
               onClick={() => setClipLabelColor(selectedClipIds, option.color)}
-              className={`flex h-5 w-5 items-center justify-center rounded border transition-colors ${isActive ? 'border-sf-text-primary ring-1 ring-sf-text-primary/60' : 'border-sf-dark-500 hover:border-sf-text-secondary'} ${option.color ? '' : 'bg-sf-dark-900'}`}
+              className={`flex h-5 w-5 items-center justify-center rounded-sm border transition-colors ${isActive ? 'border-sf-text-primary ring-1 ring-sf-text-primary/60' : 'border-sf-dark-500 hover:border-sf-text-secondary'} ${option.color ? '' : 'bg-sf-dark-900'}`}
               style={option.color ? { backgroundColor: option.color } : undefined}>
               {!option.color && <X className="h-3 w-3 text-sf-text-muted" />}
-              {option.color && isActive && <Check className="h-3 w-3 text-white drop-shadow" />}
+              {option.color && isActive && <Check className="h-3 w-3 text-white drop-shadow-sm" />}
             </button>
           )
         })}

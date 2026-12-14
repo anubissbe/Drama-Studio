@@ -203,13 +203,13 @@ function ColorField({ icon: Icon, label, hint, value, onChange, onReset, resetDi
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="flex items-center gap-2 min-w-0">
-        {Icon ? <Icon className="w-4 h-4 text-sf-text-muted flex-shrink-0" /> : null}
+        {Icon ? <Icon className="w-4 h-4 text-sf-text-muted shrink-0" /> : null}
         <div className="min-w-0">
           <div className="text-xs font-medium text-sf-text-primary">{label}</div>
           {hint ? <div className="text-[11px] text-sf-text-muted truncate">{hint}</div> : null}
         </div>
       </div>
-      <div className="flex items-center gap-2 flex-shrink-0">
+      <div className="flex items-center gap-2 shrink-0">
         <label
           className="relative inline-flex w-9 h-9 rounded-lg overflow-hidden border border-sf-dark-600 cursor-pointer"
           style={{ backgroundColor: display }}
@@ -1701,7 +1701,7 @@ function CaptionWorkspace({
               value={modelPreference}
               onChange={(event) => handleModelPreferenceChange(event.target.value)}
               disabled={busy || isInstallingEngine}
-              className="rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-2 py-1.5 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none"
+              className="rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-2 py-1.5 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
             >
               {CAPTION_MODEL_TIERS.map((tier) => (
                 <option key={tier.id} value={tier.id}>
@@ -1770,7 +1770,7 @@ function CaptionWorkspace({
             onChange={(event) => useProjectStore.getState().updateProjectSettings({ captionVocabulary: event.target.value })}
             placeholder="e.g. Drama Studio, Seedance, ComfyUI"
             disabled={busy}
-            className="mt-2 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-2 py-1.5 text-xs text-sf-text-primary placeholder:text-sf-text-muted/60 focus:border-sf-accent focus:outline-none disabled:opacity-50"
+            className="mt-2 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-2 py-1.5 text-xs text-sf-text-primary placeholder:text-sf-text-muted/60 focus:border-sf-accent focus:outline-hidden disabled:opacity-50"
           />
         </div>
       )}
@@ -1778,7 +1778,7 @@ function CaptionWorkspace({
   )
 
   return (
-    <div className="fixed inset-0 z-[120] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-120 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="w-full max-w-7xl max-h-[92vh] overflow-hidden rounded-2xl border border-sf-dark-700 bg-sf-dark-950 shadow-[0_30px_60px_rgba(0,0,0,0.35)]">
         <div className="flex items-center justify-between border-b border-sf-dark-700 px-5 py-4">
           <div>
@@ -1867,9 +1867,9 @@ function CaptionWorkspace({
             <>
             {/* Transcription happened — collapse its controls to a strip and
                hand the window to the result. */}
-            <div className="flex-shrink-0 border-b border-sf-dark-700 bg-sf-dark-950/60">
+            <div className="shrink-0 border-b border-sf-dark-700 bg-sf-dark-950/60">
               <div className="flex items-center gap-3 px-5 py-2.5">
-                <span className="h-2 w-2 flex-shrink-0 rounded-full bg-sf-success" />
+                <span className="h-2 w-2 shrink-0 rounded-full bg-sf-success" />
                 <span className="text-xs text-sf-text-primary">
                   Transcribed with <span className="font-medium">{captionsUseComfy ? 'ComfyUI' : selectedTier.label}</span>
                 </span>
@@ -1912,7 +1912,7 @@ function CaptionWorkspace({
             <div className="grid min-h-0 flex-1 grid-cols-1 gap-0 overflow-y-auto [@media(min-width:1024px)_and_(min-height:800px)]:grid-cols-[1.25fr_1fr] [@media(min-width:1024px)_and_(min-height:800px)]:overflow-hidden">
             {/* The hero: the captions themselves. */}
             <div className="flex min-h-[320px] flex-col border-b border-sf-dark-700 [@media(min-width:1024px)_and_(min-height:800px)]:min-h-0 [@media(min-width:1024px)_and_(min-height:800px)]:border-b-0 [@media(min-width:1024px)_and_(min-height:800px)]:border-r">
-              <div className="flex flex-shrink-0 items-center gap-3 border-b border-sf-dark-700 px-5 py-3">
+              <div className="flex shrink-0 items-center gap-3 border-b border-sf-dark-700 px-5 py-3">
                 <div className="text-sm font-medium text-sf-text-primary">Captions</div>
                 <div className="text-[11px] text-sf-text-muted">{cueDuration.toFixed(2)}s</div>
                 <div className="ml-auto flex min-w-0 items-center gap-2">
@@ -1920,7 +1920,7 @@ function CaptionWorkspace({
                     type="button"
                     onClick={handleAddCue}
                     disabled={busy}
-                    className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-lg border border-sf-accent/50 bg-sf-accent/10 px-2.5 py-1.5 text-xs font-medium text-sf-text-primary hover:bg-sf-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-sf-accent/50 bg-sf-accent/10 px-2.5 py-1.5 text-xs font-medium text-sf-text-primary hover:bg-sf-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
                     title="Add a blank caption at the preview playhead"
                   >
                     <Plus className="h-3.5 w-3.5 text-sf-accent" />
@@ -1931,7 +1931,7 @@ function CaptionWorkspace({
                     value={cueSearch}
                     onChange={(event) => setCueSearch(event.target.value)}
                     placeholder="Find in captions…"
-                    className="w-40 min-w-0 rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-1.5 text-xs text-sf-text-primary placeholder:text-sf-text-muted/60 focus:border-sf-accent focus:outline-none xl:w-48"
+                    className="w-40 min-w-0 rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-1.5 text-xs text-sf-text-primary placeholder:text-sf-text-muted/60 focus:border-sf-accent focus:outline-hidden xl:w-48"
                   />
                 </div>
               </div>
@@ -1981,7 +1981,7 @@ function CaptionWorkspace({
                                 if (event.target.value === '') return
                                 updateCueTiming(cue.id, { start: Number(event.target.value) })
                               }}
-                              className="mt-0.5 w-full rounded border border-sf-dark-600 bg-sf-dark-900 px-1.5 py-1 font-mono text-[10px] normal-case tracking-normal text-sf-text-primary focus:border-sf-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                              className="mt-0.5 w-full rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-1.5 py-1 font-mono text-[10px] normal-case tracking-normal text-sf-text-primary focus:border-sf-accent focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-60"
                               aria-label={`Cue ${cueIndex + 1} start time in seconds`}
                             />
                           </label>
@@ -2009,7 +2009,7 @@ function CaptionWorkspace({
                             handleSplitCue(cue.id, event.currentTarget.selectionStart)
                           }}
                           title="Edit caption text · press Enter to split at the cursor"
-                          className="w-full rounded-md border border-transparent bg-transparent px-1.5 py-1 text-sm text-sf-text-primary focus:border-sf-accent focus:bg-sf-dark-900 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                          className="w-full rounded-md border border-transparent bg-transparent px-1.5 py-1 text-sm text-sf-text-primary focus:border-sf-accent focus:bg-sf-dark-900 focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-60"
                         />
                         {selected ? (
                           <label className="min-w-0 text-[10px] uppercase tracking-wide text-sf-text-muted">
@@ -2027,7 +2027,7 @@ function CaptionWorkspace({
                                 if (event.target.value === '') return
                                 updateCueTiming(cue.id, { duration: Number(event.target.value) })
                               }}
-                              className="mt-0.5 w-full rounded border border-sf-dark-600 bg-sf-dark-900 px-1.5 py-1 font-mono text-[10px] normal-case tracking-normal text-sf-text-primary focus:border-sf-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                              className="mt-0.5 w-full rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-1.5 py-1 font-mono text-[10px] normal-case tracking-normal text-sf-text-primary focus:border-sf-accent focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-60"
                               aria-label={`Cue ${cueIndex + 1} duration in seconds`}
                             />
                           </label>
@@ -2054,8 +2054,8 @@ function CaptionWorkspace({
                   })
                 })()}
               </div>
-              <div className={`flex flex-shrink-0 items-center gap-2 border-t border-sf-dark-700 px-5 py-2 text-[11px] ${cueValidation.valid ? 'text-sf-text-muted' : 'text-sf-error'}`}>
-                {!cueValidation.valid && <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0" />}
+              <div className={`flex shrink-0 items-center gap-2 border-t border-sf-dark-700 px-5 py-2 text-[11px] ${cueValidation.valid ? 'text-sf-text-muted' : 'text-sf-error'}`}>
+                {!cueValidation.valid && <AlertTriangle className="h-3.5 w-3.5 shrink-0" />}
                 <span className="truncate">
                   {cueValidation.valid
                     ? 'Move the preview playhead, then Add cue · edit text · press Enter to split at the cursor'
@@ -2066,7 +2066,7 @@ function CaptionWorkspace({
 
 
           <div className="flex min-h-[620px] flex-col [@media(min-width:1024px)_and_(min-height:800px)]:min-h-0">
-          <div className="flex-shrink-0 border-b border-sf-dark-700 bg-sf-dark-950 p-5">
+          <div className="shrink-0 border-b border-sf-dark-700 bg-sf-dark-950 p-5">
             <section className="rounded-2xl border border-sf-dark-700 bg-sf-dark-900/60 p-4">
               <div className="flex items-center justify-between gap-3 mb-3">
                 <div>
@@ -2219,7 +2219,7 @@ function CaptionWorkspace({
               {/* One compact row: presets and saved styles share a dropdown.
                   The live preview above is the real thumbnail. */}
               <div className="flex items-center gap-2">
-                <span className="w-[64px] flex-shrink-0 text-[10px] uppercase tracking-[0.12em] text-sf-text-muted">Preset</span>
+                <span className="w-[64px] shrink-0 text-[10px] uppercase tracking-[0.12em] text-sf-text-muted">Preset</span>
                 <select
                   value={activeSavedStyleId ? `saved:${activeSavedStyleId}` : `preset:${selectedPresetId}`}
                   onChange={(event) => {
@@ -2250,7 +2250,7 @@ function CaptionWorkspace({
                     setActiveSavedStyleId(null)
                     setCaptionStyleName('')
                   }}
-                  className="min-w-0 flex-1 rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-2 py-2 text-sm text-sf-text-primary focus:border-sf-accent focus:outline-none"
+                  className="min-w-0 flex-1 rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-2 py-2 text-sm text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
                 >
                   <optgroup label="Presets">
                     {CAPTION_PRESETS.map((preset) => (
@@ -2309,7 +2309,7 @@ function CaptionWorkspace({
                 <FontFamilyPicker
                   value={globalFontFamily}
                   onChange={setGlobalFontFamily}
-                  className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-sm text-sf-text-primary focus:border-sf-accent focus:outline-none"
+                  className="w-full rounded-lg border border-sf-dark-600 bg-sf-dark-950 px-3 py-2 text-sm text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
                 />
               </div>
 
@@ -2553,7 +2553,7 @@ function CaptionWorkspace({
                     value={captionStyleName}
                     onChange={(event) => setCaptionStyleName(event.target.value)}
                     placeholder="Save this look as…"
-                    className="min-w-0 flex-1 rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-sm text-sf-text-primary placeholder:text-sf-text-muted focus:border-sf-accent focus:outline-none"
+                    className="min-w-0 flex-1 rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-sm text-sf-text-primary placeholder:text-sf-text-muted focus:border-sf-accent focus:outline-hidden"
                   />
                   <button
                     type="button"
@@ -2587,7 +2587,7 @@ function CaptionWorkspace({
                   type="checkbox"
                   checked={placeOnTimeline}
                   onChange={(e) => setPlaceOnTimeline(e.target.checked)}
-                  className="rounded border-sf-dark-500 bg-sf-dark-900 text-sf-accent focus:ring-sf-accent"
+                  className="rounded-sm border-sf-dark-500 bg-sf-dark-900 text-sf-accent focus:ring-sf-accent"
                 />
                 Place the generated overlay on the top video track after saving
               </label>
@@ -2603,15 +2603,15 @@ function CaptionWorkspace({
             </>
           )}
 
-          <div className="flex-shrink-0 border-t border-sf-dark-700 px-5 py-4 flex items-start justify-between gap-3">
+          <div className="shrink-0 border-t border-sf-dark-700 px-5 py-4 flex items-start justify-between gap-3">
             {(statusMessage || error) ? (
               <div className="flex items-start gap-2 text-xs min-w-0 flex-1 overflow-hidden">
                 {busy ? (
-                  <Loader2 className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-sf-accent animate-spin" />
+                  <Loader2 className="w-3.5 h-3.5 mt-0.5 shrink-0 text-sf-accent animate-spin" />
                 ) : error ? (
-                  <X className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-sf-error" />
+                  <X className="w-3.5 h-3.5 mt-0.5 shrink-0 text-sf-error" />
                 ) : (
-                  <RefreshCw className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-sf-success" />
+                  <RefreshCw className="w-3.5 h-3.5 mt-0.5 shrink-0 text-sf-success" />
                 )}
                 {error ? (
                   (() => {
@@ -2643,7 +2643,7 @@ function CaptionWorkspace({
                       <div className="min-w-0 flex-1 text-sf-error">
                         <div className={hasDetails ? 'select-text' : 'truncate select-text'}>{lines[0] || error}</div>
                         {hasDetails && errorExpanded && (
-                          <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded bg-sf-dark-900 border border-sf-dark-700 p-2 text-[11px] text-sf-text-muted font-mono select-text cursor-text">
+                          <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap wrap-break-word rounded-sm bg-sf-dark-900 border border-sf-dark-700 p-2 text-[11px] text-sf-text-muted font-mono select-text cursor-text">
                             {lines.slice(1).join('\n')}
                           </pre>
                         )}
@@ -2690,7 +2690,7 @@ function CaptionWorkspace({
             ) : (
               <div />
             )}
-            <div className="flex items-center gap-3 flex-shrink-0">
+            <div className="flex items-center gap-3 shrink-0">
               <button
                 type="button"
                 onClick={onClose}

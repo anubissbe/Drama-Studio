@@ -171,7 +171,7 @@ export default function ExportTimelineOverview({ startFrame = 0, endFrame, range
             style={{ touchAction: 'none' }} {...scrubEvents}>
             {lanes.map((lane) => <div key={lane.id} className="relative h-7 border-b border-sf-dark-700">
               {lane.items.map(({ clip, label, span }) => <div key={clip.id}
-                className={`absolute inset-y-1 overflow-hidden rounded-sm border px-1.5 text-[11px] leading-[18px] text-sf-text-primary ${
+                className={`absolute inset-y-1 overflow-hidden rounded-xs border px-1.5 text-[11px] leading-[18px] text-sf-text-primary ${
                   clip.type === 'audio' || lane.type === 'audio'
                     ? 'border-sf-clip-audio/50 bg-sf-clip-audio/30'
                     : 'border-sf-clip-video/50 bg-sf-clip-video/30'} ${!lane.active || clip.enabled === false ? 'opacity-40' : ''}`}
@@ -195,7 +195,7 @@ export default function ExportTimelineOverview({ startFrame = 0, endFrame, range
         <input ref={sliderRef} type="range" data-review-transport="true" min="0" max={lastFrame} step="1" value={currentFrame}
           disabled={unavailable} aria-label={t('export.overview.scrubLabel', undefined, 'Scrub export preview')}
           aria-valuetext={t('export.overview.scrubValue', { timecode: timecode(currentFrame), fps: fpsLabel }, '{{timecode}} at {{fps}} frames per second, non-drop-frame')}
-          className="h-2 min-w-0 flex-1 cursor-pointer rounded accent-sf-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sf-accent disabled:cursor-default disabled:opacity-40"
+          className="h-2 min-w-0 flex-1 cursor-pointer rounded-sm accent-sf-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sf-accent disabled:cursor-default disabled:opacity-40"
           onChange={(event) => seek(Number(event.target.value))} onKeyDown={(event) => {
             // Keep native slider navigation, but don't trap playback shortcuts
             // after a mouse scrub leaves this control focused.

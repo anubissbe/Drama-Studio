@@ -140,7 +140,7 @@ function VideoAssetThumbnail({
         />
       ) : spriteReady ? (
         <div
-          className="flex-shrink-0 overflow-hidden bg-sf-dark-700"
+          className="shrink-0 overflow-hidden bg-sf-dark-700"
           style={spriteStyle}
           aria-hidden="true"
         />
@@ -1800,7 +1800,7 @@ function AssetsPanel({ isActive = true }) {
         }`}
         style={timelineColor ? { borderLeftWidth: '4px', borderLeftColor: timelineColor } : {}}
       >
-        <div className="aspect-video relative overflow-hidden bg-gradient-to-br from-sf-dark-700 via-sf-dark-800 to-sf-dark-900 flex items-center justify-center">
+        <div className="aspect-video relative overflow-hidden bg-linear-to-br from-sf-dark-700 via-sf-dark-800 to-sf-dark-900 flex items-center justify-center">
           <div className="absolute inset-x-0 top-3 flex justify-center opacity-20">
             <div className="h-px w-3/4 bg-sf-accent" />
           </div>
@@ -1811,7 +1811,7 @@ function AssetsPanel({ isActive = true }) {
             <Film className={`${sizeConfig.iconSize} text-sf-accent`} />
           </div>
 
-          <div className={`absolute top-0.5 left-0.5 px-1 py-0.5 rounded ${sizeConfig.badgeSize} text-white font-medium bg-sf-accent/90`}>
+          <div className={`absolute top-0.5 left-0.5 px-1 py-0.5 rounded-sm ${sizeConfig.badgeSize} text-white font-medium bg-sf-accent/90`}>
             SEQ
           </div>
 
@@ -1827,14 +1827,14 @@ function AssetsPanel({ isActive = true }) {
               <Edit3 className="w-2.5 h-2.5 text-sf-text-muted" />
             </button>
             {isCurrent && (
-              <div className={`px-1 py-0.5 rounded ${sizeConfig.badgeSize} text-black font-medium bg-sf-text-primary/90`}>
+              <div className={`px-1 py-0.5 rounded-sm ${sizeConfig.badgeSize} text-black font-medium bg-sf-text-primary/90`}>
                 ACTIVE
               </div>
             )}
           </div>
 
           {openingSequenceId === timeline.id && (
-            <div className="absolute bottom-0.5 left-0.5 px-1 py-0.5 rounded bg-sf-dark-800/90">
+            <div className="absolute bottom-0.5 left-0.5 px-1 py-0.5 rounded-sm bg-sf-dark-800/90">
               <Loader2 className="w-2 h-2 text-sf-blue animate-spin" />
             </div>
           )}
@@ -1851,7 +1851,7 @@ function AssetsPanel({ isActive = true }) {
                 onChange={(e) => setEditName(e.target.value)}
                 onBlur={saveEdit}
                 autoFocus
-                className={`w-full bg-sf-dark-700 border border-sf-accent rounded px-1 py-0.5 ${sizeConfig.nameSize} text-sf-text-primary focus:outline-none`}
+                className={`w-full bg-sf-dark-700 border border-sf-accent rounded-sm px-1 py-0.5 ${sizeConfig.nameSize} text-sf-text-primary focus:outline-hidden`}
               />
             </form>
           ) : (
@@ -1895,7 +1895,7 @@ function AssetsPanel({ isActive = true }) {
         style={timelineColor ? { borderLeft: `3px solid ${timelineColor}` } : {}}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-7 h-7 rounded overflow-hidden bg-sf-dark-700 flex-shrink-0 flex items-center justify-center">
+          <div className="w-7 h-7 rounded-sm overflow-hidden bg-sf-dark-700 shrink-0 flex items-center justify-center">
             <Film className="w-3.5 h-3.5 text-sf-accent" />
           </div>
           <div className="min-w-0 flex-1">
@@ -1907,7 +1907,7 @@ function AssetsPanel({ isActive = true }) {
                   onChange={(e) => setEditName(e.target.value)}
                   onBlur={saveEdit}
                   autoFocus
-                  className="w-full bg-sf-dark-700 border border-sf-accent rounded px-1 py-0.5 text-[10px] text-sf-text-primary focus:outline-none"
+                  className="w-full bg-sf-dark-700 border border-sf-accent rounded-sm px-1 py-0.5 text-[10px] text-sf-text-primary focus:outline-hidden"
                 />
               </form>
             ) : (
@@ -1916,7 +1916,7 @@ function AssetsPanel({ isActive = true }) {
           </div>
         </div>
         <span className="text-[10px] text-sf-text-muted truncate">Sequence</span>
-        <span className="text-[9px] font-medium px-1 py-0.5 rounded bg-sf-accent/90 text-white">SEQ</span>
+        <span className="text-[9px] font-medium px-1 py-0.5 rounded-sm bg-sf-accent/90 text-white">SEQ</span>
         <span className="text-[10px] text-sf-text-muted truncate" title={timeline.modified || timeline.created}>
           {formatTime(timeline.modified || timeline.created)}
         </span>
@@ -1924,13 +1924,13 @@ function AssetsPanel({ isActive = true }) {
           <button
             type="button"
             onClick={(e) => startSequenceEditing(e, timeline)}
-            className="p-0.5 opacity-0 group-hover:opacity-100 hover:bg-sf-dark-700 rounded transition-opacity"
+            className="p-0.5 opacity-0 group-hover:opacity-100 hover:bg-sf-dark-700 rounded-sm transition-opacity"
             title="Rename sequence"
           >
             <Edit3 className="w-2.5 h-2.5 text-sf-text-muted" />
           </button>
           {isCurrent && (
-            <span className="rounded bg-sf-accent px-1.5 py-0.5 text-[9px] font-medium text-black">
+            <span className="rounded-sm bg-sf-accent px-1.5 py-0.5 text-[9px] font-medium text-black">
               Active
             </span>
           )}
@@ -1970,12 +1970,12 @@ function AssetsPanel({ isActive = true }) {
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); toggleFolderExpanded(folder.id) }}
-            className="p-0.5 -m-0.5 flex-shrink-0 rounded hover:bg-sf-dark-700 text-sf-text-muted"
+            className="p-0.5 -m-0.5 shrink-0 rounded-sm hover:bg-sf-dark-700 text-sf-text-muted"
             title={isExpanded ? 'Collapse' : 'Expand'}
           >
             {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
           </button>
-          <FolderOpen className="w-3.5 h-3.5 text-sf-accent flex-shrink-0" />
+          <FolderOpen className="w-3.5 h-3.5 text-sf-accent shrink-0" />
           <div className="flex-1 min-w-0">
             {isEditingFolder ? (
               <form onSubmit={saveEdit} className="min-w-0" onClick={(e) => e.stopPropagation()}>
@@ -1985,7 +1985,7 @@ function AssetsPanel({ isActive = true }) {
                   onChange={(e) => setEditName(e.target.value)}
                   onBlur={saveEdit}
                   autoFocus
-                  className="w-full bg-sf-dark-700 border border-sf-accent rounded px-1 py-0.5 text-[10px] text-sf-text-primary focus:outline-none"
+                  className="w-full bg-sf-dark-700 border border-sf-accent rounded-sm px-1 py-0.5 text-[10px] text-sf-text-primary focus:outline-hidden"
                 />
               </form>
             ) : (
@@ -1995,7 +1995,7 @@ function AssetsPanel({ isActive = true }) {
           </div>
           <button
             onClick={(e) => startFolderEditing(e, folder)}
-            className="p-0.5 opacity-0 group-hover:opacity-100 hover:bg-sf-dark-700 rounded transition-opacity"
+            className="p-0.5 opacity-0 group-hover:opacity-100 hover:bg-sf-dark-700 rounded-sm transition-opacity"
             title="Rename folder"
           >
             <Edit3 className="w-2.5 h-2.5 text-sf-text-muted" />
@@ -2005,7 +2005,7 @@ function AssetsPanel({ isActive = true }) {
               e.stopPropagation()
               await handleDeleteFolder(folder.id, folder.name)
             }}
-            className="p-0.5 opacity-0 group-hover:opacity-100 hover:bg-sf-error rounded transition-opacity"
+            className="p-0.5 opacity-0 group-hover:opacity-100 hover:bg-sf-error rounded-sm transition-opacity"
           >
             <Trash2 className="w-2.5 h-2.5 text-sf-text-muted" />
           </button>
@@ -2043,10 +2043,10 @@ function AssetsPanel({ isActive = true }) {
                   onClick={(e) => handleClick(e, asset)}
                   onDoubleClick={() => handleDoubleClick(asset)}
                   onContextMenu={(e) => handleContextMenu(e, asset.id)}
-                  className={`grid ${listDetailsGridColumns} gap-1 items-center px-1.5 py-1 rounded cursor-pointer transition-colors group ${isSelected ? 'bg-sf-accent/20' : 'hover:bg-sf-dark-800'}`}
+                  className={`grid ${listDetailsGridColumns} gap-1 items-center px-1.5 py-1 rounded-sm cursor-pointer transition-colors group ${isSelected ? 'bg-sf-accent/20' : 'hover:bg-sf-dark-800'}`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-6 h-6 rounded overflow-hidden bg-sf-dark-700 flex-shrink-0 flex items-center justify-center">
+                    <div className="w-6 h-6 rounded-sm overflow-hidden bg-sf-dark-700 shrink-0 flex items-center justify-center">
                       <VideoAssetThumbnail
                         asset={asset}
                         Icon={Icon}
@@ -2057,18 +2057,18 @@ function AssetsPanel({ isActive = true }) {
                     </div>
                     {isEditingAsset ? (
                       <form onSubmit={saveEdit} className="min-w-0 flex-1" onClick={(e) => e.stopPropagation()}>
-                        <input type="text" value={editName} onChange={(e) => setEditName(e.target.value)} onBlur={saveEdit} autoFocus className="w-full bg-sf-dark-700 border border-sf-accent rounded px-1 py-0.5 text-[10px] text-sf-text-primary focus:outline-none" />
+                        <input type="text" value={editName} onChange={(e) => setEditName(e.target.value)} onBlur={saveEdit} autoFocus className="w-full bg-sf-dark-700 border border-sf-accent rounded-sm px-1 py-0.5 text-[10px] text-sf-text-primary focus:outline-hidden" />
                       </form>
                     ) : (
                       <span className="text-[11px] text-sf-text-primary truncate block">{asset.name}</span>
                     )}
                   </div>
                   <span className="text-[10px] text-sf-text-muted truncate">{getAssetTypeLabel(asset)}</span>
-                  <span className={`text-[9px] font-medium px-1 py-0.5 rounded ${asset.isImported ? 'bg-sf-dark-700 text-sf-text-secondary' : 'bg-sf-accent/90 text-white'}`}>{getAssetSource(asset)}</span>
+                  <span className={`text-[9px] font-medium px-1 py-0.5 rounded-sm ${asset.isImported ? 'bg-sf-dark-700 text-sf-text-secondary' : 'bg-sf-accent/90 text-white'}`}>{getAssetSource(asset)}</span>
                   <span className="text-[10px] text-sf-text-muted truncate">{formatTime(asset.createdAt)}</span>
                   <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button onClick={(e) => startEditing(e, asset)} className="p-0.5 hover:bg-sf-dark-700 rounded" title="Rename"><Edit3 className="w-2.5 h-2.5 text-sf-text-muted" /></button>
-                    <button onClick={(e) => handleDelete(e, asset.id)} className="p-0.5 hover:bg-sf-error rounded" title="Delete"><Trash2 className="w-2.5 h-2.5 text-sf-text-muted" /></button>
+                    <button onClick={(e) => startEditing(e, asset)} className="p-0.5 hover:bg-sf-dark-700 rounded-sm" title="Rename"><Edit3 className="w-2.5 h-2.5 text-sf-text-muted" /></button>
+                    <button onClick={(e) => handleDelete(e, asset.id)} className="p-0.5 hover:bg-sf-error rounded-sm" title="Delete"><Trash2 className="w-2.5 h-2.5 text-sf-text-muted" /></button>
                   </div>
                 </div>
               )
@@ -2083,7 +2083,7 @@ function AssetsPanel({ isActive = true }) {
     <div 
       ref={panelRef}
       tabIndex={-1}
-      className={`h-full flex flex-col outline-none ${isDragOver ? 'ring-2 ring-sf-accent ring-inset' : ''}`}
+      className={`h-full flex flex-col outline-hidden ${isDragOver ? 'ring-2 ring-sf-accent ring-inset' : ''}`}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
@@ -2108,21 +2108,21 @@ function AssetsPanel({ isActive = true }) {
               placeholder="Search..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded pl-7 pr-2 py-1 text-xs text-sf-text-primary placeholder-sf-text-muted focus:outline-none focus:border-sf-accent"
+              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm pl-7 pr-2 py-1 text-xs text-sf-text-primary placeholder-sf-text-muted focus:outline-hidden focus:border-sf-accent"
             />
           </div>
           
-          <div className="flex items-center gap-0.5 bg-sf-dark-800 rounded p-0.5">
+          <div className="flex items-center gap-0.5 bg-sf-dark-800 rounded-sm p-0.5">
             <button
               onClick={() => setViewMode('grid')}
-              className={`p-1 rounded ${viewMode === 'grid' ? 'bg-sf-dark-600' : ''}`}
+              className={`p-1 rounded-sm ${viewMode === 'grid' ? 'bg-sf-dark-600' : ''}`}
               title="Grid view"
             >
               <Grid className="w-3.5 h-3.5 text-sf-text-secondary" />
             </button>
             <button
               onClick={() => setViewMode('list')}
-              className={`p-1 rounded ${viewMode === 'list' ? 'bg-sf-dark-600' : ''}`}
+              className={`p-1 rounded-sm ${viewMode === 'list' ? 'bg-sf-dark-600' : ''}`}
               title="List view"
             >
               <List className="w-3.5 h-3.5 text-sf-text-secondary" />
@@ -2132,7 +2132,7 @@ function AssetsPanel({ isActive = true }) {
           <button 
             onClick={openFilePicker}
             disabled={!currentProjectHandle || isImporting}
-            className="p-1.5 bg-sf-dark-700 hover:bg-sf-dark-600 disabled:opacity-50 rounded transition-colors" 
+            className="p-1.5 bg-sf-dark-700 hover:bg-sf-dark-600 disabled:opacity-50 rounded-sm transition-colors" 
             title="Import Media"
           >
             {isImporting ? (
@@ -2145,7 +2145,7 @@ function AssetsPanel({ isActive = true }) {
             <button
               onClick={() => requestPackImport()}
               data-testid="assets-import-pack"
-              className="p-1.5 bg-sf-dark-700 hover:bg-sf-dark-600 rounded transition-colors"
+              className="p-1.5 bg-sf-dark-700 hover:bg-sf-dark-600 rounded-sm transition-colors"
               title="Import pack: workflows, media, LUTs and prompts from a .zip"
             >
               <Package className="w-3.5 h-3.5 text-sf-text-secondary" />
@@ -2174,7 +2174,7 @@ function AssetsPanel({ isActive = true }) {
             </div>
             <button
               onClick={() => setShowNewFolderInput(true)}
-              className="p-1 hover:bg-sf-dark-700 rounded transition-colors"
+              className="p-1 hover:bg-sf-dark-700 rounded-sm transition-colors"
               title="New Folder"
             >
               <FolderPlus className="w-3.5 h-3.5 text-sf-text-secondary" />
@@ -2242,12 +2242,12 @@ function AssetsPanel({ isActive = true }) {
             onBlur={() => {
               if (!newFolderName.trim()) setShowNewFolderInput(false)
             }}
-            className="flex-1 bg-sf-dark-800 border border-sf-accent rounded px-2 py-0.5 text-xs text-sf-text-primary placeholder-sf-text-muted focus:outline-none"
+            className="flex-1 bg-sf-dark-800 border border-sf-accent rounded-sm px-2 py-0.5 text-xs text-sf-text-primary placeholder-sf-text-muted focus:outline-hidden"
           />
           <button
             onClick={handleCreateFolder}
             disabled={!newFolderName.trim()}
-            className="px-2 py-0.5 bg-sf-accent text-white text-[10px] rounded disabled:opacity-50"
+            className="px-2 py-0.5 bg-sf-accent text-white text-[10px] rounded-sm disabled:opacity-50"
           >
             Create
           </button>
@@ -2287,14 +2287,14 @@ function AssetsPanel({ isActive = true }) {
               <button
                 onClick={openFilePicker}
                 disabled={!currentProjectHandle}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-sf-dark-700 hover:bg-sf-dark-600 disabled:opacity-50 rounded text-xs text-sf-text-secondary transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-sf-dark-700 hover:bg-sf-dark-600 disabled:opacity-50 rounded-sm text-xs text-sf-text-secondary transition-colors"
               >
                 <Upload className="w-3 h-3" />
                 Import Media
               </button>
               <button
                 onClick={() => setShowNewFolderInput(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-sf-dark-700 hover:bg-sf-dark-600 rounded text-xs text-sf-text-secondary transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-sf-dark-700 hover:bg-sf-dark-600 rounded-sm text-xs text-sf-text-secondary transition-colors"
               >
                 <FolderPlus className="w-3 h-3" />
                 New Folder
@@ -2319,7 +2319,7 @@ function AssetsPanel({ isActive = true }) {
                   setSelectedSequenceId(null)
                   setCurrentFolderId(currentFolder?.parentId || null)
                 }}
-                className="aspect-video bg-sf-dark-800 border border-sf-dark-600 rounded flex flex-col items-center justify-center hover:border-sf-dark-500 transition-colors"
+                className="aspect-video bg-sf-dark-800 border border-sf-dark-600 rounded-sm flex flex-col items-center justify-center hover:border-sf-dark-500 transition-colors"
               >
                 <ChevronLeft className={`${sizeConfig.iconSize} text-sf-text-muted mb-1`} />
                 <span className={`${sizeConfig.nameSize} text-sf-text-muted`}>Back</span>
@@ -2343,12 +2343,12 @@ function AssetsPanel({ isActive = true }) {
                   }`}
                   style={folder.color ? { borderLeftWidth: '4px', borderLeftColor: folder.color } : {}}
                 >
-                  <div className="aspect-video bg-gradient-to-b from-sf-dark-700/25 to-sf-dark-900/75 flex items-center justify-center relative">
+                  <div className="aspect-video bg-linear-to-b from-sf-dark-700/25 to-sf-dark-900/75 flex items-center justify-center relative">
                     <FolderOpen className={`${folderTileIconSize} text-sf-accent/80`} strokeWidth={1.6} />
                     <button
                       type="button"
                       onClick={(e) => startFolderEditing(e, folder)}
-                      className="absolute top-1 right-1 p-0.5 rounded bg-sf-dark-900/70 opacity-0 group-hover:opacity-100 hover:bg-sf-dark-700 transition-opacity"
+                      className="absolute top-1 right-1 p-0.5 rounded-sm bg-sf-dark-900/70 opacity-0 group-hover:opacity-100 hover:bg-sf-dark-700 transition-opacity"
                       title="Rename folder"
                     >
                       <Edit3 className="w-2.5 h-2.5 text-sf-text-muted" />
@@ -2363,7 +2363,7 @@ function AssetsPanel({ isActive = true }) {
                           onChange={(e) => setEditName(e.target.value)}
                           onBlur={saveEdit}
                           autoFocus
-                          className="w-full bg-sf-dark-700 border border-sf-accent rounded px-1 py-0.5 text-[10px] text-sf-text-primary text-center focus:outline-none"
+                          className="w-full bg-sf-dark-700 border border-sf-accent rounded-sm px-1 py-0.5 text-[10px] text-sf-text-primary text-center focus:outline-hidden"
                         />
                       </form>
                     ) : (
@@ -2435,7 +2435,7 @@ function AssetsPanel({ isActive = true }) {
                     {/* Stitched-sequence badge - only for ComfyUI auto-imported frame sequences */}
                     {asset.sequenceSource?.kind === 'comfy-stitched' && (
                       <div
-                        className={`absolute top-0.5 right-0.5 px-1 py-0.5 rounded ${sizeConfig.badgeSize} text-white font-medium bg-sf-accent/80`}
+                        className={`absolute top-0.5 right-0.5 px-1 py-0.5 rounded-sm ${sizeConfig.badgeSize} text-white font-medium bg-sf-accent/80`}
                         title={`Stitched from ${asset.sequenceSource.frameCount} frames at ${asset.sequenceSource.fps} fps (right-click to unstitch)`}
                       >
                         SEQ · {asset.sequenceSource.frameCount}
@@ -2444,14 +2444,14 @@ function AssetsPanel({ isActive = true }) {
 
                     {/* Sprite badge - shows if thumbnails are ready */}
                     {asset.type === 'video' && asset.poster?.url && (
-                      <div className={`absolute bottom-0.5 left-0.5 px-1 py-0.5 rounded ${sizeConfig.badgeSize} text-white font-medium bg-sf-blue/90`} title="Video poster ready">
+                      <div className={`absolute bottom-0.5 left-0.5 px-1 py-0.5 rounded-sm ${sizeConfig.badgeSize} text-white font-medium bg-sf-blue/90`} title="Video poster ready">
                         <Image className="w-2 h-2 inline-block" />
                       </div>
                     )}
                     
                     {/* Generating indicator */}
                     {asset.spriteGenerating && (
-                      <div className="absolute bottom-0.5 left-0.5 px-1 py-0.5 rounded bg-sf-dark-800/90">
+                      <div className="absolute bottom-0.5 left-0.5 px-1 py-0.5 rounded-sm bg-sf-dark-800/90">
                         <Loader2 className={`w-2 h-2 text-sf-blue animate-spin`} />
                       </div>
                     )}
@@ -2465,14 +2465,14 @@ function AssetsPanel({ isActive = true }) {
                     <div className="absolute top-0.5 right-0.5 flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                       <button
                         onClick={(e) => startEditing(e, asset)}
-                        className="p-0.5 bg-sf-dark-800/90 hover:bg-sf-dark-700 rounded"
+                        className="p-0.5 bg-sf-dark-800/90 hover:bg-sf-dark-700 rounded-sm"
                         title="Rename"
                       >
                         <Edit3 className="w-2.5 h-2.5 text-sf-text-muted" />
                       </button>
                       <button
                         onClick={(e) => handleDelete(e, asset.id)}
-                        className="p-0.5 bg-sf-dark-800/90 hover:bg-sf-error rounded"
+                        className="p-0.5 bg-sf-dark-800/90 hover:bg-sf-error rounded-sm"
                         title="Delete"
                       >
                         <Trash2 className="w-2.5 h-2.5 text-sf-text-muted" />
@@ -2490,7 +2490,7 @@ function AssetsPanel({ isActive = true }) {
                           onChange={(e) => setEditName(e.target.value)}
                           onBlur={saveEdit}
                           autoFocus
-                          className={`w-full bg-sf-dark-700 border border-sf-accent rounded px-1 py-0.5 ${sizeConfig.nameSize} text-sf-text-primary focus:outline-none`}
+                          className={`w-full bg-sf-dark-700 border border-sf-accent rounded-sm px-1 py-0.5 ${sizeConfig.nameSize} text-sf-text-primary focus:outline-hidden`}
                         />
                       </form>
                     ) : (
@@ -2510,7 +2510,7 @@ function AssetsPanel({ isActive = true }) {
             <button
               onClick={openFilePicker}
               disabled={!currentProjectHandle || isImporting}
-              className="aspect-video border-2 border-dashed border-sf-dark-600 rounded flex items-center justify-center hover:border-sf-accent disabled:opacity-50 cursor-pointer transition-colors"
+              className="aspect-video border-2 border-dashed border-sf-dark-600 rounded-sm flex items-center justify-center hover:border-sf-accent disabled:opacity-50 cursor-pointer transition-colors"
             >
               <div className="text-center">
                 {isImporting ? (
@@ -2537,7 +2537,7 @@ function AssetsPanel({ isActive = true }) {
                   setSelectedSequenceId(null)
                   setCurrentFolderId(currentFolder?.parentId || null)
                 }}
-                className="w-full flex items-center gap-2 p-1.5 rounded hover:bg-sf-dark-800 transition-colors flex-shrink-0"
+                className="w-full flex items-center gap-2 p-1.5 rounded-sm hover:bg-sf-dark-800 transition-colors shrink-0"
               >
                 <ChevronLeft className="w-3.5 h-3.5 text-sf-text-muted" />
                 <span className="text-[11px] text-sf-text-muted">Back</span>
@@ -2545,18 +2545,18 @@ function AssetsPanel({ isActive = true }) {
             )}
 
             {/* Column headers - sortable */}
-            <div className={`grid ${listDetailsGridColumns} gap-1 px-1.5 py-1 border-b border-sf-dark-700 flex-shrink-0 text-[10px] text-sf-text-muted font-medium`}>
+            <div className={`grid ${listDetailsGridColumns} gap-1 px-1.5 py-1 border-b border-sf-dark-700 shrink-0 text-[10px] text-sf-text-muted font-medium`}>
               <button type="button" onClick={() => setListSort('name')} className="text-left hover:text-sf-text-primary flex items-center gap-0.5 truncate">
-                Name {listSortBy.by === 'name' ? (listSortBy.dir === 'asc' ? <ArrowUp className="w-3 h-3 flex-shrink-0" /> : <ArrowDown className="w-3 h-3 flex-shrink-0" />) : <ArrowUpDown className="w-3 h-3 flex-shrink-0 opacity-50" />}
+                Name {listSortBy.by === 'name' ? (listSortBy.dir === 'asc' ? <ArrowUp className="w-3 h-3 shrink-0" /> : <ArrowDown className="w-3 h-3 shrink-0" />) : <ArrowUpDown className="w-3 h-3 shrink-0 opacity-50" />}
               </button>
               <button type="button" onClick={() => setListSort('type')} className="text-left hover:text-sf-text-primary flex items-center gap-0.5">
-                Type {listSortBy.by === 'type' ? (listSortBy.dir === 'asc' ? <ArrowUp className="w-3 h-3 flex-shrink-0" /> : <ArrowDown className="w-3 h-3 flex-shrink-0" />) : <ArrowUpDown className="w-3 h-3 flex-shrink-0 opacity-50" />}
+                Type {listSortBy.by === 'type' ? (listSortBy.dir === 'asc' ? <ArrowUp className="w-3 h-3 shrink-0" /> : <ArrowDown className="w-3 h-3 shrink-0" />) : <ArrowUpDown className="w-3 h-3 shrink-0 opacity-50" />}
               </button>
               <button type="button" onClick={() => setListSort('source')} className="text-left hover:text-sf-text-primary flex items-center gap-0.5">
-                Source {listSortBy.by === 'source' ? (listSortBy.dir === 'asc' ? <ArrowUp className="w-3 h-3 flex-shrink-0" /> : <ArrowDown className="w-3 h-3 flex-shrink-0" />) : <ArrowUpDown className="w-3 h-3 flex-shrink-0 opacity-50" />}
+                Source {listSortBy.by === 'source' ? (listSortBy.dir === 'asc' ? <ArrowUp className="w-3 h-3 shrink-0" /> : <ArrowDown className="w-3 h-3 shrink-0" />) : <ArrowUpDown className="w-3 h-3 shrink-0 opacity-50" />}
               </button>
               <button type="button" onClick={() => setListSort('date')} className="text-left hover:text-sf-text-primary flex items-center gap-0.5">
-                Date {listSortBy.by === 'date' ? (listSortBy.dir === 'asc' ? <ArrowUp className="w-3 h-3 flex-shrink-0" /> : <ArrowDown className="w-3 h-3 flex-shrink-0" />) : <ArrowUpDown className="w-3 h-3 flex-shrink-0 opacity-50" />}
+                Date {listSortBy.by === 'date' ? (listSortBy.dir === 'asc' ? <ArrowUp className="w-3 h-3 shrink-0" /> : <ArrowDown className="w-3 h-3 shrink-0" />) : <ArrowUpDown className="w-3 h-3 shrink-0 opacity-50" />}
               </button>
               <span className="w-7" aria-hidden />
             </div>
@@ -2597,7 +2597,7 @@ function AssetsPanel({ isActive = true }) {
                 >
                   {/* Name + thumbnail */}
                   <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-7 h-7 rounded overflow-hidden bg-sf-dark-700 flex-shrink-0 flex items-center justify-center">
+                    <div className="w-7 h-7 rounded-sm overflow-hidden bg-sf-dark-700 shrink-0 flex items-center justify-center">
                       <VideoAssetThumbnail
                         key={asset.poster?.url || asset.sprite?.url || asset.id}
                         asset={asset}
@@ -2620,7 +2620,7 @@ function AssetsPanel({ isActive = true }) {
                           onChange={(e) => setEditName(e.target.value)}
                           onBlur={saveEdit}
                           autoFocus
-                          className="w-full bg-sf-dark-700 border border-sf-accent rounded px-1 py-0.5 text-[10px] text-sf-text-primary focus:outline-none"
+                          className="w-full bg-sf-dark-700 border border-sf-accent rounded-sm px-1 py-0.5 text-[10px] text-sf-text-primary focus:outline-hidden"
                         />
                       </form>
                     ) : (
@@ -2628,11 +2628,11 @@ function AssetsPanel({ isActive = true }) {
                     )}
                   </div>
                   <span className="text-[10px] text-sf-text-muted truncate">{getAssetTypeLabel(asset)}</span>
-                  <span className={`text-[9px] font-medium px-1 py-0.5 rounded ${asset.isImported ? 'bg-sf-dark-700 text-sf-text-secondary' : 'bg-sf-accent/90 text-white'}`}>{getAssetSource(asset)}</span>
+                  <span className={`text-[9px] font-medium px-1 py-0.5 rounded-sm ${asset.isImported ? 'bg-sf-dark-700 text-sf-text-secondary' : 'bg-sf-accent/90 text-white'}`}>{getAssetSource(asset)}</span>
                   <span className="text-[10px] text-sf-text-muted truncate" title={asset.createdAt}>{formatTime(asset.createdAt)}</span>
                   <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button onClick={(e) => startEditing(e, asset)} className="p-0.5 hover:bg-sf-dark-700 rounded" title="Rename"><Edit3 className="w-2.5 h-2.5 text-sf-text-muted" /></button>
-                    <button onClick={(e) => handleDelete(e, asset.id)} className="p-0.5 hover:bg-sf-error rounded" title="Delete"><Trash2 className="w-2.5 h-2.5 text-sf-text-muted" /></button>
+                    <button onClick={(e) => startEditing(e, asset)} className="p-0.5 hover:bg-sf-dark-700 rounded-sm" title="Rename"><Edit3 className="w-2.5 h-2.5 text-sf-text-muted" /></button>
+                    <button onClick={(e) => handleDelete(e, asset.id)} className="p-0.5 hover:bg-sf-error rounded-sm" title="Delete"><Trash2 className="w-2.5 h-2.5 text-sf-text-muted" /></button>
                   </div>
                 </div>
               )
@@ -2668,14 +2668,14 @@ function AssetsPanel({ isActive = true }) {
       {/* Asset drag thumbnail: shown only while cursor remains over Assets panel */}
       {dragPreviewAsset && assetDragPreview && (
         <div
-          className="fixed z-[70] pointer-events-none bg-sf-dark-800/95 border border-sf-dark-500 rounded-md shadow-lg px-2 py-1.5 max-w-[220px]"
+          className="fixed z-70 pointer-events-none bg-sf-dark-800/95 border border-sf-dark-500 rounded-md shadow-lg px-2 py-1.5 max-w-[220px]"
           style={{
             left: assetDragPreview.clientX + 14,
             top: assetDragPreview.clientY + 14,
           }}
         >
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-10 h-7 rounded overflow-hidden bg-sf-dark-700 flex-shrink-0 flex items-center justify-center">
+            <div className="w-10 h-7 rounded-sm overflow-hidden bg-sf-dark-700 shrink-0 flex items-center justify-center">
               {DragPreviewIcon && (
                 <VideoAssetThumbnail
                   key={dragPreviewAsset.poster?.url || dragPreviewAsset.sprite?.url || dragPreviewAsset.id}
@@ -2720,7 +2720,7 @@ function AssetsPanel({ isActive = true }) {
                       setFolderColor(contextMenu.folderId, c)
                       setContextMenu(null)
                     }}
-                    className={`w-5 h-5 rounded border-2 flex-shrink-0 flex items-center justify-center ${(folders?.find(f => f.id === contextMenu.folderId)?.color ?? null) === c ? 'border-white scale-110' : 'border-sf-dark-600 hover:border-sf-dark-500'} ${!c ? 'bg-sf-dark-600' : ''}`}
+                    className={`w-5 h-5 rounded-sm border-2 shrink-0 flex items-center justify-center ${(folders?.find(f => f.id === contextMenu.folderId)?.color ?? null) === c ? 'border-white scale-110' : 'border-sf-dark-600 hover:border-sf-dark-500'} ${!c ? 'bg-sf-dark-600' : ''}`}
                     style={c ? { backgroundColor: c } : {}}
                     title={c ? c : 'None'}
                   >
@@ -2780,7 +2780,7 @@ function AssetsPanel({ isActive = true }) {
                             setTimelineColor(timeline.id, c)
                             setContextMenu(null)
                           }}
-                          className={`w-5 h-5 rounded border-2 flex-shrink-0 flex items-center justify-center ${(timeline.color ?? null) === c ? 'border-white scale-110' : 'border-sf-dark-600 hover:border-sf-dark-500'} ${!c ? 'bg-sf-dark-600' : ''}`}
+                          className={`w-5 h-5 rounded-sm border-2 shrink-0 flex items-center justify-center ${(timeline.color ?? null) === c ? 'border-white scale-110' : 'border-sf-dark-600 hover:border-sf-dark-500'} ${!c ? 'bg-sf-dark-600' : ''}`}
                           style={c ? { backgroundColor: c } : {}}
                           title={c ? c : 'None'}
                         >
@@ -3089,7 +3089,7 @@ function AssetsPanel({ isActive = true }) {
                   setAssetColor(contextMenu.assetId, c)
                   setContextMenu(null)
                 }}
-                className={`w-5 h-5 rounded border-2 flex-shrink-0 flex items-center justify-center ${(assets.find(a => a.id === contextMenu.assetId)?.color ?? null) === c ? 'border-white scale-110' : 'border-sf-dark-600 hover:border-sf-dark-500'} ${!c ? 'bg-sf-dark-600' : ''}`}
+                className={`w-5 h-5 rounded-sm border-2 shrink-0 flex items-center justify-center ${(assets.find(a => a.id === contextMenu.assetId)?.color ?? null) === c ? 'border-white scale-110' : 'border-sf-dark-600 hover:border-sf-dark-500'} ${!c ? 'bg-sf-dark-600' : ''}`}
                 style={c ? { backgroundColor: c } : {}}
                 title={c ? c : 'None'}
               >
@@ -3233,7 +3233,7 @@ function AssetsPanel({ isActive = true }) {
         {viewMode === 'list' && (
           <button
             onClick={() => setShowNewFolderInput(true)}
-            className="p-0.5 hover:bg-sf-dark-700 rounded transition-colors"
+            className="p-0.5 hover:bg-sf-dark-700 rounded-sm transition-colors"
             title="New Folder"
           >
             <FolderPlus className="w-3 h-3 text-sf-text-muted" />

@@ -197,7 +197,7 @@ export default function AudioVolumeEnvelope({ clip, track, width, height, fps })
     data-audio-envelope-editor="true"
     aria-label="Audio volume envelope"
     viewBox={`0 0 ${Math.max(1, width)} ${Math.max(1, height)}`}
-    className={`absolute inset-0 h-full w-full overflow-hidden ${enabled ? 'z-[25]' : 'z-[15]'}`}
+    className={`absolute inset-0 h-full w-full overflow-hidden ${enabled ? 'z-25' : 'z-15'}`}
     style={{ pointerEvents: 'none' }}
     onMouseDown={event => event.stopPropagation()}
     onClick={event => event.stopPropagation()}
@@ -306,7 +306,7 @@ export function AudioVolumeEnvelopeInspector({ clip, track, fps }) {
         onClick={() => { if (applyEnvelope(clip, { version: 1, offsetSeconds: 0, points: [] })) selectPoint(clip.id, null) }}>Clear envelope</button>
     </div>
     <button type="button" data-testid="audio-envelope-edit" aria-pressed={enabled} disabled={Boolean(reason)}
-      className={`rounded border px-2 py-1 text-[11px] disabled:opacity-40 ${enabled ? 'border-sf-accent bg-sf-accent/15 text-sf-accent' : 'border-sf-dark-600 text-sf-text-secondary hover:bg-sf-dark-700'}`}
+      className={`rounded-sm border px-2 py-1 text-[11px] disabled:opacity-40 ${enabled ? 'border-sf-accent bg-sf-accent/15 text-sf-accent' : 'border-sf-dark-600 text-sf-text-secondary hover:bg-sf-dark-700'}`}
       onClick={event => {
         if (enabled) { resetAudioVolumeEnvelopeEditor(); event.currentTarget.blur() }
         else useEnvelopeEditor.setState({ clipId: clip.id, pointId: visible[0]?.id || null, enabled: true, status: '' })
@@ -319,7 +319,7 @@ export function AudioVolumeEnvelopeInspector({ clip, track, fps }) {
     {enabled && <>
       <button type="button" data-testid="audio-envelope-add" disabled={Boolean(reason) || editor.dragging || !playheadInClip}
         title={playheadInClip ? 'Add a volume point at the timeline playhead' : 'Move the playhead inside this clip first'}
-        className="rounded border border-sf-dark-600 px-2 py-1 text-[10px] text-sf-text-secondary hover:bg-sf-dark-700 disabled:opacity-40"
+        className="rounded-sm border border-sf-dark-600 px-2 py-1 text-[10px] text-sf-text-secondary hover:bg-sf-dark-700 disabled:opacity-40"
         onClick={() => {
           const localTime = useTimelineStore.getState().playheadPosition - clip.startTime
           if (localTime >= 0 && localTime <= clip.duration) addPoint(clip, localTime, fps)
@@ -336,7 +336,7 @@ export function AudioVolumeEnvelopeInspector({ clip, track, fps }) {
                 setTimeInput(event.target.value)
               }}
               onBlur={() => commitField('time')} onKeyDown={onFieldKeyDown}
-              className="mt-1 w-full min-w-0 rounded border border-sf-dark-600 bg-sf-dark-700 px-2 py-1 text-xs text-sf-text-primary" />
+              className="mt-1 w-full min-w-0 rounded-sm border border-sf-dark-600 bg-sf-dark-700 px-2 py-1 text-xs text-sf-text-primary" />
           </label>
           <label className="min-w-0 text-[10px] text-sf-text-muted">Level (dB)
             <input data-testid="audio-envelope-db" aria-label="Volume point level (dB)" type="number" min={AUDIO_VOLUME_ENVELOPE_MIN_DB} max={AUDIO_VOLUME_ENVELOPE_MAX_DB} step="0.1"
@@ -347,7 +347,7 @@ export function AudioVolumeEnvelopeInspector({ clip, track, fps }) {
                 setDbInput(event.target.value)
               }}
               onBlur={() => commitField('db')} onKeyDown={onFieldKeyDown}
-              className="mt-1 w-full min-w-0 rounded border border-sf-dark-600 bg-sf-dark-700 px-2 py-1 text-xs text-sf-text-primary" />
+              className="mt-1 w-full min-w-0 rounded-sm border border-sf-dark-600 bg-sf-dark-700 px-2 py-1 text-xs text-sf-text-primary" />
           </label>
         </div>
         <button type="button" data-testid="audio-envelope-delete" disabled={Boolean(reason) || editor.dragging}
@@ -356,6 +356,6 @@ export function AudioVolumeEnvelopeInspector({ clip, track, fps }) {
       </> : <p className="text-[10px] text-sf-text-muted">Select a point to edit its exact time and level.</p>}
     </>}
     {envelope.points.length > visible.length && <p className="text-[10px] text-sf-text-muted">{envelope.points.length - visible.length} point(s) outside the current trim are preserved.</p>}
-    <p data-testid="audio-envelope-status" role="status" aria-live="polite" className="break-words text-[10px] text-sf-error">{reason || (editor.clipId === clip.id ? editor.status : '')}</p>
+    <p data-testid="audio-envelope-status" role="status" aria-live="polite" className="wrap-break-word text-[10px] text-sf-error">{reason || (editor.clipId === clip.id ? editor.status : '')}</p>
   </section>
 }

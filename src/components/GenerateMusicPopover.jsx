@@ -264,7 +264,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
         </span>
         <button
           onClick={onClose}
-          className="rounded p-0.5 text-sf-text-muted hover:bg-sf-dark-600 hover:text-sf-text-primary"
+          className="rounded-sm p-0.5 text-sf-text-muted hover:bg-sf-dark-600 hover:text-sf-text-primary"
           aria-label="Close music generator"
         >
           <X className="h-3.5 w-3.5" />
@@ -277,7 +277,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
         onChange={(event) => setMusicField('engine', event.target.value)}
         data-testid="music-engine"
         aria-label="Music engine"
-        className="mb-1 w-full rounded border border-sf-dark-600 bg-sf-dark-900 px-1 py-1 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none"
+        className="mb-1 w-full rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-1 py-1 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
       >
         {MUSIC_ENGINES.map((option) => (
           <option key={option.id} value={option.id}>{option.label}</option>
@@ -298,7 +298,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
           onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); writeSong() } }}
           placeholder="What is the scene? e.g. lovers part at a rainy bus stop"
           aria-label="Song brief"
-          className="min-w-0 flex-1 rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none"
+          className="min-w-0 flex-1 rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
         />
         <button
           type="button"
@@ -306,7 +306,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
           onClick={writeSong}
           disabled={songStatus.busy || !songBrief.trim()}
           title="Write title, style tags, BPM, key and lyrics with the Assistant model"
-          className="inline-flex items-center gap-1 rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1 text-[10px] text-sf-text-primary hover:bg-sf-dark-700 disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1 text-[10px] text-sf-text-primary hover:bg-sf-dark-700 disabled:opacity-40"
         >
           {songStatus.busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Wand2 className="h-3 w-3" />}
           Write
@@ -320,7 +320,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
         onChange={(event) => setMusicField('tags', event.target.value)}
         rows={2}
         placeholder="genre, mood, instruments, tempo — e.g. warm lo-fi hip hop, mellow keys, 85 bpm"
-        className="mb-2 w-full resize-none rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none"
+        className="mb-2 w-full resize-none rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
       />
 
       {engineInfo.lyrics === 'optional' && (
@@ -344,7 +344,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
             onChange={(event) => setMusicField('lyrics', event.target.value)}
             rows={4}
             placeholder={'[verse]\nNeon rivers running through the night\n[chorus]\nWe glow, we glow...'}
-            className="mb-2 w-full resize-none rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none"
+            className="mb-2 w-full resize-none rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
           />
         </>
       )}
@@ -359,7 +359,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
             min={engine === 'ace-step' ? MUSIC_DURATION_MIN : engineInfo.minDuration}
             max={engine === 'ace-step' ? MUSIC_DURATION_MAX : engineInfo.maxDuration}
             onCommit={(next) => setMusicField('durationSeconds', next)}
-            className="w-full rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none"
+            className="w-full rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
           />
         </div>
         <div>
@@ -369,7 +369,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
             min={1}
             max={MUSIC_VARIATIONS_MAX}
             onCommit={(next) => setMusicField('variations', next)}
-            className="w-full rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none"
+            className="w-full rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
           />
         </div>
       </div>
@@ -383,7 +383,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
             min={MUSIC_BPM_MIN}
             max={MUSIC_BPM_MAX}
             onCommit={(next) => setMusicField('bpm', next)}
-            className="w-full rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none"
+            className="w-full rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
           />
         </div>
         <div>
@@ -391,7 +391,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
           <select
             value={keyScale}
             onChange={(event) => setMusicField('keyScale', event.target.value)}
-            className="w-full rounded border border-sf-dark-600 bg-sf-dark-900 px-1 py-1 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none"
+            className="w-full rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-1 py-1 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
           >
             {MUSIC_KEY_SCALES.map((scale) => (
               <option key={scale} value={scale}>{scale}</option>
@@ -403,7 +403,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
           <select
             value={timeSignature}
             onChange={(event) => setMusicField('timeSignature', event.target.value)}
-            className="w-full rounded border border-sf-dark-600 bg-sf-dark-900 px-1 py-1 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none"
+            className="w-full rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-1 py-1 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
           >
             {MUSIC_TIME_SIGNATURES.map((sig) => (
               <option key={sig} value={sig}>{sig}/4</option>
@@ -414,7 +414,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
       )}
 
       {isConnected && modelsMissing && (
-        <div className="mb-2 rounded border border-amber-500/40 bg-amber-500/10 p-2">
+        <div className="mb-2 rounded-sm border border-amber-500/40 bg-amber-500/10 p-2">
           {setupFlow.mode === 'choose-root' ? (
             <>
               <p className="mb-1.5 text-[10px] text-amber-200/90">
@@ -422,7 +422,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
               </p>
               <button
                 onClick={setupFlow.chooseComfyFolder}
-                className="flex w-full items-center justify-center gap-1.5 rounded border border-amber-500/50 bg-amber-500/15 px-2 py-1 text-[10px] text-amber-100 hover:bg-amber-500/25"
+                className="flex w-full items-center justify-center gap-1.5 rounded-sm border border-amber-500/50 bg-amber-500/15 px-2 py-1 text-[10px] text-amber-100 hover:bg-amber-500/25"
               >
                 <FolderSearch className="h-3 w-3" />
                 Choose ComfyUI folder
@@ -441,7 +441,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
               <p className="mb-1.5 text-[10px] text-amber-200/90">Models installed. Restart ComfyUI to load them.</p>
               <button
                 onClick={setupFlow.restartNow}
-                className="flex w-full items-center justify-center gap-1.5 rounded border border-amber-500/50 bg-amber-500/15 px-2 py-1 text-[10px] text-amber-100 hover:bg-amber-500/25"
+                className="flex w-full items-center justify-center gap-1.5 rounded-sm border border-amber-500/50 bg-amber-500/15 px-2 py-1 text-[10px] text-amber-100 hover:bg-amber-500/25"
               >
                 <RotateCw className="h-3 w-3" />
                 Restart ComfyUI
@@ -459,7 +459,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
               <button
                 onClick={setupFlow.startSetup}
                 disabled={setupFlow.insufficientDiskSpace}
-                className="flex w-full items-center justify-center gap-1.5 rounded border border-amber-500/50 bg-amber-500/15 px-2 py-1 text-[10px] text-amber-100 hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-1.5 rounded-sm border border-amber-500/50 bg-amber-500/15 px-2 py-1 text-[10px] text-amber-100 hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Download className="h-3 w-3" />
                 Download model
@@ -471,14 +471,14 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
       )}
 
       {modelsInstalling && (
-        <div className="mb-2 rounded border border-sf-dark-600 bg-sf-dark-900 p-2">
+        <div className="mb-2 rounded-sm border border-sf-dark-600 bg-sf-dark-900 p-2">
           <p className="mb-1 flex items-center gap-1.5 text-[10px] text-sf-text-secondary">
             <Loader2 className="h-3 w-3 animate-spin" />
             {setupFlow.progress.currentLabel
               ? `Downloading ${setupFlow.progress.currentLabel}...`
               : 'Installing music model...'}
           </p>
-          <div className="h-1 w-full overflow-hidden rounded bg-sf-dark-700">
+          <div className="h-1 w-full overflow-hidden rounded-sm bg-sf-dark-700">
             <div
               className="h-full bg-sf-accent transition-all"
               style={{ width: `${setupFlow.progress.overallPercent || 0}%` }}
@@ -488,7 +488,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
       )}
 
       {confirmingCloud && (
-        <div className="mb-2 rounded border border-amber-500/40 bg-amber-500/10 p-2 text-[10px] text-amber-100" role="alert">
+        <div className="mb-2 rounded-sm border border-amber-500/40 bg-amber-500/10 p-2 text-[10px] text-amber-100" role="alert">
           This queues {variations} paid run{variations > 1 ? 's' : ''} of {engineInfo.label} on Comfy Cloud. Each run is billed by GPU time, so the total is only known afterwards.
           <button type="button" onClick={() => setConfirmingCloud(false)} className="ml-1 underline hover:text-amber-50">Cancel</button>
         </div>
@@ -501,7 +501,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
         onClick={handleGenerate}
         data-testid="music-generate"
         disabled={isQueueing || !requestCheck.ok || (isConnected && modelsMissing) || modelsInstalling}
-        className="mb-2 flex w-full items-center justify-center gap-1.5 rounded bg-sf-accent/90 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-sf-accent disabled:cursor-not-allowed disabled:opacity-50"
+        className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-sm bg-sf-accent/90 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-sf-accent disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isQueueing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Music className="h-3.5 w-3.5" />}
         {isQueueing
@@ -517,7 +517,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
           onClick={() => openAiSites({ siteId: 'suno', kind: 'audio', songMode: 'custom', prompt: tags, lyrics: instrumental ? '' : lyrics, instrumental })}
           data-testid="music-open-suno"
           title="Opens Suno in your browser with this style and these lyrics filled in. Uses your own Suno account."
-          className="mb-2 flex w-full items-center justify-center gap-1.5 rounded border border-sf-dark-600 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:border-sf-accent/60 hover:text-sf-text-primary"
+          className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:border-sf-accent/60 hover:text-sf-text-primary"
         >
           <ExternalLink className="h-3.5 w-3.5" />
           Make it on Suno instead
@@ -536,7 +536,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
             </p>
           )}
           {jobs.map((job) => (
-            <div key={job.promptId} className="rounded border border-sf-dark-700 bg-sf-dark-900 px-2 py-1.5">
+            <div key={job.promptId} className="rounded-sm border border-sf-dark-700 bg-sf-dark-900 px-2 py-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="truncate text-[10px] text-sf-text-secondary" title={job.tags}>
                   Seed {job.seed} — {job.durationSeconds}s
@@ -563,7 +563,7 @@ export default function GenerateMusicPopover({ onClose, anchorRect = null }) {
                     )}
                     <button
                       onClick={() => handleAddToTimeline(assetId)}
-                      className="flex w-full items-center justify-center gap-1 rounded border border-sf-accent/50 bg-sf-accent/15 px-2 py-1 text-[10px] text-sf-accent transition-colors hover:bg-sf-accent/25"
+                      className="flex w-full items-center justify-center gap-1 rounded-sm border border-sf-accent/50 bg-sf-accent/15 px-2 py-1 text-[10px] text-sf-accent transition-colors hover:bg-sf-accent/25"
                     >
                       <Plus className="h-3 w-3" />
                       Add at {hasRange ? 'range start' : 'playhead'} ({dropTime.toFixed(1)}s)

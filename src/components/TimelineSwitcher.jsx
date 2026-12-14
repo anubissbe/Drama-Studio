@@ -159,7 +159,7 @@ function TimelineSwitcher() {
                     : 'hover:bg-sf-dark-700 border-l-2 border-transparent'
                 }`}
               >
-                <Film className={`w-3.5 h-3.5 flex-shrink-0 ${
+                <Film className={`w-3.5 h-3.5 shrink-0 ${
                   timeline.id === currentTimelineId ? 'text-sf-accent' : 'text-sf-text-muted'
                 }`} />
                 
@@ -171,12 +171,12 @@ function TimelineSwitcher() {
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
                       onKeyDown={handleKeyDown}
-                      className="flex-1 min-w-0 bg-sf-dark-700 border border-sf-accent rounded px-1.5 py-0.5 text-xs text-sf-text-primary focus:outline-none"
+                      className="flex-1 min-w-0 bg-sf-dark-700 border border-sf-accent rounded-sm px-1.5 py-0.5 text-xs text-sf-text-primary focus:outline-hidden"
                     />
                     <button
                       type="button"
                       onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleSaveRename(e); }}
-                      className="p-0.5 hover:bg-sf-dark-600 rounded flex-shrink-0"
+                      className="p-0.5 hover:bg-sf-dark-600 rounded-sm shrink-0"
                       title={t('timelineSwitcher.saveName')}
                     >
                       <Check className="w-3 h-3 text-sf-success" />
@@ -184,7 +184,7 @@ function TimelineSwitcher() {
                     <button
                       type="button"
                       onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleCancelRename(e); }}
-                      className="p-0.5 hover:bg-sf-dark-600 rounded flex-shrink-0"
+                      className="p-0.5 hover:bg-sf-dark-600 rounded-sm shrink-0"
                       title={t('common.cancel')}
                     >
                       <X className="w-3 h-3 text-sf-text-muted" />
@@ -212,7 +212,7 @@ function TimelineSwitcher() {
                       <button
                         type="button"
                         onClick={(e) => handleStartRename(e, timeline)}
-                        className="p-1 hover:bg-sf-dark-600 rounded"
+                        className="p-1 hover:bg-sf-dark-600 rounded-sm"
                         title={t('timelineSwitcher.rename')}
                       >
                         <Edit3 className="w-3 h-3 text-sf-text-muted" />
@@ -220,7 +220,7 @@ function TimelineSwitcher() {
                       <button
                         type="button"
                         onClick={(e) => handleDuplicateTimeline(e, timeline.id)}
-                        className="p-1 hover:bg-sf-dark-600 rounded"
+                        className="p-1 hover:bg-sf-dark-600 rounded-sm"
                         title={t('timelineSwitcher.duplicate')}
                       >
                         <Copy className="w-3 h-3 text-sf-text-muted" />
@@ -229,7 +229,7 @@ function TimelineSwitcher() {
                         <button
                           type="button"
                           onClick={(e) => handleDeleteTimeline(e, timeline.id)}
-                          className="p-1 hover:bg-sf-error/20 rounded"
+                          className="p-1 hover:bg-sf-error/20 rounded-sm"
                           title={t('timelineSwitcher.delete')}
                         >
                           <Trash2 className="w-3 h-3 text-sf-text-muted hover:text-sf-error" />

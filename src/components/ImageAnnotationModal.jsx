@@ -373,7 +373,7 @@ export default function ImageAnnotationModal({
       >
         <div className="flex items-center justify-between px-4 py-2 border-b border-sf-dark-700">
           <h3 className="text-sm font-medium text-sf-text-primary">Annotate reference image</h3>
-          <button onClick={onClose} className="p-1 rounded hover:bg-sf-dark-700 text-sf-text-muted">
+          <button onClick={onClose} className="p-1 rounded-sm hover:bg-sf-dark-700 text-sf-text-muted">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -390,7 +390,7 @@ export default function ImageAnnotationModal({
               setTextInput(null)
               setSelectedId(null)
             }}
-            className="bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+            className="bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
           >
             <option value="__current__">Current input</option>
             {otherImageAssets.filter(a => a.url && a.url !== initialImageUrl).map(a => (
@@ -404,7 +404,7 @@ export default function ImageAnnotationModal({
                 key={c}
                 type="button"
                 onClick={() => setCurrentColor(c)}
-                className={`w-5 h-5 rounded border-2 ${currentColor === c ? 'border-white scale-110' : 'border-sf-dark-600'}`}
+                className={`w-5 h-5 rounded-sm border-2 ${currentColor === c ? 'border-white scale-110' : 'border-sf-dark-600'}`}
                 style={{ backgroundColor: c }}
                 title={c}
               />
@@ -415,7 +415,7 @@ export default function ImageAnnotationModal({
             <button
               key={t}
               onClick={() => setTool(t)}
-              className={`p-1.5 rounded ${tool === t ? 'bg-sf-accent text-white' : 'bg-sf-dark-700 text-sf-text-muted hover:bg-sf-dark-600'}`}
+              className={`p-1.5 rounded-sm ${tool === t ? 'bg-sf-accent text-white' : 'bg-sf-dark-700 text-sf-text-muted hover:bg-sf-dark-600'}`}
               title={t === 'rect' ? 'Rectangle' : t === 'freehand' ? 'Freehand' : t === 'circle' ? 'Circle' : 'Text'}
             >
               {t === 'circle' && <Circle className="w-4 h-4" />}
@@ -425,12 +425,12 @@ export default function ImageAnnotationModal({
             </button>
           ))}
           {shapes.length > 0 && (
-            <button onClick={clearAnnotations} className="p-1.5 rounded bg-sf-dark-700 text-sf-text-muted hover:bg-sf-dark-600" title="Clear all">
+            <button onClick={clearAnnotations} className="p-1.5 rounded-sm bg-sf-dark-700 text-sf-text-muted hover:bg-sf-dark-600" title="Clear all">
               <Trash2 className="w-4 h-4" />
             </button>
           )}
           {selectedId && (
-            <button onClick={deleteSelected} className="text-xs text-sf-error hover:bg-sf-dark-700 px-2 py-1 rounded">Delete selected</button>
+            <button onClick={deleteSelected} className="text-xs text-sf-error hover:bg-sf-dark-700 px-2 py-1 rounded-sm">Delete selected</button>
           )}
         </div>
 
@@ -476,10 +476,10 @@ export default function ImageAnnotationModal({
               value={textInput?.value ?? ''}
               onChange={e => setTextInput(prev => ({ ...prev, value: e.target.value }))}
               onKeyDown={e => { if (e.key === 'Enter') commitText(textInput?.value); if (e.key === 'Escape') setTextInput(null) }}
-              className="bg-sf-dark-900 border border-sf-dark-600 rounded px-2 py-1 text-sm text-sf-text-primary w-56"
+              className="bg-sf-dark-900 border border-sf-dark-600 rounded-sm px-2 py-1 text-sm text-sf-text-primary w-56"
               autoFocus
             />
-            <button onClick={() => commitText(textInput?.value)} className="text-xs bg-sf-accent text-white px-2 py-1 rounded">Add</button>
+            <button onClick={() => commitText(textInput?.value)} className="text-xs bg-sf-accent text-white px-2 py-1 rounded-sm">Add</button>
             <button onClick={() => setTextInput(null)} className="text-xs text-sf-text-muted">Cancel</button>
           </div>
         )}

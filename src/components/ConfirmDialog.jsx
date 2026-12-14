@@ -24,7 +24,7 @@ export default function ConfirmDialog({
     : 'bg-sf-accent hover:bg-sf-accent-hover text-white'
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70" onClick={onCancel}>
+    <div className="fixed inset-0 z-90 flex items-center justify-center bg-black/70" onClick={onCancel}>
       <div
         className="w-full max-w-md mx-4 rounded-xl border border-sf-dark-600 bg-sf-dark-900 shadow-xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
@@ -34,7 +34,7 @@ export default function ConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="p-1 rounded hover:bg-sf-dark-700 text-sf-text-muted"
+            className="p-1 rounded-sm hover:bg-sf-dark-700 text-sf-text-muted"
             title={t('common.close')}
           >
             <X className="w-4 h-4" />
@@ -48,14 +48,14 @@ export default function ConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="px-3 py-1.5 rounded bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary text-xs"
+            className="px-3 py-1.5 rounded-sm bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary text-xs"
           >
             {resolvedCancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className={`px-3 py-1.5 rounded text-xs ${confirmToneClass}`}
+            className={`px-3 py-1.5 rounded-sm text-xs ${confirmToneClass}`}
           >
             {resolvedConfirmLabel}
           </button>

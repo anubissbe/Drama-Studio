@@ -9,7 +9,7 @@ import { CAST_ANGLES, createCastId, normalizeClipCastTags, normalizeSceneKey } f
 import { useI18n } from '../../i18n/I18nContext'
 
 const ANCHOR_OUTPUT_SIZE = 1024
-const inputClass = 'w-full rounded-md border border-sf-dark-600 bg-sf-dark-900 px-2.5 py-1.5 text-xs text-sf-text-primary placeholder:text-sf-text-muted focus:border-sf-accent-muted focus:outline-none'
+const inputClass = 'w-full rounded-md border border-sf-dark-600 bg-sf-dark-900 px-2.5 py-1.5 text-xs text-sf-text-primary placeholder:text-sf-text-muted focus:border-sf-accent-muted focus:outline-hidden'
 const labelClass = 'mb-1 block font-mono text-[10px] uppercase tracking-[0.12em] text-sf-text-muted'
 const ghostButton = 'inline-flex items-center gap-1.5 rounded-md border border-sf-dark-500 bg-sf-dark-800 px-2.5 py-1 text-[11px] text-sf-text-secondary transition-colors hover:border-sf-dark-400 hover:text-sf-text-primary disabled:opacity-50'
 
@@ -141,7 +141,7 @@ function CropDialog({ file, onCancel, onConfirm }) {
   } : null
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
+    <div className="fixed inset-0 z-70 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
       <div className="w-full max-w-lg rounded-xl border border-sf-dark-600 bg-sf-dark-900 p-4 shadow-2xl">
         <div className="mb-1 font-display text-sm font-bold text-sf-text-primary">{t('castLocker.crop.title')}</div>
         <div className="mb-3 text-xs text-sf-text-muted">{t('castLocker.crop.help')}</div>
@@ -364,7 +364,7 @@ function MemberEditor({ member, update, remove }) {
                     </button>
                     <button
                       type="button"
-                      className={`${ghostButton} hover:!text-sf-error`}
+                      className={`${ghostButton} hover:text-sf-error!`}
                       onClick={() => update((draft) => {
                         draft.wardrobes = draft.wardrobes.filter((item) => item.id !== wardrobe.id)
                         if (draft.defaultWardrobeId === wardrobe.id) draft.defaultWardrobeId = draft.wardrobes[0]?.id || null
@@ -420,7 +420,7 @@ function MemberEditor({ member, update, remove }) {
         )}
       </section>
 
-      <button type="button" className={`${ghostButton} hover:!text-sf-error`} onClick={remove}>
+      <button type="button" className={`${ghostButton} hover:text-sf-error!`} onClick={remove}>
         <Trash2 className="h-3 w-3" />{t('castLocker.removeMember')}
       </button>
     </div>

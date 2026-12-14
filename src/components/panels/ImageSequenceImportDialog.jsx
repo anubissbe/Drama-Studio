@@ -48,7 +48,7 @@ function ImageSequenceImportDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/55"
+      className="fixed inset-0 z-80 flex items-center justify-center bg-black/55"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !busy) onClose?.()
       }}
@@ -73,7 +73,7 @@ function ImageSequenceImportDialog({
               ? Math.min(100, Math.round((rowProgress.frame / rowProgress.totalFrames) * 100))
               : null
             return (
-              <div key={seq.displayName} className="rounded border border-sf-dark-700 bg-sf-dark-900/60 p-2.5">
+              <div key={seq.displayName} className="rounded-sm border border-sf-dark-700 bg-sf-dark-900/60 p-2.5">
                 <div className="flex items-center gap-2">
                   <Film className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
                   <span className="truncate font-mono text-xs text-sf-text-primary" title={seq.displayName}>
@@ -94,7 +94,7 @@ function ImageSequenceImportDialog({
                   </p>
                 )}
                 <div className="mt-2 flex items-center gap-2">
-                  <div className="flex items-center gap-1 rounded bg-sf-dark-900 p-1">
+                  <div className="flex items-center gap-1 rounded-sm bg-sf-dark-900 p-1">
                     <button
                       type="button"
                       disabled={busy}
@@ -139,13 +139,13 @@ function ImageSequenceImportDialog({
                         disabled={busy}
                         value={config.fps ?? defaultFps}
                         onChange={(e) => updateRow(i, { fps: e.target.value })}
-                        className="w-16 rounded border border-sf-dark-600 bg-sf-dark-900 px-1.5 py-0.5 text-right font-mono text-[11px] text-sf-text-primary focus:border-sf-accent focus:outline-none"
+                        className="w-16 rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-1.5 py-0.5 text-right font-mono text-[11px] text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
                       />
                     </label>
                   )}
                 </div>
                 {busy && (config.mode || 'sequence') === 'sequence' && (
-                  <div className="mt-2 h-1 overflow-hidden rounded bg-sf-dark-700">
+                  <div className="mt-2 h-1 overflow-hidden rounded-sm bg-sf-dark-700">
                     <div
                       className="h-full bg-sf-accent transition-[width] duration-300"
                       style={{ width: `${percent ?? 4}%` }}
@@ -169,7 +169,7 @@ function ImageSequenceImportDialog({
               type="button"
               disabled={busy}
               onClick={onClose}
-              className="rounded bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600 disabled:opacity-50"
+              className="rounded-sm bg-sf-dark-700 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:bg-sf-dark-600 disabled:opacity-50"
             >
               Cancel
             </button>
@@ -177,7 +177,7 @@ function ImageSequenceImportDialog({
               type="button"
               disabled={busy}
               onClick={handleImport}
-              className="rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-black transition-colors hover:bg-sf-accent/90 disabled:opacity-60"
+              className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-black transition-colors hover:bg-sf-accent/90 disabled:opacity-60"
             >
               {busy ? 'Importing…' : 'Import'}
             </button>

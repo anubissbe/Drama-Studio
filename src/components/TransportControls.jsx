@@ -444,7 +444,7 @@ function TransportControls() {
   const LoopIcon = currentLoopMode.icon
 
   return (
-    <div className="h-10 bg-sf-dark-900 border-b border-sf-dark-700 flex items-center px-4 flex-shrink-0">
+    <div className="h-10 bg-sf-dark-900 border-b border-sf-dark-700 flex items-center px-4 shrink-0">
       {/* Left side - Timeline Switcher + Mode indicator + I/O Points */}
       <div className="flex-1 flex items-center gap-2">
         {/* Timeline Switcher */}
@@ -454,7 +454,7 @@ function TransportControls() {
         {loopMode !== 'normal' && (
           <button
             onClick={() => setShowPlaybackMenu(true)}
-            className="flex items-center gap-1 px-2 py-0.5 bg-green-500/20 rounded text-[10px] text-green-400 hover:bg-green-500/30 transition-colors"
+            className="flex items-center gap-1 px-2 py-0.5 bg-green-500/20 rounded-sm text-[10px] text-green-400 hover:bg-green-500/30 transition-colors"
             title={`Playback: ${currentLoopMode.label} • Click to change`}
           >
             {LoopIcon && <LoopIcon className="w-3 h-3" />}
@@ -500,7 +500,7 @@ function TransportControls() {
           {(inPoint !== null || outPoint !== null) && (
             <button
               onClick={clearInOutPoints}
-              className="p-1 hover:bg-sf-dark-700 rounded text-[9px] text-sf-text-muted transition-colors"
+              className="p-1 hover:bg-sf-dark-700 rounded-sm text-[9px] text-sf-text-muted transition-colors"
               title="Clear In/Out Points (Alt+X)"
             >
               ✕
@@ -518,13 +518,13 @@ function TransportControls() {
           aria-pressed={Boolean(playAround)}
           onClick={startPlayAround}
           disabled={playDisabled}
-          className={`p-1.5 rounded transition-colors disabled:opacity-40 ${playAround ? 'bg-sf-accent/20 text-sf-accent' : 'text-sf-text-secondary hover:bg-sf-dark-700'}`}
+          className={`p-1.5 rounded-sm transition-colors disabled:opacity-40 ${playAround ? 'bg-sf-accent/20 text-sf-accent' : 'text-sf-text-secondary hover:bg-sf-dark-700'}`}
           title={`Play around edit${playAroundHotkey !== 'Not set' ? ` (${playAroundHotkey})` : ''} — 2 seconds before/after, then return. Escape cancels.`}
         ><RotateCcw className="w-4 h-4" /></button>}
         {/* Go to Start */}
         <button 
           onClick={goToStart}
-          className="p-1.5 hover:bg-sf-dark-700 rounded transition-colors"
+          className="p-1.5 hover:bg-sf-dark-700 rounded-sm transition-colors"
           disabled={!hasContent}
           title="Go to Start (Home)"
         >
@@ -534,7 +534,7 @@ function TransportControls() {
         {/* Previous Clip */}
         <button 
           onClick={previousClip}
-          className="p-1.5 hover:bg-sf-dark-700 rounded transition-colors"
+          className="p-1.5 hover:bg-sf-dark-700 rounded-sm transition-colors"
           disabled={!hasContent}
           title="Previous Clip"
         >
@@ -544,7 +544,7 @@ function TransportControls() {
         {/* Frame Back */}
         <button 
           onClick={frameBack}
-          className="p-1.5 hover:bg-sf-dark-700 rounded transition-colors"
+          className="p-1.5 hover:bg-sf-dark-700 rounded-sm transition-colors"
           disabled={!hasContent}
           title="Frame Back"
         >
@@ -652,7 +652,7 @@ function TransportControls() {
         {/* Frame Forward */}
         <button 
           onClick={frameForward}
-          className="p-1.5 hover:bg-sf-dark-700 rounded transition-colors"
+          className="p-1.5 hover:bg-sf-dark-700 rounded-sm transition-colors"
           disabled={!hasContent}
           title="Frame Forward"
         >
@@ -662,7 +662,7 @@ function TransportControls() {
         {/* Next Clip */}
         <button 
           onClick={nextClip}
-          className="p-1.5 hover:bg-sf-dark-700 rounded transition-colors"
+          className="p-1.5 hover:bg-sf-dark-700 rounded-sm transition-colors"
           disabled={!hasContent}
           title="Next Clip"
         >
@@ -672,7 +672,7 @@ function TransportControls() {
         {/* Go to End */}
         <button 
           onClick={goToEnd}
-          className="p-1.5 hover:bg-sf-dark-700 rounded transition-colors"
+          className="p-1.5 hover:bg-sf-dark-700 rounded-sm transition-colors"
           disabled={!hasContent}
           title="Go to End (End)"
         >
@@ -680,11 +680,11 @@ function TransportControls() {
         </button>
         
         {/* Timecode Display */}
-        <div className="ml-3 px-2 py-0.5 bg-sf-dark-950 rounded font-mono text-xs text-sf-text-primary">
+        <div className="ml-3 px-2 py-0.5 bg-sf-dark-950 rounded-sm font-mono text-xs text-sf-text-primary">
           {formatTimecode(currentTime, fps)}
         </div>
         <span className="text-sf-text-muted text-xs mx-1">/</span>
-        <div className="px-2 py-0.5 bg-sf-dark-950/50 rounded font-mono text-xs text-sf-text-muted">
+        <div className="px-2 py-0.5 bg-sf-dark-950/50 rounded-sm font-mono text-xs text-sf-text-muted">
           {formatTimecode(duration, fps)}
         </div>
       </div>

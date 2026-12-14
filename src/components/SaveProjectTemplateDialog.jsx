@@ -113,7 +113,7 @@ function SaveProjectTemplateForm({ project, onClose }) {
             </span>
           </label>
           {state.error && (
-            <div className="rounded border border-sf-error/40 bg-sf-error/10 px-3 py-2 text-xs text-sf-error" role="alert">{state.error}</div>
+            <div className="rounded-sm border border-sf-error/40 bg-sf-error/10 px-3 py-2 text-xs text-sf-error" role="alert">{state.error}</div>
           )}
         </>
       )}

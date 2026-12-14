@@ -118,7 +118,7 @@ export default function CommandPalette() {
 
   let lastSection = null
   return (
-    <div className="fixed inset-0 z-[95] flex items-start justify-center bg-black/55 px-3 pt-[12vh] backdrop-blur-sm"
+    <div className="fixed inset-0 z-95 flex items-start justify-center bg-black/55 px-3 pt-[12vh] backdrop-blur-xs"
       onMouseDown={(event) => { if (event.target === event.currentTarget) closePalette() }} role="presentation">
       <div role="dialog" aria-modal="true" aria-label={t('commandPalette.title', undefined, 'Search actions')} data-testid="command-palette"
         className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-sf-dark-600 bg-sf-dark-900 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.75)] select-text" onKeyDown={onKeyDown}>
@@ -127,7 +127,7 @@ export default function CommandPalette() {
           <input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)}
             placeholder={t('commandPalette.placeholder', undefined, 'Search actions, e.g. "translate", "srt", "lip sync"…')}
             aria-label={t('commandPalette.title', undefined, 'Search actions')} data-testid="command-palette-input"
-            className="h-12 min-w-0 flex-1 bg-transparent text-[14px] text-sf-text-primary placeholder:text-sf-text-muted focus:outline-none focus-visible:shadow-none" />
+            className="h-12 min-w-0 flex-1 bg-transparent text-[14px] text-sf-text-primary placeholder:text-sf-text-muted focus:outline-hidden focus-visible:shadow-none" />
           <kbd>Esc</kbd>
         </label>
         <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto py-1.5" role="listbox">

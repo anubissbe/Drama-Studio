@@ -111,7 +111,7 @@ export default function ConformDialog({ onClose }) {
     {plan && !plan.entries.length && <p className="text-xs text-sf-text-muted">No draft clips. Generated clips count as drafts until they are swapped or marked Hero in the Inspector.</p>}
     {plan?.entries.map(entry => {
       const [label, tone] = STATUS[entry.status] || STATUS.blocked
-      return <div key={entry.draftAssetId} className="rounded border border-sf-dark-700 bg-sf-dark-950 p-3 space-y-1 text-xs">
+      return <div key={entry.draftAssetId} className="rounded-sm border border-sf-dark-700 bg-sf-dark-950 p-3 space-y-1 text-xs">
         <div className="flex items-center justify-between gap-2">
           <span className="font-medium truncate">{entry.draftAsset?.name || entry.draftAssetId}</span>
           <span className={`${tone} whitespace-nowrap`}>{label}</span>
@@ -120,7 +120,7 @@ export default function ConformDialog({ onClose }) {
         {entry.job && <p className="text-[11px] text-sf-text-muted">{entry.job.workflowLabel} · {entry.job.resolution.width}×{entry.job.resolution.height} · seed {entry.job.seed}{entry.job.durationSeconds ? ` · ${entry.job.durationSeconds} s` : ''}</p>}
         {entry.blockers.map(text => <p key={text} className="text-[11px] text-sf-warning">{text}</p>)}
         {entry.status === 'blocked' && entry.provenance && !entry.provenance.workflowId && <label className="flex items-center gap-2 text-[11px]">Workflow for this draft
-          <select aria-label={`Workflow for ${entry.draftAsset?.name || entry.draftAssetId}`} className={`${fieldClass} !w-64`} value={overrides[entry.draftAssetId] || ''}
+          <select aria-label={`Workflow for ${entry.draftAsset?.name || entry.draftAssetId}`} className={`${fieldClass} w-64!`} value={overrides[entry.draftAssetId] || ''}
             onChange={event => setOverrides(previous => ({ ...previous, [entry.draftAssetId]: event.target.value }))}>
             <option value="">Choose…</option>
             {workflows.filter(item => item.outputType === (entry.draftAsset?.type === 'image' ? 'image' : 'video'))
@@ -129,7 +129,7 @@ export default function ConformDialog({ onClose }) {
         </label>}
       </div>
     })}
-    {confirming && plan?.renderable.length > 0 && <div role="alertdialog" aria-label="Confirm hero renders" className="rounded border border-sf-accent/50 bg-sf-dark-800 p-3 space-y-2 text-xs">
+    {confirming && plan?.renderable.length > 0 && <div role="alertdialog" aria-label="Confirm hero renders" className="rounded-sm border border-sf-accent/50 bg-sf-dark-800 p-3 space-y-2 text-xs">
       <p className="font-medium">Queue {plan.renderable.length} hero render{plan.renderable.length === 1 ? '' : 's'}?</p>
       <p className="text-sf-text-muted">This uses your GPU for a while{cloudJobs.length ? ` and spends cloud credits for ${cloudJobs.length} job${cloudJobs.length === 1 ? '' : 's'}` : ''}. Nothing on the timeline changes until you swap.</p>
       <ul className="list-disc pl-5 text-sf-text-muted">
@@ -156,10 +156,10 @@ export function RenderModeInspector({ clip }) {
     <label className="text-[9px] text-sf-text-muted block">Render pass</label>
     <div className="flex gap-1">
       {['draft', 'hero'].map(value => <button key={value} type="button" aria-pressed={mode === value} onClick={() => setMode(value)}
-        className={`flex-1 rounded px-2 py-1 text-[10px] border ${mode === value ? 'bg-sf-accent text-sf-accent-on border-sf-accent' : 'bg-sf-dark-700 border-sf-dark-600 text-sf-text-secondary hover:bg-sf-dark-600'}`}>
+        className={`flex-1 rounded-sm px-2 py-1 text-[10px] border ${mode === value ? 'bg-sf-accent text-sf-accent-on border-sf-accent' : 'bg-sf-dark-700 border-sf-dark-600 text-sf-text-secondary hover:bg-sf-dark-600'}`}>
         {value === 'draft' ? 'Draft' : 'Hero'}
       </button>)}
-      <button type="button" onClick={() => setOpen(true)} className="rounded px-2 py-1 text-[10px] border border-sf-dark-600 bg-sf-dark-700 text-sf-text-secondary hover:bg-sf-dark-600">Conform…</button>
+      <button type="button" onClick={() => setOpen(true)} className="rounded-sm px-2 py-1 text-[10px] border border-sf-dark-600 bg-sf-dark-700 text-sf-text-secondary hover:bg-sf-dark-600">Conform…</button>
     </div>
     {open && <ConformDialog onClose={() => setOpen(false)} />}
   </div>

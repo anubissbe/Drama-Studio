@@ -80,25 +80,25 @@ export default function LipSyncDialog({ clipId, onClose }) {
 
   const running = phase === 'running'
   return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-3 sm:p-4"
+    <div className="fixed inset-0 z-90 flex items-center justify-center bg-black/60 p-3 sm:p-4"
       onMouseDown={(event) => { event.stopPropagation(); if (event.target === event.currentTarget && !running) onClose() }}
       onClick={(event) => event.stopPropagation()}
       onContextMenu={(event) => { event.preventDefault(); event.stopPropagation() }}>
       <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="lipsync-title" data-testid="lipsync-dialog" tabIndex={-1}
         className="flex max-h-[90vh] w-full min-w-0 max-w-lg flex-col overflow-hidden rounded-lg border border-sf-dark-600 bg-sf-dark-800 text-sf-text-primary shadow-2xl">
-        <header className="flex flex-shrink-0 items-start gap-3 border-b border-sf-dark-700 px-4 py-3">
+        <header className="flex shrink-0 items-start gap-3 border-b border-sf-dark-700 px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 id="lipsync-title" className="flex items-center gap-1.5 text-sm font-medium"><AudioLines className="h-4 w-4 text-sf-accent" />Lip-sync to dialogue</h2>
             <p className="mt-1 text-xs leading-relaxed text-sf-text-muted">Re-sync mouth movement in “{clip?.name || 'this clip'}” to a dialogue clip with sync.so, then swap the take in as one undo step.</p>
           </div>
-          <button type="button" onClick={onClose} disabled={running} aria-label="Close lip-sync" className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} disabled={running} aria-label="Close lip-sync" className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40"><X className="h-4 w-4" /></button>
         </header>
         <div className="min-h-0 space-y-4 overflow-y-auto px-4 py-4 text-xs">
           <div>
             <label htmlFor="lipsync-audio" className="mb-1.5 block font-medium">Dialogue clip</label>
             <select id="lipsync-audio" data-testid="lipsync-audio" value={audioClipId} disabled={phase !== 'review'}
               onChange={(event) => { setAudioClipId(event.target.value); setError('') }}
-              className="w-full rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 disabled:opacity-50">
+              className="w-full rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 disabled:opacity-50">
               {!candidates.length && <option value="">No audio overlaps this clip</option>}
               {candidates.map((item) => (
                 <option key={item.clipId} value={item.clipId}>
@@ -112,7 +112,7 @@ export default function LipSyncDialog({ clipId, onClose }) {
             <input type="checkbox" checked={followActiveSpeaker} disabled={phase !== 'review'} onChange={(event) => setFollowActiveSpeaker(event.target.checked)} />
             Several faces in shot: follow the active speaker
           </label>
-          <div data-testid="lipsync-summary" className="space-y-1.5 rounded border border-sf-dark-600 bg-sf-dark-900/50 px-3 py-2.5 leading-relaxed">
+          <div data-testid="lipsync-summary" className="space-y-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-900/50 px-3 py-2.5 leading-relaxed">
             {plan.ok ? <>
               <p>Sends {formatSeconds(plan.segmentSeconds)} of source video (the clip plus transition handles and a short margin) and the matching dialogue.</p>
               <p className="flex gap-1 text-amber-200"><Cloud className="mt-0.5 h-3 w-3 shrink-0" />
@@ -121,24 +121,24 @@ export default function LipSyncDialog({ clipId, onClose }) {
           </div>
           {(status || error) && (
             <p role={error ? 'alert' : 'status'} aria-live="polite" data-testid="lipsync-status"
-              className={`rounded border px-3 py-2 leading-relaxed ${error ? 'border-amber-500/30 bg-amber-500/10 text-amber-200' : 'border-sf-dark-600 text-sf-text-muted'}`}>
+              className={`rounded-sm border px-3 py-2 leading-relaxed ${error ? 'border-amber-500/30 bg-amber-500/10 text-amber-200' : 'border-sf-dark-600 text-sf-text-muted'}`}>
               {running && <Loader2 className="mr-1 inline h-3 w-3 animate-spin" />}{error || status}
             </p>
           )}
         </div>
-        <footer className="flex flex-shrink-0 flex-wrap justify-end gap-2 border-t border-sf-dark-700 px-4 py-3">
-          <button type="button" onClick={onClose} disabled={running} className="rounded border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700 disabled:opacity-40">
+        <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-sf-dark-700 px-4 py-3">
+          <button type="button" onClick={onClose} disabled={running} className="rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700 disabled:opacity-40">
             {phase === 'ready' ? 'Keep take only' : phase === 'applied' ? 'Done' : 'Cancel'}
           </button>
           {(phase === 'review' || phase === 'running') && (
             <button type="button" data-testid="lipsync-run" onClick={start} disabled={!livePlan.ok || running}
-              className="rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-black hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
+              className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-black hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
               {running ? 'Lip-syncing…' : `Spend ≈ ${formatUsd(plan.ok ? plan.estimatedUsd : 0)} and lip-sync`}
             </button>
           )}
           {phase === 'ready' && (
             <button type="button" data-testid="lipsync-swap" onClick={swap}
-              className="rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-black hover:brightness-110">Swap into clip</button>
+              className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-black hover:brightness-110">Swap into clip</button>
           )}
         </footer>
       </section>

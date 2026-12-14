@@ -48,7 +48,7 @@ function Toggle({ checked, onChange, ariaLabel }) {
       type="button"
       onClick={() => onChange(!checked)}
       aria-label={ariaLabel}
-      className={`w-10 h-5 rounded-full transition-colors flex-shrink-0 ${checked ? 'bg-sf-accent' : 'bg-sf-dark-600'}`}
+      className={`w-10 h-5 rounded-full transition-colors shrink-0 ${checked ? 'bg-sf-accent' : 'bg-sf-dark-600'}`}
     >
       <div className={`w-4 h-4 bg-white rounded-full transition-transform ${checked ? 'translate-x-5' : 'translate-x-0.5'}`} />
     </button>
@@ -170,12 +170,12 @@ function ComfyLauncherSettingsSection({ onOpenLogViewer }) {
               <div className="text-[11px] text-sf-text-muted truncate">{statusMessage}</div>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 flex-shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => wrap(startComfyLauncher)}
               disabled={busy || !canStart}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold bg-emerald-500/90 hover:bg-emerald-500 disabled:bg-sf-dark-700 disabled:text-sf-text-muted text-white transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-[11px] font-semibold bg-emerald-500/90 hover:bg-emerald-500 disabled:bg-sf-dark-700 disabled:text-sf-text-muted text-white transition-colors"
             >
               <Play className="w-3 h-3" />
               {t('settings.launcher.start')}
@@ -184,7 +184,7 @@ function ComfyLauncherSettingsSection({ onOpenLogViewer }) {
               type="button"
               onClick={() => wrap(stopComfyLauncher)}
               disabled={busy || !canStop}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold bg-red-500/90 hover:bg-red-500 disabled:bg-sf-dark-700 disabled:text-sf-text-muted text-white transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-[11px] font-semibold bg-red-500/90 hover:bg-red-500 disabled:bg-sf-dark-700 disabled:text-sf-text-muted text-white transition-colors"
             >
               <StopCircle className="w-3 h-3" />
               {t('settings.launcher.stop')}
@@ -193,7 +193,7 @@ function ComfyLauncherSettingsSection({ onOpenLogViewer }) {
               type="button"
               onClick={() => wrap(restartComfyLauncher)}
               disabled={busy || !canRestart}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold bg-sky-500/90 hover:bg-sky-500 disabled:bg-sf-dark-700 disabled:text-sf-text-muted text-white transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-[11px] font-semibold bg-sky-500/90 hover:bg-sky-500 disabled:bg-sf-dark-700 disabled:text-sf-text-muted text-white transition-colors"
             >
               <RotateCcw className="w-3 h-3" />
               {t('settings.launcher.restart')}
@@ -203,21 +203,21 @@ function ComfyLauncherSettingsSection({ onOpenLogViewer }) {
               onClick={() => wrap(refreshComfyLauncher)}
               disabled={busy}
               title={t('settings.launcher.refresh')}
-              className="inline-flex items-center gap-1 p-1.5 rounded text-sf-text-muted hover:text-sf-text-primary hover:bg-sf-dark-700 disabled:opacity-50"
+              className="inline-flex items-center gap-1 p-1.5 rounded-sm text-sf-text-muted hover:text-sf-text-primary hover:bg-sf-dark-700 disabled:opacity-50"
             >
               <RefreshCw className={`w-3 h-3 ${busy ? 'animate-spin' : ''}`} />
             </button>
           </div>
         </div>
         {error && (
-          <div className="mt-2 flex items-start gap-2 rounded bg-red-500/10 border border-red-500/30 px-2 py-1.5 text-[11px] text-red-200">
-            <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
-            <div className="flex-1 break-words">{error}</div>
+          <div className="mt-2 flex items-start gap-2 rounded-sm bg-red-500/10 border border-red-500/30 px-2 py-1.5 text-[11px] text-red-200">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+            <div className="flex-1 wrap-break-word">{error}</div>
           </div>
         )}
         {state.state === 'external' && (
-          <div className="mt-2 flex items-start gap-2 rounded bg-sky-500/10 border border-sky-500/30 px-2 py-1.5 text-[11px] text-sky-200">
-            <ExternalLink className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+          <div className="mt-2 flex items-start gap-2 rounded-sm bg-sky-500/10 border border-sky-500/30 px-2 py-1.5 text-[11px] text-sky-200">
+            <ExternalLink className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             <div>
               {t('settings.launcher.externalHelp')}
             </div>
@@ -264,21 +264,21 @@ function ComfyLauncherSettingsSection({ onOpenLogViewer }) {
               <button
                 type="button"
                 onClick={() => { void updateConfig({ launcherMode: 'mac-app', macAppPath: '/Applications/ComfyUI.app' }) }}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary transition-colors"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary transition-colors"
               >
                 {t('settings.launcher.useDefault')}
               </button>
               <button
                 type="button"
                 onClick={handlePickMacApp}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary transition-colors"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary transition-colors"
               >
                 <FolderOpen className="w-3 h-3" />
                 {t('settings.launcher.browse')}
               </button>
             </div>
           </div>
-          <div className="bg-sf-dark-800 border border-sf-dark-600 rounded px-3 py-2 text-xs text-sf-text-primary truncate min-h-[34px]">
+          <div className="bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-3 py-2 text-xs text-sf-text-primary truncate min-h-[34px]">
             {config.macAppPath || (
               <span className="italic text-sf-text-muted">{t('settings.launcher.noApp')}</span>
             )}
@@ -307,13 +307,13 @@ function ComfyLauncherSettingsSection({ onOpenLogViewer }) {
           <button
             type="button"
             onClick={handlePickScript}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary transition-colors"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary transition-colors"
           >
             <FolderOpen className="w-3 h-3" />
             {t('settings.launcher.browse')}
           </button>
         </div>
-        <div className="bg-sf-dark-800 border border-sf-dark-600 rounded px-3 py-2 text-xs text-sf-text-primary truncate min-h-[34px]">
+        <div className="bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-3 py-2 text-xs text-sf-text-primary truncate min-h-[34px]">
           {config.launcherScript || (
             <span className="italic text-sf-text-muted">{t('settings.launcher.noLauncher')}</span>
           )}
@@ -375,7 +375,7 @@ function ComfyLauncherSettingsSection({ onOpenLogViewer }) {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-sm text-sf-text-primary">{t('settings.launcher.noBrowser')}</div>
-            <p className="text-[11px] text-sf-text-muted mt-0.5">{t('settings.launcher.noBrowserHelpBefore')} <code className="px-1 rounded bg-sf-dark-800">--disable-auto-launch</code> {t('settings.launcher.noBrowserHelpAfter')}</p>
+            <p className="text-[11px] text-sf-text-muted mt-0.5">{t('settings.launcher.noBrowserHelpBefore')} <code className="px-1 rounded-sm bg-sf-dark-800">--disable-auto-launch</code> {t('settings.launcher.noBrowserHelpAfter')}</p>
           </div>
           <Toggle
             checked={config.disableAutoLaunch !== false}
@@ -399,7 +399,7 @@ function ComfyLauncherSettingsSection({ onOpenLogViewer }) {
               const seconds = Math.max(10, Math.min(900, Number(e.target.value) || 120))
               void updateConfig({ startupTimeoutMs: seconds * 1000 })
             }}
-            className="w-32 bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+            className="w-32 bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
           />
           <p className="text-[11px] text-sf-text-muted mt-1">{t('settings.launcher.timeoutHelpBefore')} <code>/system_stats</code> {t('settings.launcher.timeoutHelpAfter')}</p>
         </div>
@@ -410,7 +410,7 @@ function ComfyLauncherSettingsSection({ onOpenLogViewer }) {
             value={config.extraArgs || ''}
             onChange={(e) => { void updateConfig({ extraArgs: e.target.value }) }}
             placeholder="e.g. --listen 127.0.0.1 --port 8188"
-            className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent placeholder-sf-text-muted"
+            className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent placeholder-sf-text-muted"
           />
           <p className="text-[11px] text-sf-text-muted mt-1">{t('settings.launcher.extraArgsHelp')}</p>
         </div>
@@ -428,7 +428,7 @@ function ComfyLauncherSettingsSection({ onOpenLogViewer }) {
               <button
                 type="button"
                 onClick={onOpenLogViewer}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold bg-sf-accent hover:bg-sf-accent-hover text-white transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-[11px] font-semibold bg-sf-accent hover:bg-sf-accent-hover text-white transition-colors"
               >
                 {t('settings.launcher.openLogViewer')}
                 <ChevronRight className="w-3 h-3" />
@@ -438,7 +438,7 @@ function ComfyLauncherSettingsSection({ onOpenLogViewer }) {
               type="button"
               onClick={() => { void openComfyLauncherLogFile() }}
               disabled={!state.logFilePath}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] bg-sf-dark-700 hover:bg-sf-dark-600 disabled:opacity-50 text-sf-text-secondary transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-[11px] bg-sf-dark-700 hover:bg-sf-dark-600 disabled:opacity-50 text-sf-text-secondary transition-colors"
             >
               {t('settings.launcher.openLogFile')}
             </button>
@@ -450,9 +450,9 @@ function ComfyLauncherSettingsSection({ onOpenLogViewer }) {
       </div>
 
       <div className="flex items-start gap-2 text-[11px] text-sf-text-muted">
-        <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+        <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
         <div>
-          {t('settings.launcher.connectionHelpBefore')} <code className="px-1 rounded bg-sf-dark-800">{state.httpBase || 'http://127.0.0.1:8188'}</code>{t('settings.launcher.connectionHelpMiddle')}
+          {t('settings.launcher.connectionHelpBefore')} <code className="px-1 rounded-sm bg-sf-dark-800">{state.httpBase || 'http://127.0.0.1:8188'}</code>{t('settings.launcher.connectionHelpMiddle')}
           <span className="mx-1 inline-flex items-center gap-1">
             <strong>{t('settings.sections.connection.title')}</strong>
           </span>

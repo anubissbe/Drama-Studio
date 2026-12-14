@@ -40,7 +40,7 @@ export default function UpdateNotice() {
 
   return (
     <div className="pointer-events-none fixed right-4 top-14 z-50 w-[min(360px,calc(100vw-32px))]">
-      <div role="status" className="pointer-events-auto flex items-start gap-2 rounded-xl border border-sf-dark-600 bg-sf-dark-900/95 p-3 text-xs shadow-2xl shadow-black/40 backdrop-blur">
+      <div role="status" className="pointer-events-auto flex items-start gap-2 rounded-xl border border-sf-dark-600 bg-sf-dark-900/95 p-3 text-xs shadow-2xl shadow-black/40 backdrop-blur-sm">
         <Download className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sf-accent" aria-hidden />
         <div className="min-w-0 flex-1">
           <div className="font-medium text-sf-text-primary">{copy.title}</div>

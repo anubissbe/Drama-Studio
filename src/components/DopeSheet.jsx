@@ -1341,14 +1341,14 @@ function DopeSheet() {
         key={tile.id}
         className={`relative h-full overflow-hidden border-r border-black/20 ${
           isTextClip
-            ? 'bg-gradient-to-br from-sf-accent/25 to-sf-accent-muted/30'
+            ? 'bg-linear-to-br from-sf-accent/25 to-sf-accent-muted/30'
             : isAdjustmentClip
               ? 'bg-[repeating-linear-gradient(135deg,rgba(168,85,247,0.28)_0px,rgba(168,85,247,0.28)_8px,rgba(30,20,45,0.65)_8px,rgba(30,20,45,0.65)_16px)]'
-              : 'bg-gradient-to-br from-sf-dark-800 to-sf-dark-900'
+              : 'bg-linear-to-br from-sf-dark-800 to-sf-dark-900'
         }`}
         style={tileStyle}
       >
-        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/45" />
+        <div className="absolute inset-0 bg-linear-to-b from-black/10 via-transparent to-black/45" />
         <div className="absolute inset-x-2 bottom-1 text-[9px] text-white/80 font-medium truncate">
           {isTextClip ? (selectedClip?.textProperties?.text || 'Text') : (selectedClip?.name || selectedClip?.type)}
         </div>
@@ -1386,7 +1386,7 @@ function DopeSheet() {
             <Magnet className="w-3 h-3" />
             {frameSnapEnabled ? `Frame Snap (${safeFps}fps)` : 'Free Time'}
           </button>
-          <div className="flex rounded border border-sf-dark-600 overflow-hidden">
+          <div className="flex rounded-sm border border-sf-dark-600 overflow-hidden">
             <button
               onClick={() => { if (showAllProperties) toggleShowAllProperties() }}
               className={`px-2 py-0.5 text-[10px] transition-colors ${
@@ -1420,7 +1420,7 @@ function DopeSheet() {
           </button>
           <span className="text-[10px] text-sf-text-muted">Ctrl/Cmd+Click = toggle select | Shift+Click/Drag = same-time column | Alt+Drag = marquee keyframes | Drag selected = move together</span>
           {selectedKeyframeCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded border border-sky-400/35 bg-sky-500/10 text-[10px] text-sky-200">
+            <span className="px-1.5 py-0.5 rounded-sm border border-sky-400/35 bg-sky-500/10 text-[10px] text-sky-200">
               {selectedKeyframeCount} selected
             </span>
           )}
@@ -1441,7 +1441,7 @@ function DopeSheet() {
                   setIsEasingEditorOpen(false)
                   applyEasingToSelection(next)
                 }}
-                className="px-1.5 py-0.5 rounded text-[10px] border border-sf-dark-600 bg-sf-dark-700 text-sf-text-secondary focus:outline-none focus:ring-1 focus:ring-sf-accent/60"
+                className="px-1.5 py-0.5 rounded-sm text-[10px] border border-sf-dark-600 bg-sf-dark-700 text-sf-text-secondary focus:outline-hidden focus:ring-1 focus:ring-sf-accent/60"
                 title="Set easing for selected keyframe(s)"
               >
                 {easingSelectValue === 'mixed' && (
@@ -1471,7 +1471,7 @@ function DopeSheet() {
                     <span className="text-[10px] text-sf-text-muted">Bezier Easing</span>
                     <button
                       onClick={() => setIsEasingEditorOpen(false)}
-                      className="px-1.5 py-0.5 rounded text-[10px] text-sf-text-muted hover:bg-sf-dark-600 hover:text-sf-text-primary"
+                      className="px-1.5 py-0.5 rounded-sm text-[10px] text-sf-text-muted hover:bg-sf-dark-600 hover:text-sf-text-primary"
                     >
                       Close
                     </button>
@@ -1487,7 +1487,7 @@ function DopeSheet() {
           {selectedKeyframeCount > 0 && (
             <button
               onClick={copySelectedKeyframes}
-              className="px-1.5 py-0.5 rounded text-[10px] border border-sf-dark-600 text-sf-text-secondary bg-sf-dark-700 hover:bg-sf-dark-600 transition-colors flex items-center gap-1"
+              className="px-1.5 py-0.5 rounded-sm text-[10px] border border-sf-dark-600 text-sf-text-secondary bg-sf-dark-700 hover:bg-sf-dark-600 transition-colors flex items-center gap-1"
               title="Copy selected keyframe(s) (Ctrl/Cmd+C)"
             >
               <Copy className="w-3 h-3" />
@@ -1497,7 +1497,7 @@ function DopeSheet() {
           {(keyframeClipboard?.length || 0) > 0 && (
             <button
               onClick={pasteKeyframesAtPlayhead}
-              className="px-1.5 py-0.5 rounded text-[10px] border border-sf-dark-600 text-sf-text-secondary bg-sf-dark-700 hover:bg-sf-dark-600 transition-colors flex items-center gap-1"
+              className="px-1.5 py-0.5 rounded-sm text-[10px] border border-sf-dark-600 text-sf-text-secondary bg-sf-dark-700 hover:bg-sf-dark-600 transition-colors flex items-center gap-1"
               title={`Paste ${keyframeClipboard.length} keyframe(s) at playhead (Ctrl/Cmd+V)`}
             >
               <ClipboardPaste className="w-3 h-3" />
@@ -1507,7 +1507,7 @@ function DopeSheet() {
           {selectedKeyframeCount > 0 && (
             <button
               onClick={deleteSelectedKeyframes}
-              className="px-1.5 py-0.5 rounded text-[10px] border border-sf-error/50 text-sf-error bg-sf-error/10 hover:bg-sf-error/20 transition-colors flex items-center gap-1"
+              className="px-1.5 py-0.5 rounded-sm text-[10px] border border-sf-error/50 text-sf-error bg-sf-error/10 hover:bg-sf-error/20 transition-colors flex items-center gap-1"
               title="Delete selected keyframe(s) (Delete / Backspace)"
             >
               <Trash2 className="w-3 h-3" />
@@ -1523,11 +1523,11 @@ function DopeSheet() {
 
       <div className="px-3 py-1 flex flex-wrap items-center gap-2 border-b border-sf-dark-700 text-[10px] text-sf-text-secondary">
         <span>Keyframe zoom</span>
-        <button aria-label="Zoom out keyframes" title="Zoom out keyframes" disabled={zoomBusy || pixelsPerSecond <= zoomBounds.min} onClick={() => changeKeyframeZoom(pixelsPerSecond / 1.5)} className="p-1 rounded hover:bg-sf-dark-700 disabled:opacity-30"><ZoomOut className="w-3.5 h-3.5" /></button>
+        <button aria-label="Zoom out keyframes" title="Zoom out keyframes" disabled={zoomBusy || pixelsPerSecond <= zoomBounds.min} onClick={() => changeKeyframeZoom(pixelsPerSecond / 1.5)} className="p-1 rounded-sm hover:bg-sf-dark-700 disabled:opacity-30"><ZoomOut className="w-3.5 h-3.5" /></button>
         <input aria-label="Keyframe zoom" type="range" min="0" max={Math.log2(zoomBounds.max / zoomBounds.min)} step="0.01" value={Math.log2(pixelsPerSecond / zoomBounds.min)} disabled={zoomBusy} onChange={(event) => changeKeyframeZoom(zoomBounds.min * 2 ** Number(event.target.value))} className="w-28 accent-sf-accent" />
-        <button aria-label="Zoom in keyframes" title="Zoom in keyframes" disabled={zoomBusy || pixelsPerSecond >= zoomBounds.max} onClick={() => changeKeyframeZoom(pixelsPerSecond * 1.5)} className="p-1 rounded hover:bg-sf-dark-700 disabled:opacity-30"><ZoomIn className="w-3.5 h-3.5" /></button>
+        <button aria-label="Zoom in keyframes" title="Zoom in keyframes" disabled={zoomBusy || pixelsPerSecond >= zoomBounds.max} onClick={() => changeKeyframeZoom(pixelsPerSecond * 1.5)} className="p-1 rounded-sm hover:bg-sf-dark-700 disabled:opacity-30"><ZoomIn className="w-3.5 h-3.5" /></button>
         <span className="w-12 tabular-nums">{Math.round(pixelsPerSecond / zoomBounds.min * 100)}%</span>
-        <button title="Fit the whole clip in the keyframe editor" disabled={zoomBusy} onClick={() => changeKeyframeZoom(zoomBounds.min)} className="px-2 py-0.5 rounded border border-sf-dark-600 hover:bg-sf-dark-700 disabled:opacity-30">Fit clip</button>
+        <button title="Fit the whole clip in the keyframe editor" disabled={zoomBusy} onClick={() => changeKeyframeZoom(zoomBounds.min)} className="px-2 py-0.5 rounded-sm border border-sf-dark-600 hover:bg-sf-dark-700 disabled:opacity-30">Fit clip</button>
         <span className="text-sf-text-muted">Ctrl/Cmd + wheel to zoom · Scroll horizontally to pan</span>
       </div>
 
@@ -1642,7 +1642,7 @@ function DopeSheet() {
                   </div>
                   <button
                     onClick={() => setGraphPropertyId(null)}
-                    className="px-1.5 py-0.5 rounded text-[10px] border border-sf-dark-600 bg-sf-dark-700 text-sf-text-secondary hover:bg-sf-dark-600 transition-colors"
+                    className="px-1.5 py-0.5 rounded-sm text-[10px] border border-sf-dark-600 bg-sf-dark-700 text-sf-text-secondary hover:bg-sf-dark-600 transition-colors"
                   >
                     Back to rows
                   </button>
@@ -1724,7 +1724,7 @@ function DopeSheet() {
                     style={{ width: `${LEFT_COLUMN_WIDTH}px` }}
                     title={row.collapsed ? `Expand ${row.label}` : `Collapse ${row.label}`}
                   >
-                    {row.collapsed ? <ChevronRight className="w-3 h-3 flex-shrink-0" /> : <ChevronDown className="w-3 h-3 flex-shrink-0" />}
+                    {row.collapsed ? <ChevronRight className="w-3 h-3 shrink-0" /> : <ChevronDown className="w-3 h-3 shrink-0" />}
                     <span className="truncate">{row.label}</span>
                     <span className="text-[9px] normal-case text-sf-text-muted/70">{row.count}</span>
                   </button>
@@ -1783,7 +1783,7 @@ function DopeSheet() {
                           event.stopPropagation()
                           setGraphPropertyId(property.id)
                         }}
-                        className="p-0.5 rounded text-sf-text-muted hover:bg-sf-dark-600 hover:text-sf-accent transition-colors"
+                        className="p-0.5 rounded-sm text-sf-text-muted hover:bg-sf-dark-600 hover:text-sf-accent transition-colors"
                         title={`Open value graph for ${property.label}`}
                       >
                         <Spline className="w-3 h-3" />
@@ -1849,7 +1849,7 @@ function DopeSheet() {
 
           {marqueeBox && (
             <div
-              className="absolute pointer-events-none border border-sf-accent/80 bg-sf-accent/10 rounded-sm z-30"
+              className="absolute pointer-events-none border border-sf-accent/80 bg-sf-accent/10 rounded-xs z-30"
               style={{
                 left: `${marqueeBox.left}px`,
                 top: `${marqueeBox.top}px`,

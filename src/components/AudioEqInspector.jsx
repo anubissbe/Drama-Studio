@@ -259,7 +259,7 @@ export default function AudioEqInspector({ clip, track }) {
               }}
               onBlur={() => commitField(band.key)}
               onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() } }}
-              className="w-[4.5rem] rounded border border-sf-dark-600 bg-sf-dark-700 px-1.5 py-1 text-right text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none" />
+              className="w-18 rounded-sm border border-sf-dark-600 bg-sf-dark-700 px-1.5 py-1 text-right text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden" />
             <span className="text-[10px] text-sf-text-muted">dB</span>
           </div>
         </div>
@@ -294,7 +294,7 @@ export default function AudioEqInspector({ clip, track }) {
     </label>
     <p className="text-[10px] leading-relaxed text-sf-text-muted">Boosts can clip; use Clip Gain to leave headroom.</p>
     {!hasWebAudio && <p className="text-[10px] leading-relaxed text-sf-text-muted">Live EQ audition requires Web Audio in this environment. Saved EQ still applies to export.</p>}
-    <p data-testid="audio-eq-status" role="status" aria-live="polite" className={`break-words text-[10px] leading-relaxed ${reason || status ? 'text-sf-error' : 'text-sf-text-muted'}`}>
+    <p data-testid="audio-eq-status" role="status" aria-live="polite" className={`wrap-break-word text-[10px] leading-relaxed ${reason || status ? 'text-sf-error' : 'text-sf-text-muted'}`}>
       {reason || status || (!shownEq.enabled ? 'EQ bypassed. Settings are retained.' : draft && hasWebAudio ? 'Auditioning EQ. Release to save; Escape cancels.' : '')}
     </p>
   </section>

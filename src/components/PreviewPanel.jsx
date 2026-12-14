@@ -225,7 +225,7 @@ function MaskPreview({ mask, isPlaying, currentFrame, onFrameChange, onDurationS
       
       {/* Frame counter overlay for multi-frame masks */}
       {totalFrames > 1 && (
-        <div className="absolute bottom-2 left-2 px-2 py-1 bg-black/70 rounded text-xs text-white">
+        <div className="absolute bottom-2 left-2 px-2 py-1 bg-black/70 rounded-sm text-xs text-white">
           Frame {currentFrame + 1} / {totalFrames}
         </div>
       )}
@@ -2426,12 +2426,12 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
         className="absolute inset-0 w-full h-full object-contain pointer-events-none z-40 bg-black"
         style={{ display: 'none' }} />
       {showJumpProgress && playbackJump && (
-        <div role="status" className="absolute bottom-3 left-3 z-50 flex items-center gap-2 rounded bg-black/75 px-3 py-2 text-xs text-white pointer-events-none">
+        <div role="status" className="absolute bottom-3 left-3 z-50 flex items-center gap-2 rounded-sm bg-black/75 px-3 py-2 text-xs text-white pointer-events-none">
           <Loader2 className="w-3 h-3 animate-spin" /> Loading playback position…
         </div>
       )}
       {playbackJumpError && (
-        <div role="alert" className="absolute bottom-3 left-3 right-3 z-50 rounded bg-black/85 px-3 py-2 text-xs text-amber-200">
+        <div role="alert" className="absolute bottom-3 left-3 right-3 z-50 rounded-sm bg-black/85 px-3 py-2 text-xs text-amber-200">
           Playback paused: {playbackJumpError} Try another position or check the clip’s media.
         </div>
       )}
@@ -2463,7 +2463,7 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
       style={isFullscreen ? { width: '100vw', height: '100vh', minHeight: 0 } : undefined}
     >
       {/* Preview Header */}
-      <div className="h-8 bg-sf-dark-900 border-b border-sf-dark-700 flex items-center justify-between px-3 flex-shrink-0">
+      <div className="h-8 bg-sf-dark-900 border-b border-sf-dark-700 flex items-center justify-between px-3 shrink-0">
         <div className="flex items-center gap-3">
           <span className="text-xs text-sf-text-secondary">
             {currentPreview ? `${t('preview.title')} - ${currentPreview.name}` : t('preview.title')}
@@ -2588,7 +2588,7 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
                       {preset.id === 'none' ? (
                         <X className="w-3.5 h-3.5 text-sf-text-muted" />
                       ) : (
-                        <div className="w-4 h-2 border border-sf-text-muted rounded-sm" />
+                        <div className="w-4 h-2 border border-sf-text-muted rounded-xs" />
                       )}
                     </div>
                     <span className="text-sf-text-primary">{preset.id === 'none' ? t('preview.noLetterbox') : preset.label}</span>
@@ -2606,7 +2606,7 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
           {currentPreview && !isFullscreen && (
             <button 
               onClick={clearPreview}
-              className="p-1 hover:bg-sf-dark-700 rounded transition-colors"
+              className="p-1 hover:bg-sf-dark-700 rounded-sm transition-colors"
               title={t('preview.clear')}
             >
               <X className="w-4 h-4 text-sf-text-muted" />
@@ -2632,14 +2632,14 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
           )}
           <button
             onClick={togglePreviewPopout}
-            className={`p-1 hover:bg-sf-dark-700 rounded transition-colors ${isPreviewPoppedOut ? 'text-sf-accent' : 'text-sf-text-muted'}`}
+            className={`p-1 hover:bg-sf-dark-700 rounded-sm transition-colors ${isPreviewPoppedOut ? 'text-sf-accent' : 'text-sf-text-muted'}`}
             title={isPreviewPoppedOut ? t('preview.closePopout') : t('preview.openPopout')}
           >
             <PictureInPicture2 className="w-4 h-4" />
           </button>
           <button
             onClick={toggleFullscreen}
-            className="p-1 hover:bg-sf-dark-700 rounded transition-colors"
+            className="p-1 hover:bg-sf-dark-700 rounded-sm transition-colors"
             title={isFullscreen ? t('preview.exitFullscreen') : t('preview.fullscreen')}
           >
             {isFullscreen ? (
@@ -2687,62 +2687,62 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
                 {showInfoOverlay && (
                   <div className="absolute top-2 left-2 right-2 flex items-start justify-between pointer-events-none z-50">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <div className="px-2 py-1 bg-sf-accent/80 rounded text-xs text-white flex items-center gap-1">
+                      <div className="px-2 py-1 bg-sf-accent/80 rounded-sm text-xs text-white flex items-center gap-1">
                         <Film className="w-3 h-3" />
                         Timeline
                       </div>
                       {/* Show timeline resolution */}
                       {timelineSettings && (
-                        <div className={`px-2 py-1 rounded text-xs ${timelineSettings.isTimelineSpecific ? 'bg-purple-600/80 text-white' : 'bg-sf-dark-900/80 text-sf-text-muted'}`}>
+                        <div className={`px-2 py-1 rounded-sm text-xs ${timelineSettings.isTimelineSpecific ? 'bg-purple-600/80 text-white' : 'bg-sf-dark-900/80 text-sf-text-muted'}`}>
                           {timelineSettings.width}×{timelineSettings.height} @ {timelineSettings.fps}fps
                         </div>
                       )}
                       {/* Live playback fps (updated via DOM ref, not state).
                           pointer-events-auto: the overlay container disables
                           pointer events, which would make the tooltip unreachable. */}
-                      <div className="px-2 py-1 bg-sf-dark-900/80 rounded text-xs font-mono tabular-nums pointer-events-auto" title="Playback frame rate vs the timeline target">
+                      <div className="px-2 py-1 bg-sf-dark-900/80 rounded-sm text-xs font-mono tabular-nums pointer-events-auto" title="Playback frame rate vs the timeline target">
                         <span ref={fpsBadgeRef} style={{ color: 'rgba(255,255,255,0.35)' }}>— fps</span>
                       </div>
                       {activeLayerClips.length > 1 ? (
                         // Show layer count in multi-layer mode
-                        <div className="px-2 py-1 bg-green-600/80 rounded text-xs text-white">
+                        <div className="px-2 py-1 bg-green-600/80 rounded-sm text-xs text-white">
                           {activeLayerClips.length} Layers
                         </div>
                       ) : activeClip ? (
-                        <div className="px-2 py-1 bg-sf-dark-900/80 rounded text-xs text-sf-text-muted">
+                        <div className="px-2 py-1 bg-sf-dark-900/80 rounded-sm text-xs text-sf-text-muted">
                           {activeClip.name}
                         </div>
                       ) : null}
                       {transitionInfo && (
-                        <div className="px-2 py-1 bg-purple-600/80 rounded text-xs text-white capitalize">
+                        <div className="px-2 py-1 bg-purple-600/80 rounded-sm text-xs text-white capitalize">
                           {transitionInfo.transition?.type?.replace('-', ' ') || 'Dissolve'} {Math.round(transitionInfo.progress * 100)}%
                         </div>
                       )}
                       {activePreviewChunk && (
-                        <div className="px-2 py-1 bg-emerald-700/80 rounded text-xs text-white">
+                        <div className="px-2 py-1 bg-emerald-700/80 rounded-sm text-xs text-white">
                           Cached chunk {formatPreviewChunkRange(activePreviewChunk)}
                         </div>
                       )}
                       {previewChunks.length > 0 && !activePreviewChunk && (
-                        <div className="px-2 py-1 bg-emerald-950/80 rounded text-xs text-emerald-200 border border-emerald-800/60">
+                        <div className="px-2 py-1 bg-emerald-950/80 rounded-sm text-xs text-emerald-200 border border-emerald-800/60">
                           {previewChunks.length} cached chunk{previewChunks.length === 1 ? '' : 's'}
                         </div>
                       )}
                       {previewComplexity.maxConcurrentVideoLayers >= 2 && (
-                        <div className="px-2 py-1 bg-sf-dark-900/80 rounded text-xs text-sf-text-muted">
+                        <div className="px-2 py-1 bg-sf-dark-900/80 rounded-sm text-xs text-sf-text-muted">
                           Peak {previewComplexity.maxConcurrentVideoLayers} video layers
                         </div>
                       )}
                     </div>
                     <div className="flex items-center gap-2 pointer-events-auto">
                       {chunkCacheState.busy && (
-                        <div className="px-2 py-1 bg-sf-dark-800 rounded text-xs text-sf-text-muted flex items-center gap-2">
+                        <div className="px-2 py-1 bg-sf-dark-800 rounded-sm text-xs text-sf-text-muted flex items-center gap-2">
                           <span>{chunkCacheState.status || 'Caching preview chunks...'}</span>
                           <span>{Math.round(chunkCacheState.progress)}%</span>
                           <button
                             type="button"
                             onClick={stopPreviewChunkCache}
-                            className="ml-1 rounded bg-sf-dark-700 px-1.5 py-0.5 text-[10px] text-sf-text-secondary hover:bg-sf-dark-600"
+                            className="ml-1 rounded-sm bg-sf-dark-700 px-1.5 py-0.5 text-[10px] text-sf-text-secondary hover:bg-sf-dark-600"
                             title="Stop caching after the current frame"
                           >
                             Stop
@@ -2753,7 +2753,7 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
                         <button
                           type="button"
                           onClick={() => setUseProxyPlaybackForAssets(!useProxyPlaybackForAssets)}
-                          className={`px-2 py-1 rounded text-xs transition-colors ${useProxyPlaybackForAssets ? 'bg-green-700/70 hover:bg-green-700 text-white' : 'bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-muted'}`}
+                          className={`px-2 py-1 rounded-sm text-xs transition-colors ${useProxyPlaybackForAssets ? 'bg-green-700/70 hover:bg-green-700 text-white' : 'bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-muted'}`}
                           title={useProxyPlaybackForAssets
                             ? `Using low-res proxies for preview (export still uses originals). ${proxyCoverage.ready}/${proxyCoverage.total} videos have proxies.`
                             : 'Use low-res 540p proxies during timeline playback. Reduces decode load by ~4×. Export always uses originals.'}
@@ -2764,14 +2764,14 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
                         </button>
                       )}
                       <label
-                        className="flex items-center gap-1 rounded bg-sf-dark-700 px-2 py-1 text-xs text-sf-text-muted"
+                        className="flex items-center gap-1 rounded-sm bg-sf-dark-700 px-2 py-1 text-xs text-sf-text-muted"
                         title="Controls live GLSL shader preview resolution only. Export still renders at full quality."
                       >
                         <span>GLSL</span>
                         <select
                           value={glslPreviewQuality}
                           onChange={(event) => setGlslPreviewQuality(event.target.value)}
-                          className="bg-sf-dark-800 text-sf-text-secondary outline-none"
+                          className="bg-sf-dark-800 text-sf-text-secondary outline-hidden"
                         >
                           <option value="full">Full</option>
                           <option value="half">Half</option>
@@ -2784,7 +2784,7 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
                           type="button"
                           onClick={() => { void generateProxiesForAll({ force: true }) }}
                           disabled={generatingProxies}
-                          className={`px-2 py-1 rounded text-xs transition-colors ${generatingProxies ? 'bg-sf-dark-700 text-sf-text-muted cursor-not-allowed' : 'bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary'}`}
+                          className={`px-2 py-1 rounded-sm text-xs transition-colors ${generatingProxies ? 'bg-sf-dark-700 text-sf-text-muted cursor-not-allowed' : 'bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary'}`}
                           title={`Force-regenerate proxies for all ${proxyCoverage.total} video${proxyCoverage.total === 1 ? '' : 's'}. Existing proxy files are overwritten.`}
                         >
                           {generatingProxies && proxyGenerationMode === 'rebuild'
@@ -2797,7 +2797,7 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
                           type="button"
                           onClick={() => { void generateProxiesForAll() }}
                           disabled={generatingProxies}
-                          className={`px-2 py-1 rounded text-xs transition-colors ${generatingProxies ? 'bg-sf-dark-700 text-sf-text-muted cursor-not-allowed' : 'bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary'}`}
+                          className={`px-2 py-1 rounded-sm text-xs transition-colors ${generatingProxies ? 'bg-sf-dark-700 text-sf-text-muted cursor-not-allowed' : 'bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary'}`}
                           title={`Generate proxies for ${proxyCoverage.missing} video${proxyCoverage.missing === 1 ? '' : 's'} that don't have one yet. Runs in the background.`}
                         >
                           {generatingProxies && proxyGenerationMode === 'missing'
@@ -2807,7 +2807,7 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
                       )}
                       {useProxyPlaybackForAssets && currentProjectHandle && window.electronAPI && proxyCoverage.unavailable > 0 && (
                         <span
-                          className="px-2 py-1 rounded text-xs bg-amber-900/40 text-amber-300 border border-amber-700/40 cursor-help select-none"
+                          className="px-2 py-1 rounded-sm text-xs bg-amber-900/40 text-amber-300 border border-amber-700/40 cursor-help select-none"
                           title={`${proxyCoverage.unavailable} video${proxyCoverage.unavailable === 1 ? '' : 's'} can't be proxied right now — either no local file was found, or a previous encode failed (broken link, unreadable file, ffmpeg error). Common causes: the asset was imported with only a remote URL, or the original file was moved or deleted. Re-link or re-import these assets, then click Rebuild all to retry.`}
                         >
                           {proxyCoverage.unavailable} unavailable
@@ -2854,7 +2854,7 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
                       })()}
                       {chunkCacheState.error && (
                         <span
-                          className="px-2 py-1 rounded text-xs bg-amber-900/50 text-amber-200 border border-amber-700/40"
+                          className="px-2 py-1 rounded-sm text-xs bg-amber-900/50 text-amber-200 border border-amber-700/40"
                           title={chunkCacheState.error}
                         >
                           Chunk cache warning
@@ -2862,7 +2862,7 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
                       )}
                       {!chunkCacheState.busy && !chunkCacheState.error && chunkCacheState.status && (
                         <span
-                          className="px-2 py-1 rounded text-xs bg-emerald-950/60 text-emerald-200 border border-emerald-800/50"
+                          className="px-2 py-1 rounded-sm text-xs bg-emerald-950/60 text-emerald-200 border border-emerald-800/50"
                           title={chunkCacheState.status}
                         >
                           {chunkCacheState.status}
@@ -2874,7 +2874,7 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
                             setPreviewMode('asset')
                             if (timelineIsPlaying) timelineTogglePlay()
                           }}
-                          className="px-2 py-1 bg-sf-dark-900/80 hover:bg-sf-dark-700 rounded text-xs text-sf-text-muted transition-colors"
+                          className="px-2 py-1 bg-sf-dark-900/80 hover:bg-sf-dark-700 rounded-sm text-xs text-sf-text-muted transition-colors"
                         >
                           View Asset
                         </button>
@@ -2986,35 +2986,35 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
                       
                       {/* Resolution/Dimensions */}
                       {(currentPreview.settings?.width || currentPreview.width) && (
-                        <div className="px-2 py-1 bg-sf-dark-900/80 rounded text-xs text-sf-text-muted">
+                        <div className="px-2 py-1 bg-sf-dark-900/80 rounded-sm text-xs text-sf-text-muted">
                           {currentPreview.settings?.width || currentPreview.width}×{currentPreview.settings?.height || currentPreview.height}
                         </div>
                       )}
                       
                       {/* Duration (video/audio only - not image or mask) */}
                       {currentPreview.type !== 'image' && currentPreview.type !== 'mask' && (currentPreview.settings?.duration || currentPreview.duration) && (
-                        <div className="px-2 py-1 bg-sf-dark-900/80 rounded text-xs text-sf-text-muted">
+                        <div className="px-2 py-1 bg-sf-dark-900/80 rounded-sm text-xs text-sf-text-muted">
                           {(currentPreview.settings?.duration || currentPreview.duration)?.toFixed(2)}s
                         </div>
                       )}
 
                       {/* FPS (video only) */}
                       {currentPreview.type === 'video' && previewFpsLabel && (
-                        <div className="px-2 py-1 bg-sf-dark-900/80 rounded text-xs text-sf-text-muted">
+                        <div className="px-2 py-1 bg-sf-dark-900/80 rounded-sm text-xs text-sf-text-muted">
                           {previewFpsLabel} fps
                         </div>
                       )}
                       
                       {/* Frame count for masks */}
                       {currentPreview.type === 'mask' && currentPreview.frameCount && (
-                        <div className="px-2 py-1 bg-sf-dark-900/80 rounded text-xs text-sf-text-muted">
+                        <div className="px-2 py-1 bg-sf-dark-900/80 rounded-sm text-xs text-sf-text-muted">
                           {currentPreview.frameCount} frame{currentPreview.frameCount > 1 ? 's' : ''}
                         </div>
                       )}
                       
                       {/* File Size */}
                       {currentPreview.size && (
-                        <div className="px-2 py-1 bg-sf-dark-900/80 rounded text-xs text-sf-text-muted">
+                        <div className="px-2 py-1 bg-sf-dark-900/80 rounded-sm text-xs text-sf-text-muted">
                           {currentPreview.size < 1024 * 1024 
                             ? `${(currentPreview.size / 1024).toFixed(1)} KB`
                             : `${(currentPreview.size / (1024 * 1024)).toFixed(1)} MB`
@@ -3058,7 +3058,7 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
 
                 {/* Prompt Overlay (bottom) - only for AI-generated assets */}
                 {showInfoOverlay && currentPreview.prompt && (
-                  <div className="absolute bottom-0 left-0 right-0 z-50 p-3 bg-gradient-to-t from-black/80 to-transparent pointer-events-none">
+                  <div className="absolute bottom-0 left-0 right-0 z-50 p-3 bg-linear-to-t from-black/80 to-transparent pointer-events-none">
                     <p className="text-xs text-white/80 line-clamp-2">
                       {currentPreview.prompt}
                     </p>
@@ -3068,7 +3068,7 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
             ) : (
               /* Empty State */
               <div className="w-full h-full flex flex-col items-center justify-center text-sf-text-muted">
-                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-sf-dark-600 bg-gradient-to-b from-sf-dark-700 to-sf-dark-800 shadow-[inset_0_1px_0_rgb(255_255_255/0.05)]">
+                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-sf-dark-600 bg-linear-to-b from-sf-dark-700 to-sf-dark-800 shadow-[inset_0_1px_0_rgb(255_255_255/0.05)]">
                   <Clapperboard className="h-7 w-7 text-sf-accent" aria-hidden="true" />
                 </div>
                 <p className="text-sm">{t('preview.emptyTitle')}</p>
@@ -3081,7 +3081,7 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
                       setPreviewMode('timeline')
             setPlayheadPosition(0, { snap: true })
                     }}
-                    className="mt-3 px-3 py-1.5 bg-sf-blue hover:bg-sf-blue-hover rounded text-xs text-white flex items-center gap-1 transition-colors"
+                    className="mt-3 px-3 py-1.5 bg-sf-blue hover:bg-sf-blue-hover rounded-sm text-xs text-white flex items-center gap-1 transition-colors"
                   >
                     <Film className="w-3 h-3" />
                     {t('preview.previewTimeline')}
@@ -3092,7 +3092,7 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
             
             {/* Resolution Indicator (when no content) */}
             {showInfoOverlay && !currentPreview && previewMode !== 'timeline' && timelineSettings && (
-              <div className="absolute top-2 left-2 px-2 py-0.5 bg-sf-dark-900/80 rounded text-xs text-sf-text-muted">
+              <div className="absolute top-2 left-2 px-2 py-0.5 bg-sf-dark-900/80 rounded-sm text-xs text-sf-text-muted">
                 {timelineSettings.width}×{timelineSettings.height}
               </div>
             )}
@@ -3212,7 +3212,7 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
 
       {/* Preview Scrubber Bar - Like DaVinci Resolve's viewer scrubber */}
       {hasContent && !isFullscreen && !isSourceAssetMode && (
-        <div className="h-7 bg-sf-dark-900 border-t border-sf-dark-700 flex items-center px-3 gap-2 flex-shrink-0">
+        <div className="h-7 bg-sf-dark-900 border-t border-sf-dark-700 flex items-center px-3 gap-2 shrink-0">
           {/* Timecode - Current */}
           <span className="text-[10px] text-sf-text-secondary font-mono w-12 text-right">
             {formatTime(currentTime)}
@@ -3285,13 +3285,13 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
       
       {/* Fullscreen Transport Controls */}
       {isFullscreen && (
-        <div className="h-12 bg-sf-dark-900 border-t border-sf-dark-700 flex items-center px-4 gap-4 flex-shrink-0">
+        <div className="h-12 bg-sf-dark-900 border-t border-sf-dark-700 flex items-center px-4 gap-4 shrink-0">
           {/* Transport buttons */}
           <div className="flex items-center gap-3">
             {/* Skip to Start */}
             <button
               onClick={goToStart}
-              className="p-2 hover:bg-sf-dark-700 rounded transition-colors"
+              className="p-2 hover:bg-sf-dark-700 rounded-sm transition-colors"
               disabled={!hasContent}
               title="Go to Start"
             >
@@ -3319,7 +3319,7 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
             {/* Skip to End */}
             <button
               onClick={goToEnd}
-              className="p-2 hover:bg-sf-dark-700 rounded transition-colors"
+              className="p-2 hover:bg-sf-dark-700 rounded-sm transition-colors"
               disabled={!hasContent}
               title="Go to End"
             >
@@ -3408,11 +3408,11 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
       )}
       
       {/* Zoom Controls Bar */}
-      <div className="h-8 bg-sf-dark-900 border-t border-sf-dark-700 flex items-center justify-center gap-2 px-3 flex-shrink-0">
+      <div className="h-8 bg-sf-dark-900 border-t border-sf-dark-700 flex items-center justify-center gap-2 px-3 shrink-0">
         {/* Home/Reset button */}
         <button
           onClick={resetView}
-          className="p-1.5 hover:bg-sf-dark-700 rounded transition-colors"
+          className="p-1.5 hover:bg-sf-dark-700 rounded-sm transition-colors"
           title={t('preview.resetView')}
         >
           <Home className="w-3.5 h-3.5 text-sf-text-secondary" />
@@ -3423,7 +3423,7 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
         {/* Zoom out */}
         <button
           onClick={zoomOut}
-          className="p-1.5 hover:bg-sf-dark-700 rounded transition-colors"
+          className="p-1.5 hover:bg-sf-dark-700 rounded-sm transition-colors"
           title={t('preview.zoomOut')}
         >
           <ZoomOut className="w-3.5 h-3.5 text-sf-text-secondary" />
@@ -3433,13 +3433,13 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
         <div className="relative">
           <button
             onClick={() => setShowZoomDropdown(!showZoomDropdown)}
-            className="px-2 py-1 hover:bg-sf-dark-700 rounded transition-colors min-w-[50px] text-center"
+            className="px-2 py-1 hover:bg-sf-dark-700 rounded-sm transition-colors min-w-[50px] text-center"
           >
             <span className="text-xs text-sf-text-primary font-mono">{getZoomLabel()}</span>
           </button>
           
           {showZoomDropdown && (
-            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 bg-sf-dark-800 border border-sf-dark-600 rounded shadow-lg py-1 z-50">
+            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 bg-sf-dark-800 border border-sf-dark-600 rounded-sm shadow-lg py-1 z-50">
               {ZOOM_PRESETS.map((preset) => (
                 <button
                   key={preset.value}
@@ -3462,7 +3462,7 @@ function PreviewPanel({ reviewOnly = false, playbackRange = null } = {}) {
         {/* Zoom in */}
         <button
           onClick={zoomIn}
-          className="p-1.5 hover:bg-sf-dark-700 rounded transition-colors"
+          className="p-1.5 hover:bg-sf-dark-700 rounded-sm transition-colors"
           title={t('preview.zoomIn')}
         >
           <ZoomIn className="w-3.5 h-3.5 text-sf-text-secondary" />

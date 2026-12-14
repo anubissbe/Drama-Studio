@@ -18,13 +18,13 @@ export default function SaveErrorNotice() {
 
   return (
     <div className="pointer-events-none fixed right-4 top-14 z-50 w-[min(360px,calc(100vw-32px))]">
-      <div role="alert" className="pointer-events-auto flex items-start gap-2 rounded-xl border border-sf-error/60 bg-sf-dark-900/95 p-3 text-xs shadow-2xl shadow-black/40 backdrop-blur">
+      <div role="alert" className="pointer-events-auto flex items-start gap-2 rounded-xl border border-sf-error/60 bg-sf-dark-900/95 p-3 text-xs shadow-2xl shadow-black/40 backdrop-blur-sm">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sf-error" aria-hidden />
         <div className="min-w-0 flex-1">
           <div className="font-medium text-sf-text-primary">{t('saveError.title', undefined, 'Your project could not be saved')}</div>
           <div className="mt-0.5 text-[11px] text-sf-text-muted">{t('saveError.detail', undefined, 'Your changes are still open here. Fix the problem (for example reconnect the drive or free up space), then try again.')}</div>
           {/* System errors ("EPERM: operation not permitted, rename '…' -> '…'") keep only the reason. */}
-          <div className="mt-1 break-words text-[11px] text-sf-text-muted">{saveError.match(/^E[A-Z]+: [^,]+/)?.[0] || saveError}</div>
+          <div className="mt-1 wrap-break-word text-[11px] text-sf-text-muted">{saveError.match(/^E[A-Z]+: [^,]+/)?.[0] || saveError}</div>
           <div className="mt-2">
             <button type="button" className={primaryButtonClass} disabled={busy} onClick={retry}>
               {busy ? t('saveError.saving', undefined, 'Saving…') : t('saveError.retry', undefined, 'Try again')}

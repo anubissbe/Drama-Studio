@@ -66,34 +66,34 @@ function PackInstallCard({ catalog, onInstalled }) {
     ? (pack.total ? Math.round((pack.completed + pack.skipped) / pack.total * 100) : 0)
     : (pack?.bytesTotal ? Math.min(100, Math.round(pack.bytesDone / pack.bytesTotal * 100)) : 0)
   const size = catalog.remoteBytes || pack?.bytesTotal || 0
-  return <div className="m-3 rounded border border-sf-dark-600 bg-sf-dark-800/60 p-3 space-y-2 text-xs" data-testid="sfx-pack-install">
+  return <div className="m-3 rounded-sm border border-sf-dark-600 bg-sf-dark-800/60 p-3 space-y-2 text-xs" data-testid="sfx-pack-install">
     <p className="font-medium text-sf-text-primary">Sound-effects pack{size ? ` · ${formatBytes(size)}` : ''}</p>
     {!catalog.hasKeys
       ? <p className="text-sf-text-muted">Add the R2 access keys in <span className="text-sf-text-secondary">Settings › Sound effects library</span> to download the pack.</p>
       : <p className="text-sf-text-muted">Downloads once, unpacks into <span className="text-sf-text-secondary break-all">{catalog.libraryDir}</span>, then works offline.</p>}
     {pack && ['running', 'paused', 'error'].includes(pack.state) && <>
-      <div className="h-1.5 rounded bg-sf-dark-700 overflow-hidden" role="progressbar" aria-label="Pack progress" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+      <div className="h-1.5 rounded-sm bg-sf-dark-700 overflow-hidden" role="progressbar" aria-label="Pack progress" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
         <div className="h-full bg-sf-accent" style={{ width: `${percent}%` }} />
       </div>
       <p className="text-[10px] text-sf-text-muted">{extracting
         ? `Unpacking ${pack.completed} of ${pack.total} files`
         : `${formatBytes(pack.bytesDone)} of ${formatBytes(pack.bytesTotal)}`}{pack.state === 'paused' ? ' · paused' : ''}</p>
     </>}
-    {(pack?.state === 'error' ? pack.message : message) && <p role="alert" className="text-[10px] text-sf-warning break-words">{pack?.state === 'error' ? pack.message : message}</p>}
+    {(pack?.state === 'error' ? pack.message : message) && <p role="alert" className="text-[10px] text-sf-warning wrap-break-word">{pack?.state === 'error' ? pack.message : message}</p>}
     {catalog.hasKeys && <div className="flex flex-wrap gap-2">
       {confirm
         ? <>
           <span className="self-center">Download {size ? formatBytes(size) : 'the pack'}?</span>
-          <button type="button" className="rounded bg-sf-accent px-2 py-1 text-[11px] font-medium text-sf-accent-on" onClick={() => { setConfirm(false); act(sfxPack.start) }}>Download</button>
-          <button type="button" className="rounded border border-sf-dark-600 px-2 py-1 text-[11px]" onClick={() => setConfirm(false)}>Cancel</button>
+          <button type="button" className="rounded-sm bg-sf-accent px-2 py-1 text-[11px] font-medium text-sf-accent-on" onClick={() => { setConfirm(false); act(sfxPack.start) }}>Download</button>
+          <button type="button" className="rounded-sm border border-sf-dark-600 px-2 py-1 text-[11px]" onClick={() => setConfirm(false)}>Cancel</button>
         </>
         : <>
           {(!pack || ['idle', 'error', 'canceled', 'done'].includes(pack.state)) &&
-            <button type="button" className="flex items-center gap-1 rounded bg-sf-accent px-2 py-1 text-[11px] font-medium text-sf-accent-on" onClick={() => setConfirm(true)}>
+            <button type="button" className="flex items-center gap-1 rounded-sm bg-sf-accent px-2 py-1 text-[11px] font-medium text-sf-accent-on" onClick={() => setConfirm(true)}>
               <Download className="w-3 h-3" />{pack?.state === 'error' ? 'Try again' : 'Download and install'}</button>}
-          {running && !extracting && <button type="button" className="flex items-center gap-1 rounded border border-sf-dark-600 px-2 py-1 text-[11px]" onClick={() => act(sfxPack.pause)}><Pause className="w-3 h-3" />Pause</button>}
-          {pack?.state === 'paused' && <button type="button" className="rounded border border-sf-dark-600 px-2 py-1 text-[11px]" onClick={() => act(sfxPack.resume)}>Resume</button>}
-          {(running || pack?.state === 'paused') && <button type="button" className="rounded border border-sf-dark-600 px-2 py-1 text-[11px]" onClick={() => act(sfxPack.cancel)}>Cancel</button>}
+          {running && !extracting && <button type="button" className="flex items-center gap-1 rounded-sm border border-sf-dark-600 px-2 py-1 text-[11px]" onClick={() => act(sfxPack.pause)}><Pause className="w-3 h-3" />Pause</button>}
+          {pack?.state === 'paused' && <button type="button" className="rounded-sm border border-sf-dark-600 px-2 py-1 text-[11px]" onClick={() => act(sfxPack.resume)}>Resume</button>}
+          {(running || pack?.state === 'paused') && <button type="button" className="rounded-sm border border-sf-dark-600 px-2 py-1 text-[11px]" onClick={() => act(sfxPack.cancel)}>Cancel</button>}
         </>}
     </div>}
   </div>
@@ -220,7 +220,7 @@ export default function SFXBrowser() {
       className="px-3 py-2 border-b border-sf-dark-800 hover:bg-sf-dark-800/60 cursor-grab active:cursor-grabbing">
       <div className="flex items-center gap-2">
         <button type="button" onClick={() => play(entry)} aria-label={isPlaying ? `Stop ${entry.name}` : `Play ${entry.name}`}
-          className="p-1 rounded bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-primary">{isPlaying ? <Square className="w-3 h-3" /> : <Play className="w-3 h-3" />}</button>
+          className="p-1 rounded-sm bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-primary">{isPlaying ? <Square className="w-3 h-3" /> : <Play className="w-3 h-3" />}</button>
         <div className="min-w-0 flex-1">
           <p className="text-xs text-sf-text-primary truncate">{entry.name}</p>
           <p className="text-[10px] text-sf-text-muted truncate">{view.grouped ? '' : `${entry.category}${entry.subCategory ? ` › ${entry.subCategory}` : ''} · `}{formatDuration(entry.duration)} · {formatBytes(entry.fileSize)}</p>
@@ -228,7 +228,7 @@ export default function SFXBrowser() {
         {state === 'cached'
           ? <Check className="w-3.5 h-3.5 text-sf-success" aria-label="Available offline" />
           : <button type="button" onClick={() => addToBin(entry)} disabled={busyId === entry.id || state === 'downloading' || !projectHandle}
-            title="Add to project bin" aria-label={`Add ${entry.name} to project`} className="p-1 rounded hover:bg-sf-dark-700 text-sf-text-muted disabled:opacity-40">
+            title="Add to project bin" aria-label={`Add ${entry.name} to project`} className="p-1 rounded-sm hover:bg-sf-dark-700 text-sf-text-muted disabled:opacity-40">
             <Download className={`w-3.5 h-3.5 ${state === 'downloading' || busyId === entry.id ? 'animate-pulse' : ''}`} /></button>}
       </div>
       {isPlaying && <div className="mt-1"><Waveform url={playing.url} progress={progress} /></div>}
@@ -244,26 +244,26 @@ export default function SFXBrowser() {
         <div className="relative flex-1">
           <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-sf-text-muted" />
           <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search sounds (e.g. door slam)"
-            aria-label="Search sound effects" className="w-full rounded bg-sf-dark-800 border border-sf-dark-600 pl-7 pr-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent" />
+            aria-label="Search sound effects" className="w-full rounded-sm bg-sf-dark-800 border border-sf-dark-600 pl-7 pr-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent" />
         </div>
         <button type="button" onClick={() => load(true)} disabled={loading} title="Refresh library" aria-label="Refresh library"
-          className="p-1.5 rounded hover:bg-sf-dark-700 text-sf-text-muted disabled:opacity-40"><RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /></button>
+          className="p-1.5 rounded-sm hover:bg-sf-dark-700 text-sf-text-muted disabled:opacity-40"><RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /></button>
       </div>
       <div className="flex gap-2">
         <select aria-label="Folder" value={category} onChange={event => { setCategory(event.target.value); setSubCategory('') }}
-          className="flex-1 min-w-0 rounded bg-sf-dark-800 border border-sf-dark-600 p-1 text-xs text-sf-text-primary">
+          className="flex-1 min-w-0 rounded-sm bg-sf-dark-800 border border-sf-dark-600 p-1 text-xs text-sf-text-primary">
           <option value="">All folders</option>
           {categories.map(item => <option key={item.name} value={item.name}>{item.name} ({item.count})</option>)}
         </select>
         {subCategories.length > 0 && <select aria-label="Sub-folder" value={subCategory} onChange={event => setSubCategory(event.target.value)}
-          className="flex-1 min-w-0 rounded bg-sf-dark-800 border border-sf-dark-600 p-1 text-xs text-sf-text-primary">
+          className="flex-1 min-w-0 rounded-sm bg-sf-dark-800 border border-sf-dark-600 p-1 text-xs text-sf-text-primary">
           <option value="">All</option>
           {subCategories.map(item => <option key={item.name} value={item.name}>{item.name} ({item.count})</option>)}
         </select>}
       </div>
       <div className="flex items-center gap-2">
         <select aria-label="Sort sounds" value={view.sort} onChange={event => setView(previous => ({ ...previous, sort: event.target.value }))}
-          className="flex-1 min-w-0 rounded bg-sf-dark-800 border border-sf-dark-600 p-1 text-xs text-sf-text-primary" data-testid="sfx-sort">
+          className="flex-1 min-w-0 rounded-sm bg-sf-dark-800 border border-sf-dark-600 p-1 text-xs text-sf-text-primary" data-testid="sfx-sort">
           {SFX_SORTS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select>
         <label className="flex items-center gap-1.5 text-[11px] text-sf-text-secondary whitespace-nowrap">
@@ -273,7 +273,7 @@ export default function SFXBrowser() {
       </div>
       {catalog?.configured && !needsPack && <p className="text-[10px] text-sf-text-muted">{total} of {catalog.entries.length} sounds{view.grouped ? ` · ${groups.length} folders` : ''} · drag onto an audio track</p>}
       {catalog?.warning && <p className="text-[10px] text-sf-warning">{catalog.warning}</p>}
-      {error && <p role="alert" className="text-[10px] text-sf-warning break-words">{error}</p>}
+      {error && <p role="alert" className="text-[10px] text-sf-warning wrap-break-word">{error}</p>}
     </div>
     {catalog && !catalog.configured && <div className="p-4 text-xs text-sf-text-muted space-y-1">
       <p>No sound-effects library is set up yet.</p>
@@ -286,7 +286,7 @@ export default function SFXBrowser() {
           const open = searching || expanded.has(group.key)
           return <li key={group.key} className="border-b border-sf-dark-800">
             <button type="button" onClick={() => toggleGroup(group.key)} aria-expanded={open} data-testid="sfx-group-header"
-              className="sticky top-0 z-[1] flex w-full items-center gap-1.5 bg-sf-dark-900 px-3 py-1.5 text-left text-[11px] text-sf-text-secondary hover:text-sf-text-primary">
+              className="sticky top-0 z-1 flex w-full items-center gap-1.5 bg-sf-dark-900 px-3 py-1.5 text-left text-[11px] text-sf-text-secondary hover:text-sf-text-primary">
               {open ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
               <FolderOpen className="w-3 h-3 text-sf-accent" />
               <span className="truncate">{group.category}{group.subCategory ? ` › ${group.subCategory}` : ''}</span>
@@ -298,7 +298,7 @@ export default function SFXBrowser() {
         : shown.map(renderEntry)}
       {!view.grouped && results.length > shown.length && <li className="p-3 text-center">
         <button type="button" onClick={() => setVisible(count => count + PAGE_SIZE)}
-          className="rounded border border-sf-dark-600 px-3 py-1 text-[11px] text-sf-text-secondary hover:bg-sf-dark-700">
+          className="rounded-sm border border-sf-dark-600 px-3 py-1 text-[11px] text-sf-text-secondary hover:bg-sf-dark-700">
           Show more ({results.length - shown.length} left)</button>
       </li>}
     </ul>

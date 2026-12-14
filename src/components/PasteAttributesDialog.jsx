@@ -103,7 +103,7 @@ export default function PasteAttributesDialog({ session, onClose }) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-90 flex items-center justify-center bg-black/60 p-4"
       onMouseDown={event => {
         event.stopPropagation()
         if (event.target === event.currentTarget) onClose()
@@ -128,7 +128,7 @@ export default function PasteAttributesDialog({ session, onClose }) {
               Choose which settings to replace on {session.clipIds.length} selected clip{session.clipIds.length === 1 ? '' : 's'}. Each category applies only to compatible, unlocked clips.
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close Paste Attributes" className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary">
+          <button type="button" onClick={onClose} aria-label="Close Paste Attributes" className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary">
             <X className="h-4 w-4" />
           </button>
         </header>
@@ -142,7 +142,7 @@ export default function PasteAttributesDialog({ session, onClose }) {
                 value={sourceId}
                 disabled={stale}
                 onChange={event => { setSourceId(event.target.value); setSelectedGroups([]); setError('') }}
-                className="w-full min-w-0 rounded border border-sf-dark-600 bg-sf-dark-900 px-2.5 py-2 text-xs disabled:opacity-50"
+                className="w-full min-w-0 rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2.5 py-2 text-xs disabled:opacity-50"
               >
                 {session.clipboard.clips.length > 1 && <option value="">Choose a copied clip</option>}
                 {session.clipboard.clips.map(clip => <option key={clip.id} value={clip.id}>{clip.name || clip.id} ({clip.type})</option>)}
@@ -154,7 +154,7 @@ export default function PasteAttributesDialog({ session, onClose }) {
               <legend className="mb-2 text-xs font-medium">Replace selected attributes</legend>
               {groups.map(group => {
                 const disabled = !preview?.ok || !group.targetCount || !!group.blockedReason || stale
-                return <label key={group.id} className={`flex items-start gap-3 rounded border border-sf-dark-600 px-3 py-2.5 ${disabled ? 'opacity-60' : 'cursor-pointer hover:bg-sf-dark-700/60'}`}>
+                return <label key={group.id} className={`flex items-start gap-3 rounded-sm border border-sf-dark-600 px-3 py-2.5 ${disabled ? 'opacity-60' : 'cursor-pointer hover:bg-sf-dark-700/60'}`}>
                   <input
                     type="checkbox"
                     data-testid={`paste-attributes-group-${group.id}`}
@@ -184,13 +184,13 @@ export default function PasteAttributesDialog({ session, onClose }) {
             <p className="text-xs leading-relaxed text-sf-text-muted">
               Timing, source media, masks and animation stay unchanged. Categories with animation on the source or a destination are unavailable. One Undo restores the whole paste.
             </p>
-            {(stale || error || (sourceId && preview && !preview.ok)) && <p role="alert" className="rounded border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-200">
+            {(stale || error || (sourceId && preview && !preview.ok)) && <p role="alert" className="rounded-sm border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-200">
               {stale ? 'The timeline, selection or copied clips changed. Close this dialog and reopen Paste Attributes to review the current clips.' : error || preview.error}
             </p>}
           </div>
           <footer className="flex justify-end gap-2 border-t border-sf-dark-700 px-5 py-3">
-            <button type="button" data-testid="paste-attributes-cancel" onClick={onClose} className="rounded border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">Cancel</button>
-            <button type="submit" data-testid="paste-attributes-apply" disabled={!canApply} className="rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-black hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">Paste Attributes</button>
+            <button type="button" data-testid="paste-attributes-cancel" onClick={onClose} className="rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">Cancel</button>
+            <button type="submit" data-testid="paste-attributes-apply" disabled={!canApply} className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-black hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">Paste Attributes</button>
           </footer>
         </form>
       </section>

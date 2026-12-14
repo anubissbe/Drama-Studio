@@ -27,7 +27,7 @@ export default function TemplateCard({ template, selected = false, onSelect }) {
       }`}
     >
       <div
-        className="relative aspect-[4/3] overflow-hidden bg-sf-dark-800"
+        className="relative aspect-4/3 overflow-hidden bg-sf-dark-800"
         onMouseEnter={() => { void videoRef.current?.play?.()?.catch?.(() => {}) }}
         onMouseLeave={() => videoRef.current?.pause?.()}
       >
@@ -53,12 +53,12 @@ export default function TemplateCard({ template, selected = false, onSelect }) {
             {template.mediaSubtype === 'mp3' ? 'Audio template' : 'No preview'}
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/65" />
+        <div className="absolute inset-0 bg-linear-to-b from-black/35 via-transparent to-black/65" />
         <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full border border-sky-300/25 bg-sky-400/15 px-2 py-0.5 text-[10px] font-semibold text-sky-200">
           <span className="h-1.5 w-1.5 rounded-full bg-sky-300" />
           ComfyUI
         </span>
-        <span className={`absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur ${
+        <span className={`absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur-sm ${
           template.openSource
             ? 'bg-black/55 text-white'
             : 'bg-amber-400/20 text-amber-200'
@@ -72,7 +72,7 @@ export default function TemplateCard({ template, selected = false, onSelect }) {
           )}
         </span>
         {template.requiresCustomNodes.length > 0 && (
-          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur">
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
             <Puzzle className="h-2.5 w-2.5" />
             {template.requiresCustomNodes.length} node pack{template.requiresCustomNodes.length === 1 ? '' : 's'}
           </span>
@@ -87,7 +87,7 @@ export default function TemplateCard({ template, selected = false, onSelect }) {
         )}
         <div className="line-clamp-2 text-[11px] leading-relaxed text-sf-text-muted">{template.description}</div>
         <div className="flex items-center justify-between gap-2 pt-1">
-          <span className="rounded border border-sf-dark-600 bg-sf-dark-800 px-1.5 py-0.5 text-[10px] text-sf-text-secondary">
+          <span className="rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-1.5 py-0.5 text-[10px] text-sf-text-secondary">
             {sizeLabel || 'Cloud'}
           </span>
           <span className="truncate text-[10px] text-sf-text-muted">{usageLabel}</span>

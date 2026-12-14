@@ -309,7 +309,7 @@ function EffectsPanel() {
     })()
     
     return (
-      <div className="relative w-14 h-8 rounded-md overflow-hidden bg-sf-dark-900 border border-sf-dark-700 flex-shrink-0">
+      <div className="relative w-14 h-8 rounded-md overflow-hidden bg-sf-dark-900 border border-sf-dark-700 shrink-0">
         <div className="absolute inset-0 grid grid-cols-2">
           <div className="bg-sf-blue-500/70" />
           <div className="bg-sf-emerald-500/70" />
@@ -346,7 +346,7 @@ function EffectsPanel() {
             max={240}
             value={framesValue}
             onChange={(e) => updateTransitionDuration(transition.id, e.target.value)}
-            className="w-20 bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-[11px] text-sf-text-primary focus:outline-none focus:border-sf-accent"
+            className="w-20 bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-[11px] text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
           />
           <span className="text-[10px] text-sf-text-muted">{t('effectsPanel.frames')}</span>
         </div>
@@ -489,7 +489,7 @@ function EffectsPanel() {
                                     draggable
                                     onDragStart={(e) => handleEffectDragStart(e, def.id, preset.id)}
                                     onClick={() => applyEffect(def.id, preset.id)}
-                                    className="px-2 py-0.5 rounded text-[10px] border border-sf-dark-600 bg-sf-dark-900 text-sf-text-secondary hover:border-sf-accent hover:text-sf-text-primary transition-colors"
+                                    className="px-2 py-0.5 rounded-sm text-[10px] border border-sf-dark-600 bg-sf-dark-900 text-sf-text-secondary hover:border-sf-accent hover:text-sf-text-primary transition-colors"
                                     title={t('effectsPanel.applyPresetHelp', {
                                       effect: getEffectLabel(def),
                                       preset: getPresetLabel(def, preset),
@@ -520,7 +520,7 @@ function EffectsPanel() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('effectsPanel.searchTransitions')}
-            className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-2 py-1.5 text-xs text-sf-text-primary placeholder-sf-text-muted focus:outline-none focus:border-sf-accent transition-colors"
+            className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-2 py-1.5 text-xs text-sf-text-primary placeholder-sf-text-muted focus:outline-hidden focus:border-sf-accent transition-colors"
           />
         </div>
 
@@ -662,7 +662,7 @@ function EffectsPanel() {
                             draggable
                             onDragStart={(e) => handleDragStart(e, transition.id)}
                             onClick={() => applyTransition(transition.id)}
-                            className="flex items-center gap-2 px-2 py-2 bg-sf-dark-800 border border-sf-dark-600 rounded text-[11px] text-sf-text-primary hover:border-sf-accent hover:bg-sf-dark-700 transition-colors text-left"
+                            className="flex items-center gap-2 px-2 py-2 bg-sf-dark-800 border border-sf-dark-600 rounded-sm text-[11px] text-sf-text-primary hover:border-sf-accent hover:bg-sf-dark-700 transition-colors text-left"
                             title={t('effectsPanel.dragOrClick')}
                           >
                             <span className="text-[12px] text-sf-text-muted w-4 text-center">{transition.icon}</span>

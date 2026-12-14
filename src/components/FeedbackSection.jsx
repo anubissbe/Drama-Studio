@@ -24,12 +24,12 @@ function BugReportCallout() {
       onClick={openBugReport}
       className="group flex w-full items-center gap-3 rounded-lg border border-sf-dark-600 bg-sf-dark-900/60 px-3 py-2.5 text-left transition-colors hover:border-sf-dark-500 hover:bg-sf-dark-800"
     >
-      <Bug className="h-5 w-5 flex-shrink-0 text-sf-accent" aria-hidden="true" />
+      <Bug className="h-5 w-5 shrink-0 text-sf-accent" aria-hidden="true" />
       <span className="min-w-0 text-[11px] leading-snug text-sf-text-secondary">
         <span className="font-semibold text-sf-text-primary">{t('bugReport.calloutTitle', undefined, 'Found a bug?')}</span>{' '}
         {t('bugReport.calloutBody', undefined, 'Report it on GitHub. Drama Studio fills in the report for you.')}
       </span>
-      <span className="ml-auto flex-shrink-0 rounded bg-sf-accent px-2 py-1 text-[10px] font-medium text-sf-accent-on">
+      <span className="ml-auto shrink-0 rounded-sm bg-sf-accent px-2 py-1 text-[10px] font-medium text-sf-accent-on">
         {t('bugReport.button', undefined, 'Report a bug')}
       </span>
     </button>
@@ -73,7 +73,7 @@ function FeedbackUnavailable({ diagnostics }) {
           type="button"
           onClick={() => { void handleCopy() }}
           disabled={!diagnostics}
-          className="mt-3 inline-flex items-center gap-1.5 rounded border border-sf-dark-600 px-3 py-1.5 text-[11px] text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:opacity-40"
+          className="mt-3 inline-flex items-center gap-1.5 rounded-sm border border-sf-dark-600 px-3 py-1.5 text-[11px] text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:opacity-40"
         >
           {copied ? <CheckCircle2 className="h-3 w-3" /> : <ClipboardCopy className="h-3 w-3" />}
           {copied ? t('feedback.copied') : t('feedback.copySystemInfo')}
@@ -148,7 +148,7 @@ export default function FeedbackSection() {
           <button
             type="button"
             onClick={() => { setSent(false); setError('') }}
-            className="mt-4 rounded bg-sf-dark-700 px-3 py-1.5 text-[11px] text-sf-text-secondary hover:bg-sf-dark-600"
+            className="mt-4 rounded-sm bg-sf-dark-700 px-3 py-1.5 text-[11px] text-sf-text-secondary hover:bg-sf-dark-600"
           >
             {t('feedback.sendAnother')}
           </button>
@@ -192,7 +192,7 @@ export default function FeedbackSection() {
           placeholder={category === 'bug'
             ? t('feedback.bugPlaceholder')
             : t('feedback.generalPlaceholder')}
-          className="mt-3 w-full resize-y rounded-lg border border-sf-dark-700 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary outline-none transition-colors placeholder:text-sf-text-muted focus:border-sf-accent"
+          className="mt-3 w-full resize-y rounded-lg border border-sf-dark-700 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary outline-hidden transition-colors placeholder:text-sf-text-muted focus:border-sf-accent"
         />
 
         {delivery === 'service' && <input
@@ -200,7 +200,7 @@ export default function FeedbackSection() {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           placeholder={t('feedback.emailPlaceholder')}
-          className="mt-2 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary outline-none transition-colors placeholder:text-sf-text-muted focus:border-sf-accent"
+          className="mt-2 w-full rounded-lg border border-sf-dark-700 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary outline-hidden transition-colors placeholder:text-sf-text-muted focus:border-sf-accent"
         />}
 
         <label className="mt-3 flex cursor-pointer items-start gap-2">
@@ -216,12 +216,12 @@ export default function FeedbackSection() {
         </label>
 
         {includeDiagnostics && (
-          <div className="mt-2 rounded border border-sf-dark-700 bg-black/30 px-3 py-2">
+          <div className="mt-2 rounded-sm border border-sf-dark-700 bg-black/30 px-3 py-2">
             {diagnostics ? (
               <dl className="space-y-0.5">
                 {DIAGNOSTIC_LABELS.map((key) => (
                   <div key={key} className="flex gap-2 text-[11px]">
-                    <dt className="w-36 flex-shrink-0 text-sf-text-muted">{t(`feedback.diagnostics.${key}`)}</dt>
+                    <dt className="w-36 shrink-0 text-sf-text-muted">{t(`feedback.diagnostics.${key}`)}</dt>
                     <dd className="min-w-0 truncate text-sf-text-secondary">{formatDiagnosticValue(diagnostics[key], t)}</dd>
                   </div>
                 ))}
@@ -242,7 +242,7 @@ export default function FeedbackSection() {
             type="button"
             onClick={() => { void handleSend() }}
             disabled={sending || message.trim().length === 0}
-            className="inline-flex items-center gap-1.5 rounded bg-sf-accent px-3 py-1.5 text-[11px] font-medium text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-sm bg-sf-accent px-3 py-1.5 text-[11px] font-medium text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
           >
             {sending ? <Loader2 className="h-3 w-3 animate-spin" /> : delivery === 'email' ? <Mail className="h-3 w-3" /> : <Send className="h-3 w-3" />}
             {sending ? t('feedback.sending') : delivery === 'email' ? t('feedback.openEmail') : t('feedback.title')}

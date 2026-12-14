@@ -9,7 +9,6 @@ import { DELIVERY_PRESETS, resolveDeliveryPresetSettings, resolveDeliveryResolut
 import { validateCustomExportPresetSettings } from '../utils/exportPresetLibrary.mjs'
 import { timeToFrameIndex } from '../utils/timelineFrames'
 import { formatExportOverviewTimecode } from '../utils/exportTimelineOverview.mjs'
-import './ExportWorkspace.css'
 import useProjectStore, { RESOLUTION_PRESETS, FPS_PRESETS } from '../stores/projectStore'
 import useTimelineStore from '../stores/timelineStore'
 import useAssetsStore from '../stores/assetsStore'
@@ -1832,7 +1831,7 @@ function ExportPanel({ active = true }) {
                     && <> · {(loudnessCheck.result.integratedLufsApprox - Number(settings.loudnessTarget)).toFixed(1)} LU vs {settings.loudnessTarget}</>}
                   <br />{t('export.approximateMix')}
                 </p>}
-                {loudnessCheck.status === 'error' && <p className="export-help !text-sf-error" role="alert">{loudnessCheck.error}</p>}
+                {loudnessCheck.status === 'error' && <p className="export-help text-sf-error!" role="alert">{loudnessCheck.error}</p>}
               </div>
             </details>
           )}
@@ -1857,7 +1856,7 @@ function ExportPanel({ active = true }) {
                 {!visualOnly && <>
                   {renderCheck('useHardwareEncoder', t('export.useHardware', { hardware: hardwareVendorLabel }),
                     { disabled: Boolean(nvencToggleDisabledReason), title: nvencToggleDisabledReason || undefined })}
-                  <p className={'export-help ' + (!nvencStatus.available ? '!text-sf-warning' : '')}>{nvencSummaryText}</p>
+                  <p className={'export-help ' + (!nvencStatus.available ? 'text-sf-warning!' : '')}>{nvencSummaryText}</p>
                   {nvencExpectedEncoder && <p className="export-help">{t('export.expectedEncoder')}: {nvencExpectedEncoder}</p>}
                   {renderCheck('useDirectFramePipe', t('export.fastPipe'), { title: t('export.fastPipeHelp') })}
                   <p className="export-help">{t('export.fastPipeShortHelp')}</p>
@@ -1881,7 +1880,7 @@ function ExportPanel({ active = true }) {
                     {rtxReadiness.status === 'error' && rtxReadiness.installAvailable && <button type="button" className="export-action"
                       disabled={previewBusy} onClick={() => void handleInstallRtxRuntime()}>{t('export.installRtx')}</button>}
                   </>}
-                  <p className={'export-help ' + (rtxReadiness.status === 'error' ? '!text-sf-warning' : '')}>{rtxToggleDisabledReason || rtxReadinessText}</p>
+                  <p className={'export-help ' + (rtxReadiness.status === 'error' ? 'text-sf-warning!' : '')}>{rtxToggleDisabledReason || rtxReadinessText}</p>
                   {rtxReadiness.status === 'installing' && <progress className="h-1 w-full accent-sf-accent" max="100" value={Math.max(0, Math.min(100, Number(rtxInstallProgress?.percent) || 0))} />}
                 </div>}
               </div>
@@ -1910,7 +1909,7 @@ function ExportPanel({ active = true }) {
                 {t('export.subtitles.saveOnly')}
               </button>
               {subtitleMessage && (
-                <p role={subtitleMessage.kind === 'error' ? 'alert' : 'status'} className={'export-help ' + (subtitleMessage.kind === 'error' ? '!text-sf-warning' : '')}>
+                <p role={subtitleMessage.kind === 'error' ? 'alert' : 'status'} className={'export-help ' + (subtitleMessage.kind === 'error' ? 'text-sf-warning!' : '')}>
                   {subtitleMessage.text}
                 </p>
               )}
@@ -1931,7 +1930,7 @@ function ExportPanel({ active = true }) {
               </button>
               {handoffWarnings.length > 0 && (
                 <div role="status" className="space-y-1">
-                  <p className="export-help !text-sf-warning">{t('export.handoffWarnings', undefined, 'Not carried over:')}</p>
+                  <p className="export-help text-sf-warning!">{t('export.handoffWarnings', undefined, 'Not carried over:')}</p>
                   <ul className="list-disc space-y-1 pl-4">
                     {handoffWarnings.map(warning => <li key={warning} className="export-help">{warning}</li>)}
                   </ul>
@@ -1963,11 +1962,11 @@ function ExportPanel({ active = true }) {
           </div>
           <div className="shrink-0 border-t border-sf-dark-700 px-3 py-3">
             <div className="export-workspace__scope">
-              <div className="flex flex-wrap gap-0.5 rounded border border-sf-dark-700 bg-sf-dark-900 p-0.5" role="group" aria-label={t('export.range')}>
+              <div className="flex flex-wrap gap-0.5 rounded-sm border border-sf-dark-700 bg-sf-dark-900 p-0.5" role="group" aria-label={t('export.range')}>
                 {RANGE_PRESETS.map(item => <button type="button" key={item.id} data-testid={'export-range-' + item.id}
                   aria-pressed={effectiveRangeMode === item.id} disabled={item.id === 'inout' && !hasInOut}
                   onClick={() => handleSettingChange('range', item.id)}
-                  className={'rounded px-2 py-1 text-[11px] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ' +
+                  className={'rounded-sm px-2 py-1 text-[11px] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ' +
                     (effectiveRangeMode === item.id ? 'bg-sf-accent/20 text-sf-accent' : 'text-sf-text-muted hover:text-sf-text-primary')}>
                   {t(item.translationKey)}
                 </button>)}
@@ -2006,7 +2005,7 @@ function ExportPanel({ active = true }) {
               <h3 className="export-workspace__queue-name text-xs font-medium text-sf-text-primary">{delivery(item.settings).name}</h3>
               <p className="export-help mt-1">{delivery(item.settings).summary}</p>
               <p className="export-help">{t(item.settings.range === 'inout' ? 'export.rangeInOut' : 'export.rangeFull')}</p>
-              {item.error && <p className="export-help mt-2 !text-sf-error">{item.error}</p>}
+              {item.error && <p className="export-help mt-2 text-sf-error!">{item.error}</p>}
             </article>)}
           </div>
           <div className="shrink-0 space-y-2 border-t border-sf-dark-700 pt-3">
@@ -2033,11 +2032,11 @@ function ExportPanel({ active = true }) {
                 <span>{Math.round(exportProgress)}% · {t('export.eta')} {formatDuration(etaSeconds)}{renderFps ? ' · ' + renderFps.toFixed(1) + ' fps' : ''}</span>
               </div>
               <div role="progressbar" aria-label={t('export.exporting')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(exportProgress)}
-                className="h-1 overflow-hidden rounded bg-sf-dark-800"><div className="h-full bg-sf-accent" style={{ width: Math.max(0, Math.min(100, exportProgress)) + '%' }} /></div>
+                className="h-1 overflow-hidden rounded-sm bg-sf-dark-800"><div className="h-full bg-sf-accent" style={{ width: Math.max(0, Math.min(100, exportProgress)) + '%' }} /></div>
             </div>}
             {isXmlExporting && <p className="export-help">{exportStatus}</p>}
-            {exportError && <p className="export-help !text-sf-error" role="alert">{exportError}</p>}
-            {externalExportNotice && <p className={'export-help ' + (externalExportNotice.type === 'error' ? '!text-sf-error' : externalExportNotice.type === 'success' ? '!text-sf-success' : '')} role="status">{externalExportNotice.message}</p>}
+            {exportError && <p className="export-help text-sf-error!" role="alert">{exportError}</p>}
+            {externalExportNotice && <p className={'export-help ' + (externalExportNotice.type === 'error' ? 'text-sf-error!' : externalExportNotice.type === 'success' ? 'text-sf-success!' : '')} role="status">{externalExportNotice.message}</p>}
             {exportResult?.outputPath && !exportError && <div className="export-help" role="status">
               {exportResult.format === 'png-seq' || exportResult.encoderUsed === 'png-sequence' ? t('export.savedPngSequenceTo') : t('export.savedTo')}: {exportResult.outputPath}
               {(exportResult.format === 'png-seq' || exportResult.encoderUsed === 'png-sequence') && Number.isFinite(exportResult.frameCount)
@@ -2060,7 +2059,7 @@ function ExportPanel({ active = true }) {
               onClick={handleStartExport} disabled={previewBusy || !hasContent}>
               <Download className="h-3.5 w-3.5" />{isExporting ? t('export.exporting') : queueRunning ? t('export.queueRunning') : t('export.workspace.exportNow', undefined, 'Export now')}
             </button>
-            {isExporting && <button type="button" data-testid="export-stop" onClick={handleStopExport} className="export-action !border-sf-error/50 !text-sf-error">
+            {isExporting && <button type="button" data-testid="export-stop" onClick={handleStopExport} className="export-action border-sf-error/50! text-sf-error!">
               <Square className="h-3.5 w-3.5" />{t('export.stop')}
             </button>}
           </div>

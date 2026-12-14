@@ -121,7 +121,7 @@ export default function WorkflowDetail({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 rounded-lg border border-sf-dark-700 bg-sf-dark-900/95 px-3 py-2 text-xs font-medium text-sf-text-secondary shadow-lg shadow-black/20 backdrop-blur transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
+            className="inline-flex items-center gap-2 rounded-lg border border-sf-dark-700 bg-sf-dark-900/95 px-3 py-2 text-xs font-medium text-sf-text-secondary shadow-lg shadow-black/20 backdrop-blur-sm transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to workflows
@@ -163,12 +163,12 @@ export default function WorkflowDetail({
             )}
             {!canPreviewAsset && (
               <>
-                <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/75" />
+                <div className="absolute inset-0 bg-linear-to-b from-black/30 via-transparent to-black/75" />
                 <div className="absolute bottom-3 left-3 right-3">
                   {previewBadges.length > 0 && (
                     <div className="flex items-center gap-2">
                       {previewBadges.map((badge) => (
-                        <span key={badge} className="rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur">
+                        <span key={badge} className="rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
                           {badge}
                         </span>
                       ))}
@@ -184,18 +184,18 @@ export default function WorkflowDetail({
                 <button
                   type="button"
                   onClick={() => goToPreviewAsset(previewAssetIndex - 1)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur transition-colors hover:bg-black/85"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-sm transition-colors hover:bg-black/85"
                   aria-label="Previous generated image"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
-                <div className="rounded-full bg-black/65 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur">
+                <div className="rounded-full bg-black/65 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
                   {previewAssetIndex + 1} / {previewAssets.length}
                 </div>
                 <button
                   type="button"
                   onClick={() => goToPreviewAsset(previewAssetIndex + 1)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur transition-colors hover:bg-black/85"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-sm transition-colors hover:bg-black/85"
                   aria-label="Next generated image"
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -304,7 +304,7 @@ export default function WorkflowDetail({
 
             {setup.error && (
               <div className="mt-2 flex items-start justify-between gap-2 rounded-lg border border-sf-error/30 bg-sf-error/10 p-2 text-[11px] text-sf-error">
-                <span className="min-w-0 break-words">{setup.error}</span>
+                <span className="min-w-0 wrap-break-word">{setup.error}</span>
                 {setupMode === 'setup' && (
                   <button
                     type="button"
@@ -450,7 +450,7 @@ export default function WorkflowDetail({
                 <button
                   type="button"
                   onClick={() => actions.onOpenApiKeyDialog?.()}
-                  className="shrink-0 rounded bg-sf-accent px-2 py-0.5 text-[10px] font-medium text-white transition-colors hover:bg-sf-accent/90"
+                  className="shrink-0 rounded-sm bg-sf-accent px-2 py-0.5 text-[10px] font-medium text-white transition-colors hover:bg-sf-accent/90"
                 >
                   Add key
                 </button>

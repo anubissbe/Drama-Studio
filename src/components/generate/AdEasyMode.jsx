@@ -1140,7 +1140,7 @@ export default function AdEasyMode({
               type="button"
               onClick={handleOpenYoloAdCustomKeyframeWorkflowInComfyUi}
               disabled={!canOpenCustomKeyframeWorkflow}
-              className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-accent/50 bg-sf-accent/10 px-2 py-1.5 text-[10px] font-semibold text-sf-accent transition-colors hover:bg-sf-accent/20 disabled:cursor-not-allowed disabled:border-sf-dark-600 disabled:bg-sf-dark-800 disabled:text-sf-text-muted"
+              className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-accent/50 bg-sf-accent/10 px-2 py-1.5 text-[10px] font-semibold text-sf-accent transition-colors hover:bg-sf-accent/20 disabled:cursor-not-allowed disabled:border-sf-dark-600 disabled:bg-sf-dark-800 disabled:text-sf-text-muted"
               title={customKeyframeWorkflowLoaded ? 'Open the loaded custom workflow in the embedded ComfyUI tab.' : 'Load the starter workflow and open it in the embedded ComfyUI tab.'}
             >
               <ExternalLink className="h-3 w-3" />
@@ -1149,7 +1149,7 @@ export default function AdEasyMode({
             <button
               type="button"
               onClick={handleImportYoloAdCustomKeyframeWorkflow}
-              className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
+              className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
               title="Import the API JSON you exported from ComfyUI."
             >
               <Clipboard className="h-3 w-3" />
@@ -1158,7 +1158,7 @@ export default function AdEasyMode({
             <button
               type="button"
               onClick={handleClearYoloAdCustomKeyframeWorkflow}
-              className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-muted transition-colors hover:border-red-500/60 hover:text-red-300"
+              className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-muted transition-colors hover:border-red-500/60 hover:text-red-300"
               title="Clear the loaded custom workflow."
             >
               <X className="h-3 w-3" />
@@ -1189,7 +1189,7 @@ export default function AdEasyMode({
                 type="button"
                 onClick={handleInstallYoloMusicCustomKeyframeBridge}
                 disabled={!canInstallBridge || yoloCustomKeyframeBridgeBusy}
-                className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-accent/50 bg-sf-accent/10 px-2 py-1.5 text-[10px] font-semibold text-sf-accent transition-colors hover:bg-sf-accent/20 disabled:cursor-not-allowed disabled:border-sf-dark-600 disabled:bg-sf-dark-800 disabled:text-sf-text-muted"
+                className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-accent/50 bg-sf-accent/10 px-2 py-1.5 text-[10px] font-semibold text-sf-accent transition-colors hover:bg-sf-accent/20 disabled:cursor-not-allowed disabled:border-sf-dark-600 disabled:bg-sf-dark-800 disabled:text-sf-text-muted"
                 title={bridgeState === 'unavailable' ? 'Choose a ComfyUI folder or configure the launcher first.' : 'Install the bundled Drama Studio Bridge into ComfyUI custom_nodes.'}
               >
                 {yoloCustomKeyframeBridgeBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />}
@@ -1199,7 +1199,7 @@ export default function AdEasyMode({
                 type="button"
                 onClick={() => handleCheckYoloMusicCustomKeyframeBridge?.({ silent: false })}
                 disabled={yoloCustomKeyframeBridgeBusy || typeof handleCheckYoloMusicCustomKeyframeBridge !== 'function'}
-                className="inline-flex items-center justify-center gap-1.5 rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-[10px] font-medium text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-50"
                 title="Re-check whether the bridge is installed."
               >
                 <RefreshCw className={`h-3 w-3 ${yoloCustomKeyframeBridgeBusy ? 'animate-spin' : ''}`} />
@@ -1248,19 +1248,19 @@ export default function AdEasyMode({
               <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
                 <label className="text-xs text-sf-text-secondary">
                   <span className="text-[10px] uppercase tracking-wider text-sf-text-muted">Brand name</span>
-                  <input value={brand} onChange={(e) => setBrand(e.target.value)} className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none" />
+                  <input value={brand} onChange={(e) => setBrand(e.target.value)} className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden" />
                 </label>
                 <label className="text-xs text-sf-text-secondary">
                   <span className="text-[10px] uppercase tracking-wider text-sf-text-muted">Product</span>
-                  <input value={product} onChange={(e) => setProduct(e.target.value)} className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none" />
+                  <input value={product} onChange={(e) => setProduct(e.target.value)} className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden" />
                 </label>
                 <label className="text-xs text-sf-text-secondary md:col-span-2">
                   <span className="text-[10px] uppercase tracking-wider text-sf-text-muted">Audience</span>
-                  <input value={audience} onChange={(e) => setAudience(e.target.value)} className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none" />
+                  <input value={audience} onChange={(e) => setAudience(e.target.value)} className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden" />
                 </label>
                 <label className="text-xs text-sf-text-secondary md:col-span-2">
                   <span className="text-[10px] uppercase tracking-wider text-sf-text-muted">What should people remember?</span>
-                  <textarea value={promise} onChange={(e) => setPromise(e.target.value)} rows={3} className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none" />
+                  <textarea value={promise} onChange={(e) => setPromise(e.target.value)} rows={3} className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden" />
                 </label>
               </div>
             </div>
@@ -1281,11 +1281,11 @@ export default function AdEasyMode({
                 </div>
                 <label className="text-xs text-sf-text-secondary">
                   <span className="text-[10px] uppercase tracking-wider text-sf-text-muted">Visual style / rules</span>
-                  <input value={colors} onChange={(e) => setColors(e.target.value)} className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none" />
+                  <input value={colors} onChange={(e) => setColors(e.target.value)} className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden" />
                 </label>
                 <label className="text-xs text-sf-text-secondary">
                   <span className="text-[10px] uppercase tracking-wider text-sf-text-muted">Optional talent or voice direction</span>
-                  <textarea value={talentDirection} onChange={(e) => setTalentDirection(e.target.value)} rows={3} placeholder="Example: friendly skincare expert, calm female voiceover, no visible spokesperson" className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none" />
+                  <textarea value={talentDirection} onChange={(e) => setTalentDirection(e.target.value)} rows={3} placeholder="Example: friendly skincare expert, calm female voiceover, no visible spokesperson" className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden" />
                 </label>
               </div>
             </div>
@@ -1347,7 +1347,7 @@ export default function AdEasyMode({
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <label className="text-xs text-sf-text-secondary">
               <span className="text-[10px] uppercase tracking-wider text-sf-text-muted">Commercial length</span>
-              <select value={commercialLength} onChange={(e) => updateLength(e.target.value)} className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none">
+              <select value={commercialLength} onChange={(e) => updateLength(e.target.value)} className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden">
                 {COMMERCIAL_LENGTH_OPTIONS.map((seconds) => <option key={seconds} value={seconds}>{seconds} seconds</option>)}
               </select>
             </label>
@@ -1372,7 +1372,7 @@ export default function AdEasyMode({
             <div className="rounded-xl border border-sf-dark-700 bg-sf-dark-800/40 p-3">
               <div className="text-sm font-semibold text-sf-text-primary">Product reference</div>
               <p className="mt-1 text-[11px] text-sf-text-muted">Recommended: product sheet with front, side, label, packaging, and in-hand/use context.</p>
-              <select value={productAssetId} onChange={(e) => setProductAssetId(e.target.value)} className="mt-3 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none">
+              <select value={productAssetId} onChange={(e) => setProductAssetId(e.target.value)} className="mt-3 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden">
                 <option value="">No product asset selected</option>
                 {imageAssets.map((asset) => <option key={`easy-product-${asset.id}`} value={asset.id}>{asset.name}</option>)}
               </select>
@@ -1386,7 +1386,7 @@ export default function AdEasyMode({
                 </label>
               </div>
               <p className="mt-1 text-[11px] text-sf-text-muted">Recommended: character sheet with front, side, 3/4 view, expressions, and wardrobe.</p>
-              <select disabled={noVisibleTalent} value={talentAssetId} onChange={(e) => setTalentAssetId(e.target.value)} className="mt-3 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none disabled:opacity-50">
+              <select disabled={noVisibleTalent} value={talentAssetId} onChange={(e) => setTalentAssetId(e.target.value)} className="mt-3 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden disabled:opacity-50">
                 <option value="">No talent asset selected</option>
                 {imageAssets.map((asset) => <option key={`easy-talent-${asset.id}`} value={asset.id}>{asset.name}</option>)}
               </select>
@@ -1394,7 +1394,7 @@ export default function AdEasyMode({
             <div className="rounded-xl border border-sf-dark-700 bg-sf-dark-800/40 p-3">
               <div className="text-sm font-semibold text-sf-text-primary">Environment reference</div>
               <p className="mt-1 text-[11px] text-sf-text-muted">Optional location, room, surface, lighting, or set design reference for the ad world.</p>
-              <select value={environmentAssetId} onChange={(e) => setEnvironmentAssetId(e.target.value)} className="mt-3 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none">
+              <select value={environmentAssetId} onChange={(e) => setEnvironmentAssetId(e.target.value)} className="mt-3 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden">
                 <option value="">No environment asset selected</option>
                 {imageAssets.map((asset) => <option key={`easy-environment-${asset.id}`} value={asset.id}>{asset.name}</option>)}
               </select>
@@ -1418,7 +1418,7 @@ export default function AdEasyMode({
             </div>
             <label className="text-xs text-sf-text-secondary">
               <span className="text-[10px] uppercase tracking-wider text-sf-text-muted">How many shots?</span>
-              <select value={shotCount} onChange={(e) => updateShotCount(e.target.value)} className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none">
+              <select value={shotCount} onChange={(e) => updateShotCount(e.target.value)} className="mt-1 w-full rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden">
                 {SHOT_COUNT_OPTIONS.map((count) => <option key={count} value={count}>{count} shots</option>)}
               </select>
               <span className="mt-1 block text-[10px] text-sf-text-muted">{getShotHint(commercialLength)}</span>
@@ -1454,7 +1454,7 @@ export default function AdEasyMode({
               spellCheck={false}
               onFocus={(event) => event.target.select()}
               onClick={(event) => event.target.select()}
-              className="mt-3 w-full resize-y rounded-lg border border-sf-dark-700 bg-sf-dark-950/70 px-3 py-2 font-mono text-[10px] leading-5 text-sf-text-secondary focus:border-sf-accent focus:outline-none"
+              className="mt-3 w-full resize-y rounded-lg border border-sf-dark-700 bg-sf-dark-950/70 px-3 py-2 font-mono text-[10px] leading-5 text-sf-text-secondary focus:border-sf-accent focus:outline-hidden"
             />
           </div>
           <textarea
@@ -1465,7 +1465,7 @@ export default function AdEasyMode({
             }}
             rows={18}
             spellCheck={false}
-            className="w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 font-mono text-[11px] leading-5 text-sf-text-primary focus:border-sf-accent focus:outline-none"
+            className="w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 font-mono text-[11px] leading-5 text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
           />
           <div className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[11px] leading-relaxed text-amber-100/90">
             Double-check the Director Script before continuing. The next step uses this script to create keyframe jobs, so make sure the shot order, prompts, timing, and references look right.
@@ -1541,7 +1541,7 @@ export default function AdEasyMode({
                     >
                       <div className={`relative flex h-28 items-center justify-center overflow-hidden ${
                         cardState.state === 'generating'
-                          ? 'bg-gradient-to-br from-sf-accent/20 via-sf-dark-800 to-purple-500/20'
+                          ? 'bg-linear-to-br from-sf-accent/20 via-sf-dark-800 to-purple-500/20'
                           : cardState.state === 'error'
                             ? 'bg-red-950/30'
                             : 'bg-sf-dark-800'
@@ -1551,7 +1551,7 @@ export default function AdEasyMode({
                         ) : (
                           <>
                             {cardState.state === 'generating' && (
-                              <div className="absolute inset-0 animate-pulse bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+                              <div className="absolute inset-0 animate-pulse bg-linear-to-r from-transparent via-white/10 to-transparent" />
                             )}
                             <span className={`relative text-[10px] ${
                               cardState.state === 'error' ? 'text-red-200' : 'text-sf-text-muted'
@@ -1591,7 +1591,7 @@ export default function AdEasyMode({
                       value={selectedShotRow.shot.imageBeat || selectedShotRow.shot.beat || ''}
                       onChange={(e) => handleYoloShotImageBeatChange(selectedShotRow.scene.id, selectedShotRow.shot.id, e.target.value)}
                       rows={4}
-                      className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none"
+                      className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
                     />
                   </label>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -1686,7 +1686,7 @@ export default function AdEasyMode({
                 >
                   <div className={`relative flex h-28 items-center justify-center overflow-hidden ${
                     cardState.state === 'generating'
-                      ? 'bg-gradient-to-br from-sf-accent/20 via-sf-dark-800 to-purple-500/20'
+                      ? 'bg-linear-to-br from-sf-accent/20 via-sf-dark-800 to-purple-500/20'
                       : cardState.state === 'error'
                         ? 'bg-red-950/30'
                         : 'bg-sf-dark-800'
@@ -1696,7 +1696,7 @@ export default function AdEasyMode({
                     ) : (
                       <>
                         {cardState.state === 'generating' && (
-                          <div className="absolute inset-0 animate-pulse bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+                          <div className="absolute inset-0 animate-pulse bg-linear-to-r from-transparent via-white/10 to-transparent" />
                         )}
                         <span className={`relative text-[10px] ${
                           cardState.state === 'error' ? 'text-red-200' : 'text-sf-text-muted'
@@ -1734,7 +1734,7 @@ export default function AdEasyMode({
                   value={selectedVideoRow.shot.videoBeat || selectedVideoRow.shot.beat || ''}
                   onChange={(e) => handleYoloShotVideoBeatChange(selectedVideoRow.scene.id, selectedVideoRow.shot.id, e.target.value)}
                   rows={4}
-                  className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-none"
+                  className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-900 px-3 py-2 text-xs text-sf-text-primary focus:border-sf-accent focus:outline-hidden"
                 />
               </label>
               <div className="mt-3 flex flex-wrap items-center gap-2">

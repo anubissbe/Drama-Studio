@@ -40,11 +40,11 @@ them.
 | IPC sender check | Every `ipcMain` handler rejects calls from frames that are not the app's own page; windows can't navigate away | `electron/ipcSenderGuard.cjs`, `tests/ipcSenderGuard.test.cjs` |
 | Electron fuses | `runAsNode`, `NODE_OPTIONS` and `--inspect` off; embedded ASAR integrity and `onlyLoadAppFromAsar` on; cookie encryption on | `package.json` `build.electronFuses` |
 | ASAR integrity | On (fuse above) | `package.json` |
-| Source maps | Not generated for the Electron build (`sourcemap: false`), excluded from the package (`!**/*.map`), and refused by the content gate | `vite.config.js`, `package.json` `build.files`, `scripts/package-content-gate.cjs` |
-| Minification | Vite minifies the renderer; main-process files still ship as readable source | `vite.config.js`, `electron/` |
+| Source maps | Not generated for the Electron build (`sourcemap: false`), excluded from the package (`!**/*.map`), and refused by the content gate | `vite.config.mjs`, `package.json` `build.files`, `scripts/package-content-gate.cjs` |
+| Minification | Vite minifies the renderer; main-process files still ship as readable source | `vite.config.mjs`, `electron/` |
 | Code signing | Azure Trusted Signing in CI releases; local `exe:latest` builds are unsigned | `scripts/ci-signed-builder-config.cjs`, `docs/AI_RELEASE_HANDOFF.md` |
 | Update integrity | electron-updater checks the sha512 in `latest.yml`; signed builds carry `publisherName` in `app-update.yml`, so they only accept updates signed by the same publisher | `electron/appUpdater.cjs`, `scripts/ci-signed-builder-config.cjs` |
-| Content Security Policy | Enforced `<meta>` CSP injected into the built `dist/index.html` (main window and export worker): `script-src 'self'` plus hashes of inline scripts, no `unsafe-eval`, `object-src 'none'`, `base-uri 'self'`, `form-action 'none'` | `scripts/vite-csp-plugin.mjs`, `vite.config.js`, `tests/contentSecurityPolicy.test.mjs` |
+| Content Security Policy | Enforced `<meta>` CSP injected into the built `dist/index.html` (main window and export worker): `script-src 'self'` plus hashes of inline scripts, no `unsafe-eval`, `object-src 'none'`, `base-uri 'self'`, `form-action 'none'` | `scripts/vite-csp-plugin.mjs`, `vite.config.mjs`, `tests/contentSecurityPolicy.test.mjs` |
 | Local MCP server | Loopback only; rejects browser `Origin` headers, simple (non-JSON) requests and rebound `Host` headers | `electron/mcpServer.js`, `tests/mcpServerOriginGuard.test.cjs` |
 | Secrets at rest | R2 secret and assistant API keys stored with `safeStorage` (DPAPI), shielded from the generic settings IPC | `electron/main.js` (`isMainOnlySettingKey`), `electron/assistantKeyStore.cjs` |
 | Secrets in the package | Gate refuses `R2_*keys*.txt`; no keys are bundled | `scripts/package-content-gate.cjs` |

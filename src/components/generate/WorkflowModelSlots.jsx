@@ -135,7 +135,7 @@ export default function WorkflowModelSlots({ workflow }) {
                   id={selectId}
                   value={current}
                   onChange={(event) => setWorkflowModelOverride(workflowId, slot.key, event.target.value)}
-                  className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary outline-none transition-colors focus:border-sf-accent"
+                  className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary outline-hidden transition-colors focus:border-sf-accent"
                 >
                   <option value="">
                     {t('generate.modelSlots.defaultOption', { name: slot.defaultValue })}
@@ -162,7 +162,7 @@ export default function WorkflowModelSlots({ workflow }) {
                 <button
                   type="button"
                   onClick={() => clearWorkflowModelOverrides(workflowId)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded px-2 py-1 text-[10px] text-sf-text-muted transition-colors hover:text-sf-text-primary"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-sm px-2 py-1 text-[10px] text-sf-text-muted transition-colors hover:text-sf-text-primary"
                 >
                   <RotateCcw className="h-3 w-3" />
                   {t('generate.modelSlots.reset')}

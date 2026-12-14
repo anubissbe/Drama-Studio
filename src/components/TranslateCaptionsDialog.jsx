@@ -147,18 +147,18 @@ export default function TranslateCaptionsDialog({ clipId, onClose }) {
   const percent = progress.total ? Math.round((progress.done / progress.total) * 100) : 0
 
   return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-3 sm:p-4"
+    <div className="fixed inset-0 z-90 flex items-center justify-center bg-black/60 p-3 sm:p-4"
       onMouseDown={(event) => { event.stopPropagation(); if (event.target === event.currentTarget && !running) onClose() }}
       onClick={(event) => event.stopPropagation()}
       onContextMenu={(event) => { event.preventDefault(); event.stopPropagation() }}>
       <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="translate-captions-title" data-testid="translate-captions-dialog" tabIndex={-1}
-        className="flex max-h-[90vh] w-full min-w-0 max-w-2xl flex-col overflow-hidden rounded-xl border border-sf-dark-600 bg-sf-dark-800 text-sf-text-primary shadow-2xl focus:outline-none">
-        <header className="flex flex-shrink-0 items-start gap-3 border-b border-sf-dark-700 px-4 py-3">
+        className="flex max-h-[90vh] w-full min-w-0 max-w-2xl flex-col overflow-hidden rounded-xl border border-sf-dark-600 bg-sf-dark-800 text-sf-text-primary shadow-2xl focus:outline-hidden">
+        <header className="flex shrink-0 items-start gap-3 border-b border-sf-dark-700 px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 id="translate-captions-title" className="flex items-center gap-1.5 text-sm font-semibold"><Languages className="h-4 w-4 text-sf-accent" />Translate captions</h2>
             <p className="mt-1 text-xs leading-relaxed text-sf-text-muted">Translate every caption line into another language. Timing and style stay the same, and the original is kept.</p>
           </div>
-          <button type="button" onClick={onClose} disabled={running} aria-label="Close translate captions" className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} disabled={running} aria-label="Close translate captions" className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40"><X className="h-4 w-4" /></button>
         </header>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 text-xs">
@@ -174,11 +174,11 @@ export default function TranslateCaptionsDialog({ clipId, onClose }) {
                   {version.isActive
                     ? <span className="inline-flex items-center gap-1 text-[11px] text-sf-accent"><Check className="h-3 w-3" />Shown</span>
                     : <button type="button" disabled={running} onClick={() => runVersionAction(showCaptionVersion, version.key, `${version.label} captions are shown now. Undo with Ctrl+Z.`)}
-                        className="rounded border border-sf-dark-500 px-2 py-0.5 text-[11px] hover:bg-sf-dark-700 disabled:opacity-40">Show</button>}
+                        className="rounded-sm border border-sf-dark-500 px-2 py-0.5 text-[11px] hover:bg-sf-dark-700 disabled:opacity-40">Show</button>}
                   {version.key !== ORIGINAL_VERSION_KEY && (
                     <button type="button" disabled={running} title={`Remove the ${version.label} version`} aria-label={`Remove the ${version.label} version`}
                       onClick={() => runVersionAction(deleteCaptionVersion, version.key, `Removed the ${version.label} version. Undo with Ctrl+Z.`)}
-                      className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-error disabled:opacity-40"><Trash2 className="h-3.5 w-3.5" /></button>
+                      className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-error disabled:opacity-40"><Trash2 className="h-3.5 w-3.5" /></button>
                   )}
                 </li>
               ))}
@@ -192,7 +192,7 @@ export default function TranslateCaptionsDialog({ clipId, onClose }) {
                   <label htmlFor="translate-target" className="mb-1.5 block font-medium">Translate into</label>
                   <select id="translate-target" data-testid="translate-target" value={languageCode} disabled={running}
                     onChange={(event) => { setLanguageCode(event.target.value); setError('') }}
-                    className="w-full rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 disabled:opacity-50">
+                    className="w-full rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 disabled:opacity-50">
                     {SUBTITLE_LANGUAGES.map((item) => (
                       <option key={item.code} value={item.code}>{item.label}{item.native ? ` (${item.native})` : ''}</option>
                     ))}
@@ -201,13 +201,13 @@ export default function TranslateCaptionsDialog({ clipId, onClose }) {
                   {languageCode === OTHER_LANGUAGE && (
                     <input type="text" value={customLanguage} disabled={running} onChange={(event) => setCustomLanguage(event.target.value)}
                       placeholder="e.g. Cebuano, Swahili, Ukrainian" aria-label="Language name"
-                      className="mt-2 w-full rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5" />
+                      className="mt-2 w-full rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5" />
                   )}
                 </div>
                 <div>
                   <label htmlFor="translate-source" className="mb-1.5 block font-medium">From</label>
                   <select id="translate-source" value={sourceKey} disabled={running} onChange={(event) => setSourceKey(event.target.value)}
-                    className="w-full rounded border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 disabled:opacity-50">
+                    className="w-full rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-2 py-1.5 disabled:opacity-50">
                     {versions.map((version) => <option key={version.key} value={version.key}>{version.label} ({version.cues.length} lines)</option>)}
                   </select>
                 </div>
@@ -245,7 +245,7 @@ export default function TranslateCaptionsDialog({ clipId, onClose }) {
                       <textarea value={edited[index] ?? ''} rows={Math.min(3, Math.max(1, Math.ceil((edited[index] || '').length / 38)))}
                         onChange={(event) => setEdited((current) => current.map((value, i) => (i === index ? event.target.value : value)))}
                         aria-label={`Translated line ${index + 1}`}
-                        className={`w-full resize-y rounded border bg-sf-dark-900 px-2 py-1 leading-snug ${tooLong ? 'border-sf-warning/70' : 'border-sf-dark-600'}`} />
+                        className={`w-full resize-y rounded-sm border bg-sf-dark-900 px-2 py-1 leading-snug ${tooLong ? 'border-sf-warning/70' : 'border-sf-dark-600'}`} />
                     </div>
                   )
                 })}
@@ -255,31 +255,31 @@ export default function TranslateCaptionsDialog({ clipId, onClose }) {
 
           {(status || error) && (
             <p role={error ? 'alert' : 'status'} aria-live="polite" data-testid="translate-status"
-              className={`rounded border px-3 py-2 leading-relaxed ${error ? 'border-sf-warning/40 bg-sf-warning/10 text-sf-warning' : 'border-sf-dark-600 text-sf-text-muted'}`}>
+              className={`rounded-sm border px-3 py-2 leading-relaxed ${error ? 'border-sf-warning/40 bg-sf-warning/10 text-sf-warning' : 'border-sf-dark-600 text-sf-text-muted'}`}>
               {error || status}
             </p>
           )}
         </div>
 
-        <footer className="flex flex-shrink-0 flex-wrap items-center gap-2 border-t border-sf-dark-700 px-4 py-3">
+        <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-sf-dark-700 px-4 py-3">
           <div className="mr-auto flex items-center gap-1.5">
             <span className="text-[11px] text-sf-text-muted">Save shown language:</span>
             {['srt', 'vtt'].map((format) => (
               <button key={format} type="button" disabled={running} onClick={() => void saveFile(format)}
-                className="inline-flex items-center gap-1 rounded border border-sf-dark-600 px-2 py-1 text-[11px] hover:bg-sf-dark-700 disabled:opacity-40">
+                className="inline-flex items-center gap-1 rounded-sm border border-sf-dark-600 px-2 py-1 text-[11px] hover:bg-sf-dark-700 disabled:opacity-40">
                 <Download className="h-3 w-3" />.{format}
               </button>
             ))}
           </div>
           {running
-            ? <button type="button" onClick={() => abortRef.current?.abort()} className="rounded border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">Stop</button>
+            ? <button type="button" onClick={() => abortRef.current?.abort()} className="rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">Stop</button>
             : <button type="button" onClick={phase === 'review' ? () => { setPhase('choose'); setResult(null); setStatus('') } : onClose}
-                className="rounded border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">{phase === 'review' ? 'Discard' : 'Close'}</button>}
+                className="rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">{phase === 'review' ? 'Discard' : 'Close'}</button>}
           {phase === 'review'
             ? <button type="button" data-testid="translate-apply" onClick={apply}
-                className="rounded bg-sf-accent px-3 py-1.5 text-xs font-semibold text-sf-accent-on hover:bg-sf-accent-hover">Apply {target?.label} captions</button>
+                className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-semibold text-sf-accent-on hover:bg-sf-accent-hover">Apply {target?.label} captions</button>
             : <button type="button" data-testid="translate-run" onClick={() => void translate()} disabled={running || !target?.label}
-                className="rounded bg-sf-accent px-3 py-1.5 text-xs font-semibold text-sf-accent-on hover:bg-sf-accent-hover disabled:cursor-not-allowed disabled:opacity-40">
+                className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-semibold text-sf-accent-on hover:bg-sf-accent-hover disabled:cursor-not-allowed disabled:opacity-40">
                 {running ? 'Translating…' : `Translate to ${target?.label || '…'}`}
               </button>}
         </footer>

@@ -243,7 +243,7 @@ export default function ScopesPanel() {
 
   return (
     <div className="h-full flex flex-col bg-sf-dark-950">
-      <div className="flex-shrink-0 h-8 px-3 border-b border-sf-dark-700 flex items-center gap-1.5">
+      <div className="shrink-0 h-8 px-3 border-b border-sf-dark-700 flex items-center gap-1.5">
         {SCOPE_MODES.map((scopeMode) => (
           <button
             key={scopeMode.id}
@@ -273,7 +273,7 @@ export default function ScopesPanel() {
           ref={scopeCanvasRef}
           width={mode === 'vectorscope' ? 360 : 640}
           height={mode === 'vectorscope' ? 360 : 288}
-          className="max-h-full max-w-full rounded border border-sf-dark-700"
+          className="max-h-full max-w-full rounded-sm border border-sf-dark-700"
           style={{ imageRendering: 'auto', opacity: hasFrame ? 1 : 0.35 }}
         />
       </div>

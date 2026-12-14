@@ -323,7 +323,7 @@ function WelcomeScreen() {
   // Matches the TitleBar used once a project is open so users always have
   // access to minimize / maximize / close, even on first run.
   const titleStrip = (
-    <div className="relative z-50 h-10 flex-shrink-0 bg-sf-dark-950 flex items-stretch justify-end drag-region select-none">
+    <div className="relative z-50 h-10 shrink-0 bg-sf-dark-950 flex items-stretch justify-end drag-region select-none">
       <div className="no-drag flex items-center pr-2">
         <button
           type="button"
@@ -420,7 +420,7 @@ function WelcomeScreen() {
           {!isBrowserSupported && !desktopMode && (
             <div className="mb-6 p-4 bg-sf-error/20 border border-sf-error/50 rounded-lg">
               <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-sf-error flex-shrink-0 mt-0.5" />
+                <AlertCircle className="w-5 h-5 text-sf-error shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm text-sf-text-primary font-medium">{t('welcome.browserUnsupported')}</p>
                   <p className="text-xs text-sf-text-muted mt-1">
@@ -599,7 +599,7 @@ function WelcomeScreen() {
       {/* Header bar — always a solid dark strip, never overlaps the image.
           The top border visually separates the header from the native window
           controls strip above it (matches the border below the banner). */}
-      <div className="relative z-30 flex-shrink-0 flex items-center justify-between px-8 py-4 bg-sf-dark-950 border-t border-b border-sf-dark-800/60">
+      <div className="relative z-30 shrink-0 flex items-center justify-between px-8 py-4 bg-sf-dark-950 border-t border-b border-sf-dark-800/60">
         {headerContent}
       </div>
 
@@ -607,7 +607,7 @@ function WelcomeScreen() {
 
       {showHeroBackground ? (
         /* Hero band: full-bleed dark outer, centered cinematic inner. */
-        <div className="welcome-hero relative z-0 flex-shrink-0 h-[62vh] min-h-[420px] max-h-[720px] overflow-visible select-none bg-sf-dark-950">
+        <div className="welcome-hero relative z-0 shrink-0 h-[62vh] min-h-[420px] max-h-[720px] overflow-visible select-none bg-sf-dark-950">
           {/* Brand hero: warm charcoal plate, cream wordmark, one lime accent. */}
           <div className="relative mx-auto h-full w-full max-w-[2400px] overflow-hidden">
             <div
@@ -620,7 +620,7 @@ function WelcomeScreen() {
               }}
             />
             <div className="pointer-events-none absolute left-1/2 top-[44%] h-[46%] w-[min(1100px,86%)] -translate-x-1/2 -translate-y-1/2 -rotate-6 rounded-[50%] border border-sf-accent-muted/40" />
-            <div className="pointer-events-none absolute left-1/2 top-[44%] h-[30%] w-[min(760px,62%)] -translate-x-1/2 -translate-y-1/2 rotate-[10deg] rounded-[50%] border border-sf-accent-muted/25" />
+            <div className="pointer-events-none absolute left-1/2 top-[44%] h-[30%] w-[min(760px,62%)] -translate-x-1/2 -translate-y-1/2 rotate-10 rounded-[50%] border border-sf-accent-muted/25" />
             <div className="relative flex h-[78%] flex-col items-center justify-center gap-5 text-center">
               <div className="flex items-baseline gap-3 font-display text-[clamp(44px,6.4vw,104px)] font-extrabold leading-[1.05] tracking-[-0.02em] text-sf-text-primary">
                 <img src={`${import.meta.env.BASE_URL}brand/drama-studio-mark-256.png`} alt="" className="h-[1.1em] w-[1.1em] self-center" draggable={false} />
@@ -650,14 +650,14 @@ function WelcomeScreen() {
           visible above the fold. */}
       <div
         className={`flex-1 overflow-auto px-6 pb-8 ${showHeroBackground
-          ? 'relative z-10 -mt-[305px] pt-12'
+          ? 'relative z-10 mt-[-305px] pt-12'
           : 'py-8'}`}
       >
         <div className="max-w-5xl mx-auto">
         {/* Error Display */}
         {error && (
           <div className="mb-6 p-4 bg-sf-error/20 border border-sf-error/50 rounded-lg flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-sf-error flex-shrink-0" />
+            <AlertCircle className="w-5 h-5 text-sf-error shrink-0" />
             <div className="flex-1">
               <p className="text-sm text-sf-text-primary">{error}</p>
               {canOpenLatestAutosave && (
@@ -683,7 +683,7 @@ function WelcomeScreen() {
         <div className="relative isolate mb-8">
           {showHeroBackground && recentProjectsList.length > 0 && (
             <div
-              className="pointer-events-none absolute -inset-x-7 -top-5 -bottom-6 z-0 rounded-[32px] border border-white/[0.05] shadow-[0_34px_100px_rgba(0,0,0,0.48)] backdrop-blur-[1.5px]"
+              className="pointer-events-none absolute -inset-x-7 -top-5 -bottom-6 z-0 rounded-[32px] border border-white/5 shadow-[0_34px_100px_rgba(0,0,0,0.48)] backdrop-blur-[1.5px]"
               style={{
                 background: 'radial-gradient(ellipse at center, rgb(var(--sf-dark-950) / 0.74) 0%, rgb(var(--sf-dark-950) / 0.62) 46%, rgb(var(--sf-dark-950) / 0.34) 74%, rgb(var(--sf-dark-950) / 0) 100%)',
               }}
@@ -763,11 +763,11 @@ function WelcomeScreen() {
                   >
                     <button
                       onClick={() => handleOpenRecent(project)}
-                      className="flex-1 flex items-center gap-3 text-left min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-sf-accent rounded"
+                      className="flex-1 flex items-center gap-3 text-left min-w-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sf-accent rounded-sm"
                       title={project.name}
                     >
                       {/* Small thumbnail */}
-                      <div className="flex-shrink-0 w-20 aspect-video rounded bg-sf-dark-800 overflow-hidden">
+                      <div className="shrink-0 w-20 aspect-video rounded-sm bg-sf-dark-800 overflow-hidden">
                         {resolvedThumb ? (
                           <img src={resolvedThumb} alt="" className="w-full h-full object-cover" loading="lazy" />
                         ) : (
@@ -784,7 +784,7 @@ function WelcomeScreen() {
                         )}
                       </div>
                       {/* Metadata columns */}
-                      <div className="hidden sm:flex flex-shrink-0 items-center gap-4 text-[11px] text-sf-text-muted tabular-nums">
+                      <div className="hidden sm:flex shrink-0 items-center gap-4 text-[11px] text-sf-text-muted tabular-nums">
                         {resolution && <span className="w-24 text-right">{resolution}</span>}
                         <span className="w-24 text-right">{formatDate(project.modified)}</span>
                       </div>
@@ -794,7 +794,7 @@ function WelcomeScreen() {
                       type="button"
                       onClick={(e) => handleDuplicateProject(e, project)}
                       disabled={!desktopMode || !project.path || Boolean(duplicatingProjectKey)}
-                      className="flex-shrink-0 p-1.5 rounded-md hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="shrink-0 p-1.5 rounded-md hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
                       title={desktopMode && project.path ? 'Duplicate project and open copy' : 'Duplicate requires a local project folder'}
                     >
                       {isDuplicating ? (
@@ -807,7 +807,7 @@ function WelcomeScreen() {
                       type="button"
                       onClick={(e) => openBackupsDialog(e, project)}
                       disabled={!canRestoreBackup(project)}
-                      className="flex-shrink-0 p-1.5 rounded-md hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="shrink-0 p-1.5 rounded-md hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
                       title={t('backups.button', undefined, 'Restore a backup…')}
                       aria-label={t('backups.button', undefined, 'Restore a backup…')}
                     >
@@ -817,7 +817,7 @@ function WelcomeScreen() {
                       type="button"
                       onClick={(e) => { e.stopPropagation(); openProjectArchive(project) }}
                       disabled={!desktopMode || !project.path}
-                      className="flex-shrink-0 p-1.5 rounded-md hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="shrink-0 p-1.5 rounded-md hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
                       title={desktopMode && project.path ? t('projectArchive.cardTitle', undefined, 'Archive project (one folder or .zip with all media)') : t('projectArchive.cardUnavailable', undefined, 'Archiving requires a local project folder')}
                       aria-label={t('projectArchive.command', undefined, 'Archive project…')}
                     >
@@ -827,7 +827,7 @@ function WelcomeScreen() {
                       type="button"
                       onClick={(e) => handleSaveAsTemplate(e, project)}
                       disabled={!desktopMode || !project.path}
-                      className="flex-shrink-0 p-1.5 rounded-md hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="shrink-0 p-1.5 rounded-md hover:bg-sf-dark-700 text-sf-text-muted hover:text-sf-text-primary opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
                       title={t('projectTemplates.saveAsTemplate', undefined, 'Save as template')}
                       aria-label={t('projectTemplates.saveAsTemplate', undefined, 'Save as template')}
                       data-testid="welcome-save-as-template"
@@ -837,7 +837,7 @@ function WelcomeScreen() {
                     <button
                       type="button"
                       onClick={(e) => openDeleteProjectDialog(e, project)}
-                      className="flex-shrink-0 p-1.5 rounded-md hover:bg-sf-error/80 text-sf-text-muted hover:text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="shrink-0 p-1.5 rounded-md hover:bg-sf-error/80 text-sf-text-muted hover:text-white opacity-0 group-hover:opacity-100 transition-opacity"
                       title="Delete or remove project"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -867,7 +867,7 @@ function WelcomeScreen() {
                   >
                     <button
                       onClick={() => handleOpenRecent(project)}
-                      className="w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-sf-accent"
+                      className="w-full text-left focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sf-accent"
                       title={project.name}
                     >
                       {/* Thumbnail */}
@@ -1010,7 +1010,7 @@ function WelcomeScreen() {
       {discoverOpen && (
         <Suspense
           fallback={(
-            <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75">
+            <div className="fixed inset-0 z-95 flex items-center justify-center bg-black/75">
               <div className="flex items-center gap-2 rounded-xl border border-sf-dark-700 bg-sf-dark-900 px-4 py-3 text-sm text-sf-text-secondary shadow-2xl">
                 <Loader2 className="h-4 w-4 animate-spin text-sf-accent" />
                 {t('welcome.discoverLoading')}
@@ -1054,7 +1054,7 @@ function WelcomeScreen() {
       )}
 
       {deleteProjectDialog && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70" onClick={closeDeleteProjectDialog}>
+        <div className="fixed inset-0 z-90 flex items-center justify-center bg-black/70" onClick={closeDeleteProjectDialog}>
           <div
             className="w-full max-w-lg mx-4 rounded-xl border border-sf-dark-600 bg-sf-dark-900 shadow-xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
@@ -1065,7 +1065,7 @@ function WelcomeScreen() {
                 type="button"
                 onClick={closeDeleteProjectDialog}
                 disabled={isDeletingProject}
-                className="p-1 rounded hover:bg-sf-dark-700 text-sf-text-muted disabled:opacity-50"
+                className="p-1 rounded-sm hover:bg-sf-dark-700 text-sf-text-muted disabled:opacity-50"
                 title="Close"
               >
                 <X className="w-4 h-4" />
@@ -1089,7 +1089,7 @@ function WelcomeScreen() {
                 </p>
               </div>
               {deleteProjectError && (
-                <div className="rounded border border-sf-error/40 bg-sf-error/10 px-3 py-2 text-[11px] text-sf-error">
+                <div className="rounded-sm border border-sf-error/40 bg-sf-error/10 px-3 py-2 text-[11px] text-sf-error">
                   {deleteProjectError}
                 </div>
               )}
@@ -1099,7 +1099,7 @@ function WelcomeScreen() {
                 type="button"
                 onClick={closeDeleteProjectDialog}
                 disabled={isDeletingProject}
-                className="px-3 py-1.5 rounded bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary text-xs disabled:opacity-50"
+                className="px-3 py-1.5 rounded-sm bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary text-xs disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -1107,7 +1107,7 @@ function WelcomeScreen() {
                 type="button"
                 onClick={handleRemoveProjectFromList}
                 disabled={isDeletingProject}
-                className="px-3 py-1.5 rounded bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-primary text-xs disabled:opacity-50"
+                className="px-3 py-1.5 rounded-sm bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-primary text-xs disabled:opacity-50"
               >
                 Remove from list
               </button>
@@ -1115,7 +1115,7 @@ function WelcomeScreen() {
                 type="button"
                 onClick={handleTrashProjectFolder}
                 disabled={isDeletingProject || !deleteProjectDialog.path || !desktopMode}
-                className="px-3 py-1.5 rounded bg-sf-error hover:bg-red-500 text-white text-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-3 py-1.5 rounded-sm bg-sf-error hover:bg-red-500 text-white text-xs disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isDeletingProject ? 'Moving...' : 'Move to Recycle Bin'}
               </button>

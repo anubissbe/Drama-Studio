@@ -155,7 +155,7 @@ function MaskGenerationDialog({ asset, onClose, currentFolderId }) {
           {/* Error Display */}
           {error && (
             <div className="p-3 bg-sf-error/20 border border-sf-error/50 rounded-lg flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-sf-error flex-shrink-0 mt-0.5" />
+              <AlertCircle className="w-4 h-4 text-sf-error shrink-0 mt-0.5" />
               <p className="text-sm text-sf-error">{error}</p>
             </div>
           )}
@@ -171,7 +171,7 @@ function MaskGenerationDialog({ asset, onClose, currentFolderId }) {
           
           {/* Source Asset Preview */}
           <div className="flex items-center gap-3 p-3 bg-sf-dark-800 rounded-lg">
-            <div className="w-16 h-16 bg-sf-dark-700 rounded overflow-hidden flex-shrink-0">
+            <div className="w-16 h-16 bg-sf-dark-700 rounded-sm overflow-hidden shrink-0">
               {asset.type === 'video' && asset.url ? (
                 <video
                   src={asset.url}
@@ -206,7 +206,7 @@ function MaskGenerationDialog({ asset, onClose, currentFolderId }) {
                 )}
               </p>
             </div>
-            <div className="px-2 py-1 bg-sf-dark-700 rounded text-[10px] text-sf-text-muted uppercase">
+            <div className="px-2 py-1 bg-sf-dark-700 rounded-sm text-[10px] text-sf-text-muted uppercase">
               Source
             </div>
           </div>
@@ -222,7 +222,7 @@ function MaskGenerationDialog({ asset, onClose, currentFolderId }) {
               placeholder="Describe what you want to select, e.g., 'person on the left', 'red car', 'the cat'..."
               disabled={isGenerating}
               rows={3}
-              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-4 py-2.5 text-sm text-sf-text-primary placeholder-sf-text-muted focus:outline-none focus:border-purple-500 disabled:opacity-50 resize-none"
+              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-4 py-2.5 text-sm text-sf-text-primary placeholder-sf-text-muted focus:outline-hidden focus:border-purple-500 disabled:opacity-50 resize-none"
               autoFocus
             />
             <p className="text-xs text-sf-text-muted mt-1">

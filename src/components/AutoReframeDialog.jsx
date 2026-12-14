@@ -114,7 +114,7 @@ export default function AutoReframeDialog({ clipId, onClose, onDone }) {
           detail="Follows movement and contrast. Fast and works offline; best when one subject moves against a calm background." />
       </div>}
       {message && <p className="text-xs text-sf-text-secondary" role="status">{message}</p>}
-      {error && <p className="rounded border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-200" role="alert">{error}</p>}
+      {error && <p className="rounded-sm border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-200" role="alert">{error}</p>}
     </ModalShell>
   )
 }

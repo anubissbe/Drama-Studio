@@ -123,7 +123,7 @@ export default function TopazVideoUpscaleDialog({ asset, onClose }) {
     : ''
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70" onClick={() => !isRunning && onClose?.()}>
+    <div className="fixed inset-0 z-90 flex items-center justify-center bg-black/70" onClick={() => !isRunning && onClose?.()}>
       <div
         className="w-full max-w-lg mx-4 overflow-hidden rounded-xl border border-sf-dark-700 bg-sf-dark-900 shadow-2xl"
         onClick={(event) => event.stopPropagation()}
@@ -164,7 +164,7 @@ export default function TopazVideoUpscaleDialog({ asset, onClose }) {
           {error && (
             <div className="rounded-lg border border-red-500/35 bg-red-500/10 px-3 py-2 text-sm text-red-200">
               <div className="flex items-start gap-2">
-                <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
             </div>
@@ -189,7 +189,7 @@ export default function TopazVideoUpscaleDialog({ asset, onClose }) {
           ) : null}
 
           <div className="flex items-center gap-3 rounded-lg border border-sf-dark-700 bg-sf-dark-850 p-3">
-            <div className="flex h-16 w-20 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-sf-dark-800">
+            <div className="flex h-16 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-sf-dark-800">
               {asset?.url ? (
                 <video
                   src={asset.url}
@@ -218,7 +218,7 @@ export default function TopazVideoUpscaleDialog({ asset, onClose }) {
               value={model}
               onChange={(event) => setModel(event.target.value)}
               disabled={isRunning}
-              className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-900 px-3 py-2 text-sm text-sf-text-primary outline-none disabled:opacity-50"
+              className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-900 px-3 py-2 text-sm text-sf-text-primary outline-hidden disabled:opacity-50"
             >
               {TOPAZ_VIDEO_UPSCALE_MODEL_OPTIONS.map((option) => (
                 <option key={option.id} value={option.id}>
@@ -265,7 +265,7 @@ export default function TopazVideoUpscaleDialog({ asset, onClose }) {
               value={creativity}
               onChange={(event) => setCreativity(event.target.value)}
               disabled={isRunning || !modelSupportsCreativity}
-              className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-900 px-3 py-2 text-sm text-sf-text-primary outline-none disabled:opacity-50"
+              className="w-full rounded-lg border border-sf-dark-700 bg-sf-dark-900 px-3 py-2 text-sm text-sf-text-primary outline-hidden disabled:opacity-50"
             >
               {TOPAZ_VIDEO_UPSCALE_CREATIVITY_OPTIONS.map((option) => (
                 <option key={option.id} value={option.id}>

@@ -219,11 +219,11 @@ function CreditsChip({ className = '', size = 'sm' }) {
       } ${className}`}
     >
       {isLow ? (
-        <AlertTriangle className={`${iconSize} text-amber-300 flex-shrink-0`} />
+        <AlertTriangle className={`${iconSize} text-amber-300 shrink-0`} />
       ) : isLoading ? (
-        <Loader2 className={`${iconSize} animate-spin flex-shrink-0`} />
+        <Loader2 className={`${iconSize} animate-spin shrink-0`} />
       ) : (
-        <Coins className={`${iconSize} flex-shrink-0 ${isLive ? 'text-amber-300' : 'text-sf-text-muted'}`} />
+        <Coins className={`${iconSize} shrink-0 ${isLive ? 'text-amber-300' : 'text-sf-text-muted'}`} />
       )}
       <span className="whitespace-nowrap">{labelPieces.label}</span>
     </button>

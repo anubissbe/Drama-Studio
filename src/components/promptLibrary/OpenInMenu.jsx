@@ -58,7 +58,7 @@ export default function OpenInMenu({ text, className, labels, onOpened, onError 
         <ExternalLink className="h-3.5 w-3.5" />{labels.button}
       </button>
       {open && (
-        <div role="menu" className="absolute bottom-full left-0 z-10 mb-1 w-56 rounded border border-sf-dark-600 bg-sf-dark-800 py-1 shadow-lg">
+        <div role="menu" className="absolute bottom-full left-0 z-10 mb-1 w-56 rounded-sm border border-sf-dark-600 bg-sf-dark-800 py-1 shadow-lg">
           {sites.map((site) => (
             <button key={site.id} type="button" role="menuitem" onClick={() => openSite(site)} data-testid={`prompt-library-open-in-${site.id}`}
               className="block w-full px-3 py-1.5 text-left text-[11px] text-sf-text-secondary hover:bg-sf-dark-700 hover:text-sf-text-primary">

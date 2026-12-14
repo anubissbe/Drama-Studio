@@ -89,10 +89,10 @@ export default function PackTemplatePicker({ locations = [], characters = [], sc
           <p className="font-medium text-sf-text-primary">{tr('shotsFound', { count: result.shots.length })}</p>
           <ol className="space-y-1.5">
             {result.shots.slice(0, PREVIEW_SHOTS).map((shot, index) => (
-              <li key={shot.id} className="rounded border border-sf-dark-700 bg-sf-dark-950 px-2.5 py-1.5">
+              <li key={shot.id} className="rounded-sm border border-sf-dark-700 bg-sf-dark-950 px-2.5 py-1.5">
                 <div className="flex justify-between gap-2 text-[11px]">
                   <span className="truncate font-medium text-sf-text-primary">{index + 1}. {shot.title}</span>
-                  <span className="flex-shrink-0 text-sf-text-muted">{tr('seconds', { count: shot.duration })}</span>
+                  <span className="shrink-0 text-sf-text-muted">{tr('seconds', { count: shot.duration })}</span>
                 </div>
                 <p className="mt-0.5 line-clamp-2 text-[11px] text-sf-text-secondary">{shot.keyframe}</p>
               </li>
@@ -106,9 +106,9 @@ export default function PackTemplatePicker({ locations = [], characters = [], sc
             {result.unmatchedLocations.length > 0 && fallbackLocation && <li>{tr('notes.unknownLocations', { names: result.unmatchedLocations.slice(0, 5).join(', '), location: fallbackLocation })}</li>}
             {result.unmatchedCharacters.length > 0 && <li>{tr('notes.unknownCharacters', { names: result.unmatchedCharacters.slice(0, 5).join(', ') })}</li>}
           </ul>
-          {shotCount > 0 && <p className="rounded border border-sf-warning/40 bg-sf-warning/10 px-2.5 py-1.5 text-sf-text-primary">{tr('replaceShotsWarning', { count: shotCount })}</p>}
+          {shotCount > 0 && <p className="rounded-sm border border-sf-warning/40 bg-sf-warning/10 px-2.5 py-1.5 text-sf-text-primary">{tr('replaceShotsWarning', { count: shotCount })}</p>}
           <button type="button" data-testid="pack-template-use-shots" onClick={() => apply('shots')}
-            className="rounded bg-sf-accent px-3 py-1.5 font-semibold text-sf-accent-on hover:brightness-110">
+            className="rounded-sm bg-sf-accent px-3 py-1.5 font-semibold text-sf-accent-on hover:brightness-110">
             {shotCount > 0 ? tr('replaceShots') : tr('useShots')}
           </button>
         </div>
@@ -117,18 +117,18 @@ export default function PackTemplatePicker({ locations = [], characters = [], sc
     return (
       <div className="space-y-3">
         {result.summary && <p className="font-medium text-sf-text-primary">{tr('scriptFound', { scenes: result.summary.scenes, lines: result.summary.dialogueLines })}</p>}
-        <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded border border-sf-dark-700 bg-sf-dark-950 px-2.5 py-2 font-mono text-[11px] leading-relaxed text-sf-text-secondary">
+        <pre className="max-h-64 overflow-auto whitespace-pre-wrap wrap-break-word rounded-sm border border-sf-dark-700 bg-sf-dark-950 px-2.5 py-2 font-mono text-[11px] leading-relaxed text-sf-text-secondary">
           {result.text.slice(0, PREVIEW_CHARS)}{result.text.length > PREVIEW_CHARS ? '…' : ''}
         </pre>
         {hasScript && <p className="text-[11px] text-sf-text-muted">{tr('replaceScriptWarning')}</p>}
         <div className="flex flex-wrap gap-2">
           <button type="button" data-testid="pack-template-use-script" onClick={() => apply('screenplay')}
-            className="rounded bg-sf-accent px-3 py-1.5 font-semibold text-sf-accent-on hover:brightness-110">
+            className="rounded-sm bg-sf-accent px-3 py-1.5 font-semibold text-sf-accent-on hover:brightness-110">
             {hasScript ? tr('replaceScript') : tr('useScript')}
           </button>
           {result.kind === 'text' && (
             <button type="button" data-testid="pack-template-use-premise" onClick={() => apply('premise')}
-              className="rounded border border-sf-dark-600 bg-sf-dark-800 px-3 py-1.5 font-semibold text-sf-text-primary hover:bg-sf-dark-700">
+              className="rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-3 py-1.5 font-semibold text-sf-text-primary hover:bg-sf-dark-700">
               {hasPremise ? tr('replacePremise') : tr('usePremise')}
             </button>
           )}
@@ -138,19 +138,19 @@ export default function PackTemplatePicker({ locations = [], characters = [], sc
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-3 sm:p-4"
+    <div className="fixed inset-0 z-90 flex items-center justify-center bg-black/60 p-3 sm:p-4"
       onMouseDown={(event) => { event.stopPropagation(); if (event.target === event.currentTarget) onClose() }}
       onClick={(event) => event.stopPropagation()}>
       <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="pack-template-title" data-testid="pack-template-picker" tabIndex={-1}
         className="flex max-h-[85vh] w-full min-w-0 max-w-3xl flex-col overflow-hidden rounded-lg border border-sf-dark-600 bg-sf-dark-800 text-sf-text-primary shadow-2xl">
-        <header className="flex flex-shrink-0 items-start gap-3 border-b border-sf-dark-700 px-4 py-3">
+        <header className="flex shrink-0 items-start gap-3 border-b border-sf-dark-700 px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 id="pack-template-title" className="flex items-center gap-1.5 text-sm font-medium">
               <Package className="h-4 w-4 text-sf-accent" />{tr('title')}
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-sf-text-muted">{tr('intro')}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label={tr('close')} className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} aria-label={tr('close')} className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary"><X className="h-4 w-4" /></button>
         </header>
 
         {packs === null ? (
@@ -160,7 +160,7 @@ export default function PackTemplatePicker({ locations = [], characters = [], sc
             <p className="leading-relaxed text-sf-text-secondary">{isPackTemplatesAvailable() ? tr('empty') : tr('errors.desktopOnly')}</p>
             {isPackTemplatesAvailable() && (
               <button type="button" onClick={() => { onClose(); requestPackImport() }}
-                className="rounded border border-sf-dark-600 bg-sf-dark-900 px-3 py-1.5 font-medium text-sf-text-primary hover:bg-sf-dark-700">
+                className="rounded-sm border border-sf-dark-600 bg-sf-dark-900 px-3 py-1.5 font-medium text-sf-text-primary hover:bg-sf-dark-700">
                 {tr('importPack')}
               </button>
             )}
@@ -180,10 +180,10 @@ export default function PackTemplatePicker({ locations = [], characters = [], sc
                       return (
                         <li key={template.rel}>
                           <button type="button" data-testid="pack-template-item" onClick={() => choose(pack, template)} aria-pressed={active}
-                            className={`flex w-full items-center gap-2 rounded border px-2 py-1.5 text-left ${active ? 'border-sf-accent bg-sf-accent/10' : 'border-transparent hover:border-sf-dark-600 hover:bg-sf-dark-700'}`}>
-                            <Icon className="h-3.5 w-3.5 flex-shrink-0 text-sf-text-muted" />
+                            className={`flex w-full items-center gap-2 rounded-sm border px-2 py-1.5 text-left ${active ? 'border-sf-accent bg-sf-accent/10' : 'border-transparent hover:border-sf-dark-600 hover:bg-sf-dark-700'}`}>
+                            <Icon className="h-3.5 w-3.5 shrink-0 text-sf-text-muted" />
                             <span className="min-w-0 flex-1 truncate text-sf-text-primary" title={template.rel}>{template.title}</span>
-                            <span className="flex-shrink-0 text-[10px] text-sf-text-muted">{tr(`kinds.${template.kind}`)}</span>
+                            <span className="shrink-0 text-[10px] text-sf-text-muted">{tr(`kinds.${template.kind}`)}</span>
                           </button>
                         </li>
                       )

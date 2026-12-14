@@ -416,7 +416,7 @@ export default function OverlayGeneratorModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded hover:bg-sf-dark-600 text-sf-text-muted hover:text-sf-text-primary"
+            className="p-1 rounded-sm hover:bg-sf-dark-600 text-sf-text-muted hover:text-sf-text-primary"
           >
             <X className="w-4 h-4" />
           </button>
@@ -425,7 +425,7 @@ export default function OverlayGeneratorModal({
         <div className="p-3 space-y-3">
           <div>
             <label className="text-[10px] text-sf-text-muted block mb-1.5">Type</label>
-            <div className="flex gap-1 p-0.5 bg-sf-dark-900 rounded">
+            <div className="flex gap-1 p-0.5 bg-sf-dark-900 rounded-sm">
               {overlayTypeOptions.map(({ id, label, icon: Icon }) => (
                 <button
                   key={id}
@@ -472,7 +472,7 @@ export default function OverlayGeneratorModal({
                   max={4096}
                   value={customWidth}
                   onChange={(e) => setCustomWidth(parseInt(e.target.value, 10) || 1920)}
-                  className="w-20 bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                  className="w-20 bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                 />
                 <span className="text-sf-text-muted">x</span>
                 <input
@@ -481,7 +481,7 @@ export default function OverlayGeneratorModal({
                   max={4096}
                   value={customHeight}
                   onChange={(e) => setCustomHeight(parseInt(e.target.value, 10) || 1080)}
-                  className="w-20 bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                  className="w-20 bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                 />
               </div>
             )}
@@ -502,7 +502,7 @@ export default function OverlayGeneratorModal({
                       ? 'Film grain overlay'
                       : 'Vignette'
               }
-              className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary placeholder-sf-text-muted focus:outline-none focus:border-sf-accent"
+              className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary placeholder-sf-text-muted focus:outline-hidden focus:border-sf-accent"
             />
           </div>
 
@@ -514,13 +514,13 @@ export default function OverlayGeneratorModal({
                   type="color"
                   value={color}
                   onChange={(e) => setColor(e.target.value)}
-                  className="w-10 h-8 rounded border border-sf-dark-600 cursor-pointer bg-transparent"
+                  className="w-10 h-8 rounded-sm border border-sf-dark-600 cursor-pointer bg-transparent"
                 />
                 <input
                   type="text"
                   value={color}
                   onChange={(e) => setColor(e.target.value)}
-                  className="flex-1 bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary font-mono"
+                  className="flex-1 bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary font-mono"
                 />
               </div>
             </div>
@@ -533,7 +533,7 @@ export default function OverlayGeneratorModal({
                 <select
                   value={letterboxAspectPreset}
                   onChange={(e) => setLetterboxAspectPreset(e.target.value)}
-                  className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                  className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                 >
                   {LETTERBOX_ASPECT_PRESETS.map((preset) => (
                     <option key={preset.id} value={preset.id}>{preset.label}</option>
@@ -550,7 +550,7 @@ export default function OverlayGeneratorModal({
                     step={0.01}
                     value={letterboxCustomAspect}
                     onChange={(e) => setLetterboxCustomAspect(e.target.value)}
-                    className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                    className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                   />
                 </div>
               )}
@@ -561,23 +561,23 @@ export default function OverlayGeneratorModal({
                     type="color"
                     value={barColor}
                     onChange={(e) => setBarColor(e.target.value)}
-                    className="w-10 h-8 rounded border border-sf-dark-600 cursor-pointer bg-transparent"
+                    className="w-10 h-8 rounded-sm border border-sf-dark-600 cursor-pointer bg-transparent"
                   />
                   <input
                     type="text"
                     value={barColor}
                     onChange={(e) => setBarColor(e.target.value)}
-                    className="flex-1 bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary font-mono"
+                    className="flex-1 bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary font-mono"
                   />
                 </div>
               </div>
               <div>
                 <label className="text-[10px] text-sf-text-muted block mb-1">Preview</label>
                 <div
-                  className="relative w-full rounded border border-sf-dark-600 overflow-hidden bg-sf-dark-900"
+                  className="relative w-full rounded-sm border border-sf-dark-600 overflow-hidden bg-sf-dark-900"
                   style={{ aspectRatio: `${Math.max(1, width)} / ${Math.max(1, height)}` }}
                 >
-                  <div className="absolute inset-0 bg-gradient-to-br from-sf-accent/30 via-sf-dark-700 to-purple-500/25" />
+                  <div className="absolute inset-0 bg-linear-to-br from-sf-accent/30 via-sf-dark-700 to-purple-500/25" />
                   {letterboxPreviewBars && (
                     <>
                       {letterboxPreviewBars.topPct > 0.001 && (
@@ -594,7 +594,7 @@ export default function OverlayGeneratorModal({
                       )}
                     </>
                   )}
-                  <div className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/60 text-[10px] text-white">
+                  <div className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-sm bg-black/60 text-[10px] text-white">
                     {hasValidLetterboxAspect ? `${targetLetterboxAspect.toFixed(2)}:1` : 'Invalid ratio'}
                   </div>
                 </div>
@@ -648,7 +648,7 @@ export default function OverlayGeneratorModal({
                 <select
                   value={grainSize}
                   onChange={(e) => setGrainSize(Number(e.target.value))}
-                  className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                  className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                 >
                   <option value={1}>Fine</option>
                   <option value={2}>Medium</option>
@@ -676,7 +676,7 @@ export default function OverlayGeneratorModal({
                       max={20}
                       value={grainDuration}
                       onChange={(e) => setGrainDuration(Math.max(1, Math.min(20, parseInt(e.target.value, 10) || 3)))}
-                      className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                      className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                     />
                   </div>
                   <div>
@@ -684,7 +684,7 @@ export default function OverlayGeneratorModal({
                     <select
                       value={grainFps}
                       onChange={(e) => setGrainFps(Number(e.target.value))}
-                      className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                      className="w-full bg-sf-dark-700 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                     >
                       <option value={10}>10</option>
                       <option value={12}>12</option>
@@ -707,7 +707,7 @@ export default function OverlayGeneratorModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 text-xs text-sf-text-secondary hover:text-sf-text-primary rounded bg-sf-dark-700 hover:bg-sf-dark-600"
+            className="px-3 py-1.5 text-xs text-sf-text-secondary hover:text-sf-text-primary rounded-sm bg-sf-dark-700 hover:bg-sf-dark-600"
           >
             Cancel
           </button>
@@ -715,7 +715,7 @@ export default function OverlayGeneratorModal({
             type="button"
             onClick={handleGenerate}
             disabled={generating || (type === 'letterbox' && !hasValidLetterboxAspect)}
-            className="px-3 py-1.5 text-xs text-white rounded bg-sf-accent hover:bg-sf-accent/90 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-3 py-1.5 text-xs text-white rounded-sm bg-sf-accent hover:bg-sf-accent/90 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {generating ? (isEditingOverlay ? 'Updating...' : 'Generating...') : (isEditingOverlay ? 'Update overlay' : 'Create overlay')}
           </button>

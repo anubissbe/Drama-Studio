@@ -63,12 +63,12 @@ function BackendPicker({ target, label, warn, disabled, onOpenSettings }) {
         disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex max-w-full items-center gap-1 truncate rounded px-1 -mx-1 text-[10px] text-sf-text-muted hover:bg-sf-dark-800 hover:text-sf-text-secondary disabled:opacity-50"
+        className="flex max-w-full items-center gap-1 truncate rounded-sm px-1 -mx-1 text-[10px] text-sf-text-muted hover:bg-sf-dark-800 hover:text-sf-text-secondary disabled:opacity-50"
         title="Choose which AI the Assistant uses"
       >
-        <span className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${warn ? 'bg-sf-warning' : 'bg-sf-success'}`} />
+        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${warn ? 'bg-sf-warning' : 'bg-sf-success'}`} />
         <span className="truncate">{label}</span>
-        <ChevronDown className="h-3 w-3 flex-shrink-0" />
+        <ChevronDown className="h-3 w-3 shrink-0" />
       </button>
       {open && (
         <div role="menu" data-testid="assistant-backend-menu" className="absolute left-0 top-full z-50 mt-1 w-72 rounded-lg border border-sf-dark-600 bg-sf-dark-800 py-1 shadow-xl">
@@ -85,7 +85,7 @@ function BackendPicker({ target, label, warn, disabled, onOpenSettings }) {
                   onClick={() => { void choose(item.id) }}
                   className="flex w-full items-start gap-2 px-3 py-1.5 text-left hover:bg-sf-dark-700"
                 >
-                  <Check className={`mt-0.5 h-3 w-3 flex-shrink-0 ${item.id === target?.provider ? 'text-sf-accent' : 'text-transparent'}`} />
+                  <Check className={`mt-0.5 h-3 w-3 shrink-0 ${item.id === target?.provider ? 'text-sf-accent' : 'text-transparent'}`} />
                   <span className="min-w-0">
                     <span className="block text-xs text-sf-text-primary">{item.label}</span>
                     <span className="block text-[10px] leading-snug text-sf-text-muted">{item.blurb}</span>
@@ -140,7 +140,7 @@ function ApprovalCard({ message, onApply, onCancel, onUndo, disabled }) {
         {approval.tool} details
       </button>
       {showDetails && (
-        <pre className="mt-1 max-h-56 overflow-auto whitespace-pre-wrap rounded bg-sf-dark-950 p-2 text-[10px] leading-relaxed text-sf-text-secondary">
+        <pre className="mt-1 max-h-56 overflow-auto whitespace-pre-wrap rounded-sm bg-sf-dark-950 p-2 text-[10px] leading-relaxed text-sf-text-secondary">
           {message.content}
         </pre>
       )}
@@ -150,7 +150,7 @@ function ApprovalCard({ message, onApply, onCancel, onUndo, disabled }) {
             type="button"
             onClick={onApply}
             disabled={disabled || status === 'applying'}
-            className="inline-flex items-center gap-1 rounded bg-sf-accent px-3 py-1 text-xs font-semibold text-sf-accent-on hover:bg-sf-accent-hover disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-sm bg-sf-accent px-3 py-1 text-xs font-semibold text-sf-accent-on hover:bg-sf-accent-hover disabled:opacity-50"
           >
             {status === 'applying' ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
             Apply
@@ -159,7 +159,7 @@ function ApprovalCard({ message, onApply, onCancel, onUndo, disabled }) {
             type="button"
             onClick={onCancel}
             disabled={status === 'applying'}
-            className="rounded border border-sf-dark-600 px-3 py-1 text-xs text-sf-text-secondary hover:border-sf-dark-500 hover:text-sf-text-primary disabled:opacity-50"
+            className="rounded-sm border border-sf-dark-600 px-3 py-1 text-xs text-sf-text-secondary hover:border-sf-dark-500 hover:text-sf-text-primary disabled:opacity-50"
           >
             Cancel
           </button>
@@ -170,7 +170,7 @@ function ApprovalCard({ message, onApply, onCancel, onUndo, disabled }) {
           type="button"
           onClick={onUndo}
           disabled={disabled}
-          className="mt-2 inline-flex items-center gap-1 rounded border border-sf-dark-600 px-3 py-1 text-xs text-sf-text-secondary hover:border-sf-accent/60 hover:text-sf-text-primary disabled:opacity-50"
+          className="mt-2 inline-flex items-center gap-1 rounded-sm border border-sf-dark-600 px-3 py-1 text-xs text-sf-text-secondary hover:border-sf-accent/60 hover:text-sf-text-primary disabled:opacity-50"
         >
           <RotateCcw className="h-3 w-3" />
           Undo
@@ -195,11 +195,11 @@ function RawOutputDetails({ label, text }) {
 function AssistantText({ content }) {
   const segments = useMemo(() => splitAssistantSegments(content), [content])
   if (segments.length === 1 && segments[0].type === 'text') {
-    return <div className="whitespace-pre-wrap break-words">{content}</div>
+    return <div className="whitespace-pre-wrap wrap-break-word">{content}</div>
   }
   return segments.map((segment, index) => (segment.type === 'raw'
     ? <RawOutputDetails key={index} label={segment.label} text={segment.text} />
-    : <div key={index} className="whitespace-pre-wrap break-words">{segment.text}</div>))
+    : <div key={index} className="whitespace-pre-wrap wrap-break-word">{segment.text}</div>))
 }
 
 function MessageRow({ message, compact, onApply, onCancel, onUndo, busy }) {
@@ -231,7 +231,7 @@ function MessageRow({ message, compact, onApply, onCancel, onUndo, busy }) {
       isUser ? 'border-sf-accent/25 bg-sf-accent/10 text-sf-text-primary' : 'border-sf-dark-700 bg-sf-dark-800/70 text-sf-text-primary'
     }`}>
       {isUser
-        ? <div className="whitespace-pre-wrap break-words">{message.content}</div>
+        ? <div className="whitespace-pre-wrap wrap-break-word">{message.content}</div>
         : <AssistantText content={message.content} />}
     </div>
   )
@@ -289,8 +289,8 @@ function ChatPanel({ variant = 'dock', onClose, onOpenSettings }) {
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col bg-sf-dark-900 text-sf-text-primary">
-      <div className="flex flex-shrink-0 items-center gap-2 border-b border-sf-dark-700 px-3 py-2">
-        <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-sf-accent/15 text-sf-accent">
+      <div className="flex shrink-0 items-center gap-2 border-b border-sf-dark-700 px-3 py-2">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-sf-accent/15 text-sf-accent">
           <Bot className="h-4 w-4" />
         </div>
         <div className="min-w-0 flex-1">
@@ -304,18 +304,18 @@ function ChatPanel({ variant = 'dock', onClose, onOpenSettings }) {
           />
         </div>
         {compact && (
-          <button type="button" onClick={() => setSide(side === 'right' ? 'left' : 'right')} className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary" title={`Dock on the ${side === 'right' ? 'left' : 'right'}`}>
+          <button type="button" onClick={() => setSide(side === 'right' ? 'left' : 'right')} className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary" title={`Dock on the ${side === 'right' ? 'left' : 'right'}`}>
             <ArrowLeftRight className="h-3.5 w-3.5" />
           </button>
         )}
-        <button type="button" onClick={onOpenSettings} className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary" title="AI backend settings">
+        <button type="button" onClick={onOpenSettings} className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary" title="AI backend settings">
           <Settings2 className="h-3.5 w-3.5" />
         </button>
-        <button type="button" onClick={clear} disabled={isBusy || !messages.length} className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40" title="Clear conversation">
+        <button type="button" onClick={clear} disabled={isBusy || !messages.length} className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40" title="Clear conversation">
           <Trash2 className="h-3.5 w-3.5" />
         </button>
         {onClose && (
-          <button type="button" onClick={onClose} className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary" title="Close assistant">
+          <button type="button" onClick={onClose} className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary" title="Close assistant">
             <X className="h-3.5 w-3.5" />
           </button>
         )}
@@ -327,7 +327,7 @@ function ChatPanel({ variant = 'dock', onClose, onOpenSettings }) {
             <div className="rounded-lg border border-sf-warning/35 bg-sf-dark-800 p-3 text-xs leading-relaxed text-sf-text-secondary">
               <div className="mb-1 text-sm font-semibold text-sf-text-primary">Turn on the assistant</div>
               <p>The assistant can read your open project and propose edits, generations and exports through Drama Studio's tools. Every change is shown as a preview first and only happens when you click <span className="font-semibold text-sf-text-primary">Apply</span>; applied edits can be undone.</p>
-              <button type="button" onClick={handleAccept} className="mt-3 inline-flex items-center gap-1.5 rounded bg-sf-accent px-3 py-1.5 text-xs font-semibold text-sf-accent-on hover:bg-sf-accent-hover">
+              <button type="button" onClick={handleAccept} className="mt-3 inline-flex items-center gap-1.5 rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-semibold text-sf-accent-on hover:bg-sf-accent-hover">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 Turn on
               </button>
@@ -336,7 +336,7 @@ function ChatPanel({ variant = 'dock', onClose, onOpenSettings }) {
             <div className="rounded-lg border border-sf-dark-600 bg-sf-dark-800 p-3 text-xs leading-relaxed text-sf-text-secondary">
               <div className="mb-1 text-sm font-semibold text-sf-text-primary">Finish setting up {provider?.label}</div>
               <p>{needsKey ? `Add your ${provider?.label} API key` : 'Pick a model'} in Settings, or switch to a free local backend (Ollama or LM Studio).</p>
-              <button type="button" onClick={onOpenSettings} className="mt-3 rounded bg-sf-accent px-3 py-1.5 text-xs font-semibold text-sf-accent-on hover:bg-sf-accent-hover">
+              <button type="button" onClick={onOpenSettings} className="mt-3 rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-semibold text-sf-accent-on hover:bg-sf-accent-hover">
                 Open AI settings
               </button>
             </div>
@@ -370,7 +370,7 @@ function ChatPanel({ variant = 'dock', onClose, onOpenSettings }) {
         </div>
       </div>
 
-      <div className="flex-shrink-0 border-t border-sf-dark-700 p-2.5">
+      <div className="shrink-0 border-t border-sf-dark-700 p-2.5">
         <div className={`${compact ? '' : 'mx-auto max-w-4xl'} flex items-end gap-2`}>
           <textarea
             ref={inputRef}
@@ -386,7 +386,7 @@ function ChatPanel({ variant = 'dock', onClose, onOpenSettings }) {
             disabled={!ready}
             rows={compact ? 2 : 3}
             placeholder={ready ? 'Ask or describe an edit…' : 'Finish setup above to start'}
-            className="max-h-40 min-h-[44px] flex-1 resize-none rounded-md border border-sf-dark-600 bg-sf-dark-950 px-2.5 py-2 text-sm text-sf-text-primary outline-none placeholder:text-sf-text-muted focus:border-sf-accent disabled:opacity-50"
+            className="max-h-40 min-h-[44px] flex-1 resize-none rounded-md border border-sf-dark-600 bg-sf-dark-950 px-2.5 py-2 text-sm text-sf-text-primary outline-hidden placeholder:text-sf-text-muted focus:border-sf-accent disabled:opacity-50"
           />
           {isBusy ? (
             <button type="button" onClick={stop} className="flex h-[44px] w-[44px] items-center justify-center rounded-md border border-sf-dark-600 text-sf-text-secondary hover:border-sf-error/60 hover:text-sf-text-primary" title="Stop">

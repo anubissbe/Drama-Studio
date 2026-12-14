@@ -20,7 +20,7 @@ export default function DiscoverModal({ isOpen, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm sm:p-5"
+      className="fixed inset-0 z-90 flex items-center justify-center bg-black/80 p-3 backdrop-blur-xs sm:p-5"
       onMouseDown={(event) => {
         if (event.currentTarget === event.target) onClose?.()
       }}
@@ -40,7 +40,7 @@ export default function DiscoverModal({ isOpen, onClose }) {
           }
           trapDialogFocus(event, dialogRef.current)
         }}
-        className="flex h-full max-h-[920px] w-full max-w-[1500px] overflow-hidden rounded-2xl border border-sf-dark-600 bg-sf-dark-950 shadow-2xl outline-none"
+        className="flex h-full max-h-[920px] w-full max-w-[1500px] overflow-hidden rounded-2xl border border-sf-dark-600 bg-sf-dark-950 shadow-2xl outline-hidden"
       >
         <DiscoverWorkspace onClose={onClose} />
       </div>

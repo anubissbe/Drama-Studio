@@ -2607,15 +2607,15 @@ function CinematographyTags({ onAddTag, selectedTags, onRemoveTag }) {
   return (
     <div className="space-y-2">
       <div className="relative flex items-center">
-        <button onClick={() => scrollTabs(-1)} className="absolute left-0 z-10 p-0.5 bg-sf-dark-900/90 hover:bg-sf-dark-700 rounded text-sf-text-muted"><ChevronLeft className="w-3 h-3" /></button>
+        <button onClick={() => scrollTabs(-1)} className="absolute left-0 z-10 p-0.5 bg-sf-dark-900/90 hover:bg-sf-dark-700 rounded-sm text-sf-text-muted"><ChevronLeft className="w-3 h-3" /></button>
         <div ref={tabsRef} className="flex gap-1 overflow-x-auto mx-5 pb-1" style={{ scrollbarWidth: 'none' }}>
           {CATEGORY_ORDER.map(cat => (
             <button key={cat} onClick={() => setActiveCategory(cat)}
-              className={`px-2 py-1 rounded text-[10px] font-medium whitespace-nowrap transition-colors ${activeCategory === cat ? 'bg-sf-accent text-white' : 'bg-sf-dark-700 text-sf-text-muted hover:bg-sf-dark-600'}`}
+              className={`px-2 py-1 rounded-sm text-[10px] font-medium whitespace-nowrap transition-colors ${activeCategory === cat ? 'bg-sf-accent text-white' : 'bg-sf-dark-700 text-sf-text-muted hover:bg-sf-dark-600'}`}
             >{cat}</button>
           ))}
         </div>
-        <button onClick={() => scrollTabs(1)} className="absolute right-0 z-10 p-0.5 bg-sf-dark-900/90 hover:bg-sf-dark-700 rounded text-sf-text-muted"><ChevronRight className="w-3 h-3" /></button>
+        <button onClick={() => scrollTabs(1)} className="absolute right-0 z-10 p-0.5 bg-sf-dark-900/90 hover:bg-sf-dark-700 rounded-sm text-sf-text-muted"><ChevronRight className="w-3 h-3" /></button>
       </div>
       <div className="bg-sf-dark-800/50 rounded-lg p-2">
         <div className="flex flex-wrap gap-1 max-h-20 overflow-y-auto">
@@ -2623,7 +2623,7 @@ function CinematographyTags({ onAddTag, selectedTags, onRemoveTag }) {
             const sel = selectedTags.includes(tag)
             return (
               <button key={tag} onClick={() => sel ? onRemoveTag(tag) : onAddTag(tag)}
-                className={`px-2 py-0.5 rounded text-[10px] transition-colors ${sel ? 'bg-sf-accent text-white' : 'bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary'}`}
+                className={`px-2 py-0.5 rounded-sm text-[10px] transition-colors ${sel ? 'bg-sf-accent text-white' : 'bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary'}`}
               >{sel ? '+ ' : ''}{tag}</button>
             )
           })}
@@ -2632,7 +2632,7 @@ function CinematographyTags({ onAddTag, selectedTags, onRemoveTag }) {
       {selectedTags.length > 0 && (
         <div className="flex items-center gap-1 flex-wrap">
           {selectedTags.map(tag => (
-            <span key={tag} onClick={() => onRemoveTag(tag)} className="px-1.5 py-0.5 bg-sf-accent/20 text-sf-accent rounded text-[9px] cursor-pointer hover:bg-sf-accent/30">{tag} x</span>
+            <span key={tag} onClick={() => onRemoveTag(tag)} className="px-1.5 py-0.5 bg-sf-accent/20 text-sf-accent rounded-sm text-[9px] cursor-pointer hover:bg-sf-accent/30">{tag} x</span>
           ))}
           <button onClick={() => selectedTags.forEach(onRemoveTag)} className="text-[9px] text-sf-text-muted hover:text-sf-error ml-1">Clear</button>
         </div>
@@ -2798,14 +2798,14 @@ function AssetInputBrowser({
 
   return (
     <div className="h-full flex flex-col">
-      <div className="flex-shrink-0 p-2 border-b border-sf-dark-700">
+      <div className="shrink-0 p-2 border-b border-sf-dark-700">
         <div className="text-[10px] text-sf-text-muted uppercase tracking-wider mb-2">{t('generate.assets.inputSource')}</div>
         <div className="relative">
           <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-sf-text-muted" />
           <input
             type="text" value={search} onChange={e => setSearch(e.target.value)}
             placeholder={t('generate.assets.search')}
-            className="w-full pl-7 pr-2 py-1 bg-sf-dark-800 border border-sf-dark-600 rounded text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+            className="w-full pl-7 pr-2 py-1 bg-sf-dark-800 border border-sf-dark-600 rounded-sm text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
           />
         </div>
         <div className="mt-2 flex items-center gap-1 overflow-x-auto text-[10px]">
@@ -2821,7 +2821,7 @@ function AssetInputBrowser({
           </button>
           {getFolderPath().map((folder) => (
             <div key={folder.id} className="flex items-center gap-1">
-              <ChevronRight className="h-3 w-3 flex-shrink-0 text-sf-text-muted" />
+              <ChevronRight className="h-3 w-3 shrink-0 text-sf-text-muted" />
               <button
                 type="button"
                 onClick={() => setCurrentFolderId(folder.id)}
@@ -2876,7 +2876,7 @@ function AssetInputBrowser({
 
       {/* Selected asset preview + frame grabber */}
       {selectedAssetForActiveSlot && (
-        <div className="flex-shrink-0 border-b border-sf-dark-700 p-2">
+        <div className="shrink-0 border-b border-sf-dark-700 p-2">
           <div className="text-[10px] text-sf-text-muted mb-1">
             {activeSlot.label}: <span className="text-sf-text-primary">{selectedAssetForActiveSlot.name}</span>
           </div>
@@ -2888,7 +2888,7 @@ function AssetInputBrowser({
               const currentFrame = Math.min(totalFrames, Math.round((frameTime || 0) * fps))
               return (
                 <div className="space-y-2">
-                  <div className="relative aspect-video bg-sf-dark-800 rounded overflow-hidden">
+                  <div className="relative aspect-video bg-sf-dark-800 rounded-sm overflow-hidden">
                     <video
                       ref={videoRef}
                       src={selectedAssetForActiveSlot.url}
@@ -2898,7 +2898,7 @@ function AssetInputBrowser({
                       onLoadedMetadata={() => { if (videoRef.current) videoRef.current.currentTime = frameTime || 0 }}
                     />
                     <canvas ref={canvasRef} className="hidden" />
-                    <div className="absolute bottom-1 right-1 px-1.5 py-0.5 bg-black/70 rounded text-[9px] text-white">
+                    <div className="absolute bottom-1 right-1 px-1.5 py-0.5 bg-black/70 rounded-sm text-[9px] text-white">
                       Frame {currentFrame}
                     </div>
                   </div>
@@ -2916,7 +2916,7 @@ function AssetInputBrowser({
               )
             })()
           ) : (
-            <div className="aspect-video bg-sf-dark-800 rounded overflow-hidden">
+            <div className="aspect-video bg-sf-dark-800 rounded-sm overflow-hidden">
               {selectedAssetForActiveSlot.type === 'video' ? (
                 <video src={selectedAssetForActiveSlot.url} className="w-full h-full object-contain" muted />
               ) : selectedAssetForActiveSlot.type === 'image' ? (
@@ -2936,7 +2936,7 @@ function AssetInputBrowser({
           <button
             type="button"
             onClick={() => setCurrentFolderId(folderById.get(currentFolderId)?.parentId || null)}
-            className="mb-2 flex w-full items-center gap-2 rounded border border-sf-dark-700 bg-sf-dark-800/70 px-2 py-1.5 text-left text-[10px] text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
+            className="mb-2 flex w-full items-center gap-2 rounded-sm border border-sf-dark-700 bg-sf-dark-800/70 px-2 py-1.5 text-left text-[10px] text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
             Up one folder
@@ -2952,16 +2952,16 @@ function AssetInputBrowser({
                   key={folder.id}
                   type="button"
                   onClick={() => setCurrentFolderId(folder.id)}
-                  className="flex w-full items-center gap-2 rounded border border-sf-dark-700 bg-sf-dark-800/70 px-2 py-1.5 text-left transition-colors hover:border-sf-dark-500 hover:bg-sf-dark-800"
+                  className="flex w-full items-center gap-2 rounded-sm border border-sf-dark-700 bg-sf-dark-800/70 px-2 py-1.5 text-left transition-colors hover:border-sf-dark-500 hover:bg-sf-dark-800"
                 >
-                  <FolderOpen className="h-4 w-4 flex-shrink-0 text-sf-accent" />
+                  <FolderOpen className="h-4 w-4 shrink-0 text-sf-accent" />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[11px] font-medium text-sf-text-primary">{folder.name}</div>
                     <div className="text-[9px] text-sf-text-muted">
                       {count} matching {count === 1 ? 'asset' : 'assets'}
                     </div>
                   </div>
-                  <ChevronRight className="h-3.5 w-3.5 flex-shrink-0 text-sf-text-muted" />
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-sf-text-muted" />
                 </button>
               )
             })}
@@ -2985,7 +2985,7 @@ function AssetInputBrowser({
               const folderPath = getFolderPath(asset.folderId || null)
               return (
                 <button key={asset.id} onClick={() => handleSelectAssetForActiveSlot(asset)}
-                  className={`bg-sf-dark-800 border rounded overflow-hidden text-left transition-all ${isSelected ? 'border-sf-accent ring-1 ring-sf-accent' : 'border-sf-dark-600 hover:border-sf-dark-500'}`}
+                  className={`bg-sf-dark-800 border rounded-sm overflow-hidden text-left transition-all ${isSelected ? 'border-sf-accent ring-1 ring-sf-accent' : 'border-sf-dark-600 hover:border-sf-dark-500'}`}
                 >
                   <div className="aspect-video bg-sf-dark-700 flex items-center justify-center relative overflow-hidden">
                     {asset.type === 'video' && asset.url ? (
@@ -2995,7 +2995,7 @@ function AssetInputBrowser({
                     ) : (
                       <Music className="w-4 h-4 text-sf-text-muted" />
                     )}
-                    <div className={`absolute top-0.5 left-0.5 px-1 py-0.5 rounded text-[7px] text-white ${asset.type === 'video' ? 'bg-blue-600/80' : asset.type === 'image' ? 'bg-green-600/80' : 'bg-purple-600/80'}`}>
+                    <div className={`absolute top-0.5 left-0.5 px-1 py-0.5 rounded-sm text-[7px] text-white ${asset.type === 'video' ? 'bg-blue-600/80' : asset.type === 'image' ? 'bg-green-600/80' : 'bg-purple-600/80'}`}>
                       {asset.type === 'video' ? 'VID' : asset.type === 'image' ? 'IMG' : 'AUD'}
                     </div>
                   </div>
@@ -6308,7 +6308,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     const basePad = isCompact ? 'px-1.5 py-0.5' : 'px-2 py-1'
     const baseText = 'text-[10px]'
     const badgeSize = isCompact ? 'px-[5px] text-[8px]' : 'px-1 text-[8px]'
-    const labelMax = isCompact ? 'max-w-[8rem]' : 'max-w-[12rem]'
+    const labelMax = isCompact ? 'max-w-32' : 'max-w-48'
     return (
       <div className="flex flex-wrap items-center gap-1">
         <button
@@ -6357,7 +6357,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
               }`}
               title={`${getMusicVideoPassDisplayName(alt.passType)}${alt.variantDescriptor ? `: ${alt.variantDescriptor}` : ''}`}
             >
-              <span className={`${badgeSize} py-0 rounded font-bold tracking-wider ${isActive ? 'bg-white/20' : 'bg-sf-dark-900/60'}`}>
+              <span className={`${badgeSize} py-0 rounded-sm font-bold tracking-wider ${isActive ? 'bg-white/20' : 'bg-sf-dark-900/60'}`}>
                 {badge}
               </span>
               <span className={`truncate ${labelMax}`}>{alt.label}</span>
@@ -17395,7 +17395,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
             <button
               type="button"
               onClick={() => { void startComfyLauncher() }}
-              className="text-[11px] font-semibold px-2.5 py-1 rounded bg-sky-500 hover:bg-sky-400 text-white transition-colors"
+              className="text-[11px] font-semibold px-2.5 py-1 rounded-sm bg-sky-500 hover:bg-sky-400 text-white transition-colors"
             >
               Start ComfyUI
             </button>
@@ -17413,7 +17413,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                 setGenerationMode('single')
                 setWorkflowDetailOpen(false)
               }}
-              className={`px-3 py-1 rounded text-xs transition-colors ${generationMode === 'single' ? 'bg-sf-accent text-white' : 'text-sf-text-muted hover:text-sf-text-primary'}`}
+              className={`px-3 py-1 rounded-sm text-xs transition-colors ${generationMode === 'single' ? 'bg-sf-accent text-white' : 'text-sf-text-muted hover:text-sf-text-primary'}`}
             >
               {t('generate.mode.generate')}
             </button>
@@ -17422,7 +17422,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                 setGenerationMode('yolo')
                 setWorkflowDetailOpen(false)
               }}
-              className={`px-3 py-1 rounded text-xs transition-colors ${generationMode === 'yolo' ? 'bg-sf-accent text-white' : 'text-sf-text-muted hover:text-sf-text-primary'}`}
+              className={`px-3 py-1 rounded-sm text-xs transition-colors ${generationMode === 'yolo' ? 'bg-sf-accent text-white' : 'text-sf-text-muted hover:text-sf-text-primary'}`}
             >
               {t('generate.mode.director')}
             </button>
@@ -17455,7 +17455,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
       <div className="flex-1 min-h-0 flex overflow-hidden">
         {/* Left: Input browser (conditional) */}
         {showInputColumn && (
-          <div className="w-72 flex-shrink-0 border-r border-sf-dark-700 bg-sf-dark-900">
+          <div className="w-72 shrink-0 border-r border-sf-dark-700 bg-sf-dark-900">
             <AssetInputBrowser
               selectedAsset={selectedAsset}
               onSelectAsset={(asset) => {
@@ -17492,7 +17492,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
             {frameForAI && generationMode === 'single' && (
               <div className="p-3 rounded-lg border border-sf-accent/40 bg-sf-accent/5">
                 <div className="flex items-start gap-3">
-                  <div className="w-24 h-14 flex-shrink-0 rounded overflow-hidden bg-sf-dark-800 border border-sf-dark-600">
+                  <div className="w-24 h-14 shrink-0 rounded-sm overflow-hidden bg-sf-dark-800 border border-sf-dark-600">
                     <img src={frameForAI.blobUrl} alt="Timeline frame" className="w-full h-full object-contain" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -17506,7 +17506,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                       <button
                         type="button"
                         onClick={clearFrameForAI}
-                        className="px-2 py-1 rounded text-[10px] bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-muted hover:text-sf-text-primary transition-colors"
+                        className="px-2 py-1 rounded-sm text-[10px] bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-muted hover:text-sf-text-primary transition-colors"
                       >
                         Clear timeline frame
                       </button>
@@ -17581,7 +17581,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                         const tierMeta = HARDWARE_TIERS[tierId]
                         if (!tierMeta) return null
                         return (
-                          <span key={tierId} className={`px-1.5 py-0.5 rounded border text-[9px] ${tierMeta.badgeClass}`}>
+                          <span key={tierId} className={`px-1.5 py-0.5 rounded-sm border text-[9px] ${tierMeta.badgeClass}`}>
                             {tierMeta.shortLabel}
                           </span>
                         )
@@ -17631,7 +17631,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                 <div className="font-medium">{wf.label}</div>
                                 <div className="text-[9px] opacity-70 mt-0.5">{wf.description}</div>
                                 <div className="mt-1 flex items-center justify-between gap-1">
-                                  <span className={`px-1.5 py-0.5 rounded border text-[9px] ${tierMeta?.badgeClass || 'border-sf-dark-600 bg-sf-dark-700 text-sf-text-muted'}`}>
+                                  <span className={`px-1.5 py-0.5 rounded-sm border text-[9px] ${tierMeta?.badgeClass || 'border-sf-dark-600 bg-sf-dark-700 text-sf-text-muted'}`}>
                                     {tierMeta?.shortLabel || 'Unknown'}
                                   </span>
                                   <span className="text-[9px] opacity-70 whitespace-nowrap">{runtimeLabel}</span>
@@ -17655,7 +17655,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     <PromptLibraryButtons value={prompt} onChange={setPrompt} category="shot" fieldLabel="Prompt" testId="generate-video-prompt-library" />
                   </div>
                   <textarea value={prompt} onChange={e => setPrompt(e.target.value)} rows={3}
-                    className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent resize-none"
+                    className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent resize-none"
                     placeholder="Describe the video you want to generate..."
                   />
                 </div>
@@ -17665,7 +17665,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     <PromptLibraryButtons value={negativePrompt} onChange={setNegativePrompt} category="negative" fieldLabel="Negative Prompt" testId="generate-negative-prompt-library" />
                   </div>
                   <textarea value={negativePrompt} onChange={e => setNegativePrompt(e.target.value)} rows={2}
-                    className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent resize-none"
+                    className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent resize-none"
                     placeholder="What to avoid..."
                   />
                 </div>
@@ -17683,7 +17683,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     <select
                       value={wanQualityPreset}
                       onChange={(e) => setWanQualityPreset(e.target.value)}
-                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                     >
                       <option value="face-lock">Face Lock (recommended for character consistency)</option>
                       <option value="balanced">Balanced (default WAN behavior)</option>
@@ -17700,7 +17700,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     <div className="flex gap-1 mt-1">
                       {videoDurationPresets.map(d => (
                         <button key={d} onClick={() => setDuration(d)}
-                          className={`flex-1 py-1 rounded text-xs ${duration === d ? 'bg-sf-accent text-white' : 'bg-sf-dark-800 text-sf-text-muted hover:bg-sf-dark-700'}`}
+                          className={`flex-1 py-1 rounded-sm text-xs ${duration === d ? 'bg-sf-accent text-white' : 'bg-sf-dark-800 text-sf-text-muted hover:bg-sf-dark-700'}`}
                         >{d}s</button>
                       ))}
                     </div>
@@ -17710,7 +17710,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     <label className="text-[10px] text-sf-text-muted uppercase tracking-wider">Resolution</label>
                     <select value={`${resolution.width}x${resolution.height}`}
                       onChange={e => { const [w, h] = e.target.value.split('x').map(Number); setResolution({ width: w, height: h }) }}
-                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                     >
                       <optgroup label="16:9 Landscape">
                         {['ltx23-i2v', 'ltx23-ia2v', 'ltx23-t2v'].includes(workflowId) && <option value="3840x2160">3840x2160 (UHD)</option>}
@@ -17733,7 +17733,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                       <Hint className="mt-1">{t(resolutionHintKey(resolution.width, resolution.height))}</Hint>
                     )}
                     {aspectRatioWarning && (
-                      <div className="mt-2 p-2 bg-yellow-500/10 border border-yellow-500/30 rounded text-[10px] text-yellow-400">
+                      <div className="mt-2 p-2 bg-yellow-500/10 border border-yellow-500/30 rounded-sm text-[10px] text-yellow-400">
                         <div className="font-medium mb-1">⚠ Aspect Ratio Mismatch</div>
                         <div className="text-[9px] opacity-90">
                           Input: <strong>{aspectRatioWarning.inputResolution}</strong> ({aspectRatioWarning.inputLabel})
@@ -17750,7 +17750,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                   <div>
                     <label className="text-[10px] text-sf-text-muted uppercase tracking-wider">FPS</label>
                     <select value={fps} onChange={e => setFps(Number(e.target.value))}
-                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                     >
                       <option value={24}>24 fps</option>
                       <option value={30}>30 fps</option>
@@ -17761,9 +17761,9 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     <label className="text-[10px] text-sf-text-muted uppercase tracking-wider">Seed</label>
                     <div className="flex gap-1 mt-1">
                       <input type="number" value={seed} onChange={e => setSeed(Number(e.target.value))}
-                        className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                        className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                       />
-                      <button onClick={randomizeSeed} className="p-1 bg-sf-dark-700 hover:bg-sf-dark-600 rounded" title={t('hints.generate.randomizeSeed')}>
+                      <button onClick={randomizeSeed} className="p-1 bg-sf-dark-700 hover:bg-sf-dark-600 rounded-sm" title={t('hints.generate.randomizeSeed')}>
                         <RefreshCw className="w-3 h-3 text-sf-text-muted" />
                       </button>
                     </div>
@@ -17781,7 +17781,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     <PromptLibraryButtons value={prompt} onChange={setPrompt} category="shot" fieldLabel="Prompt" testId="generate-image-prompt-library" />
                   </div>
                   <textarea value={prompt} onChange={e => setPrompt(e.target.value)} rows={3}
-                    className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent resize-none"
+                    className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent resize-none"
                     placeholder={
                       workflowId === 'image-edit' || workflowId === 'seedream-5-lite-image-edit'
                         ? 'Describe the edit (e.g. remove person on left or change color of car)'
@@ -17797,13 +17797,13 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                       <div>
                         <label className="text-[10px] text-sf-text-muted uppercase tracking-wider">Steps</label>
                         <input type="number" value={editSteps} onChange={e => setEditSteps(Number(e.target.value))} min={1} max={100}
-                          className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                          className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                         />
                       </div>
                       <div>
                         <label className="text-[10px] text-sf-text-muted uppercase tracking-wider">CFG Scale</label>
                         <input type="number" value={editCfg} onChange={e => setEditCfg(Number(e.target.value))} min={1} max={20} step={0.5}
-                          className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                          className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                         />
                       </div>
                     </div>
@@ -17818,7 +17818,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                           type="button"
                           onClick={openAnnotationModal}
                           disabled={annotationPreparing}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary text-xs"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-sm bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary text-xs"
                         >
                           {annotationPreparing ? <Loader2 className="w-3 h-3 animate-spin" /> : <PenLine className="w-3 h-3" />}
                           {annotationPreparing ? 'Preparing frame…' : 'Annotate image…'}
@@ -17828,7 +17828,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                         <select
                           value={referenceAssetId1 || ''}
                           onChange={e => setReferenceAssetId1(e.target.value || null)}
-                          className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                          className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                         >
                           <option value="">None</option>
                           {assets.filter(a => a.type === 'image').map(a => (
@@ -17838,7 +17838,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                         <select
                           value={referenceAssetId2 || ''}
                           onChange={e => setReferenceAssetId2(e.target.value || null)}
-                          className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                          className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                         >
                           <option value="">None</option>
                           {assets.filter(a => a.type === 'image').map(a => (
@@ -17858,7 +17858,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                         const [w, h] = e.target.value.split('x').map(Number)
                         setImageResolution({ width: w, height: h })
                       }}
-                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                     >
                       {imageResolutionOptions.map((option) => (
                         <option
@@ -17894,7 +17894,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     <div className="text-[10px] text-sf-text-muted">This workflow generates <strong className="text-sf-text-primary">8 camera angles</strong> from your input image:</div>
                     <div className="flex flex-wrap gap-1 mt-2">
                       {['Close-up', 'Wide', '45 Right', '90 Right', 'Aerial', 'Low Angle', '45 Left', '90 Left'].map(a => (
-                        <span key={a} className="px-2 py-0.5 bg-sf-dark-700 rounded text-[9px] text-sf-text-secondary">{a}</span>
+                        <span key={a} className="px-2 py-0.5 bg-sf-dark-700 rounded-sm text-[9px] text-sf-text-secondary">{a}</span>
                       ))}
                     </div>
                   </div>
@@ -17903,9 +17903,9 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                   <label className="text-[10px] text-sf-text-muted uppercase tracking-wider">Seed</label>
                   <div className="flex gap-1 mt-1">
                     <input type="number" value={seed} onChange={e => setSeed(Number(e.target.value))}
-                      className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                      className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                     />
-                    <button onClick={randomizeSeed} className="p-1 bg-sf-dark-700 hover:bg-sf-dark-600 rounded">
+                    <button onClick={randomizeSeed} className="p-1 bg-sf-dark-700 hover:bg-sf-dark-600 rounded-sm">
                       <RefreshCw className="w-3 h-3 text-sf-text-muted" />
                     </button>
                   </div>
@@ -17921,14 +17921,14 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     <PromptLibraryButtons value={musicTags} onChange={setMusicTags} category="music" fieldLabel="Style Tags" testId="generate-music-prompt-library" />
                   </div>
                   <textarea value={musicTags} onChange={e => setMusicTags(e.target.value)} rows={2}
-                    className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent resize-none"
+                    className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent resize-none"
                     placeholder="cinematic orchestral, epic, dramatic, strings, brass"
                   />
                 </div>
                 <div>
                   <label className="text-[10px] text-sf-text-muted uppercase tracking-wider">Lyrics (optional)</label>
                   <textarea value={lyrics} onChange={e => setLyrics(e.target.value)} rows={4}
-                    className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent resize-none"
+                    className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent resize-none"
                     placeholder="Leave empty for instrumental..."
                   />
                 </div>
@@ -17938,7 +17938,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     <div className="flex gap-1 mt-1">
                       {[15, 30, 60, 120].map(d => (
                         <button key={d} onClick={() => setMusicDuration(d)}
-                          className={`flex-1 py-1 rounded text-xs ${musicDuration === d ? 'bg-sf-accent text-white' : 'bg-sf-dark-800 text-sf-text-muted hover:bg-sf-dark-700'}`}
+                          className={`flex-1 py-1 rounded-sm text-xs ${musicDuration === d ? 'bg-sf-accent text-white' : 'bg-sf-dark-800 text-sf-text-muted hover:bg-sf-dark-700'}`}
                         >{d}s</button>
                       ))}
                     </div>
@@ -17946,13 +17946,13 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                   <div>
                     <label className="text-[10px] text-sf-text-muted uppercase tracking-wider">BPM</label>
                     <input type="number" value={bpm} onChange={e => setBpm(Number(e.target.value))} min={40} max={240}
-                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                     />
                   </div>
                   <div>
                     <label className="text-[10px] text-sf-text-muted uppercase tracking-wider">Key / Scale</label>
                     <select value={keyscale} onChange={e => setKeyscale(e.target.value)}
-                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                     >
                       {['C major', 'C minor', 'D major', 'D minor', 'E major', 'E minor', 'F major', 'F minor', 'G major', 'G minor', 'A major', 'A minor', 'B major', 'B minor'].map(k => (
                         <option key={k} value={k}>{k}</option>
@@ -17963,9 +17963,9 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     <label className="text-[10px] text-sf-text-muted uppercase tracking-wider">Seed</label>
                     <div className="flex gap-1 mt-1">
                       <input type="number" value={seed} onChange={e => setSeed(Number(e.target.value))}
-                        className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                        className="flex-1 bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                       />
-                      <button onClick={randomizeSeed} className="p-1 bg-sf-dark-700 hover:bg-sf-dark-600 rounded">
+                      <button onClick={randomizeSeed} className="p-1 bg-sf-dark-700 hover:bg-sf-dark-600 rounded-sm">
                         <RefreshCw className="w-3 h-3 text-sf-text-muted" />
                       </button>
                     </div>
@@ -17993,7 +17993,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                       <button
                         type="button"
                         onClick={() => setWorkflowDetailOpen(false)}
-                        className="inline-flex items-center gap-2 rounded-lg border border-sf-dark-700 bg-sf-dark-950/90 px-3 py-1.5 text-xs text-sf-text-secondary shadow-sm backdrop-blur transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
+                        className="inline-flex items-center gap-2 rounded-lg border border-sf-dark-700 bg-sf-dark-950/90 px-3 py-1.5 text-xs text-sf-text-secondary shadow-xs backdrop-blur-sm transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary"
                       >
                         <ChevronLeft className="h-3.5 w-3.5" />
                         Back to create workflows
@@ -18004,7 +18004,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                           data-testid="guided-entry-goal-link"
                           onClick={() => window.dispatchEvent(new CustomEvent(OPEN_WORKFLOW_GOAL_EVENT, { detail: { goalId: guidedEntryGoal.id } }))}
                           title={t('generate.browser.goalLinkHint', {}, 'Open Generate grouped by goal, at the single-shot workflows for this')}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-sf-dark-700 bg-sf-dark-950/90 px-3 py-1.5 text-xs text-sf-text-secondary shadow-sm backdrop-blur transition-colors hover:border-sf-accent/60 hover:text-sf-text-primary"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-sf-dark-700 bg-sf-dark-950/90 px-3 py-1.5 text-xs text-sf-text-secondary shadow-xs backdrop-blur-sm transition-colors hover:border-sf-accent/60 hover:text-sf-text-primary"
                         >
                           <LayoutGrid className="h-3.5 w-3.5" />
                           {t('generate.browser.goalLink', { goal: t(`generate.browser.goals.${guidedEntryGoal.id}`, {}, guidedEntryGoal.label).toLowerCase() }, `Browse ${guidedEntryGoal.label.toLowerCase()} workflows`)}
@@ -18211,7 +18211,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                           )
                         })}
                       </div>
-                      <div className="mt-2 rounded-lg border border-sf-accent/40 bg-gradient-to-r from-sf-accent/20 via-sf-dark-800/90 to-sf-dark-900/90 px-3 py-2.5 text-center ring-1 ring-sf-accent/20 shadow-sm">
+                      <div className="mt-2 rounded-lg border border-sf-accent/40 bg-linear-to-r from-sf-accent/20 via-sf-dark-800/90 to-sf-dark-900/90 px-3 py-2.5 text-center ring-1 ring-sf-accent/20 shadow-xs">
                         <div className="text-[10px] uppercase tracking-[0.12em] text-sf-accent/90 font-semibold">
                           Current Step: {yoloSubTabTitle}
                         </div>
@@ -18266,7 +18266,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                 onClick={handleImportYoloMusicAudio}
                                 disabled={yoloMusicAudioImporting || !currentProjectHandle}
                                 title={currentProjectHandle ? 'Import a song audio file into this project.' : 'Open or create a project first.'}
-                                className="inline-flex items-center gap-1.5 rounded border border-sf-accent/40 bg-sf-accent/10 px-2 py-1 text-[10px] font-medium text-sf-accent transition-colors hover:bg-sf-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="inline-flex items-center gap-1.5 rounded-sm border border-sf-accent/40 bg-sf-accent/10 px-2 py-1 text-[10px] font-medium text-sf-accent transition-colors hover:bg-sf-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 {yoloMusicAudioImporting ? (
                                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -18279,7 +18279,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                             <select
                               value={yoloMusicAudioAssetId || ''}
                               onChange={e => setYoloMusicAudioAssetId(e.target.value || null)}
-                              className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                              className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                             >
                               <option value="">Pick an audio asset…</option>
                               {yoloMusicAudioAssets.map((asset) => (
@@ -18317,7 +18317,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                     ? 'Align the pasted plain lyrics to the song audio and write the timed SRT output below.'
                                     : 'Transcribe the song audio into SRT and write it into the output box.')
                                   : 'Select a song audio asset first.'}
-                                className="inline-flex items-center gap-1.5 rounded border border-cyan-400/40 bg-cyan-400/10 px-2 py-1 text-[10px] font-medium text-cyan-200 transition-colors hover:bg-cyan-400/20 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="inline-flex items-center gap-1.5 rounded-sm border border-cyan-400/40 bg-cyan-400/10 px-2 py-1 text-[10px] font-medium text-cyan-200 transition-colors hover:bg-cyan-400/20 disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 {yoloMusicTranscribingSrt ? (
                                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -18376,7 +18376,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                 value={yoloMusicProvidedLyrics}
                                 onChange={e => setYoloMusicProvidedLyrics(e.target.value)}
                                 rows={6}
-                                className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                                className="mt-1 w-full resize-y rounded-lg border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                                 placeholder={'Paste plain lyrics here, one line per row.\n\n[Rose]\nYou paint your eyelids with correction fluid moons\nChewed up saints on the floor\n\n[Jake]\nSwollen sound inside my head'}
                               />
                             </div>
@@ -18390,7 +18390,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                               onChange={e => setYoloMusicLyrics(e.target.value)}
                               rows={10}
                               readOnly={!yoloMusicAlignProvidedLyrics}
-                              className={`mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent resize-y ${yoloMusicParsedLyrics.isTimed ? 'font-mono' : ''} ${!yoloMusicAlignProvidedLyrics ? 'opacity-90' : ''}`}
+                              className={`mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent resize-y ${yoloMusicParsedLyrics.isTimed ? 'font-mono' : ''} ${!yoloMusicAlignProvidedLyrics ? 'opacity-90' : ''}`}
                               placeholder={'Timed lyrics will appear here after transcription or alignment.\n\nThis box is the final SRT output, not the source lyrics input.'}
                             />
                           </div>
@@ -18420,7 +18420,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                               value={yoloMusicConcept}
                               onChange={e => setYoloMusicConcept(e.target.value)}
                               rows={3}
-                              className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent resize-y"
+                              className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent resize-y"
                               placeholder="e.g. a lonely drive through neon-lit city streets, the singer never looks back."
                             />
                           </div>
@@ -18430,7 +18430,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                               value={yoloMusicStyleNotes}
                               onChange={e => setYoloMusicStyleNotes(e.target.value)}
                               rows={3}
-                              className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent resize-y"
+                              className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent resize-y"
                               placeholder="e.g. grainy 16mm, warm tungsten interiors, cool neon exteriors, wardrobe: denim + leather."
                             />
                           </div>
@@ -18472,7 +18472,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                             <button
                               type="button"
                               onClick={handleYoloMusicCastAdd}
-                              className="px-2 py-1 rounded border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
+                              className="px-2 py-1 rounded-sm border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
                             >
                               + Add cast member
                             </button>
@@ -18499,7 +18499,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                       <select
                                         value={entry?.assetId || ''}
                                         onChange={(e) => handleYoloMusicCastAssetChange(entry.id, e.target.value || null)}
-                                        className="bg-sf-dark-900 border border-sf-dark-600 rounded px-2 py-1 text-[11px] text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                                        className="bg-sf-dark-900 border border-sf-dark-600 rounded-sm px-2 py-1 text-[11px] text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                                       >
                                         <option value="">Pick image asset…</option>
                                         {assets.filter((asset) => asset?.type === 'image').map((asset) => (
@@ -18511,19 +18511,19 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                         value={entry?.slug || ''}
                                         onChange={(e) => handleYoloMusicCastSlugChange(entry.id, e.target.value)}
                                         placeholder="slug (e.g. rose)"
-                                        className="bg-sf-dark-900 border border-sf-dark-600 rounded px-2 py-1 text-[11px] text-sf-text-primary font-mono focus:outline-none focus:border-sf-accent"
+                                        className="bg-sf-dark-900 border border-sf-dark-600 rounded-sm px-2 py-1 text-[11px] text-sf-text-primary font-mono focus:outline-hidden focus:border-sf-accent"
                                       />
                                       <input
                                         type="text"
                                         value={entry?.label || ''}
                                         onChange={(e) => handleYoloMusicCastLabelChange(entry.id, e.target.value)}
                                         placeholder="Display name"
-                                        className="bg-sf-dark-900 border border-sf-dark-600 rounded px-2 py-1 text-[11px] text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                                        className="bg-sf-dark-900 border border-sf-dark-600 rounded-sm px-2 py-1 text-[11px] text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                                       />
                                       <select
                                         value={entry?.role || 'lead'}
                                         onChange={(e) => handleYoloMusicCastRoleChange(entry.id, e.target.value)}
-                                        className="bg-sf-dark-900 border border-sf-dark-600 rounded px-2 py-1 text-[11px] text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                                        className="bg-sf-dark-900 border border-sf-dark-600 rounded-sm px-2 py-1 text-[11px] text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                                       >
                                         {MUSIC_VIDEO_CAST_ROLE_OPTIONS.map((option) => (
                                           <option key={`cast-role-${entry.id}-${option.id}`} value={option.id}>{option.label}</option>
@@ -18532,7 +18532,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                       <button
                                         type="button"
                                         onClick={() => handleYoloMusicCastRemove(entry.id)}
-                                        className="h-7 w-7 rounded border border-sf-dark-600 text-sf-text-muted hover:text-red-400 hover:border-red-500/60 transition-colors flex items-center justify-center"
+                                        className="h-7 w-7 rounded-sm border border-sf-dark-600 text-sf-text-muted hover:text-red-400 hover:border-red-500/60 transition-colors flex items-center justify-center"
                                         title="Remove cast member"
                                         aria-label={`Remove cast member ${entry?.label || ''}`.trim()}
                                       >
@@ -18544,7 +18544,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                       value={entry?.notes || ''}
                                       onChange={(e) => handleYoloMusicCastNotesChange(entry.id, e.target.value)}
                                       placeholder="Optional notes for the LLM brief, e.g. female voice, harsh vocal, guitarist, never sings"
-                                      className="mt-1.5 w-full bg-sf-dark-900 border border-sf-dark-600 rounded px-2 py-1 text-[11px] text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                                      className="mt-1.5 w-full bg-sf-dark-900 border border-sf-dark-600 rounded-sm px-2 py-1 text-[11px] text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                                     />
                                     {isDefault && (
                                       <div className="mt-1 text-[10px] text-sf-text-muted">
@@ -18602,14 +18602,14 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                         setYoloMusicScript(MUSIC_VIDEO_SCRIPT_TEMPLATE)
                                       }
                                     }}
-                                    className="px-2 py-1 rounded border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
+                                    className="px-2 py-1 rounded-sm border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
                                   >
                                     Start from template
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => { void copyTextToClipboard(MUSIC_VIDEO_SCRIPT_TEMPLATE) }}
-                                    className="px-2 py-1 rounded border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
+                                    className="px-2 py-1 rounded-sm border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
                                   >
                                     Copy Template
                                   </button>
@@ -18628,7 +18628,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                       void copyTextToClipboard(llmPrompt)
                                     }}
                                     title="Copy a ready-to-paste prompt (cast + concept + lyrics/SRT + strict format spec) you can hand to Claude/GPT/Gemini to generate a timing-correct script."
-                                    className="px-2 py-1 rounded border border-sf-accent/50 bg-sf-accent/10 text-[10px] text-sf-accent hover:bg-sf-accent/20 transition-colors"
+                                    className="px-2 py-1 rounded-sm border border-sf-accent/50 bg-sf-accent/10 text-[10px] text-sf-accent hover:bg-sf-accent/20 transition-colors"
                                   >
                                     Copy LLM Prompt
                                   </button>
@@ -18654,7 +18654,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                     handleCreateMusicAltScript({ passType: 'alt_performance', variantDescriptor: variant.trim() })
                                   }}
                                   title="Second performance pass in a different setting (car, rooftop, etc.) that intercuts with the master. Creates a new tab and copies the LLM prompt."
-                                  className="px-2 py-1 rounded border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
+                                  className="px-2 py-1 rounded-sm border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
                                 >
                                   + Alt Performance
                                 </button>
@@ -18664,7 +18664,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                     handleCreateMusicAltScript({ passType: 'environmental_broll' })
                                   }}
                                   title="No-performer b-roll of the world: empty rooms, exteriors, weather, landscapes. Creates a new tab and copies the LLM prompt."
-                                  className="px-2 py-1 rounded border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
+                                  className="px-2 py-1 rounded-sm border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
                                 >
                                   + Environmental B-roll
                                 </button>
@@ -18674,7 +18674,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                     handleCreateMusicAltScript({ passType: 'detail_broll' })
                                   }}
                                   title="Tight macro/insert b-roll: gear, objects, hands, textures. Creates a new tab and copies the LLM prompt."
-                                  className="px-2 py-1 rounded border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
+                                  className="px-2 py-1 rounded-sm border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
                                 >
                                   + Detail B-roll
                                 </button>
@@ -18686,7 +18686,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                           ) : (
                             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-2 min-w-0 flex-1">
-                                <span className="px-1.5 py-0.5 rounded bg-sf-dark-700 text-[9px] font-bold tracking-wider text-sf-text-secondary">
+                                <span className="px-1.5 py-0.5 rounded-sm bg-sf-dark-700 text-[9px] font-bold tracking-wider text-sf-text-secondary">
                                   {getMusicVideoPassBadge(yoloMusicActiveAltScript.passType)}
                                 </span>
                                 <input
@@ -18694,7 +18694,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                   value={yoloMusicActiveAltScript.label}
                                   onChange={(e) => handleMusicAltScriptRename(yoloMusicActiveAltScript.id, e.target.value)}
                                   placeholder="Pass label"
-                                  className="flex-1 min-w-[8rem] max-w-[20rem] bg-sf-dark-900 border border-sf-dark-600 rounded px-2 py-1 text-[11px] text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                                  className="flex-1 min-w-32 max-w-[20rem] bg-sf-dark-900 border border-sf-dark-600 rounded-sm px-2 py-1 text-[11px] text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                                 />
                                 {yoloMusicActiveAltScript.passType === 'alt_performance' && yoloMusicActiveAltScript.variantDescriptor && (
                                   <span className="text-[10px] text-sf-text-muted truncate" title={yoloMusicActiveAltScript.variantDescriptor}>
@@ -18717,7 +18717,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                     void copyTextToClipboard(prompt)
                                   }}
                                   title="Re-copy this pass's LLM prompt using the CURRENT master script. Useful when the master changed after the pass was first created."
-                                  className="px-2 py-1 rounded border border-sf-accent/50 bg-sf-accent/10 text-[10px] text-sf-accent hover:bg-sf-accent/20 transition-colors"
+                                  className="px-2 py-1 rounded-sm border border-sf-accent/50 bg-sf-accent/10 text-[10px] text-sf-accent hover:bg-sf-accent/20 transition-colors"
                                 >
                                   Re-copy LLM Prompt
                                 </button>
@@ -18725,7 +18725,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                   type="button"
                                   onClick={() => handleMusicAltScriptDelete(yoloMusicActiveAltScript.id)}
                                   title="Delete this alt pass."
-                                  className="px-2 py-1 rounded border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-red-400 hover:border-red-500/60 transition-colors"
+                                  className="px-2 py-1 rounded-sm border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-red-400 hover:border-red-500/60 transition-colors"
                                 >
                                   Delete
                                 </button>
@@ -18782,7 +18782,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                               }
                             }}
                             rows={16}
-                            className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent resize-y font-mono"
+                            className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent resize-y font-mono"
                             placeholder={yoloMusicIsMasterActive
                               ? 'Shot 1: ...\nStart at: 0:00\nLyric moment: "..."\nShot type: performance | performance_wide | b_roll\nArtist: rose | jake | both\nKeyframe prompt: ...\nMotion prompt: ...\nCamera: ...\nLength: 3\n\nShot 2: ...\n'
                               : 'Paste the alt pass output from your LLM here.\n\nShot 1: ...\nStart at: 0:00\nShot type: b_roll\nKeyframe prompt: ...\nMotion prompt: ...\nCamera: ...\nLength: 4\n\nShot 2: ...\n'
@@ -18905,11 +18905,11 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                       <span className="font-mono text-sf-text-secondary">{formatSecondsAsMMSS(songDur)}</span>
                                     </span>
                                   </div>
-                                  <div className="relative h-3 w-full rounded bg-sf-dark-900/70 overflow-hidden">
+                                  <div className="relative h-3 w-full rounded-sm bg-sf-dark-900/70 overflow-hidden">
                                     {segments.map((seg) => (
                                       <div
                                         key={seg.key}
-                                        className={`absolute top-0 bottom-0 ${barColor} rounded-sm`}
+                                        className={`absolute top-0 bottom-0 ${barColor} rounded-xs`}
                                         style={{ left: `${seg.leftPct}%`, width: `${seg.widthPct}%` }}
                                         title={seg.title}
                                       />
@@ -18967,15 +18967,15 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                         return (
                                           <div
                                             key={`${scene.id}-${shot.id}`}
-                                            className="rounded border border-sf-dark-700/60 bg-sf-dark-900/40 px-2 py-1.5"
+                                            className="rounded-sm border border-sf-dark-700/60 bg-sf-dark-900/40 px-2 py-1.5"
                                           >
                                             <div className="flex items-center justify-between gap-2 text-[10px]">
                                               <span className="font-mono text-sf-text-secondary truncate">
                                                 {scene.label || `Shot ${scene.index}`}
                                               </span>
-                                              <span className="text-sf-text-muted flex items-center gap-2 flex-shrink-0">
+                                              <span className="text-sf-text-muted flex items-center gap-2 shrink-0">
                                                 {musicShotType && (
-                                                  <span className="rounded bg-sf-dark-700 px-1 py-[1px] text-[9px] uppercase tracking-wider">
+                                                  <span className="rounded-sm bg-sf-dark-700 px-1 py-px text-[9px] uppercase tracking-wider">
                                                     {musicShotType}
                                                   </span>
                                                 )}
@@ -19040,7 +19040,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                   spellCheck={false}
                                   onFocus={(event) => event.target.select()}
                                   onClick={(event) => event.target.select()}
-                                  className="mt-2 w-full resize-y overflow-auto rounded border border-sf-dark-700 bg-sf-dark-900/70 p-2 font-mono text-[10px] leading-5 text-sf-text-secondary focus:outline-none focus:border-sf-accent"
+                                  className="mt-2 w-full resize-y overflow-auto rounded-sm border border-sf-dark-700 bg-sf-dark-900/70 p-2 font-mono text-[10px] leading-5 text-sf-text-secondary focus:outline-hidden focus:border-sf-accent"
                                 />
                               </>
                             )}
@@ -19090,14 +19090,14 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                     setYoloScript(DIRECTOR_SCRIPT_TEMPLATE)
                                   }
                                 }}
-                                className="px-2 py-1 rounded border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
+                                className="px-2 py-1 rounded-sm border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
                               >
                                 Start from template
                               </button>
                               <button
                                 type="button"
                                 onClick={() => { void copyTextToClipboard(DIRECTOR_SCRIPT_TEMPLATE) }}
-                                className="px-2 py-1 rounded border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
+                                className="px-2 py-1 rounded-sm border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
                               >
                                 Copy Template
                               </button>
@@ -19157,7 +19157,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                             value={yoloScript}
                             onChange={e => setYoloScript(e.target.value)}
                             rows={12}
-                            className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent resize-y"
+                            className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent resize-y"
                             placeholder="Paste your director script here. Recommended: Scene 1 + Scene context + Shot 1 + Ad beat + Product mode + Talent mode + Shot type + Keyframe prompt + Motion prompt + Camera + Text overlay / End card + Duration."
                           />
                           <div className="mt-2 rounded-lg border border-sf-dark-700 bg-sf-dark-800/45 p-3">
@@ -19185,7 +19185,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                   spellCheck={false}
                                   onFocus={(event) => event.target.select()}
                                   onClick={(event) => event.target.select()}
-                                  className="mt-2 w-full resize-y overflow-auto rounded border border-sf-dark-700 bg-sf-dark-900/70 p-2 font-mono text-[10px] leading-5 text-sf-text-secondary focus:outline-none focus:border-sf-accent"
+                                  className="mt-2 w-full resize-y overflow-auto rounded-sm border border-sf-dark-700 bg-sf-dark-900/70 p-2 font-mono text-[10px] leading-5 text-sf-text-secondary focus:outline-hidden focus:border-sf-accent"
                                 />
                               </>
                             )}
@@ -19198,7 +19198,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                             value={yoloStyleNotes}
                             onChange={e => setYoloStyleNotes(sanitizeDirectorStyleNotesInput(e.target.value))}
                             rows={3}
-                            className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent resize-y"
+                            className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-lg px-3 py-2 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent resize-y"
                             placeholder="e.g. premium skincare brand, warm daylight, soft contrast, modern typography."
                           />
                           <div className="mt-1 text-[10px] text-sf-text-muted">
@@ -19231,7 +19231,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                 max={600}
                                 value={yoloMusicTargetDuration}
                                 onChange={e => setYoloMusicTargetDuration(Number(e.target.value) || 30)}
-                                className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                                className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                               />
                             </div>
                           </div>
@@ -19290,28 +19290,28 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                 value={yoloAdBrandName}
                                 onChange={e => setYoloAdBrandName(e.target.value)}
                                 placeholder="Brand name"
-                                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                               />
                               <input
                                 type="text"
                                 value={yoloAdProductName}
                                 onChange={e => setYoloAdProductName(e.target.value)}
                                 placeholder="Product name"
-                                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                               />
                               <input
                                 type="text"
                                 value={yoloAdColorPalette}
                                 onChange={e => setYoloAdColorPalette(e.target.value)}
                                 placeholder="Color palette (e.g. coral, cream, teal)"
-                                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                               />
                               <textarea
                                 value={yoloAdLogoConstraints}
                                 onChange={e => setYoloAdLogoConstraints(e.target.value)}
                                 rows={2}
                                 placeholder="Logo/text constraints, claims, disclaimer rules..."
-                                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent resize-y"
+                                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent resize-y"
                               />
                             </div>
                           </div>
@@ -19327,19 +19327,19 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                 value={yoloAdSpokespersonRole}
                                 onChange={e => setYoloAdSpokespersonRole(e.target.value)}
                                 placeholder="Role (e.g. founder, customer, hand model)"
-                                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                               />
                               <input
                                 type="text"
                                 value={yoloAdWardrobeNotes}
                                 onChange={e => setYoloAdWardrobeNotes(e.target.value)}
                                 placeholder="Wardrobe / identity notes"
-                                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                               />
                               <select
                                 value={yoloAdVoiceoverAssetId || ''}
                                 onChange={e => setYoloAdVoiceoverAssetId(e.target.value || null)}
-                                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                               >
                                 <option value="">Voiceover/dialogue audio (none)</option>
                                 {assets.filter((asset) => asset?.type === 'audio').map((asset) => (
@@ -19363,7 +19363,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                               <select
                                 value={yoloAdFormatPreset}
                                 onChange={e => handleAdFormatPresetChange(e.target.value)}
-                                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                               >
                                 {YOLO_AD_FORMAT_PRESETS.map((preset) => (
                                   <option key={`ad-format-${preset.id}`} value={preset.id}>{preset.label}</option>
@@ -19375,7 +19375,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                               <select
                                 value={yoloAdPlatformPreset}
                                 onChange={e => handleAdPlatformPresetChange(e.target.value)}
-                                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                                className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                               >
                                 {YOLO_AD_PLATFORM_PRESETS.map((preset) => (
                                   <option key={`ad-platform-${preset.id}`} value={preset.id}>{preset.label}</option>
@@ -19416,7 +19416,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                   max={300}
                                   value={yoloTargetDuration}
                                   onChange={e => setYoloTargetDuration(Number(e.target.value) || 5)}
-                                  className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                                  className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                                 />
                               </div>
                               <div>
@@ -19427,7 +19427,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                   max={12}
                                   value={yoloShotsPerScene}
                                   onChange={e => setYoloShotsPerScene(Number(e.target.value) || 1)}
-                                  className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                                  className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                                 />
                               </div>
                               <div>
@@ -19438,7 +19438,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                   max={8}
                                   value={yoloAnglesPerShot}
                                   onChange={e => setYoloAnglesPerShot(Number(e.target.value) || 1)}
-                                  className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                                  className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                                 />
                               </div>
                               <div>
@@ -19449,7 +19449,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                   max={4}
                                   value={yoloTakesPerAngle}
                                   onChange={e => setYoloTakesPerAngle(Number(e.target.value) || 1)}
-                                  className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                                  className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                                 />
                               </div>
                             </div>
@@ -19463,7 +19463,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                             <div className="mt-2 grid grid-cols-1 gap-2 lg:grid-cols-2">
                               <div className="rounded-lg border border-sf-dark-700 bg-sf-dark-800/35 px-2 py-1.5">
                                 <div className="text-[10px] uppercase tracking-wider text-sf-text-muted">Keyframes (Images)</div>
-                                <div className="mt-1 grid grid-cols-2 gap-1 rounded border border-sf-dark-700 bg-sf-dark-900/40 p-0.5">
+                                <div className="mt-1 grid grid-cols-2 gap-1 rounded-sm border border-sf-dark-700 bg-sf-dark-900/40 p-0.5">
                                   {yoloAdRuntimeOptions.map((runtimeOption) => {
                                     const isSelected = yoloStoryboardProfileRuntime === runtimeOption.id
                                     return (
@@ -19517,7 +19517,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
 
                               <div className="rounded-lg border border-sf-dark-700 bg-sf-dark-800/35 px-2 py-1.5">
                                 <div className="text-[10px] uppercase tracking-wider text-sf-text-muted">Video</div>
-                                <div className="mt-1 grid grid-cols-2 gap-1 rounded border border-sf-dark-700 bg-sf-dark-900/40 p-0.5">
+                                <div className="mt-1 grid grid-cols-2 gap-1 rounded-sm border border-sf-dark-700 bg-sf-dark-900/40 p-0.5">
                                   {yoloAdRuntimeOptions.map((runtimeOption) => {
                                     const isSelected = yoloVideoProfileRuntime === runtimeOption.id
                                     return (
@@ -19598,7 +19598,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                   <select
                                     value={yoloVideoFps}
                                     onChange={e => setYoloVideoFps(Number(e.target.value) || 24)}
-                                    className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                                    className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                                   >
                                     {DIRECTOR_VIDEO_FPS_OPTIONS.map((fpsOption) => (
                                       <option key={`director-video-fps-${fpsOption}`} value={fpsOption}>
@@ -19627,7 +19627,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                             <select
                               value={yoloAdProductAssetId || ''}
                               onChange={e => setYoloAdProductAssetId(e.target.value || null)}
-                              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                             >
                               <option value="">Product image (none)</option>
                               {assets.filter((asset) => asset.type === 'image').map((asset) => (
@@ -19637,7 +19637,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                             <select
                               value={yoloAdModelAssetId || ''}
                               onChange={e => setYoloAdModelAssetId(e.target.value || null)}
-                              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1.5 text-xs text-sf-text-primary focus:outline-none focus:border-sf-accent"
+                              className="w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1.5 text-xs text-sf-text-primary focus:outline-hidden focus:border-sf-accent"
                             >
                               <option value="">Model image (none)</option>
                               {assets.filter((asset) => asset.type === 'image').map((asset) => (
@@ -19650,7 +19650,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                             <select
                               value={yoloAdConsistency}
                               onChange={e => setYoloAdConsistency(e.target.value)}
-                              className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                              className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                             >
                               {Object.entries(YOLO_AD_REFERENCE_CONSISTENCY_OPTIONS).map(([value, label]) => (
                                 <option key={value} value={value}>{label}</option>
@@ -19726,7 +19726,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                 : 'text-sf-text-muted'
 
                           return (
-                            <details key={workflow} open={isMissing} className="rounded border border-sf-dark-700 bg-sf-dark-900/50 px-2 py-1">
+                            <details key={workflow} open={isMissing} className="rounded-sm border border-sf-dark-700 bg-sf-dark-900/50 px-2 py-1">
                               <summary className="cursor-pointer list-none flex items-center justify-between gap-2 text-[10px]">
                                 <span className="text-sf-text-secondary truncate">{getWorkflowDisplayLabel(workflow)}</span>
                                 <span className={rowToneClass}>{rowStatus}</span>
@@ -19762,7 +19762,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                   )}
 
                                   {result.missingAuth && (
-                                    <div className="flex items-center justify-between gap-2 rounded border border-yellow-400/30 bg-yellow-400/5 px-2 py-1.5">
+                                    <div className="flex items-center justify-between gap-2 rounded-sm border border-yellow-400/30 bg-yellow-400/5 px-2 py-1.5">
                                       <div className="flex items-center gap-1.5 text-yellow-300">
                                         <KeyRound className="h-3 w-3" />
                                         <span>Cloud API key needed</span>
@@ -19770,7 +19770,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                       <button
                                         type="button"
                                         onClick={(event) => { event.stopPropagation(); setApiKeyDialogOpen(true) }}
-                                        className="rounded bg-sf-accent px-2 py-0.5 text-[10px] font-medium text-white transition-colors hover:bg-sf-accent/90"
+                                        className="rounded-sm bg-sf-accent px-2 py-0.5 text-[10px] font-medium text-white transition-colors hover:bg-sf-accent/90"
                                       >
                                         Set up key
                                       </button>
@@ -19970,7 +19970,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                             <button
                               type="button"
                               onClick={() => setDirectorSubTab('plan-script')}
-                              className="text-[10px] px-2 py-1 rounded bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary hover:text-sf-text-primary flex-shrink-0"
+                              className="text-[10px] px-2 py-1 rounded-sm bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary hover:text-sf-text-primary shrink-0"
                               title="Jump to the Script step for the active pass"
                             >
                               Edit script
@@ -20037,7 +20037,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
 
                           <div>
                             <label className="text-[10px] text-sf-text-muted uppercase tracking-wider">Scene</label>
-                            <div className="mt-1 w-full bg-sf-dark-900 border border-sf-dark-700 rounded px-2 py-1 text-xs text-sf-text-secondary">
+                            <div className="mt-1 w-full bg-sf-dark-900 border border-sf-dark-700 rounded-sm px-2 py-1 text-xs text-sf-text-secondary">
                               {selectedYoloScene.contextText || selectedYoloScene.summary || selectedYoloScene.rawText || 'Scene details'}
                             </div>
                           </div>
@@ -20050,7 +20050,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                 && yoloStoryboardAssetMap.has(variant.key)
                               ))
                               return (
-                              <div key={shot.id} className="rounded border border-sf-dark-700 bg-sf-dark-900/70 p-2 space-y-2">
+                              <div key={shot.id} className="rounded-sm border border-sf-dark-700 bg-sf-dark-900/70 p-2 space-y-2">
                                 <div className="flex flex-wrap items-start justify-between gap-2">
                                   <div className="flex items-center gap-2 min-w-0">
                                     <div className="text-[11px] text-sf-text-primary">{shot.id}</div>
@@ -20095,7 +20095,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                       type="text"
                                       value={shot.imageBeat || shot.beat || ''}
                                       onChange={e => handleYoloShotImageBeatChange(selectedYoloScene.id, shot.id, e.target.value)}
-                                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                                     />
                                   </div>
                                   <div>
@@ -20104,7 +20104,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                       type="text"
                                       value={shot.videoBeat || shot.beat || ''}
                                       onChange={e => handleYoloShotVideoBeatChange(selectedYoloScene.id, shot.id, e.target.value)}
-                                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                                     />
                                   </div>
                                   <div>
@@ -20113,7 +20113,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                       type="text"
                                       value={shot.cameraDirection || ''}
                                       onChange={e => handleYoloShotCameraDirectionChange(selectedYoloScene.id, shot.id, e.target.value)}
-                                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                                       placeholder="e.g. subtle push-in, locked close-up, gentle backward tracking"
                                     />
                                   </div>
@@ -20124,7 +20124,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                   <select
                                     value={shot.cameraPresetId || 'auto'}
                                     onChange={e => handleYoloShotCameraPresetChange(selectedYoloScene.id, shot.id, e.target.value)}
-                                    className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                                    className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                                   >
                                     {YOLO_CAMERA_PRESET_OPTIONS.map((preset) => (
                                       <option key={preset.id} value={preset.id}>{preset.label}</option>
@@ -20145,7 +20145,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                       step={0.5}
                                       value={shot.durationSeconds}
                                       onChange={e => handleYoloShotDurationChange(selectedYoloScene.id, shot.id, e.target.value)}
-                                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                                     />
                                   </div>
                                   <div>
@@ -20156,7 +20156,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                                       max={4}
                                       value={shot.takesPerAngle}
                                       onChange={e => handleYoloShotTakesChange(selectedYoloScene.id, shot.id, e.target.value)}
-                                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded px-2 py-1 text-xs text-sf-text-primary"
+                                      className="mt-1 w-full bg-sf-dark-800 border border-sf-dark-600 rounded-sm px-2 py-1 text-xs text-sf-text-primary"
                                     />
                                   </div>
                                 </div>
@@ -20175,14 +20175,14 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                         </span>
                         {isYoloMusicMode && yoloMusicActiveAltScript && (
                           <span
-                            className="px-1.5 py-0.5 rounded bg-sf-dark-900 border border-sf-dark-600 text-[9px] tracking-wider text-sf-text-secondary normal-case"
+                            className="px-1.5 py-0.5 rounded-sm bg-sf-dark-900 border border-sf-dark-600 text-[9px] tracking-wider text-sf-text-secondary normal-case"
                             title={`Generating for alt pass: ${yoloMusicActiveAltScript.label}`}
                           >
                             For: {getMusicVideoPassBadge(yoloMusicActiveAltScript.passType)} · {yoloMusicActiveAltScript.label}
                           </span>
                         )}
                         {isYoloMusicMode && !yoloMusicActiveAltScript && (
-                          <span className="px-1.5 py-0.5 rounded bg-sf-dark-900 border border-sf-dark-600 text-[9px] tracking-wider text-sf-text-secondary normal-case">
+                          <span className="px-1.5 py-0.5 rounded-sm bg-sf-dark-900 border border-sf-dark-600 text-[9px] tracking-wider text-sf-text-secondary normal-case">
                             For: Master Performance
                           </span>
                         )}
@@ -20292,7 +20292,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                       <button
                         type="button"
                         onClick={() => setDirectorSubTab('plan-script')}
-                        className="px-3 py-1.5 rounded bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary text-[11px]"
+                        className="px-3 py-1.5 rounded-sm bg-sf-dark-700 hover:bg-sf-dark-600 text-sf-text-secondary text-[11px]"
                       >
                         Go to Script
                       </button>
@@ -20309,7 +20309,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
         </div>
 
         {/* Right: Progress + Generate (collapsible) */}
-        <div className={`${rightSidebarCollapsed ? 'w-12' : 'w-80'} flex-shrink-0 min-h-0 border-l border-sf-dark-700 bg-sf-dark-900 flex flex-col overflow-hidden transition-all duration-200`}>
+        <div className={`${rightSidebarCollapsed ? 'w-12' : 'w-80'} shrink-0 min-h-0 border-l border-sf-dark-700 bg-sf-dark-900 flex flex-col overflow-hidden transition-all duration-200`}>
           {rightSidebarCollapsed ? (
             <button
               type="button"
@@ -20321,19 +20321,19 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
             </button>
           ) : (
           <>
-          <div className="flex-shrink-0 flex items-center justify-between gap-2 p-2 border-b border-sf-dark-700">
+          <div className="shrink-0 flex items-center justify-between gap-2 p-2 border-b border-sf-dark-700">
             <span className="text-[10px] text-sf-text-muted uppercase tracking-wider truncate">{t('generate.queue.title')}</span>
             <button
               type="button"
               onClick={() => setRightSidebarCollapsed(true)}
-              className="p-1 rounded text-sf-text-muted hover:text-sf-text-primary hover:bg-sf-dark-700 transition-colors flex-shrink-0"
+              className="p-1 rounded-sm text-sf-text-muted hover:text-sf-text-primary hover:bg-sf-dark-700 transition-colors shrink-0"
               title={t('generate.queue.collapse')}
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
           <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
-          <div className="flex-shrink-0 p-4 border-b border-sf-dark-700">
+          <div className="shrink-0 p-4 border-b border-sf-dark-700">
             <button
               onClick={handleGenerate}
               disabled={isGenerateDisabled}
@@ -20461,7 +20461,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     )}
 
                     {dependencyCheck.missingAuth && (
-                      <div className="mt-1 flex items-center justify-between gap-2 rounded border border-yellow-400/30 bg-yellow-400/5 px-2 py-1.5">
+                      <div className="mt-1 flex items-center justify-between gap-2 rounded-sm border border-yellow-400/30 bg-yellow-400/5 px-2 py-1.5">
                         <div className="flex items-center gap-1.5 text-[10px] text-yellow-300">
                           <KeyRound className="h-3 w-3" />
                           <span>{t('generate.dependencies.cloudKey')}</span>
@@ -20469,7 +20469,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                         <button
                           type="button"
                           onClick={() => setApiKeyDialogOpen(true)}
-                          className="rounded bg-sf-accent px-2 py-0.5 text-[10px] font-medium text-white transition-colors hover:bg-sf-accent/90"
+                          className="rounded-sm bg-sf-accent px-2 py-0.5 text-[10px] font-medium text-white transition-colors hover:bg-sf-accent/90"
                         >
                           {t('generate.dependencies.setUpKey')}
                         </button>
@@ -20489,14 +20489,14 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     <button
                       type="button"
                       onClick={() => { void handleCopyDependencyReport() }}
-                      className="px-2 py-1 rounded border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
+                      className="px-2 py-1 rounded-sm border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
                     >
                       {t('generate.dependencies.copyReport')}
                     </button>
                     <button
                       type="button"
                       onClick={() => { void handleOpenCurrentWorkflowInComfyUi() }}
-                      className="px-2 py-1 rounded border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
+                      className="px-2 py-1 rounded-sm border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
                     >
                       {t('generate.dependencies.loadComfy')}
                     </button>
@@ -20504,7 +20504,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                       <button
                         type="button"
                         onClick={() => onOpenWorkflowSetup()}
-                        className="px-2 py-1 rounded border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
+                        className="px-2 py-1 rounded-sm border border-sf-dark-500 text-[10px] text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-400 transition-colors"
                       >
                         {t('generate.dependencies.workflowSetup')}
                       </button>
@@ -20544,16 +20544,16 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                   <button
                     type="button"
                     onClick={() => { void handleCopyFormError() }}
-                    className="inline-flex shrink-0 items-center gap-1 rounded border border-red-300/30 bg-sf-dark-950/60 px-1.5 py-0.5 text-[9px] font-medium text-red-100 transition-colors hover:border-red-200/60 hover:text-white"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-red-300/30 bg-sf-dark-950/60 px-1.5 py-0.5 text-[9px] font-medium text-red-100 transition-colors hover:border-red-200/60 hover:text-white"
                     title="Copy this error and troubleshooting context"
                   >
                     <Copy className="h-3 w-3" />
                     {formErrorCopyStatus || 'Copy error'}
                   </button>
                 </div>
-                <pre className="mt-1 max-h-44 overflow-auto whitespace-pre-wrap break-words font-sans text-[10px] leading-4 text-sf-error">{formError}</pre>
+                <pre className="mt-1 max-h-44 overflow-auto whitespace-pre-wrap wrap-break-word font-sans text-[10px] leading-4 text-sf-error">{formError}</pre>
                 {formErrorTroubleshootingHints.length > 0 && (
-                  <div className="mt-2 space-y-1 rounded border border-red-300/20 bg-sf-dark-950/50 p-2 text-[9px] leading-4 text-red-100">
+                  <div className="mt-2 space-y-1 rounded-sm border border-red-300/20 bg-sf-dark-950/50 p-2 text-[9px] leading-4 text-red-100">
                     <div className="font-semibold text-red-50">Troubleshooting hints</div>
                     {formErrorTroubleshootingHints.map((hint) => (
                       <div key={hint}>{hint}</div>
@@ -20627,7 +20627,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                       <span>{statusLabel}{job.node ? ` · Node ${job.node}` : ''}</span>
                       {showJobPassBadge && (
                         <span
-                          className="px-1 py-0.5 rounded border border-sf-dark-600 bg-sf-dark-900 text-[8.5px] tracking-wider uppercase text-sf-text-secondary"
+                          className="px-1 py-0.5 rounded-sm border border-sf-dark-600 bg-sf-dark-900 text-[8.5px] tracking-wider uppercase text-sf-text-secondary"
                           title={`Pass: ${jobPassLabel}`}
                         >
                           {jobPassBadge}
@@ -20637,13 +20637,13 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     {hasReferenceAnchors && (
                       <div className="mt-1 flex flex-wrap gap-1">
                         <span
-                          className="px-1.5 py-0.5 rounded border border-sf-accent/30 bg-sf-accent/15 text-[9px] text-sf-accent"
+                          className="px-1.5 py-0.5 rounded-sm border border-sf-accent/30 bg-sf-accent/15 text-[9px] text-sf-accent"
                           title={referenceNameParts.join(' + ')}
                         >
                           {`Anchors: ${referenceRoleLabel}${referenceNameParts.length > 0 ? ` (${referenceNameParts.join(' + ')})` : ''}`}
                         </span>
                         {consistencyLabel && (
-                          <span className="px-1.5 py-0.5 rounded border border-sf-dark-600 bg-sf-dark-700 text-[9px] text-sf-text-secondary">
+                          <span className="px-1.5 py-0.5 rounded-sm border border-sf-dark-600 bg-sf-dark-700 text-[9px] text-sf-text-secondary">
                             Consistency: {consistencyLabel}
                           </span>
                         )}
@@ -20652,7 +20652,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     {job.error && (
                       <div className="mt-1 space-y-1">
                         {isStaleOutputError && (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded border border-yellow-500/30 bg-yellow-500/15 text-[9px] text-yellow-300">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm border border-yellow-500/30 bg-yellow-500/15 text-[9px] text-yellow-300">
                             Stale output detected
                           </span>
                         )}
@@ -20667,7 +20667,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                               type="button"
                               onClick={() => handleCreateAngleSheetForJob(job)}
                               disabled={Boolean(job.isCombiningAngles)}
-                              className="px-2 py-1 rounded border border-sf-dark-600 bg-sf-dark-700 hover:bg-sf-dark-600 text-[10px] text-sf-text-primary disabled:opacity-60"
+                              className="px-2 py-1 rounded-sm border border-sf-dark-600 bg-sf-dark-700 hover:bg-sf-dark-600 text-[10px] text-sf-text-primary disabled:opacity-60"
                             >
                               {job.isCombiningAngles ? 'Creating Sheet...' : 'Create Angle Sheet'}
                             </button>
@@ -20680,7 +20680,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                           <button
                             type="button"
                             onClick={() => handleRequeueFailedJob(job)}
-                            className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded border border-sf-dark-600 bg-sf-dark-700 text-sf-text-muted transition-colors hover:border-sf-accent/50 hover:bg-sf-dark-600 hover:text-sf-text-primary"
+                            className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-sm border border-sf-dark-600 bg-sf-dark-700 text-sf-text-muted transition-colors hover:border-sf-accent/50 hover:bg-sf-dark-600 hover:text-sf-text-primary"
                             title="Retry this failed job"
                             aria-label="Retry failed job"
                           >
@@ -20814,7 +20814,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
       </div>
 
       {/* ComfyUI activity log – always present, expand/collapse for troubleshooting */}
-      <div className="flex-shrink-0 border-t border-sf-dark-700 bg-sf-dark-900">
+      <div className="shrink-0 border-t border-sf-dark-700 bg-sf-dark-900">
         <button
           type="button"
           onClick={() => setComfyLogExpanded(prev => !prev)}
@@ -20838,7 +20838,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
               <div className="p-2 space-y-0.5">
                 {comfyLogLines.map((line, i) => (
                   <div key={i} className={`flex gap-2 ${line.type === 'error' ? 'text-sf-error' : ''}`}>
-                    <span className="text-sf-text-muted flex-shrink-0">[{line.ts}]</span>
+                    <span className="text-sf-text-muted shrink-0">[{line.ts}]</span>
                     <span className="break-all">{line.msg}</span>
                   </div>
                 ))}

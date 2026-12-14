@@ -125,11 +125,11 @@ function ChatBackendSettings() {
               onChange={(event) => setBaseUrl(event.target.value)}
               onBlur={commitBaseUrl}
               spellCheck={false}
-              className="w-full rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+              className="w-full rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
             />
           </div>
         ) : provider.subscription ? (
-          <div className="rounded border border-sf-accent/30 bg-sf-accent/5 px-2.5 py-2 text-[11px] leading-relaxed text-sf-text-secondary" data-testid="assistant-subscription-note">
+          <div className="rounded-sm border border-sf-accent/30 bg-sf-accent/5 px-2.5 py-2 text-[11px] leading-relaxed text-sf-text-secondary" data-testid="assistant-subscription-note">
             <span className="font-semibold text-sf-text-primary">No API key needed.</span> Drama Studio uses the sign-in of the {provider.id === 'codex-cli' ? 'Codex' : 'Claude Code'} app on this PC, so requests count against your plan. Click <span className="text-sf-text-primary">Test connection</span> to check it is installed and signed in.
           </div>
         ) : (
@@ -139,7 +139,7 @@ function ChatBackendSettings() {
               <div className="flex items-center gap-2 text-xs text-sf-text-secondary">
                 <KeyRound className="h-3.5 w-3.5 text-sf-success" />
                 Saved ({keyStatus.hint})
-                <button type="button" onClick={removeKey} className="ml-auto inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary">
+                <button type="button" onClick={removeKey} className="ml-auto inline-flex items-center gap-1 rounded-sm px-2 py-1 text-[11px] text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary">
                   <X className="h-3 w-3" /> Remove
                 </button>
               </div>
@@ -153,9 +153,9 @@ function ChatBackendSettings() {
                   placeholder="Paste your API key"
                   autoComplete="off"
                   spellCheck={false}
-                  className="min-w-0 flex-1 rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+                  className="min-w-0 flex-1 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
                 />
-                <button type="button" onClick={saveKey} disabled={!keyDraft.trim()} className="rounded bg-sf-accent px-3 py-1.5 text-xs font-semibold text-sf-accent-on hover:bg-sf-accent-hover disabled:opacity-40">
+                <button type="button" onClick={saveKey} disabled={!keyDraft.trim()} className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-semibold text-sf-accent-on hover:bg-sf-accent-hover disabled:opacity-40">
                   Save
                 </button>
               </div>
@@ -173,7 +173,7 @@ function ChatBackendSettings() {
             onChange={(event) => setConfig((current) => ({ ...current, models: { ...current.models, [providerId]: event.target.value } }))}
             onBlur={(event) => setModel(event.target.value.trim())}
             spellCheck={false}
-            className="w-full rounded border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-xs text-sf-text-primary outline-none focus:border-sf-accent"
+            className="w-full rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-2 py-1.5 text-xs text-sf-text-primary outline-hidden focus:border-sf-accent"
           />
           <datalist id={`chat-models-${providerId}`}>
             {models.map((model) => <option key={model} value={model} />)}
@@ -191,7 +191,7 @@ function ChatBackendSettings() {
             type="button"
             onClick={() => runTest()}
             disabled={!available || test.state === 'testing' || (provider.keyRequired && !keyStatus.hasKey)}
-            className="inline-flex items-center gap-1.5 rounded border border-sf-dark-600 px-3 py-1.5 text-xs text-sf-text-secondary hover:border-sf-accent hover:text-sf-text-primary disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs text-sf-text-secondary hover:border-sf-accent hover:text-sf-text-primary disabled:opacity-40"
           >
             {test.state === 'testing' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PlugZap className="h-3.5 w-3.5" />}
             Test connection

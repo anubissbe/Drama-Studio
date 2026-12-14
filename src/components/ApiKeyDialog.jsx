@@ -194,7 +194,7 @@ export default function ApiKeyDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 px-4"
+      className="fixed inset-0 z-60 flex items-center justify-center bg-black/70 px-4"
       onClick={onClose}
     >
       <div
@@ -304,12 +304,12 @@ export default function ApiKeyDialog({
                     }
                   }}
                   placeholder="comfyui-..."
-                  className="w-full rounded border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 pr-9 text-sm text-sf-text-primary placeholder-sf-text-muted focus:border-sf-accent focus:outline-none"
+                  className="w-full rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 pr-9 text-sm text-sf-text-primary placeholder-sf-text-muted focus:border-sf-accent focus:outline-hidden"
                 />
                 <button
                   type="button"
                   onClick={() => setShowKey((prev) => !prev)}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1.5 text-sf-text-muted hover:text-sf-text-primary"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-sm p-1.5 text-sf-text-muted hover:text-sf-text-primary"
                   aria-label={showKey ? t('apiKey.hide') : t('apiKey.show')}
                   tabIndex={-1}
                 >
@@ -320,7 +320,7 @@ export default function ApiKeyDialog({
                 type="button"
                 onClick={handleTest}
                 disabled={!hasDraft || validating || saving}
-                className="inline-flex items-center gap-1.5 rounded border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs text-sf-text-secondary transition-colors hover:border-sf-dark-500 hover:text-sf-text-primary disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {validating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                 {t('apiKey.test')}
@@ -354,14 +354,14 @@ export default function ApiKeyDialog({
           </div>
 
           {error && (
-            <div className="rounded border border-sf-error/40 bg-sf-error/10 px-3 py-2 text-[11px] text-sf-error">
+            <div className="rounded-sm border border-sf-error/40 bg-sf-error/10 px-3 py-2 text-[11px] text-sf-error">
               {error}
             </div>
           )}
 
           <div className="rounded-lg border border-sf-dark-700 bg-sf-dark-900/40 px-3 py-2.5 text-[11px] text-sf-text-muted">
             {t('apiKey.storagePrefix')}{' '}
-            <code className="rounded bg-sf-dark-800 px-1">api_key_comfy_org</code>{' '}
+            <code className="rounded-sm bg-sf-dark-800 px-1">api_key_comfy_org</code>{' '}
             {t('apiKey.storageSuffix')}
           </div>
         </div>
@@ -382,7 +382,7 @@ export default function ApiKeyDialog({
             <button
               type="button"
               onClick={onClose}
-              className="rounded border border-sf-dark-600 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:text-sf-text-primary hover:border-sf-dark-500"
+              className="rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs text-sf-text-secondary transition-colors hover:text-sf-text-primary hover:border-sf-dark-500"
             >
               {t('common.cancel')}
             </button>
@@ -390,7 +390,7 @@ export default function ApiKeyDialog({
               type="button"
               onClick={() => { void handleSave() }}
               disabled={!hasDraft || saving || validating || validation.state === 'invalid'}
-              className="inline-flex items-center gap-1.5 rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-sf-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-sf-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               {hasExisting ? t('apiKey.replace') : t('apiKey.save')}

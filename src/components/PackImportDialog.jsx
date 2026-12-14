@@ -152,7 +152,7 @@ export default function PackImportDialog({ filePath = '', onClose }) {
   }
 
   const renderRow = ({ item, icon: Icon, meta, detail, disabled = false }) => (
-    <label key={item.id} className={`flex items-start gap-2 rounded px-2 py-1.5 ${disabled ? 'opacity-50' : 'cursor-pointer hover:bg-sf-dark-700/60'}`}>
+    <label key={item.id} className={`flex items-start gap-2 rounded-sm px-2 py-1.5 ${disabled ? 'opacity-50' : 'cursor-pointer hover:bg-sf-dark-700/60'}`}>
       <input type="checkbox" className="mt-0.5" checked={selected.has(item.id) && !disabled} disabled={disabled || busy} onChange={() => toggle(item.id)}
         data-testid={`pack-item-${item.id}`} />
       <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sf-text-muted" />
@@ -190,13 +190,13 @@ export default function PackImportDialog({ filePath = '', onClose }) {
   ].filter(Boolean).join(' · ') : ''
 
   return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-3 sm:p-4"
+    <div className="fixed inset-0 z-90 flex items-center justify-center bg-black/60 p-3 sm:p-4"
       onMouseDown={(event) => { event.stopPropagation(); if (event.target === event.currentTarget && !busy) onClose() }}
       onClick={(event) => event.stopPropagation()}
       onContextMenu={(event) => { event.preventDefault(); event.stopPropagation() }}>
       <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="pack-import-title" data-testid="pack-import-dialog" tabIndex={-1}
         className="flex max-h-[90vh] w-full min-w-0 max-w-2xl flex-col overflow-hidden rounded-lg border border-sf-dark-600 bg-sf-dark-800 text-sf-text-primary shadow-2xl">
-        <header className="flex flex-shrink-0 items-start gap-3 border-b border-sf-dark-700 px-4 py-3">
+        <header className="flex shrink-0 items-start gap-3 border-b border-sf-dark-700 px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 id="pack-import-title" className="flex items-center gap-1.5 text-sm font-medium">
               <Package className="h-4 w-4 text-sf-accent" />
@@ -204,7 +204,7 @@ export default function PackImportDialog({ filePath = '', onClose }) {
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-sf-text-muted">{pack ? credits : tr('intro')}</p>
           </div>
-          <button type="button" onClick={onClose} disabled={busy} aria-label={tr('close')} className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} disabled={busy} aria-label={tr('close')} className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700 hover:text-sf-text-primary disabled:opacity-40"><X className="h-4 w-4" /></button>
         </header>
 
         <div className="min-h-0 space-y-4 overflow-y-auto px-4 py-4 text-xs">
@@ -212,7 +212,7 @@ export default function PackImportDialog({ filePath = '', onClose }) {
             <div className="space-y-3">
               <p className="leading-relaxed text-sf-text-secondary">{tr('pickHelp')}</p>
               <button type="button" data-testid="pack-import-choose" onClick={() => open('')} disabled={!isPackImportAvailable()}
-                className="inline-flex items-center gap-1.5 rounded bg-sf-accent px-3 py-1.5 font-medium text-sf-dark-900 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
+                className="inline-flex items-center gap-1.5 rounded-sm bg-sf-accent px-3 py-1.5 font-medium text-sf-dark-900 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
                 <FolderOpen className="h-3.5 w-3.5" />{tr('choose')}
               </button>
               {!isPackImportAvailable() && <p className="text-sf-text-muted">{tr('errors.desktopOnly')}</p>}
@@ -226,12 +226,12 @@ export default function PackImportDialog({ filePath = '', onClose }) {
           {pack && (phase === 'review' || phase === 'importing') && <>
             {manifest?.description && <p className="leading-relaxed text-sf-text-secondary">{manifest.description}</p>}
             {pack.readme && (
-              <div className="rounded border border-sf-dark-600 bg-sf-dark-900/50">
+              <div className="rounded-sm border border-sf-dark-600 bg-sf-dark-900/50">
                 <button type="button" onClick={() => setShowReadme((value) => !value)} className="flex w-full items-center gap-1 px-3 py-2 text-left text-sf-text-secondary hover:text-sf-text-primary">
                   {showReadme ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}{tr('readme')}
                 </button>
                 {showReadme && (
-                  <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words px-3 pb-3 font-sans text-[11px] leading-relaxed text-sf-text-secondary">
+                  <pre className="max-h-48 overflow-auto whitespace-pre-wrap wrap-break-word px-3 pb-3 font-sans text-[11px] leading-relaxed text-sf-text-secondary">
                     {pack.readme.text}{pack.readme.truncated ? '…' : ''}
                   </pre>
                 )}
@@ -307,7 +307,7 @@ export default function PackImportDialog({ filePath = '', onClose }) {
             })))}
 
             {pack.code.length > 0 && (
-              <section data-testid="pack-import-code" className="space-y-2 rounded border border-amber-500/30 bg-amber-500/5 px-3 py-2.5">
+              <section data-testid="pack-import-code" className="space-y-2 rounded-sm border border-amber-500/30 bg-amber-500/5 px-3 py-2.5">
                 <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-amber-200">
                   <ShieldAlert className="h-3.5 w-3.5" />{tr('sections.code', { count: pack.code.reduce((sum, group) => sum + group.fileCount, 0) })}
                 </h3>
@@ -362,7 +362,7 @@ export default function PackImportDialog({ filePath = '', onClose }) {
                 {summary.motionRecipes > 0 && <li>{tr('done.motionRecipes', { count: summary.motionRecipes })}</li>}
               </ul>
               {summary.failed.length > 0 && (
-                <p className="rounded border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-amber-200">
+                <p className="rounded-sm border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-amber-200">
                   {tr('done.failed', { list: shortList(summary.failed.map((item) => item.name), 5) })}
                 </p>
               )}
@@ -373,25 +373,25 @@ export default function PackImportDialog({ filePath = '', onClose }) {
             <p role="status" aria-live="polite" className="flex items-center gap-1.5 text-sf-text-muted"><Loader2 className="h-3 w-3 animate-spin" />{status}</p>
           )}
           {error && (
-            <p role="alert" data-testid="pack-import-error" className="rounded border border-amber-500/30 bg-amber-500/10 px-3 py-2 leading-relaxed text-amber-200">{error}</p>
+            <p role="alert" data-testid="pack-import-error" className="rounded-sm border border-amber-500/30 bg-amber-500/10 px-3 py-2 leading-relaxed text-amber-200">{error}</p>
           )}
         </div>
 
-        <footer className="flex flex-shrink-0 flex-wrap justify-end gap-2 border-t border-sf-dark-700 px-4 py-3">
+        <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-sf-dark-700 px-4 py-3">
           {phase === 'done' ? <>
             {summary?.folder && (
               <button type="button" onClick={() => window.electronAPI?.showItemInFolder?.(summary.folder)}
-                className="rounded border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">{tr('done.showFolder')}</button>
+                className="rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">{tr('done.showFolder')}</button>
             )}
             {summary?.workflows > 0 && (
-              <button type="button" onClick={openMyWorkflows} className="rounded border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">{tr('done.openWorkflows')}</button>
+              <button type="button" onClick={openMyWorkflows} className="rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700">{tr('done.openWorkflows')}</button>
             )}
-            <button type="button" onClick={onClose} className="rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-dark-900 hover:brightness-110">{tr('close')}</button>
+            <button type="button" onClick={onClose} className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-dark-900 hover:brightness-110">{tr('close')}</button>
           </> : <>
-            <button type="button" onClick={onClose} disabled={busy} className="rounded border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700 disabled:opacity-40">{tr('cancel')}</button>
+            <button type="button" onClick={onClose} disabled={busy} className="rounded-sm border border-sf-dark-600 px-3 py-1.5 text-xs hover:bg-sf-dark-700 disabled:opacity-40">{tr('cancel')}</button>
             {(phase === 'review' || phase === 'importing') && (
               <button type="button" data-testid="pack-import-run" onClick={runImport} disabled={busy || !counts.total}
-                className="rounded bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-dark-900 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
+                className="rounded-sm bg-sf-accent px-3 py-1.5 text-xs font-medium text-sf-dark-900 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
                 {phase === 'importing' ? tr('importing') : tr('importButton', { count: counts.total })}
               </button>
             )}

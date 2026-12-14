@@ -96,14 +96,14 @@ function BottomBar({ onOpenSettings, onOpenGettingStarted, projectName }) {
   }
 
   const Separator = () => (
-    <div className="w-px h-4 bg-sf-dark-600 flex-shrink-0" aria-hidden="true" />
+    <div className="w-px h-4 bg-sf-dark-600 shrink-0" aria-hidden="true" />
   )
 
   return (
-    <div className="h-8 flex-shrink-0 bg-sf-dark-950 border-t border-sf-dark-700 flex items-center px-3 gap-0">
+    <div className="h-8 shrink-0 bg-sf-dark-950 border-t border-sf-dark-700 flex items-center px-3 gap-0">
       <div className="flex-1" aria-hidden="true" />
       {/* Center: copyright and version */}
-      <div className="flex min-w-0 flex-shrink items-center gap-2 overflow-hidden whitespace-nowrap text-[10px] text-sf-text-muted" data-tour="app-footer">
+      <div className="flex min-w-0 shrink items-center gap-2 overflow-hidden whitespace-nowrap text-[10px] text-sf-text-muted" data-tour="app-footer">
         <span>{getCopyrightNotice()}</span>
         <span aria-hidden="true">·</span>
         <VersionBadge />
@@ -112,7 +112,7 @@ function BottomBar({ onOpenSettings, onOpenGettingStarted, projectName }) {
       {/* Save | Undo | Redo | Project name | Settings */}
       <button
         onClick={handleSave}
-        className="flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-bold text-white hover:bg-sf-dark-800 transition-colors"
+        className="flex items-center gap-1.5 px-2 py-1 rounded-sm text-[11px] font-bold text-white hover:bg-sf-dark-800 transition-colors"
         title={t('bottomBar.saveProject')}
       >
         {t('common.save')}
@@ -121,7 +121,7 @@ function BottomBar({ onOpenSettings, onOpenGettingStarted, projectName }) {
       <button
         onClick={handleUndo}
         disabled={!combinedCanUndo}
-        className="flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-bold text-white hover:bg-sf-dark-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        className="flex items-center gap-1.5 px-2 py-1 rounded-sm text-[11px] font-bold text-white hover:bg-sf-dark-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         title={`${t('bottomBar.undo')} (Ctrl+Z)`}
       >
         {t('bottomBar.undo')}
@@ -130,7 +130,7 @@ function BottomBar({ onOpenSettings, onOpenGettingStarted, projectName }) {
       <button
         onClick={handleRedo}
         disabled={!combinedCanRedo}
-        className="flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-bold text-white hover:bg-sf-dark-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        className="flex items-center gap-1.5 px-2 py-1 rounded-sm text-[11px] font-bold text-white hover:bg-sf-dark-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         title={`${t('bottomBar.redo')} (Ctrl+Shift+Z)`}
       >
         {t('bottomBar.redo')}
@@ -145,14 +145,14 @@ function BottomBar({ onOpenSettings, onOpenGettingStarted, projectName }) {
         <button
           data-tour="editor-app-menu"
           onClick={() => setMenuOpen((o) => !o)}
-          className="flex items-center gap-2 px-2 py-1 rounded text-sf-text-muted hover:text-sf-text-primary hover:bg-sf-dark-800 transition-colors"
+          className="flex items-center gap-2 px-2 py-1 rounded-sm text-sf-text-muted hover:text-sf-text-primary hover:bg-sf-dark-800 transition-colors"
           title="Drama Studio"
         >
           <span className="flex items-center gap-1.5 whitespace-nowrap font-display text-[12px] font-extrabold tracking-tight text-sf-text-primary" aria-label="Drama Studio">
             <img src={`${import.meta.env.BASE_URL}brand/drama-studio-mark-64.png`} alt="" className="h-4 w-4" draggable={false} /><span>Drama Studio<span className="ml-px align-super text-[7px] font-bold text-sf-text-muted">™</span></span>
           </span>
           <ChevronDown
-            className={`h-3 w-3 flex-shrink-0 text-sf-text-muted transition-transform ${menuOpen ? 'rotate-180' : ''}`}
+            className={`h-3 w-3 shrink-0 text-sf-text-muted transition-transform ${menuOpen ? 'rotate-180' : ''}`}
             aria-hidden="true"
           />
         </button>

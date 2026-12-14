@@ -23,7 +23,7 @@ export default function Hint({ children, variant = 'inline', className = '', lab
         tabIndex={0}
         aria-label={text}
         title={text}
-        className={`inline-flex shrink-0 cursor-help items-center text-sf-text-muted hover:text-sf-text-primary focus-visible:text-sf-text-primary focus-visible:outline-none ${className}`}
+        className={`inline-flex shrink-0 cursor-help items-center text-sf-text-muted hover:text-sf-text-primary focus-visible:text-sf-text-primary focus-visible:outline-hidden ${className}`}
       >
         <Info className="h-3.5 w-3.5" aria-hidden="true" />
       </span>

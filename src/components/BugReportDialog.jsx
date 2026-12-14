@@ -84,9 +84,9 @@ function BugReportForm({ onClose }) {
             <input type="checkbox" className="mt-0.5" checked={includeSystem} onChange={(event) => setIncludeSystem(event.target.checked)} />
             <span>{t('bugReport.includeSystem', undefined, 'Add my Drama Studio version and system info (operating system, graphics card, screen size, whether ComfyUI is connected). No file names, paths or personal details.')}</span>
           </label>
-          <details className="rounded border border-sf-dark-700 bg-sf-dark-950/60">
+          <details className="rounded-sm border border-sf-dark-700 bg-sf-dark-950/60">
             <summary className="cursor-pointer px-3 py-2 text-xs text-sf-text-secondary">{t('bugReport.preview', undefined, 'Preview what GitHub will receive')}</summary>
-            <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words px-3 pb-3 font-mono text-[11px] text-sf-text-muted">{`${title || '[Bug] …'}\n\n${body}`}</pre>
+            <pre className="max-h-56 overflow-auto whitespace-pre-wrap wrap-break-word px-3 pb-3 font-mono text-[11px] text-sf-text-muted">{`${title || '[Bug] …'}\n\n${body}`}</pre>
           </details>
           <p className="text-[11px] text-sf-text-muted">{t('bugReport.publicNote', undefined, 'Issues on GitHub are public. Security problems: use Settings › Send Feedback or the security policy instead, never a public issue.')}</p>
           {state.error && <p className="text-xs text-red-400" role="alert">{state.error}</p>}

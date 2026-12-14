@@ -8,14 +8,14 @@ import { detectShotsInAsset, getCachedShotScores } from '../services/shotDetecti
 import { pickShotCuts, sensitivityToThreshold } from '../utils/shotDetection.mjs'
 import { applyShotSplitToClips, getClipTimeScale, getShotClipBlocker, mapSourceCutsToClipTimes, planShotMarkers } from '../utils/shotSplit.mjs'
 
-const buttonClass = 'inline-flex items-center gap-1.5 rounded border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs disabled:opacity-40 hover:bg-sf-dark-700'
-const primaryClass = `${buttonClass} !border-sf-accent !bg-sf-accent !text-sf-accent-on hover:!bg-sf-accent-hover`
+const buttonClass = 'inline-flex items-center gap-1.5 rounded-sm border border-sf-dark-600 bg-sf-dark-800 px-3 py-2 text-xs disabled:opacity-40 hover:bg-sf-dark-700'
+const primaryClass = `${buttonClass} border-sf-accent! bg-sf-accent! text-sf-accent-on! hover:bg-sf-accent-hover!`
 
 function ShotStrip({ cuts, start, end }) {
   const span = end - start
   if (!(span > 0)) return null
   return (
-    <div className="relative h-6 rounded bg-sf-dark-800 border border-sf-dark-600 overflow-hidden" aria-hidden="true" data-testid="shot-strip">
+    <div className="relative h-6 rounded-sm bg-sf-dark-800 border border-sf-dark-600 overflow-hidden" aria-hidden="true" data-testid="shot-strip">
       {cuts.map((time) => (
         <span key={time} className="absolute top-0 bottom-0 w-px bg-sf-accent" style={{ left: `${((time - start) / span) * 100}%` }} />
       ))}
@@ -112,20 +112,20 @@ function ShotDetectionDialogBody({ request, onClose }) {
 
   return (
     <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="shot-detection-title" data-testid="shot-detection-dialog"
-      className="w-full max-w-lg rounded-xl border border-sf-dark-600 bg-sf-dark-900 p-5 text-sf-text-primary shadow-2xl space-y-4 outline-none"
+      className="w-full max-w-lg rounded-xl border border-sf-dark-600 bg-sf-dark-900 p-5 text-sf-text-primary shadow-2xl space-y-4 outline-hidden"
       onKeyDown={(event) => { event.stopPropagation(); if (event.key === 'Escape') onClose() }} onKeyUp={(event) => event.stopPropagation()}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 id="shot-detection-title" className="text-base font-semibold flex items-center gap-2"><Clapperboard className="w-4 h-4 text-sf-accent" />Detect shots</h2>
           <p className="text-xs text-sf-text-muted mt-1">Finds the cuts inside “{clip?.name || asset.name}”. Nothing changes until you pick what to do with them.</p>
         </div>
-        <button type="button" aria-label="Close" onClick={onClose} className="rounded p-1 text-sf-text-muted hover:bg-sf-dark-700"><X className="w-4 h-4" /></button>
+        <button type="button" aria-label="Close" onClick={onClose} className="rounded-sm p-1 text-sf-text-muted hover:bg-sf-dark-700"><X className="w-4 h-4" /></button>
       </div>
 
       {busy ? (
         <div className="space-y-2" role="status">
           <div className="flex items-center gap-2 text-xs text-sf-text-secondary"><Loader2 className="w-3 h-3 animate-spin" />Looking for shots… {Math.round((progress || 0) * 100)}%</div>
-          <div className="h-1.5 rounded bg-sf-dark-700 overflow-hidden"><div className="h-full bg-sf-accent transition-[width]" style={{ width: `${Math.round((progress || 0) * 100)}%` }} /></div>
+          <div className="h-1.5 rounded-sm bg-sf-dark-700 overflow-hidden"><div className="h-full bg-sf-accent transition-[width]" style={{ width: `${Math.round((progress || 0) * 100)}%` }} /></div>
           <button type="button" className={buttonClass} onClick={() => abortRef.current?.abort()}>Cancel</button>
         </div>
       ) : result ? (
