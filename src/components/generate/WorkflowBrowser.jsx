@@ -34,6 +34,7 @@ import { IMPORTED_WORKFLOWS_CHANGED_EVENT, loadImportedWorkflowsFromDisk } from 
 import { comfyFolderItemWorkflowId } from '../../utils/importedWorkflowCloud.mjs'
 import { importAsset } from '../../services/fileSystem'
 import DirectGeneratePanel from './DirectGeneratePanel'
+import ComfyConnectionSettingsButton from './ComfyConnectionSettingsButton'
 import useProjectStore from '../../stores/projectStore'
 import useAssetsStore from '../../stores/assetsStore'
 
@@ -800,6 +801,9 @@ export default function WorkflowBrowser({
                     {t('generate.browser.cloudNoKey', undefined, 'To run this in Comfy Cloud instead, add a Comfy Cloud API key in Settings › ComfyUI Connection.')}
                   </p>
                 )}
+                {!cloudState.hasKey && comfyFolder.items.slice(0, 8).some((item) => cloudTargetForItem(item)) && (
+                  <ComfyConnectionSettingsButton code="CLOUD_NO_KEY" className="mt-1" />
+                )}
                 {cloudRun.busy && (cloudRun.phase || cloudRun.jobId) && (
                   <div className="mt-1 flex flex-wrap items-center gap-2">
                     {cloudRun.phase && (
@@ -822,6 +826,7 @@ export default function WorkflowBrowser({
                   </div>
                 )}
                 {cloudRun.error && <p className="mt-1 text-[10px] text-sf-error" role="alert">{cloudRun.error}</p>}
+                {cloudRun.error && <ComfyConnectionSettingsButton message={cloudRun.error} className="mt-1" />}
                 {cloudRun.message && <p className="mt-1 text-[10px] text-emerald-300/90" role="status">{cloudRun.message}</p>}
               </div>
             )}

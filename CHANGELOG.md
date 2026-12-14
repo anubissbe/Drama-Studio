@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Fixed: on Generate, Comfy Cloud messages that send you to Settings › ComfyUI Connection (no key yet, or Cloud rejected the key) now carry an **Open ComfyUI Connection** button. Generate has no Settings button of its own, so you had to switch to the Editor to find it.
 - Fixed: in cloud-only mode (Continue without ComfyUI) the plan_storyboard preview says that storyboard generation needs ComfyUI and that applying would stop, instead of "Local route: runs on your ComfyUI" and install advice. The preview no longer checks a ComfyUI you chose not to use and shows no setup prompt; applying still does.
 - Fixed: plan_storyboard names a counted group in full in later shots. After "Two kids build a treehouse", "They paint it red" became "Two paint it red" in the shot prompt; it now reads "The two kids paint it red".
 - Fixed: the assistant's duplicate_clip, set_timeline_marker_properties and remove_timeline_markers tools only preview unless the call passes previewOnly false, like the other timeline write tools. Left out, they used to change the timeline straight away.

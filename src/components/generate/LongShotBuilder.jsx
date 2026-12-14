@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Clapperboard, Loader2, Square } from 'lucide-react'
 import { buildLongShotPlan, buildLongShotTimeline, LONG_SHOT_LIMITS, LONG_SHOT_ROUTES } from '../../utils/longShotPlan.mjs'
 import { runLongShot } from '../../utils/longShotRunner.mjs'
+import ComfyConnectionSettingsButton from './ComfyConnectionSettingsButton'
 import { formatLongShotCost, formatLongShotSeconds, longShotRoundingNote } from '../../utils/longShotCostLabel.mjs'
 
 const formatSeconds = formatLongShotSeconds
@@ -266,7 +267,9 @@ export default function LongShotBuilder({
               </ul>
 
               {blockReason && <p className="rounded-lg border border-sf-warning/30 bg-sf-warning/10 p-2 text-[11px] text-sf-warning" role="status">{blockReason}</p>}
+              {blockReason && <ComfyConnectionSettingsButton message={blockReason} className="self-start" />}
               {outcome.text && <p className={`rounded-lg border p-2 text-[11px] ${outcome.tone === 'error' ? 'border-sf-error/30 bg-sf-error/10 text-sf-error' : 'border-sf-success/30 bg-sf-success/10 text-sf-success'}`} role="status">{outcome.text}</p>}
+              {outcome.tone === 'error' && <ComfyConnectionSettingsButton message={outcome.text} className="self-start" />}
 
               <button
                 type="button"

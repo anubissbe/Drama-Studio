@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import WorkflowFieldRenderer from './WorkflowFieldRenderer'
 import WorkflowModelSlots from './WorkflowModelSlots'
+import ComfyConnectionSettingsButton from './ComfyConnectionSettingsButton'
 import { formatBytes } from '../../hooks/useWorkflowSetupFlow'
 import { isRunsElsewhereManifest } from '../../utils/workflowManifestSelection.mjs'
 
@@ -505,7 +506,10 @@ export default function WorkflowDetail({
               </button>
             )}
             {values?.cloudRun?.error && (
-              <div className="mt-1.5 rounded-lg border border-sf-error/30 bg-sf-error/10 p-2 text-[11px] text-sf-error" role="alert">{values.cloudRun.error}</div>
+              <div className="mt-1.5 rounded-lg border border-sf-error/30 bg-sf-error/10 p-2 text-[11px] text-sf-error" role="alert">
+                <div>{values.cloudRun.error}</div>
+                <ComfyConnectionSettingsButton message={values.cloudRun.error} className="mt-1.5" />
+              </div>
             )}
             {values?.cloudRun?.message && (
               <div className="mt-1.5 rounded-lg border border-emerald-400/25 bg-emerald-400/10 p-2 text-[11px] text-emerald-200" role="status">{values.cloudRun.message}</div>
@@ -513,7 +517,10 @@ export default function WorkflowDetail({
           </div>
         )}
         {!values?.cloudReady && values?.cloudHint && (
-          <p className="mt-2 text-center text-[10px] text-sf-text-muted">{values.cloudHint}</p>
+          <div className="mt-2 flex flex-col items-center gap-1.5 text-center">
+            <p className="text-[10px] text-sf-text-muted">{values.cloudHint}</p>
+            <ComfyConnectionSettingsButton message={values.cloudHint} />
+          </div>
         )}
       </div>
     </div>
