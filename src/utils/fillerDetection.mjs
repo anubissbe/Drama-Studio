@@ -135,7 +135,11 @@ export function detectFillerRanges({ words, fillers, clipStart = 0, clipEnd = In
     const start = Math.max(clipStart, prev ? prev.end + handle : first.start)
     const end = Math.min(clipEnd, next ? next.start - handle : last.end)
     if (end - start < MIN_CUT_SECONDS) continue
-    ranges.push({ start, end, kind: 'filler', text: list.slice(match.startIndex, match.endIndex + 1).map(word => word.text.trim()).join(' ') })
+    // fillerWords: where the filler words themselves are. The cut keeps a
+    // handle of air on each side, so it can cover less than half of a long
+    // "uh"; the caption shift drops these words by their own timing.
+    ranges.push({ start, end, kind: 'filler', text: list.slice(match.startIndex, match.endIndex + 1).map(word => word.text.trim()).join(' '),
+      fillerWords: list.slice(match.startIndex, match.endIndex + 1).map(word => ({ start: word.start, end: word.end })) })
   }
   return mergeLabeledRanges(ranges)
 }
@@ -197,8 +201,10 @@ export function mergeLabeledRanges(ranges = []) {
       last.end = Math.max(last.end, range.end)
       if (!last.kinds.includes(range.kind)) last.kinds.push(range.kind)
       if (range.text) last.text = last.text ? `${last.text} ${range.text}` : range.text
+      if (Array.isArray(range.fillerWords)) last.fillerWords = [...(last.fillerWords || []), ...range.fillerWords]
     } else {
-      out.push({ start: range.start, end: range.end, kinds: [range.kind || 'cut'], ...(range.text ? { text: range.text } : {}) })
+      out.push({ start: range.start, end: range.end, kinds: [range.kind || 'cut'], ...(range.text ? { text: range.text } : {}),
+        ...(Array.isArray(range.fillerWords) ? { fillerWords: [...range.fillerWords] } : {}) })
     }
   }
   return out.map((range, index) => ({
@@ -208,6 +214,7 @@ export function mergeLabeledRanges(ranges = []) {
     duration: round3(range.end - range.start),
     kind: range.kinds.length > 1 ? 'filler+silence' : range.kinds[0],
     ...(range.text ? { text: range.text } : {}),
+    ...(range.fillerWords?.length ? { fillerWords: range.fillerWords.map(word => ({ start: round3(word.start), end: round3(word.end) })) } : {}),
   }))
 }
 

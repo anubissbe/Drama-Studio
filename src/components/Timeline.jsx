@@ -106,6 +106,7 @@ import { getTimelineClipTileKind } from '../utils/timelineClipTile.mjs'
 import { isTimelineClipMediaOffline } from '../utils/assetDeletion.mjs'
 import { getAudioWaveformData } from '../services/audioWaveform'
 import { REVEAL_TIMELINE_TRACK_EVENT, revealTrackScrollTop } from '../utils/timelineTrackReveal.mjs'
+import { findTrackLaneIdAtPointer } from '../utils/timelineDropLane.mjs'
 
 const TRANSITION_DEFAULT_DURATION_KEY = 'comfystudio-transition-default-duration-frames'
 const TRANSITION_TYPE_IDS = TRANSITION_TYPES.map(type => type.id)
@@ -5985,6 +5986,32 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
     setTransitionDropTarget(canDrop ? `${target.clipA.id}-${target.clipB.id}` : null)
   }
 
+  // The playhead is drawn over the lanes; at 0 s its grab strip covers the
+  // first pixels of every track. Drags over it go to the lane underneath,
+  // so a file dropped at the start of a track is placed instead of only
+  // being imported into the bin.
+  const forwardOverlayDragOver = (e) => {
+    const trackId = findTrackLaneIdAtPointer(e)
+    if (!trackId) return
+    const track = useTimelineStore.getState().tracks.find(t => t.id === trackId)
+    if (track?.type === 'video') {
+      handleTransitionDragOverCapture(e, trackId)
+      if (e.isPropagationStopped()) return
+    }
+    handleDragOver(e, trackId)
+  }
+
+  const forwardOverlayDrop = (e) => {
+    const trackId = findTrackLaneIdAtPointer(e)
+    if (!trackId) return
+    const track = useTimelineStore.getState().tracks.find(t => t.id === trackId)
+    if (track?.type === 'video') {
+      handleTransitionDropCapture(e, trackId)
+      if (e.isPropagationStopped()) return
+    }
+    handleDrop(e, trackId)
+  }
+
   const handleTransitionDropCapture = (e, trackId) => {
     if (!isTransitionDrag(e.dataTransfer)) return
     e.preventDefault()
@@ -7356,6 +7383,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
               <div 
                 key={track.id}
                 data-track-lane="true"
+                data-track-id={track.id}
                 className={`border-b border-sf-dark-700 relative ${
                   !track.visible ? 'opacity-40' : ''
                 } ${track.locked ? 'pointer-events-none opacity-50 bg-sf-dark-800' : ''} ${
@@ -8127,6 +8155,7 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
               <div 
                 key={track.id}
                 data-track-lane="true"
+                data-track-id={track.id}
                 className={`border-b border-sf-dark-700 relative flex flex-col ${
                   track.muted ? 'opacity-40' : ''
                 } ${track.locked ? 'pointer-events-none opacity-50 bg-sf-dark-800' : ''} ${
@@ -8608,6 +8637,9 @@ function Timeline({ onActiveToolChange, onStatusChange }) {
             ref={playheadElRef}
             className={`absolute top-0 bottom-0 z-10 ${isScrubbing ? 'pointer-events-none' : ''}`}
             style={{ left: `${getLivePlayhead() * pixelsPerSecond}px`, width: '2px' }}
+            data-testid="timeline-playhead"
+            onDragOver={forwardOverlayDragOver}
+            onDrop={forwardOverlayDrop}
           >
             <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-[2px] bg-orange-400 shadow-[0_0_12px_rgba(251,146,60,0.45)]" />
             {/* Playhead handle (draggable) */}

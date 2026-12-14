@@ -362,6 +362,42 @@ test('moveWordsOutOfSilences keeps the end of an unfinished sentence before the 
   assert.ok(then.start >= 3.0 && then.end <= 3.4, `"Then" after the pause (${then.start}-${then.end})`)
 })
 
+// E2E round 2: whisper stretches "finished" over the 26.77-27.64 pause and
+// puts "video." after it, glued to "Thanks". The sentence end was spoken
+// before the pause; "Thanks for watching." starts when the pause ends.
+test('moveWordsOutOfSilences moves a sentence end whisper placed after the pause back before it', () => {
+  const silences = [{ start: 26.768, end: 27.637 }, { start: 28.666, end: 29.383 }]
+  const moved = moveWordsOutOfSilences(TALKING_TIMELINE_WORDS, silences)
+  const word = (text) => moved.find((w) => w.text === text)
+  assert.ok(word('finished').start >= 26.38 && word('finished').end <= 26.77, JSON.stringify(word('finished')))
+  assert.ok(word('video.').start >= 26.38 && word('video.').end <= 26.77, `"video." before the pause (${JSON.stringify(word('video.'))})`)
+  assert.ok(Math.abs(word('Thanks').start - 27.64) <= 0.01, `"Thanks" starts when the pause ends (${word('Thanks').start})`)
+  assert.ok(word('for').end - word('for').start >= 0.1, `"for" is readable (${JSON.stringify(word('for'))})`)
+  assert.ok(word('watching.').end <= 28.67, JSON.stringify(word('watching.')))
+
+  const cues = groupWordsIntoCues(repairSmearedWordTimings(moved))
+  assert.deepEqual(validateCaptionCues(cues).errors, [])
+  // At 27.8 s only "Thanks for watching." is on screen.
+  const at = cues.filter((cue) => cue.start <= 27.8 && cue.end > 27.8)
+  assert.deepEqual(at.map((cue) => cue.text), ['Thanks for watching.'])
+  const sentenceEnd = cues.find((cue) => cue.text.endsWith('finished video.'))
+  assert.ok(sentenceEnd && sentenceEnd.end <= 26.8, JSON.stringify(sentenceEnd))
+  assert.equal(cues.find((cue) => cue.text === 'finished' || cue.text === 'video.'), undefined)
+})
+
+test('moveWordsOutOfSilences keeps a real pause inside a sentence', () => {
+  // "the ... finished video." with a pause before the last words and a
+  // pause after the sentence: whisper's order is right, nothing moves back.
+  const words = [
+    { start: 0, end: 0.4, text: 'Export' }, { start: 0.4, end: 2.0, text: 'the' },
+    { start: 2.0, end: 2.4, text: 'finished' }, { start: 2.4, end: 2.8, text: 'video.' },
+    { start: 3.6, end: 4.0, text: 'Thanks.' },
+  ]
+  const moved = moveWordsOutOfSilences(words, [{ start: 0.8, end: 1.95 }])
+  assert.equal(moved.find((w) => w.text === 'finished').start, 2.0)
+  assert.equal(moved.find((w) => w.text === 'video.').start, 2.4)
+})
+
 test('moveWordsOutOfSilences passes words through without silences', () => {
   assert.deepEqual(moveWordsOutOfSilences(TALKING_TIMELINE_WORDS, null), TALKING_TIMELINE_WORDS)
   assert.deepEqual(moveWordsOutOfSilences(TALKING_TIMELINE_WORDS, [{ start: 5, end: 5.2 }]), TALKING_TIMELINE_WORDS)

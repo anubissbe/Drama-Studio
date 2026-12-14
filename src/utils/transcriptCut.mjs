@@ -84,11 +84,23 @@ function removeWordTokens(text, droppedWords) {
  * Cues without their own word list (the local engine keeps its words in
  * captions.workspace.words) borrow the workspace words that fall inside them,
  * and lose just the removed words' text.
+ * `dropWordSpans` (timeline seconds, like `ranges`): words a filler cut
+ * removes. Such a word is dropped whenever a cut touches it, even when the
+ * handles leave less than half of it inside the cut.
  */
-export function shiftCaptionsThroughCuts(captions, ranges, clipStart = 0) {
+export function shiftCaptionsThroughCuts(captions, ranges, clipStart = 0, { dropWordSpans = [] } = {}) {
   if (!captions || typeof captions !== 'object' || !ranges.length) return captions
   const local = ranges.map(range => ({ start: range.start - clipStart, end: range.end - clipStart }))
   const coveredSeconds = (start, end) => local.reduce((sum, range) => sum + Math.max(0, Math.min(end, range.end) - Math.max(start, range.start)), 0)
+  const dropSpans = (Array.isArray(dropWordSpans) ? dropWordSpans : [])
+    .map(span => ({ start: Number(span?.start) - clipStart, end: Number(span?.end) - clipStart }))
+    .filter(span => finite(span.start) && finite(span.end) && span.end > span.start)
+  // The same word as a filler span: they overlap by at least half of the
+  // shorter of the two (the spans come from these caption words).
+  const isDroppedFiller = (start, end) => dropSpans.some(span => {
+    const overlap = Math.min(end, span.end) - Math.max(start, span.start)
+    return overlap > EPSILON && overlap >= Math.min(end - start, span.end - span.start) * 0.5 - EPSILON
+  })
   const mapWords = (words) => {
     if (!Array.isArray(words)) return { words, dropped: false, droppedWords: [] }
     const droppedWords = []
@@ -101,6 +113,7 @@ export function shiftCaptionsThroughCuts(captions, ranges, clipStart = 0) {
       const length = end - start
       const gone = (mappedEnd - mappedStart <= EPSILON && overlapsCut(start, end, local))
         || (length > EPSILON && coveredSeconds(start, end) >= length * 0.5 - EPSILON)
+        || (overlapsCut(start, end, local) && isDroppedFiller(start, end))
       if (gone) { droppedWords.push(word); continue }
       next.push({ ...word, start: round3(mappedStart), end: round3(Math.max(mappedStart, mappedEnd)) })
     }
@@ -348,6 +361,7 @@ export function planRangeCuts({
   }
 
   const removedRanges = cutFrames.map(range => ({ start: range.start / fps, end: range.end / fps }))
+  const fillerWordSpans = (Array.isArray(ranges) ? ranges : []).flatMap(range => (Array.isArray(range?.fillerWords) ? range.fillerWords : []))
   const nextClips = []
   for (const clip of clips) {
     if (piecesById.has(clip.id)) { nextClips.push(...piecesById.get(clip.id)); continue }
@@ -364,7 +378,7 @@ export function planRangeCuts({
         .map(range => ({ start: Math.max(range.start, clipStart), end: Math.min(range.end, clipEnd) }))
         .filter(range => range.end - range.start > EPSILON)
       if (!inside.length && removedBeforeStart <= EPSILON) { nextClips.push(clip); continue }
-      const captions = inside.length ? shiftCaptionsThroughCuts(clip.captions, inside, clipStart) : clip.captions
+      const captions = inside.length ? shiftCaptionsThroughCuts(clip.captions, inside, clipStart, { dropWordSpans: fillerWordSpans }) : clip.captions
       const removedInside = inside.reduce((sum, range) => sum + range.end - range.start, 0)
       const duration = Math.max(1 / fps, clip.duration - removedInside)
       const startTime = Math.max(0, frame(clipStart - removedBeforeStart) / fps)

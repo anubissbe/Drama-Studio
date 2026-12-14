@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mapTimeThroughCuts, mergeTimeRanges, planRangeCuts, shiftCaptionsThroughCuts } from './transcriptCut.mjs'
+import { collectCaptionWords, planFillerRemoval } from './fillerDetection.mjs'
 
 const tracks = [
   { id: 'v1', name: 'Video 1', type: 'video' },
@@ -147,4 +148,30 @@ test('filler cuts drop the filler from local-engine cue text (words kept only in
   // A creator's own wording elsewhere in the line survives.
   const edited = shiftCaptionsThroughCuts({ ...captions, cues: [{ ...captions.cues[1], text: 'So, uh, the FIRST thing!' }] }, [{ start: 8.57, end: 9.46 }], 0)
   assert.equal(edited.cues[0].text, 'So, the FIRST thing!')
+})
+
+test('a short filler cut still drops the whole filler word from the captions (E2E round 2)', () => {
+  // The caption word "uh," is 8.66-8.93 s; the cut keeps 0.08 s of air on
+  // each side and snaps to frames, so it covers only 8.733-8.867 s (under
+  // half the word). The detector's own word span decides instead.
+  const words = [
+    ['editor.', 6.24, 6.75], ['So,', 8.21, 8.66], ['uh,', 8.66, 8.93], ['the', 8.93, 9.6], ['first', 9.6, 10.0], ['thing', 10.0, 10.3],
+  ].map(([text, start, end]) => ({ text, start, end }))
+  const captions = {
+    cues: [{ id: 'c1', start: 8.21, end: 10.3, text: 'So, uh, the first thing', words: [] }],
+    workspace: { words },
+  }
+  const captionsClip = { id: 'cc', trackId: 'cap', type: 'captions', startTime: 0, duration: 30, trimStart: 0, trimEnd: 30, captions }
+  const dialogue = clip('d', 'a1', 1.5, 28)
+  const found = planFillerRemoval({ clip: dialogue, words: collectCaptionWords(captionsClip), fillers: ['uh'], removeSilences: false })
+  assert.equal(found.ranges.length, 1)
+  assert.ok(found.ranges[0].duration < 0.135, `cut is shorter than half the word (${found.ranges[0].duration})`)
+  const plan = planRangeCuts({ clips: [dialogue, captionsClip], tracks, clipId: 'd', ranges: found.ranges, fps: 30 })
+  assert.equal(plan.ok, true, plan.reason)
+  const cc = plan.clips.find(c => c.id === 'cc')
+  assert.deepEqual(cc.captions.cues.map(cue => cue.text), ['So, the first thing'])
+  assert.ok(!cc.captions.workspace.words.some(word => word.text === 'uh,'))
+  // A plain silence cut of the same size inside a real word keeps the word.
+  const silence = planRangeCuts({ clips: [dialogue, captionsClip], tracks, clipId: 'd', ranges: [{ start: 9.1, end: 9.2 }], fps: 30 })
+  assert.deepEqual(silence.clips.find(c => c.id === 'cc').captions.cues.map(cue => cue.text), ['So, uh, the first thing'])
 })

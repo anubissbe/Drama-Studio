@@ -323,9 +323,9 @@ const DEFAULT_MIN_RELAID_WORD_SECONDS = 0.12
 
 // Lay words [from..to] out across [tStart, tEnd] in order, keeping their
 // relative lengths.
-function relayWords(words, from, to, tStart, tEnd) {
+function relayWords(words, from, to, tStart, tEnd, minWeight = 0.05) {
   const slice = words.slice(from, to + 1)
-  const weights = slice.map((w) => Math.max(0.05, w.end - w.start))
+  const weights = slice.map((w) => Math.max(minWeight, w.end - w.start))
   const total = weights.reduce((sum, value) => sum + value, 0)
   let cursor = tStart
   slice.forEach((w, index) => {
@@ -334,6 +334,54 @@ function relayWords(words, from, to, tStart, tEnd) {
     cursor += duration
     w.end = round2(Math.max(cursor, w.start + 0.01))
   })
+}
+
+const MAX_CARRIED_WORDS = 2
+const CARRY_LAG_SECONDS = 0.25
+const SENTENCE_JOIN_SECONDS = 0.15
+const STARTS_SENTENCE = /^["'(\[]?\p{Lu}/u
+
+// The lag case of moveWordsOutOfSilences: no word starts inside the silence,
+// but the word before it was stretched over all of it (whisper glued it to
+// the next word) and did not end a sentence, while the one or two words right
+// after the silence finish that sentence and the next sentence follows them
+// without any pause. Those words were spoken before the silence: lay them out
+// between the word before it and the silence, and the next sentence's words
+// from the silence end up to the next silence (or the end of that sentence).
+function carrySentenceEndBeforeGap(source, beforeIndex, beforeRawEnd, gap, nextGap, minRelaidWordSeconds) {
+  const before = source[beforeIndex]
+  if (!before || SENTENCE_END.test(String(before.text || '').trim())) return
+  if (beforeRawEnd < gap.end - 0.05) return
+  const first = source[beforeIndex + 1]
+  if (!first || first.start - gap.end > CARRY_LAG_SECONDS) return
+
+  let sentenceEnd = -1
+  for (let k = beforeIndex + 1; k <= Math.min(beforeIndex + MAX_CARRIED_WORDS, source.length - 1); k += 1) {
+    if (SENTENCE_END.test(String(source[k].text || '').trim())) { sentenceEnd = k; break }
+  }
+  if (sentenceEnd === -1) return
+  const next = source[sentenceEnd + 1]
+  const limit = nextGap ? nextGap.start : Infinity
+  if (!next || next.start >= limit) return
+  if (next.start - source[sentenceEnd].end > SENTENCE_JOIN_SECONDS) return
+  if (!STARTS_SENTENCE.test(String(next.text || '').trim())) return
+  const carried = sentenceEnd - beforeIndex + 1
+  if (gap.start - before.start < carried * 0.05) return
+
+  // The next sentence: its words that start before the next silence, up to
+  // its own sentence end.
+  let followEnd = sentenceEnd + 1
+  while (
+    followEnd + 1 < source.length
+    && source[followEnd + 1].start < limit
+    && !SENTENCE_END.test(String(source[followEnd].text || '').trim())
+  ) followEnd += 1
+  const windowEnd = Math.min(source[followEnd].end, limit)
+  const followers = followEnd - sentenceEnd
+  if (windowEnd - gap.end < followers * minRelaidWordSeconds) return
+
+  relayWords(source, beforeIndex, sentenceEnd, before.start, gap.start)
+  relayWords(source, sentenceEnd + 1, followEnd, gap.end, windowEnd, minRelaidWordSeconds)
 }
 
 /**
@@ -350,6 +398,12 @@ function relayWords(words, from, to, tStart, tEnd) {
  *   silence end and the next word. When the word before the silence did not
  *   end a sentence and the words in the silence finish it, those words belong
  *   before the pause instead and are squeezed in ahead of it.
+ * - Whisper also lags across a pause: the word before it is stretched over
+ *   the whole silence and the last word or two of the sentence are placed
+ *   just after it, glued to the next sentence ("finished" 26.38-27.65,
+ *   "video." 27.65-28.02, "Thanks" 28.02). A pause inside a sentence with no
+ *   pause at all between two sentences is the wrong way round, so those
+ *   words move before the silence and the next sentence starts at its end.
  * No silences (browser build, detection failed) means no change.
  *
  * @param {Array<{start:number,end:number,text:string}>} words
@@ -373,19 +427,27 @@ export function moveWordsOutOfSilences(words, silences, {
     .filter((s) => Number.isFinite(s.start) && Number.isFinite(s.end) && s.end - s.start >= minSilenceSeconds)
     .sort((a, b) => a.start - b.start)
 
-  for (const gap of gaps) {
+  for (let g = 0; g < gaps.length; g += 1) {
+    const gap = gaps[g]
     let firstIn = -1
     let lastIn = -1
+    let beforeIndex = -1
+    let beforeRawEnd = -Infinity
     for (let i = 0; i < source.length; i += 1) {
       const w = source[i]
       if (w.start < gap.start) {
+        beforeIndex = i
+        beforeRawEnd = w.end
         if (w.end > gap.start) w.end = round2(Math.max(gap.start, w.start + 0.05))
       } else if (w.start < gap.end) {
         if (firstIn === -1) firstIn = i
         lastIn = i
       }
     }
-    if (firstIn === -1) continue
+    if (firstIn === -1) {
+      carrySentenceEndBeforeGap(source, beforeIndex, beforeRawEnd, gap, gaps[g + 1], minRelaidWordSeconds)
+      continue
+    }
 
     let moveFrom = firstIn
     const before = source[firstIn - 1]

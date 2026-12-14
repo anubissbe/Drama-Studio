@@ -6,6 +6,9 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Fixed: local captions keep the last word of a sentence before a pause. Whisper sometimes moved it past the silence, so a cue showed "video." while "Thanks for watching" was spoken and the next sentence split into single-word cues.
+- Fixed: **Remove fillers and silences** takes every cut filler out of the caption text too. A short "uh," was cut from the audio but stayed in the caption.
+- Fixed: a file dropped at the very start of a track (0 s, under the playhead) now lands on that track as a clip. Before, it was only imported into the bin, with a new copy on every try.
 - Fixed: Escape now closes the AI Sites dialog (Generate › AI Sites), like the other dialogs. Before, only the X button or a click outside closed it. With the Prompt Library open on top, Escape closes the library first.
 - Fixed: a wrong CivitAI token saved in Settings › CivitAI no longer locks you out of the CivitAI browser. Search, filters, model details and example images now go out without the token, which only your account favorites and gated downloads use. CivitAI counted each request with the bad token as a failed sign-in and, after a few minutes, refused every search for about half an hour with "Too many failed authentication attempts". When the saved token is the problem, the message now says so and points at Settings › CivitAI.
 - Fixed: turning on NSFW in the CivitAI browser asks the same 18+ question as Settings › Content ("I am 18 or older — turn it on"). The old dialog never mentioned age, yet it unlocked mature content across the app. Confirmations given in that old dialog no longer count, so you are asked once more.
