@@ -289,7 +289,7 @@ export function createMotionMcpHandlers(deps = {}) {
     let summary = null
     let applyBlocker = ''
     if (derived.edit?.cuts?.length) {
-      try { summary = describeSteps(editPlanToSteps(derived.edit)) } catch (error) { applyBlocker = error?.message || String(error) }
+      try { summary = describeSteps(editPlanToSteps(derived.edit, { footageSpine: derived.recipe?.spine === 'footage' })) } catch (error) { applyBlocker = error?.message || String(error) }
     }
     return {
       action: 'motion_get_state',
@@ -354,7 +354,7 @@ export function createMotionMcpHandlers(deps = {}) {
     if (rawEdit) edit = normalizeEditPlan(rawEdit, derived.inventory, derived.brief)
     if (!edit.cuts.length) throw new Error(`The edit cannot be used: ${edit.issues.join(' ')}`)
 
-    const built = editPlanToSteps(edit, { timelineName: payload.timelineName ? `Motion: ${text(payload.timelineName, 70)}` : undefined })
+    const built = editPlanToSteps(edit, { timelineName: payload.timelineName ? `Motion: ${text(payload.timelineName, 70)}` : undefined, footageSpine: derived.recipe?.spine === 'footage' })
     const summary = describeSteps(built)
     const findings = reviewEditPlan(edit, { brief: derived.brief, recipe: derived.recipe })
     if (payload.previewOnly !== false) {
@@ -386,6 +386,7 @@ export function createMotionMcpHandlers(deps = {}) {
       checkpointId: result?.checkpointId || null,
       summary,
       skipped: result?.skipped || [],
+      ...(result?.pending?.length ? { pending: result.pending } : {}),
       reviewFindings: findings,
       message: 'Built the edit on a new timeline. To roll back, restore_project_checkpoint with the checkpointId, or delete the new timeline.',
     }

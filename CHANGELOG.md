@@ -7,6 +7,17 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 ## [Unreleased]
 
 - Fixed: the .dspack format guide now lists Higgsfield and invideo (`higgsfield`, `invideo`) among the AI Sites a pack recipe can target, as the importer already accepted.
+- Fixed: Motion Studio's Elements list shows each file's name again; the role dropdown had grown to fill the whole row.
+- Fixed: Motion Studio captions are really placed. When the summary says Captions: Yes, Create timeline now transcribes the new timeline and puts the captions on it (the button reads "Writing captions…" meanwhile). If that fails, the message says why.
+- Fixed: Motion Studio no longer lays the camera sound of cut-away footage under the voice-over or the song. A talking head without a separate voice file still keeps the speaker's own sound.
+- Fixed: Make it tighter / Make it calmer keeps an approved storyboard: the AI rebuilds the edit from your plan at the new pace. Without an AI model it asks before replacing the edit with a quick assembly, and Back to the previous edit undoes a revision.
+- Fixed: Make it in Generate (a missing storyboard shot) opens Generate with the shot description filled in as the prompt.
+- Fixed: a .dspack dropped on a tab without its own drop zone (such as Motion Studio) opens the pack review, like a .zip.
+- Fixed: deleting a Motion Studio production shows an Undo that brings it back with its brief, plan and edit.
+- Fixed: Motion Studio picks up an AI model chosen in Settings › Agents right away, and comes back to the production you had open after switching tabs.
+- Fixed: Motion Studio guesses voice files named with underscores (speech_take2.wav) as Voice, not Music.
+- Fixed: Podcast to clips keeps the speaker footage in sync under a highlight when the video is a few milliseconds shorter than the audio.
+- Fixed: Check the finished cut reports silence at the very end of the program up to the real end, not up to where the last sound stops.
 - Fixed: Comfy Cloud results arrive again. A finished Cloud job no longer ends in "Redirect was cancelled": the output is downloaded and imported into the project. If a download still fails, the message names the job so the paid result can be found on comfy.org.
 - Fixed: Run in Comfy Cloud uses what you typed. For a bundled workflow the cloud run now sends your prompt, negative prompt and image size along with the seed, like a local Queue. When a workflow has its prompt or size built in, the result message says so.
 - Fixed: a wrong Comfy Cloud key gets a clear message. A key Cloud rejects now reads "Comfy Cloud rejected that API key. Check it in Settings › ComfyUI Connection." on run, upload and polling, instead of the raw server text.

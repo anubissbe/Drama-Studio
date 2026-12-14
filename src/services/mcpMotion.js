@@ -16,7 +16,9 @@ const handlers = createMotionMcpHandlers({
   getAssets: () => useAssetsStore.getState().assets || [],
   setMotionData: (motion) => useProjectStore.getState().setMotionData?.(motion),
   isMatureEnabled: () => readMatureContentEnabled(),
-  applySteps: (built) => applyMotionSteps(built),
+  // The MCP bridge times out long before a transcription ends: start the
+  // captions and report the job (result.pending) instead of waiting.
+  applySteps: (built) => applyMotionSteps(built, { waitForCaptions: false }),
 })
 
 export const handleMotionListRecipes = (payload = {}) => handlers.motion_list_recipes(payload)

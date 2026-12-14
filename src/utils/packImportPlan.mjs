@@ -10,10 +10,19 @@ export const PACK_ZIP_MIME_TYPES = Object.freeze(['application/zip', 'applicatio
 
 export const isPackFileName = (name) => PACK_FILE_PATTERN.test(String(name || ''))
 
-/** Does a drag (during dragover, names unknown) look like it carries a zip? */
+/**
+ * Does a drag (during dragover, names unknown) look like it carries a pack?
+ * A .zip has a zip MIME type; Windows reports a .dspack (an extension it does
+ * not know) with an empty type, so an untyped file may be a pack too. The
+ * drop handler checks the real names (findDroppedPack).
+ */
 export function dragMayCarryPack(dataTransfer) {
   const items = Array.from(dataTransfer?.items || [])
-  return items.some((item) => item?.kind === 'file' && PACK_ZIP_MIME_TYPES.includes(String(item.type || '').toLowerCase()))
+  return items.some((item) => {
+    if (item?.kind !== 'file') return false
+    const type = String(item.type || '').trim().toLowerCase()
+    return type === '' || type === 'application/octet-stream' || PACK_ZIP_MIME_TYPES.includes(type)
+  })
 }
 
 /** The first .zip / .dspack among dropped files, or null. Read it synchronously in the drop handler. */

@@ -357,8 +357,10 @@ export function guessRole(asset) {
   const name = String(asset?.name || '').toLowerCase()
   if (type === 'image') return 'image'
   if (type === 'audio') {
-    if (/\b(vo|voice|narration|narrator|dialog|dialogue|speech|tts|interview)\b/.test(name)) return 'voice'
-    if (/\b(sfx|fx|whoosh|hit|impact|riser|ambience|foley)\b/.test(name)) return 'sfx'
+    // Word edges are any non-letter/digit: "_" counts as a word character
+    // for \b, so "speech_take2.wav" would not match "speech" with \b.
+    if (/(?:^|[^a-z0-9])(vo|voice|voiceover|narration|narrator|dialog|dialogue|speech|tts|interview)(?=$|[^a-z0-9])/.test(name)) return 'voice'
+    if (/(?:^|[^a-z0-9])(sfx|fx|whoosh|hit|impact|riser|ambience|foley)(?=$|[^a-z0-9])/.test(name)) return 'sfx'
     return 'music'
   }
   return 'footage'
@@ -520,12 +522,16 @@ export function normalizeEditPlan(raw, inventory, brief = {}) {
     sfx,
     // Speech comes from a voice track, or from the speaker clip a talking head is built on.
     captions: Boolean(raw?.captions && (voice.length || (raw?.speakerSpine === true && cuts.some((cut) => cut.kind === 'video')))),
+    // The picture is the speaker: its own sound is the speech (editPlanToSteps keeps it).
+    speakerSpine: raw?.speakerSpine === true,
     totalSeconds: round(total),
     issues,
   }
 }
 
 const MAX_PRODUCTIONS = 50
+/** Where a production's edit came from: the no-AI quick assembly, or the AI / storyboard path. */
+export const EDIT_SOURCES = ['quick', 'plan']
 
 /**
  * Productions saved with the project (project.motion). Bad data is dropped,
@@ -559,6 +565,7 @@ export function normalizeMotionData(raw) {
       plan: item.plan && typeof item.plan === 'object' ? item.plan : null,
       planApproved: item.planApproved === true,
       edit: item.edit && typeof item.edit === 'object' ? item.edit : null,
+      ...(EDIT_SOURCES.includes(item.editSource) ? { editSource: item.editSource } : {}),
       applied: item.applied && typeof item.applied === 'object' ? { timelineId: clean(item.applied.timelineId, 128), at: clean(item.applied.at, 40), name: clean(item.applied.name, 120) } : null,
     })
     if (productions.length >= MAX_PRODUCTIONS) break
@@ -633,6 +640,7 @@ function fillVisuals(visuals, seconds, shotSeconds, transition, cuts) {
 }
 
 const MIN_HIGHLIGHT_SECONDS = 5
+export const SYNC_TOLERANCE_SECONDS = 0.25
 const longest = (items) => items.reduce((best, item) => (!best || item.durationSeconds > best.durationSeconds ? item : best), null)
 
 /**
@@ -657,7 +665,9 @@ function assembleHighlights(inventory, visuals, voiceItems, target, shotSeconds,
     if (spine.role === 'voice') {
       voice.push({ ref: spine.ref, start: round(cursor), in: round(offset), seconds: round(segment) })
       // A camera recorded alongside the audio stays in sync at the same in-point.
-      const synced = longest(footage.filter((item) => item.durationSeconds >= offset + segment))
+      // Container lengths differ by a few milliseconds (27.9 s video vs
+      // 27.9095 s audio); that is still the same recording.
+      const synced = longest(footage.filter((item) => item.durationSeconds + SYNC_TOLERANCE_SECONDS >= offset + segment))
       if (synced) cuts.push({ ref: synced.ref, in: round(offset), seconds: round(segment), transition: 'cut' })
       else fillVisuals(visuals, segment, shotSeconds, recipe.defaults.transition, cuts)
     } else {
@@ -736,6 +746,7 @@ export function quickAssemble(inventory, brief = {}, recipe = RECIPES[0]) {
     voice,
     sfx: [],
     captions: (voice.length > 0 || Boolean(speaker)) && recipe.defaults.captions !== false,
-    ...(speaker ? { speakerSpine: true } : {}),
+    // Highlights cut from the speaker footage (no voice file) carry their speech too.
+    ...(speaker || (highlights && !voice.length && cuts.length) ? { speakerSpine: true } : {}),
   }
 }

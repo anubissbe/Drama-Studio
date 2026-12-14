@@ -84,6 +84,7 @@ const IdeaPadWorkspace = lazy(() => import('./components/IdeaPadWorkspace'))
 const MotionStudioWorkspace = lazy(() => import('./components/MotionStudioWorkspace'))
 const StockPanel = lazy(() => import('./components/StockPanel'))
 import EditorFileDrop from './components/EditorFileDrop'
+import { offerGeneratePrompt } from './utils/generatePromptHandoff.mjs'
 const DiscoverWorkspace = lazy(() => import('./components/DiscoverWorkspace'))
 
 const WORKSPACE_LOADING_FALLBACK = (
@@ -416,7 +417,12 @@ function App() {
   }, [])
 
   useEffect(() => {
-    const handler = () => setMainTab('generate')
+    // A prompt in the event (Motion Studio › Make it in Generate) waits for
+    // GenerateWorkspace, which may mount only now (utils/generatePromptHandoff).
+    const handler = (event) => {
+      offerGeneratePrompt(event?.detail, window)
+      setMainTab('generate')
+    }
     window.addEventListener('comfystudio-open-generate-tab', handler)
     return () => window.removeEventListener('comfystudio-open-generate-tab', handler)
   }, [])

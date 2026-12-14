@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Check, CheckCircle2, ChevronRight, Clapperboard, Film, Image as ImageIcon, Info, Loader2, Mic, ScanSearch, X, Music2, Plus, Sparkles, Trash2, Volume2, Wand2 } from 'lucide-react'
+import { AlertTriangle, Check, CheckCircle2, ChevronRight, Clapperboard, Film, Image as ImageIcon, Info, Loader2, Mic, ScanSearch, X, Music2, Plus, Sparkles, Trash2, Undo2, Volume2, Wand2 } from 'lucide-react'
 import useProjectStore from '../stores/projectStore'
 import useAssetsStore from '../stores/assetsStore'
 import useTimelineStore from '../stores/timelineStore'
 import { useI18n } from '../i18n/I18nContext'
-import { getChatBackendConfig, resolveChatTarget } from '../services/chatBackend'
+import { CHAT_BACKEND_CHANGED_EVENT, getChatBackendConfig, resolveChatTarget } from '../services/chatBackend'
 import { writeEditPlan, writePlan } from '../services/motion/motionOrchestrator'
 import { useMatureContent } from '../hooks/useMatureContent'
 import { applyMotionSteps } from '../services/motion/motionApply'
@@ -31,17 +31,22 @@ import {
 import { describeSteps, editPlanToSteps } from '../utils/motion/editPlanToSteps.mjs'
 import { reviewEditPlan } from '../utils/motion/review.mjs'
 import { formatTimestamp } from '../utils/motion/renderedReview.mjs'
+import { FIELD_BASE_CLASS, ROLE_SELECT_CLASS } from '../utils/motion/motionUi.mjs'
+import { pickActiveProductionId, removeProduction as removeFromList, restoreProduction, revisionStrategy, watchChatModel } from '../utils/motion/productions.mjs'
 
 const button = 'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40'
 const primary = `${button} bg-sf-accent text-sf-dark-900 hover:brightness-110`
 const quiet = `${button} border border-sf-dark-600 text-sf-text-secondary hover:border-sf-dark-500 hover:bg-sf-dark-700 hover:text-sf-text-primary`
-const field = 'w-full rounded-md border border-sf-dark-600 bg-sf-dark-900 px-2.5 py-1.5 text-xs text-sf-text-primary placeholder:text-sf-text-muted focus:border-sf-accent focus:outline-hidden'
+const field = `w-full ${FIELD_BASE_CLASS}`
 const ROLE_ICON = { footage: Film, image: ImageIcon, voice: Mic, music: Music2, sfx: Volume2 }
 const fmt = (seconds) => {
   const s = Math.max(0, Math.round(Number(seconds) || 0))
   return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s} s`
 }
 const nowIso = () => new Date().toISOString()
+// The production that was open, per project, so a tab switch (which unmounts
+// Motion Studio) comes back to it instead of the first in the list.
+const lastActiveByProject = new Map()
 
 /**
  * Motion Studio (docs/PLAN_MOTION_STUDIO.md): pick the elements, answer a few
@@ -74,7 +79,8 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
   const setMotionData = useProjectStore((state) => state.setMotionData)
   const assets = useAssetsStore((state) => state.assets)
   const productions = motion?.productions || []
-  const [activeId, setActiveId] = useState(() => productions[0]?.id || null)
+  const projectKey = useProjectStore((state) => state.currentProjectHandle || state.currentProject?.created || state.currentProject?.name || '')
+  const [activeId, setActiveId] = useState(() => pickActiveProductionId(productions, lastActiveByProject.get(projectKey)))
   const [picking, setPicking] = useState(productions.length === 0)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
@@ -83,16 +89,25 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
   // "Check the finished cut": results live for this session only.
   const [cutCheck, setCutCheck] = useState({ status: 'idle', productionId: null, findings: [], progress: null, error: '' })
   const cutCheckAbort = useRef(null)
+  // Session-only undo for a deleted production and for a revision.
+  const [removedNotice, setRemovedNotice] = useState(null)
+  const [revertEdit, setRevertEdit] = useState(null)
 
-  useEffect(() => {
-    let alive = true
-    getChatBackendConfig().then((config) => { if (alive) setModel(resolveChatTarget(config)) }).catch(() => {})
-    return () => { alive = false }
-  }, [])
+  // Re-read when Settings › Agents changes the model while this tab is open.
+  useEffect(() => watchChatModel({
+    target: window,
+    eventName: CHAT_BACKEND_CHANGED_EVENT,
+    load: async () => resolveChatTarget(await getChatBackendConfig()),
+    onModel: setModel,
+  }), [])
 
   useEffect(() => {
     if (!activeId && productions.length) setActiveId(productions[0].id)
   }, [activeId, productions])
+
+  useEffect(() => {
+    if (activeId) lastActiveByProject.set(projectKey, activeId)
+  }, [activeId, projectKey])
 
   // Leaving the production (or Motion Studio) stops a running check.
   useEffect(() => () => { cutCheckAbort.current?.abort() }, [activeId])
@@ -111,7 +126,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
   const plan = useMemo(() => (production?.plan ? assetIdsToRefs(production.plan, inventory) : null), [production?.plan, inventory])
   const editPlan = useMemo(() => (production?.edit ? normalizeEditPlan(assetIdsToRefs(production.edit, inventory), inventory, brief || {}) : null), [production?.edit, inventory, brief])
   const keep = (value) => refsToAssetIds(value, inventory)
-  const built = useMemo(() => { try { return editPlan?.cuts?.length ? editPlanToSteps(editPlan) : null } catch { return null } }, [editPlan])
+  const built = useMemo(() => { try { return editPlan?.cuts?.length ? editPlanToSteps(editPlan, { footageSpine: recipe?.spine === 'footage' }) : null } catch { return null } }, [editPlan, recipe?.spine])
   const summary = built ? describeSteps(built) : null
   const findings = useMemo(() => (editPlan ? reviewEditPlan(editPlan, { brief, recipe }) : []), [editPlan, brief, recipe])
 
@@ -155,9 +170,21 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
     setMotionData?.({ version: 1, productions: [item, ...productions] })
     setActiveId(id); setPicking(false); setError('')
   }
+  // A production holds a brief, plan and edit, and the timeline Undo does not
+  // cover it: deleting shows an Undo here until the next delete.
   const removeProduction = (id) => {
-    setMotionData?.({ version: 1, productions: productions.filter((item) => item.id !== id) })
-    if (id === activeId) setActiveId(productions.find((item) => item.id !== id)?.id || null)
+    const { productions: next, removed } = removeFromList(productions, id)
+    if (!removed) return
+    setMotionData?.({ version: 1, productions: next })
+    setRemovedNotice({ ...removed, wasActive: id === activeId })
+    if (id === activeId) setActiveId(next[0]?.id || null)
+  }
+  const undoRemove = () => {
+    if (!removedNotice) return
+    const current = useProjectStore.getState().currentProject?.motion?.productions || []
+    setMotionData?.({ version: 1, productions: restoreProduction(current, removedNotice) })
+    if (removedNotice.wasActive) { setActiveId(removedNotice.item.id); setPicking(false) }
+    setRemovedNotice(null)
   }
 
   const hasModel = Boolean(model?.model)
@@ -175,22 +202,41 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
     save({ plan: keep(written), planApproved: false, stage: 'plan' })
   })
   const doQuickAssemble = () => run('quick', async () => {
-    save({ edit: keep(quickAssemble(inventory, brief, recipe)), stage: 'edit', planApproved: true })
+    save({ edit: keep(quickAssemble(inventory, brief, recipe)), editSource: 'quick', stage: 'edit', planApproved: true })
   })
   const doWriteEdit = () => run('edit', async () => {
     const edit = await writeEditPlan({ recipe, brief, inventory, plan })
-    save({ edit: keep(edit), stage: 'edit' })
+    save({ edit: keep(edit), editSource: 'plan', stage: 'edit' })
   })
   const doApply = () => run('apply', async () => {
     const result = await applyMotionSteps(built, { onProgress: setProgress })
     save({ applied: { timelineId: result.timelineId, at: nowIso(), name: built.timelineName }, stage: 'review' })
-    if (result.skipped.length) setError(tr('applySkipped', { list: result.skipped.map((s) => s.op).join(', ') }, 'Done. Some optional steps were skipped: {{list}}.'))
+    if (result.skipped.length) setError(tr('applySkipped', { list: result.skipped.map((s) => (s.reason ? `${s.op} (${s.reason})` : s.op)).join(', ') }, 'Done. Some optional steps were skipped: {{list}}.'))
   })
-  const doRevise = (pace) => run('quick', async () => {
-    const answers = { ...(production.answers || {}), pace }
-    const nextBrief = normalizeBrief({ ...recipe.defaults, ...answers }, recipe)
-    save({ answers, edit: keep(quickAssemble(inventory, nextBrief, recipe)), stage: 'edit' })
-  })
+  // Tighter / calmer keeps an approved storyboard: the AI rebuilds the edit
+  // from that plan at the new pace. Only a quick assembly is re-assembled;
+  // replacing a storyboard edit without AI needs the user's OK.
+  const doRevise = (pace) => {
+    const strategy = revisionStrategy(production, { hasModel })
+    if (strategy === 'confirm' && !window.confirm(tr('reviseReplaces', undefined, 'No AI model is set, so this edit can only be rebuilt as a quick assembly. Your storyboard order, removed shots and overlays will not be used. Continue?'))) return
+    const before = { productionId: production.id, edit: production.edit, editSource: production.editSource, answers: production.answers }
+    return run(strategy === 'ai' ? 'edit' : 'quick', async () => {
+      const answers = { ...(production.answers || {}), pace }
+      const nextBrief = normalizeBrief({ ...recipe.defaults, ...answers }, recipe)
+      if (strategy === 'ai') {
+        const edit = await writeEditPlan({ recipe, brief: nextBrief, inventory, plan })
+        save({ answers, edit: keep(edit), editSource: 'plan', stage: 'edit' })
+      } else {
+        save({ answers, edit: keep(quickAssemble(inventory, nextBrief, recipe)), editSource: 'quick', stage: 'edit' })
+      }
+      setRevertEdit(before)
+    })
+  }
+  const undoRevise = () => {
+    if (!revertEdit || revertEdit.productionId !== production?.id) return
+    save({ edit: revertEdit.edit, editSource: revertEdit.editSource, answers: revertEdit.answers, stage: 'edit' })
+    setRevertEdit(null)
+  }
 
   const doCheckCut = async () => {
     if (!production?.applied) return
@@ -259,6 +305,12 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
           ))}
           {!productions.length && <li className="px-2 py-6 text-center text-[11px] text-sf-text-muted">{tr('empty', undefined, 'No productions yet.')}</li>}
         </ul>
+        {removedNotice && (
+          <div className="flex items-center justify-between gap-2 border-t border-sf-dark-700 px-3 py-2 text-[11px] text-sf-text-secondary" role="status" data-testid="motion-removed">
+            <span className="min-w-0 truncate">{tr('removed', { title: removedNotice.item.title }, 'Deleted “{{title}}”.')}</span>
+            <button type="button" className={quiet} onClick={undoRemove} data-testid="motion-undo-remove"><Undo2 className="h-3.5 w-3.5" />{tr('undo', undefined, 'Undo')}</button>
+          </div>
+        )}
         <div className="border-t border-sf-dark-700 px-3 py-2 text-[10px] text-sf-text-muted">
           {hasModel ? tr('model', { label: model.label, model: model.model }, 'AI: {{label}} · {{model}}') : tr('noModel', undefined, 'No AI model set. Quick assemble still works; for AI plans choose a model in Settings › Agents.')}
         </div>
@@ -328,7 +380,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
                         <Icon className="h-3.5 w-3.5 shrink-0 text-sf-text-muted" />
                         <span className="min-w-0 flex-1 truncate">{asset.name}</span>
                         <span className="w-14 text-right font-mono text-[10px] text-sf-text-muted">{asset.type === 'image' ? '—' : fmt(assetDuration(asset))}</span>
-                        <select className={`${field} w-28`} value={role} aria-label={tr('role', undefined, 'Role')} onChange={(event) => save({ roles: { ...production.roles, [asset.id]: event.target.value } })}
+                        <select className={ROLE_SELECT_CLASS} value={role} aria-label={tr('role', undefined, 'Role')} onChange={(event) => save({ roles: { ...production.roles, [asset.id]: event.target.value } })}
                           disabled={!checked}>
                           {ROLES.filter((r) => (asset.type === 'audio' ? ['voice', 'music', 'sfx'] : asset.type === 'image' ? ['image'] : ['footage']).includes(r)).map((r) => <option key={r} value={r}>{tr(`roles.${r}`, undefined, r)}</option>)}
                         </select>
@@ -393,6 +445,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
             {production.stage === 'edit' && (
               <section className="space-y-3" data-testid="motion-edit">
                 <div className="flex flex-wrap justify-end gap-2">
+                  {revertEdit?.productionId === production.id && <button type="button" className={quiet} onClick={undoRevise} disabled={Boolean(busy)} data-testid="motion-undo-revise"><Undo2 className="h-3.5 w-3.5" />{tr('undoRevise', undefined, 'Back to the previous edit')}</button>}
                   <button type="button" className={quiet} onClick={doQuickAssemble} disabled={Boolean(busy)}>{busy === 'quick' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}{tr('quickAssemble', undefined, 'Quick assemble (no AI)')}</button>
                   <button type="button" className={quiet} onClick={doWriteEdit} disabled={Boolean(busy) || !hasModel || !plan} data-testid="motion-write-edit">{busy === 'edit' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}{tr('writeEdit', undefined, 'Build the edit with AI')}</button>
                 </div>
@@ -414,7 +467,7 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-[11px] text-sf-text-muted">{tr('applyNote', undefined, 'Creates a new timeline in this project. Your current timeline is not changed.')}</p>
-                      <button type="button" className={primary} onClick={doApply} disabled={Boolean(busy) || !built} data-testid="motion-apply">{busy === 'apply' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Clapperboard className="h-3.5 w-3.5" />}{busy === 'apply' && progress ? tr('applying', { done: progress.index, total: progress.total }, 'Building… {{done}}/{{total}}') : tr('apply', undefined, 'Create timeline')}</button>
+                      <button type="button" className={primary} onClick={doApply} disabled={Boolean(busy) || !built} data-testid="motion-apply">{busy === 'apply' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Clapperboard className="h-3.5 w-3.5" />}{busy === 'apply' && progress ? (progress.label === 'captions' ? tr('applyingCaptions', undefined, 'Writing captions…') : tr('applying', { done: progress.index, total: progress.total }, 'Building… {{done}}/{{total}}')) : tr('apply', undefined, 'Create timeline')}</button>
                     </div>
                   </>
                 ) : (
@@ -487,9 +540,11 @@ export default function MotionStudioWorkspace({ onOpenEditor }) {
                   </div>
                 )}
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" className={quiet} onClick={() => doRevise('energetic')} disabled={Boolean(busy)}>{tr('tighter', undefined, 'Make it tighter')}</button>
-                  <button type="button" className={quiet} onClick={() => doRevise('calm')} disabled={Boolean(busy)}>{tr('calmer', undefined, 'Make it calmer')}</button>
-                  <span className="self-center text-[11px] text-sf-text-muted">{tr('reviseNote', undefined, 'Revisions rebuild the plan; press Create timeline again to make a new version.')}</span>
+                  <button type="button" className={quiet} onClick={() => doRevise('energetic')} disabled={Boolean(busy)} data-testid="motion-tighter">{tr('tighter', undefined, 'Make it tighter')}</button>
+                  <button type="button" className={quiet} onClick={() => doRevise('calm')} disabled={Boolean(busy)} data-testid="motion-calmer">{tr('calmer', undefined, 'Make it calmer')}</button>
+                  <span className="self-center text-[11px] text-sf-text-muted">{revisionStrategy(production, { hasModel }) === 'quick'
+                    ? tr('reviseNoteQuick', undefined, 'Revisions assemble the edit again at the new pace; press Create timeline again to make a new version.')
+                    : tr('reviseNotePlan', undefined, 'Revisions rebuild the edit from your approved storyboard at the new pace; press Create timeline again to make a new version.')}</span>
                 </div>
               </section>
             )}

@@ -205,6 +205,7 @@ import {
 } from '../config/musicVideoShotConfig'
 import { TOPAZ_VIDEO_UPSCALE_WORKFLOW_ID } from '../config/topazVideoUpscaleConfig'
 import PromptLibraryButtons from './promptLibrary/PromptLibraryButtons'
+import { GENERATE_PROMPT_EVENT, takeGeneratePrompt } from '../utils/generatePromptHandoff.mjs'
 import {
   buildShortFilmVideoPrompt,
   ELEVENLABS_TTS_WORKFLOW_ID,
@@ -3231,6 +3232,22 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
   const [negativePrompt, setNegativePrompt] = useState(persistedState?.negativePrompt || 'blurry, low quality, watermark')
   const [seed, setSeed] = useState(persistedState?.seed || Math.floor(Math.random() * 1000000))
   const [selectedTags, setSelectedTags] = useState(persistedState?.selectedTags || [])
+
+  // A prompt handed over by another tab (Motion Studio › Make it in Generate):
+  // fill it in and open the selected workflow's form, where the prompt shows.
+  useEffect(() => {
+    const takePrompt = () => {
+      const handoff = takeGeneratePrompt()
+      if (!handoff?.prompt) return
+      setGenerationMode('single')
+      setPrompt(handoff.prompt)
+      setWorkflowDetailOpen(true)
+      setFormError(null)
+    }
+    takePrompt()
+    window.addEventListener(GENERATE_PROMPT_EVENT, takePrompt)
+    return () => window.removeEventListener(GENERATE_PROMPT_EVENT, takePrompt)
+  }, [])
 
   // Video settings
   const [duration, setDuration] = useState(persistedState?.duration || 5)

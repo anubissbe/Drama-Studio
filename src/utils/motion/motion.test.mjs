@@ -134,7 +134,8 @@ test('editPlanToSteps: golden layout for a small edit', () => {
     { op: 'checkpoint', label: 'Before Motion: Rain' },
     { op: 'createTimeline', name: 'Motion: Rain', width: 1920, height: 1080 },
     { op: 'useMainTrack', key: 'main' },
-    { op: 'placeClip', key: 'cut-1', track: 'main', assetId: 'a-broll', startSeconds: 0, inSeconds: 1, seconds: 3 },
+    // Under a voice-over the b-roll's own sound is left off.
+    { op: 'placeClip', key: 'cut-1', track: 'main', assetId: 'a-broll', startSeconds: 0, inSeconds: 1, audio: false, seconds: 3 },
     { op: 'placeClip', key: 'cut-2', track: 'main', assetId: 'a-photo', startSeconds: 3, seconds: 3 },
     { op: 'transition', between: ['cut-1', 'cut-2'], type: 'dissolve', seconds: 0.5 },
     { op: 'addTrack', key: 'titles', type: 'video', name: 'Titles' },

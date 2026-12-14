@@ -14,7 +14,8 @@ export default function PackImportHost() {
 
   useEffect(() => {
     const onOpen = (event) => setRequest({ filePath: String(event?.detail?.filePath || ''), key: Date.now() })
-    // Tabs without their own drop target refuse drops by default; allow zips.
+    // Tabs without their own drop target refuse drops by default; allow
+    // zips and untyped files (a .dspack has no MIME type on Windows).
     const onDragOver = (event) => {
       if (isPackImportAvailable() && dragMayCarryPack(event.dataTransfer)) event.preventDefault()
     }

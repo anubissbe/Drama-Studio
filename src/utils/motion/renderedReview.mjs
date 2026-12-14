@@ -184,13 +184,20 @@ const inside = (time, spans) => (spans || []).some((span) => time >= span.start 
 // Rules
 // ─────────────────────────────────────────────────────────────────────
 
-/** Runs of mixed audio quieter than thresholdDb for longer than minSeconds, outside music. */
-export function findDeadAir(rms, { windowSeconds = RENDERED_REVIEW_DEFAULTS.rmsWindowSeconds, musicSpans = [], thresholdDb = RENDERED_REVIEW_DEFAULTS.deadAirDb, minSeconds = RENDERED_REVIEW_DEFAULTS.deadAirSeconds } = {}) {
+/**
+ * Runs of mixed audio quieter than thresholdDb for longer than minSeconds,
+ * outside music. The mixed WAV stops at the last sound, not at the end of
+ * the program: pass `duration` and the time after the WAV counts as silent.
+ */
+export function findDeadAir(rms, { windowSeconds = RENDERED_REVIEW_DEFAULTS.rmsWindowSeconds, musicSpans = [], thresholdDb = RENDERED_REVIEW_DEFAULTS.deadAirDb, minSeconds = RENDERED_REVIEW_DEFAULTS.deadAirSeconds, duration = Infinity } = {}) {
   const spans = []
+  const windows = Number.isFinite(duration) && duration > 0 ? Math.max(rms.length, Math.ceil(duration / windowSeconds - 1e-9)) : rms.length
+  const end = Number.isFinite(duration) && duration > 0 ? duration : Infinity
   let start = null
-  for (let i = 0; i <= rms.length; i += 1) {
-    const time = i * windowSeconds
-    const quiet = i < rms.length && toDb(rms[i]) < thresholdDb && !inside(time + windowSeconds / 2, musicSpans)
+  for (let i = 0; i <= windows; i += 1) {
+    const time = Math.min(i * windowSeconds, end)
+    const level = i < rms.length ? toDb(rms[i]) : -Infinity
+    const quiet = i < windows && level < thresholdDb && !inside(time + windowSeconds / 2, musicSpans)
     if (quiet && start === null) start = time
     else if (!quiet && start !== null) {
       if (time - start > minSeconds + 1e-9) spans.push({ start: round3(start), end: round3(time) })
@@ -276,7 +283,7 @@ export function reviewRenderedCut({ duration = 0, audio = null, audioError = '',
     add('info', 'no-audio', 'This cut has no sound, so dead air and loudness were not checked. Add voice or music in Elements if you want sound.')
   } else {
     const windowSeconds = Number(audio.windowSeconds) || o.rmsWindowSeconds
-    const silent = findDeadAir(audio.rms, { windowSeconds, musicSpans, thresholdDb: o.deadAirDb, minSeconds: o.deadAirSeconds })
+    const silent = findDeadAir(audio.rms, { windowSeconds, musicSpans, thresholdDb: o.deadAirDb, minSeconds: o.deadAirSeconds, duration })
     if (silent.length) {
       const what = silent.length === 1 ? 'There is a silent gap' : `There are ${silent.length} silent gaps`
       add('warn', 'dead-air', `${what} longer than ${o.deadAirSeconds} s with no music under it (at ${listTimes(silent, o.maxSpansListed)}). Add voice, music or room tone there, or trim the gap in the editor.`, silent)

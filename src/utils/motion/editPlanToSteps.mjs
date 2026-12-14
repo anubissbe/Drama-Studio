@@ -19,8 +19,22 @@ export const ASPECT_SIZES = {
 const round = (value) => Math.round(value * 1000) / 1000
 const TRANSITION_SECONDS = 0.5
 
-export function editPlanToSteps(plan, { timelineName } = {}) {
+/**
+ * Does the footage keep its own (camera) sound? Only when nothing else
+ * speaks for it: with a separate voice the camera sound would play as speech
+ * fragments under the voice-over, and with music (a music video, a montage)
+ * the song is the sound. A talking head without a voice file is the
+ * exception: the speaker clip's sound IS the speech, music or not.
+ */
+export function keepsCameraSound(plan, { footageSpine = false } = {}) {
+  if (plan?.voice?.length) return false
+  if (plan?.speakerSpine === true || footageSpine) return true
+  return !plan?.music
+}
+
+export function editPlanToSteps(plan, { timelineName, footageSpine = false } = {}) {
   if (!plan || !Array.isArray(plan.cuts) || !plan.cuts.length) throw new Error('The edit has no shots to place.')
+  const cameraSound = keepsCameraSound(plan, { footageSpine })
   const size = ASPECT_SIZES[plan.aspect] || ASPECT_SIZES['16:9']
   const steps = []
   const name = String(timelineName || `Motion: ${plan.title || 'cut'}`).slice(0, 80)
@@ -38,6 +52,7 @@ export function editPlanToSteps(plan, { timelineName } = {}) {
       assetId: cut.assetId,
       startSeconds: round(cursor),
       ...(cut.kind === 'video' ? { inSeconds: cut.inSeconds } : {}),
+      ...(cut.kind === 'video' && !cameraSound ? { audio: false } : {}),
       seconds: cut.seconds,
     })
     cursor += cut.seconds
@@ -81,6 +96,7 @@ export function editPlanToSteps(plan, { timelineName } = {}) {
     placeAudio('sfx', plan.sfx, 'sfx')
   }
   if (plan.music?.duck && plan.voice.length) steps.push({ op: 'duck', optional: true })
+  // Transcribes the new timeline and places the captions clip (runMotionSteps).
   if (plan.captions) steps.push({ op: 'captions', optional: true })
 
   return { steps, totalSeconds: total, timelineName: name }

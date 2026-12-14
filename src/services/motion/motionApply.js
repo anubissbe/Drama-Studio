@@ -33,11 +33,13 @@ function finishBuild({ timelineId }) {
  * @param {{ steps: object[] }} built  from editPlanToSteps
  * @param {(progress: { index: number, total: number, label: string }) => void} [onProgress]
  */
-export function applyMotionSteps(built, { onProgress = () => {}, run = runMcpAction } = {}) {
+export function applyMotionSteps(built, { onProgress = () => {}, run = runMcpAction, waitForCaptions = true } = {}) {
   return runMotionSteps(built, {
     run,
     onProgress,
+    waitForCaptions,
     uniqueTimelineName,
+    isCurrentTimeline: (timelineId) => useProjectStore.getState().currentTimelineId === timelineId,
     findMainTrackId: () => (useTimelineStore.getState().tracks || []).find((track) => track.type === 'video' && !track.locked)?.id || null,
     finishBuild,
   })

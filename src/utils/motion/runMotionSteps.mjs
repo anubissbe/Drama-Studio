@@ -15,17 +15,41 @@ export async function runMotionSteps(built, {
   uniqueTimelineName = (name) => name,
   findMainTrackId = () => null,
   finishBuild = () => {},
+  isCurrentTimeline = () => true,
+  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  captionPollMs = 1500,
+  captionTimeoutMs = 15 * 60 * 1000,
+  // false: only start the transcription and report it in `pending` (agents
+  // whose action bridge times out long before a transcription ends).
+  waitForCaptions = true,
 } = {}) {
   const steps = built?.steps || []
   const tracks = {}
   const clips = {}
   const skipped = []
+  const pending = []
   let timelineId = null
   let checkpointId = null
 
   const need = (map, key, what) => {
     if (!map[key]) throw new Error(`Motion Studio lost track of the ${what} "${key}".`)
     return map[key]
+  }
+
+  // Caption tools are background jobs: start one, then poll until it ends.
+  const runCaptionJob = async (action, payload) => {
+    const started = await run(action, { ...payload, previewOnly: false })
+    const jobId = started?.jobId
+    if (!jobId) throw new Error(started?.message || `${action} did not start.`)
+    const deadline = Date.now() + captionTimeoutMs
+    for (;;) {
+      const status = await run('get_caption_status', { jobId, includeCues: false })
+      const job = status?.job
+      if (job?.status === 'done') return job
+      if (job?.status === 'error') throw new Error(job.error || job.message || 'The caption job failed.')
+      if (Date.now() > deadline) throw new Error('Captions took too long. Make them in the Captions tab.')
+      await sleep(captionPollMs)
+    }
   }
 
   for (const [index, step] of steps.entries()) {
@@ -64,6 +88,7 @@ export async function runMotionSteps(built, {
             trackId: need(tracks, step.track, 'track'),
             startSeconds: step.startSeconds,
             ...(Number.isFinite(step.inSeconds) && step.inSeconds > 0 ? { sourceInSeconds: step.inSeconds } : {}),
+            ...(step.audio === false ? { includeAudio: false } : {}),
             durationSeconds: step.seconds,
             selectAfterAdd: false,
             previewOnly: false,
@@ -105,9 +130,21 @@ export async function runMotionSteps(built, {
         case 'duck':
           await run('auto_duck_music', { previewOnly: false })
           break
-        case 'captions':
-          await run('transcribe_captions', { scope: 'timeline', previewOnly: false })
+        case 'captions': {
+          // transcribe_captions only writes a cue draft; generate_captions
+          // puts it on the timeline. Both must run on the new timeline.
+          if (timelineId && !isCurrentTimeline(timelineId)) throw new Error('Another timeline was opened before captions could be made.')
+          if (!waitForCaptions) {
+            const started = await run('transcribe_captions', { scope: 'timeline', previewOnly: false })
+            if (!started?.jobId) throw new Error(started?.message || 'transcribe_captions did not start.')
+            pending.push({ op: 'captions', jobId: started.jobId, next: 'Poll get_caption_status until the job is done, then call generate_captions (previewOnly false) to place the captions on this timeline.' })
+            break
+          }
+          await runCaptionJob('transcribe_captions', { scope: 'timeline' })
+          if (timelineId && !isCurrentTimeline(timelineId)) throw new Error('Another timeline was opened before captions could be placed.')
+          await runCaptionJob('generate_captions', { placeOnTimeline: true })
           break
+        }
         default:
           throw new Error(`Unknown Motion Studio step "${step.op}".`)
       }
@@ -128,5 +165,5 @@ export async function runMotionSteps(built, {
   // finishBuild in services/motion/motionApply.js), not one clip at a time.
   if (timelineId) await finishBuild({ timelineId, checkpointId })
   onProgress({ index: steps.length, total: steps.length, label: 'done' })
-  return { timelineId, checkpointId, clipCount: Object.keys(clips).length, trackCount: Object.keys(tracks).length, skipped }
+  return { timelineId, checkpointId, clipCount: Object.keys(clips).length, trackCount: Object.keys(tracks).length, skipped, pending }
 }
