@@ -1,8 +1,11 @@
 // The real dubbing runners (services/dubbing.js, bundled with esbuild;
 // ComfyUI, files and stores stubbed):
 // - a Qwen3 TTS take that comes back silent (TTS-Audio-Suite's Shared Runtime
-//   missing: ComfyUI still reports success) stops the dub with a clear error;
-//   nothing is imported and there is no result to add to the timeline;
+//   missing: ComfyUI still reports success) is tried again; when no line was
+//   spoken at all the dub stops with a clear error, nothing is imported and
+//   there is no result to add to the timeline;
+// - a runaway take (46 s of babble for "Hola") is not imported, tried again
+//   with another seed, and each take is capped by max_new_tokens;
 // - a setup error points to Workflow Setup and leaves no empty Dub folder.
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -16,7 +19,7 @@ const workflowJson = JSON.parse(readFileSync(new URL('../../public/workflows/aud
 
 const STUBS = {
   './comfyui': `const s = () => globalThis.__dub; export default {
-    queuePrompt: async () => { s().queued += 1; return 'p' + s().queued },
+    queuePrompt: async (w) => { s().queued += 1; s().workflows.push(w); return 'p' + s().queued },
     getHistory: async (id) => ({ [id]: { status: { status_str: 'success', completed: true }, outputs: { 9: { audio: [{ filename: id + '.mp3', subfolder: 'audio', type: 'output' }] } } } }),
     getObjectInfo: async () => null,
     downloadVideo: async () => new Blob([new Uint8Array(8)], { type: 'audio/mpeg' }),
@@ -50,12 +53,18 @@ const mod = { exports: {} }
 Function('require', 'module', 'exports', 'localStorage', code)(require, mod, mod.exports, { getItem: () => null, setItem() {}, removeItem() {} })
 const { runDubbing } = mod.exports
 
-function setup({ peak = 0, missingNodes = [] } = {}) {
-  globalThis.__dub = { queued: 0, imported: 0, assets: 0, folders: 0, deps: async () => ({ status: 'ready', missingNodes, missingModels: [] }) }
+function setup({ peak = 0, missingNodes = [], durations = null } = {}) {
+  globalThis.__dub = { queued: 0, imported: 0, assets: 0, folders: 0, workflows: [], deps: async () => ({ status: 'ready', missingNodes, missingModels: [] }) }
+  let decoded = 0
   globalThis.window = {
     electronAPI: { trimAudioSegment: async () => ({ success: true, outputPath: 'ref.wav' }) },
     AudioContext: class {
-      async decodeAudioData() { const data = new Float32Array(25344).fill(peak); return { numberOfChannels: 1, getChannelData: () => data } }
+      async decodeAudioData() {
+        const data = new Float32Array(25344).fill(peak)
+        const duration = durations ? durations[Math.min(decoded, durations.length - 1)] : undefined
+        decoded += 1
+        return { numberOfChannels: 1, getChannelData: () => data, duration }
+      }
       async close() {}
     },
   }
@@ -77,7 +86,7 @@ test('a silent Qwen3 TTS take stops the dub with the Shared Runtime hint, nothin
     assert.match(error.message, /Shared Runtime/)
     return true
   })
-  assert.equal(state.queued, 1, 'stops after the first silent line')
+  assert.equal(state.queued, 3, 'line 1 is tried three times, then the dub stops')
   assert.equal(state.imported, 0, 'the silent take is not imported')
   assert.equal(state.folders, 0, 'no empty Dub folder')
 })
@@ -96,4 +105,34 @@ test('a setup error points to Workflow Setup and leaves no empty Dub folder', as
   await assert.rejects(runDubbing(job), /Open Workflow Setup and use Install missing on Text to Speech \(Qwen3 TTS\)/)
   assert.equal(state.queued, 0)
   assert.equal(state.folders, 0)
+})
+
+test('a runaway take is not imported, the line is spoken again with another seed, and takes are capped', async () => {
+  // Line 1: 46 s of babble, then a good 1.2 s take; line 2: good.
+  const state = setup({ peak: 0.4, durations: [46.1, 1.2, 1.4] })
+  const result = await runDubbing(job)
+  assert.equal(result.status, 'ready')
+  assert.equal(state.queued, 3)
+  assert.equal(state.imported, 2, 'only the two good takes are imported')
+  assert.deepEqual(result.failedLines, [])
+  const engine = (w) => Object.values(w).find((node) => node.class_type === 'Qwen3TTSEngineNode').inputs
+  const text = (w) => Object.values(w).find((node) => node.class_type === 'UnifiedTTSTextNode').inputs
+  assert.notEqual(text(state.workflows[0]).seed, text(state.workflows[1]).seed, 'the retry uses another seed')
+  for (const workflow of state.workflows) {
+    assert.ok(engine(workflow).max_new_tokens < 200, `max_new_tokens ${engine(workflow).max_new_tokens} is capped near the line length, not 2048`)
+    assert.ok(engine(workflow).temperature < 0.9)
+  }
+})
+
+test('a line that keeps babbling is flagged in the review; the other lines are kept', async () => {
+  const state = setup({ peak: 0.4, durations: [1.2, 82.8, 82.8, 82.8] })
+  const result = await runDubbing(job)
+  assert.equal(result.status, 'ready')
+  assert.equal(state.queued, 4)
+  assert.equal(result.trackPlan.clips.length, 1, '1 of 2 lines is ready, not 2 of 2')
+  assert.equal(result.failedLines.length, 1)
+  assert.equal(result.failedLines[0].problem, 'runaway')
+  const warning = result.trackPlan.warnings.find((item) => item.lineIndex === 1)
+  assert.equal(warning.kind, 'failed')
+  assert.match(warning.message, /Not dubbed/)
 })

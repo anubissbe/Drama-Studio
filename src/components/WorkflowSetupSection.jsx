@@ -33,6 +33,8 @@ import { WORKFLOW_SETUP_STARTER_KITS, getWorkflowSetupGalleryMeta } from '../con
 import { pickInstalledRoot } from '../utils/comfySetupGateFlow.mjs'
 import { setSessionComfyRootPath } from '../utils/workflowModelChoices.mjs'
 import { folderOfPath, pickAlignmentRoot, sameFolder, skippedInstallMessage } from '../utils/comfyRootAlignment.mjs'
+import { buildWorkflowRepairPlan, installProblemSummary, listRepairableNodePacks } from '../utils/workflowSetupRepair.mjs'
+import { getNodeInstallInfo } from '../config/workflowInstallCatalog'
 import { checkLocalComfyConnection, getLocalComfyConnectionSync } from '../services/localComfyConnection'
 import {
   WORKFLOW_SETUP_SECTION_ID,
@@ -228,10 +230,12 @@ function WorkflowSetupExpandedBody({
   onCopySetup,
   onOpenComfy,
   onInstallWorkflow,
+  onRepairWorkflow,
   onConfigureApiKey,
   onChooseFolder,
 }) {
   const canInstallWorkflow = result.hasActionableInstalls && rootValidation.isValid && !installing
+  const repairPacks = result.hasActionableInstalls ? [] : listRepairableNodePacks(result, getNodeInstallInfo)
   const longDescription = galleryMeta?.longDescription || galleryMeta?.description || ''
   const badgeList = Array.isArray(galleryMeta?.badges) ? galleryMeta.badges : []
 
@@ -434,6 +438,22 @@ function WorkflowSetupExpandedBody({
             Choose your ComfyUI folder
           </button>
         ))}
+        {repairPacks.length > 0 && rootValidation.isValid && (
+          <button
+            type="button"
+            onClick={() => { void onRepairWorkflow?.(result) }}
+            disabled={installing}
+            title={`Runs the install script of ${repairPacks.map((pack) => pack.displayName).join(', ')} again (for example TTS-Audio-Suite's Shared Runtime). Use it when the nodes are there but the workflow returns silence or fails.`}
+            className={`inline-flex items-center gap-1 rounded px-3 py-1.5 text-xs font-medium transition-colors ${
+              installing
+                ? 'border border-sf-dark-600 bg-sf-dark-800 text-sf-text-muted cursor-not-allowed'
+                : 'border border-sf-dark-600 text-sf-text-secondary hover:text-sf-text-primary hover:border-sf-dark-500'
+            }`}
+          >
+            {installing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Wrench className="w-3 h-3" />}
+            Repair {repairPacks.map((pack) => pack.displayName).join(', ')}
+          </button>
+        )}
       </div>
     </div>
   )
@@ -940,10 +960,13 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
         },
       })
 
-      if (!result?.success) {
+      // A pack that did install still needs the restart, even when another
+      // step failed: report only what failed and keep the restart offer.
+      const installProblems = installProblemSummary(result)
+      if (!result?.success && !result?.restartRecommended) {
         setShowInstallOverlay(false)
         setInstalling(false)
-        setStatusMessage(result?.error || 'Workflow setup install failed.')
+        setStatusMessage(result?.error || installProblems || 'Workflow setup install failed.')
         return
       }
 
@@ -1008,13 +1031,17 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
         ...prev,
         stage: 'install',
         status: 'needs-restart',
-        message: customSuccessMessage || 'Install complete. Restart ComfyUI to load the new nodes.',
+        message: installProblems
+          ? `Installed, but ${installProblems} Restart ComfyUI to load the new nodes.`
+          : customSuccessMessage || 'Install complete. Restart ComfyUI to load the new nodes.',
         currentLabel: successLabel || 'Workflow setup ready',
         taskPercent: 100,
         overallPercent: 100,
         completedTasks: prev.totalTasks || prev.completedTasks,
       }))
-      setStatusMessage('Install complete. Restart ComfyUI when you\u2019re ready — additional installs will queue up too.')
+      setStatusMessage(installProblems
+        ? `Installed with a problem: ${installProblems} Restart ComfyUI when you\u2019re ready.`
+        : 'Install complete. Restart ComfyUI when you\u2019re ready — additional installs will queue up too.')
       // Keep `installing` true so the Install buttons stay disabled until the
       // user either restarts or dismisses. The overlay stays visible with
       // actionable buttons rendered below.
@@ -1035,14 +1062,14 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
     const canStart = Boolean(snapshot
       && (snapshot.state === 'idle' || snapshot.state === 'stopped' || snapshot.state === 'crashed')
       && snapshot.launcherScript)
+    // A ComfyUI Drama Studio did not start restarts through ComfyUI-Manager.
     const isExternal = snapshot?.state === 'external'
+    const restarts = ownsRunning || isExternal
 
-    if (!ownsRunning && !canStart) {
+    if (!restarts && !canStart) {
       setShowInstallOverlay(false)
       setInstalling(false)
-      setStatusMessage(isExternal
-        ? 'Restart ComfyUI in the window where you started it, then run Re-check. Tip: start ComfyUI from the header chip next time for one-click restarts.'
-        : 'No launcher configured — open Settings → ComfyUI Launcher to pick your run_nvidia_gpu.bat, or restart ComfyUI manually.')
+      setStatusMessage('No launcher configured — open Settings → ComfyUI Launcher to pick your run_nvidia_gpu.bat, or restart ComfyUI manually.')
       return
     }
 
@@ -1050,18 +1077,18 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
       ...prev,
       stage: 'restart',
       status: 'restarting',
-      message: ownsRunning
+      message: restarts
         ? 'Restarting ComfyUI so the new nodes load.'
         : 'Starting ComfyUI so the new nodes load.',
-      currentLabel: ownsRunning ? 'Restarting ComfyUI' : 'Starting ComfyUI',
+      currentLabel: restarts ? 'Restarting ComfyUI' : 'Starting ComfyUI',
       taskPercent: null,
     }))
 
-    const actionResult = ownsRunning ? await restartComfyLauncher() : await startComfyLauncher()
+    const actionResult = restarts ? await restartComfyLauncher() : await startComfyLauncher()
     if (actionResult?.success === false) {
       setShowInstallOverlay(false)
       setInstalling(false)
-      setStatusMessage(`Failed to ${ownsRunning ? 'restart' : 'start'} ComfyUI: ${actionResult?.error || 'unknown error.'}`)
+      setStatusMessage(`Failed to ${restarts ? 'restart' : 'start'} ComfyUI: ${actionResult?.error || 'unknown error.'}`)
       return
     }
 
@@ -1069,13 +1096,13 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
     setShowInstallOverlay(false)
     setInstalling(false)
 
-    if (wait.timedOut || wait.state?.state !== 'running') {
+    if (wait.timedOut || !['running', 'external'].includes(wait.state?.state)) {
       setStatusMessage('ComfyUI did not come back within 3 minutes. Check the launcher chip for logs, then Re-check when it is ready.')
       return
     }
 
     setPendingRestart(null)
-    setStatusMessage(ownsRunning
+    setStatusMessage(restarts
       ? 'ComfyUI restarted — dependencies refreshed.'
       : 'ComfyUI started — dependencies refreshed.')
     await handleScanAll()
@@ -1119,6 +1146,16 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
       emptyMessage: `${result.workflowLabel} does not have any curated installs available.`,
     })
   }, [runInstallPlan, workflowResults])
+
+  const handleRepairWorkflow = useCallback(async (result) => {
+    await runInstallPlan({
+      plan: buildWorkflowRepairPlan(result, getNodeInstallInfo),
+      startMessage: `Repairing ${result.workflowLabel}...`,
+      successLabel: `${result.workflowLabel} repaired`,
+      successStatusMessage: () => `${result.workflowLabel} repaired. Restart ComfyUI, then try again.`,
+      emptyMessage: `${result.workflowLabel} has nothing to repair.`,
+    })
+  }, [runInstallPlan])
 
   const handleSelectVisibleInstallable = useCallback(() => {
     if (visibleActionableWorkflowIds.length === 0) {
@@ -1172,8 +1209,8 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
     && (launcherState.state === 'idle' || launcherState.state === 'stopped' || launcherState.state === 'crashed')
     && launcherState.launcherScript)
   const launcherIsExternal = launcherState?.state === 'external'
-  const canRestartViaLauncher = launcherOwnsLive || launcherCanStart
-  const restartCtaLabel = launcherOwnsLive
+  const canRestartViaLauncher = launcherOwnsLive || launcherCanStart || launcherIsExternal
+  const restartCtaLabel = launcherOwnsLive || launcherIsExternal
     ? 'Restart ComfyUI now'
     : launcherCanStart
       ? 'Start ComfyUI now'
@@ -1284,7 +1321,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
                 )}
                 {isInstallNeedsRestartState && launcherIsExternal && (
                   <div className="mt-3 rounded-sm border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-[11.5px] text-sky-100">
-                    ComfyUI is running outside Drama Studio — restart it in that window, or stop it and let Drama Studio manage the next launch (the header chip has Start/Stop/Restart).
+                    ComfyUI is running outside Drama Studio. Restart asks its ComfyUI-Manager to restart it; without ComfyUI-Manager, restart it in the window where you started it.
                   </div>
                 )}
               </div>
@@ -1398,7 +1435,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
             </div>
             <div className="mt-0.5 text-amber-100/80">
               {launcherIsExternal
-                ? 'ComfyUI is running outside Drama Studio — restart it in that window, or stop it and let Drama Studio manage the next launch.'
+                ? 'ComfyUI is running outside Drama Studio. Restart asks its ComfyUI-Manager to restart it; without ComfyUI-Manager, restart it in that window.'
                 : canRestartViaLauncher
                   ? 'Install more node packs if you\u2019d like, then restart once to apply them all.'
                   : 'No launcher configured. Open Settings → ComfyUI Launcher to set one, or restart manually.'}
@@ -1827,6 +1864,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
                           onCopySetup={handleCopySetupText}
                           onOpenComfy={handleOpenWorkflowInComfy}
                           onInstallWorkflow={handleInstallWorkflow}
+                          onRepairWorkflow={handleRepairWorkflow}
                           onConfigureApiKey={() => setApiKeyDialogOpen(true)}
                           onChooseFolder={() => { void handleChooseRoot() }}
                         />
@@ -1927,6 +1965,7 @@ const WorkflowSetupSection = memo(function WorkflowSetupSection() {
                       onCopySetup={handleCopySetupText}
                       onOpenComfy={handleOpenWorkflowInComfy}
                       onInstallWorkflow={handleInstallWorkflow}
+                      onRepairWorkflow={handleRepairWorkflow}
                       onConfigureApiKey={() => setApiKeyDialogOpen(true)}
                       onChooseFolder={() => { void handleChooseRoot() }}
                     />

@@ -17,7 +17,7 @@
  */
 
 import { buildDubTrackPlan, listInstrumentalSources, planInstrumentalClips } from '../utils/dubbingPlan.mjs'
-import { silentTakeMessage } from '../utils/spokenTake.mjs'
+import { failedTakeMessage, silentTakeMessage } from '../utils/spokenTake.mjs'
 
 export class DubbingCanceledError extends Error {
   constructor() {
@@ -26,6 +26,10 @@ export class DubbingCanceledError extends Error {
     this.canceled = true
   }
 }
+
+// A take that comes back silent, nearly empty or running on far past its line
+// is generated again (with another seed) up to this many times in all.
+export const DUB_TAKE_ATTEMPTS = 3
 
 export const DUB_ENGINES = Object.freeze({
   qwen3: { id: 'qwen3', label: 'Qwen3 TTS', runtime: 'local', paid: false },
@@ -51,7 +55,9 @@ export function dubbingSpendsCredits({ voices = {}, lipSyncClipIds = [] } = {}) 
  * @param {(feature: string) => boolean} deps.ensureComfy
  * @param {(engines: string[], options: { instrumental: boolean, lipSync: boolean }) => Promise<void>} deps.checkSetup
  * @param {(args) => Promise<{ referenceAudio, referenceText }>} deps.prepareReference
- * @param {(args) => Promise<{ takeId, durationSeconds, silent? }>} deps.speakLine  silent: true when the engine returned silence
+ * @param {(args) => Promise<{ takeId, durationSeconds, problem? }>} deps.speakLine  problem: 'silent' | 'too-short' |
+ *   'runaway' when the take failed (it is then not imported); `attempt` counts retries from 0
+ * @param {(takeIds: string[]) => void} [deps.discardTakes]  removes takes of a run that stopped
  * @param {(args) => Promise<{ takeId }>} deps.extractInstrumental
  * @param {(args) => Promise<{ clipId, assetId, sourceInSeconds }>} deps.lipSyncShot
  */
@@ -88,52 +94,87 @@ export async function runDubbingJob(job = {}, deps = {}, { signal, onProgress = 
     check()
   }
 
-  // Speak every line in order.
+  // Speak every line in order. Takes imported by a run that then stops are
+  // removed again, so a rerun does not leave duplicates in the Dub folder.
   const takes = []
-  const order = lines.map((line, index) => ({ line, index })).sort((a, b) => a.line.start - b.line.start)
-  for (const [position, { line, index }] of order.entries()) {
-    check()
-    onProgress({ step: 'speak', done: position, total: order.length, message: `Speaking line ${position + 1} of ${order.length}…` })
-    const speakerId = speakerOf.get(index) || speakers[0].id
-    const voice = voiceFor(speakerId)
-    const take = await deps.speakLine({ line, lineIndex: index, voice, reference: references.get(speakerId) || null, language: job.language, signal })
-    check()
-    // A silent take means the TTS engine failed inside ComfyUI (which still
-    // reports success). Stop: dubbing the rest would fail the same way.
-    if (take?.silent === true) throw new Error(silentTakeMessage({ engine: voice.engine, lineNumber: index + 1 }))
-    takes.push({ lineIndex: index, takeId: take.takeId, durationSeconds: take.durationSeconds })
+  const failedLines = []
+  const importedIds = []
+  const discard = () => {
+    const ids = importedIds.splice(0)
+    if (ids.length) { try { deps.discardTakes?.(ids) } catch { /* the error that stopped the run matters more */ } }
   }
-  onProgress({ step: 'speak', done: order.length, total: order.length, message: 'All lines spoken.' })
-
-  // Background without the voices, once per source.
-  const instrumentalByAssetId = {}
-  if (background === 'instrumental') {
-    const sources = listInstrumentalSources(job.originalClips || [])
-    for (const [position, source] of sources.entries()) {
+  let trackPlan
+  let instrumentalClips
+  try {
+    const order = lines.map((line, index) => ({ line, index })).sort((a, b) => a.line.start - b.line.start)
+    for (const [position, { line, index }] of order.entries()) {
       check()
-      onProgress({ step: 'background', message: `Separating the background ${position + 1} of ${sources.length}…` })
-      const result = await deps.extractInstrumental({ assetId: source.assetId, signal })
-      instrumentalByAssetId[source.assetId] = result.takeId
+      onProgress({ step: 'speak', done: position, total: order.length, message: `Speaking line ${position + 1} of ${order.length}…` })
+      const speakerId = speakerOf.get(index) || speakers[0].id
+      const voice = voiceFor(speakerId)
+      let take = null
+      let problem = null
+      let attempts = 0
+      while (attempts < DUB_TAKE_ATTEMPTS) {
+        if (attempts > 0) onProgress({ step: 'speak', done: position, total: order.length, message: `Line ${position + 1} did not come out right; speaking it again (try ${attempts + 1} of ${DUB_TAKE_ATTEMPTS})…` })
+        take = await deps.speakLine({ line, lineIndex: index, voice, reference: references.get(speakerId) || null, language: job.language, attempt: attempts, signal })
+        attempts += 1
+        if (take?.takeId) importedIds.push(take.takeId)
+        check()
+        problem = take?.problem || (take?.silent === true ? 'silent' : null)
+        if (!problem) break
+      }
+      if (problem) {
+        // Silence on every try before any line was spoken: the engine itself
+        // fails (TTS-Audio-Suite's Shared Runtime missing), so stop.
+        if (problem === 'silent' && takes.length === 0) {
+          throw new Error(silentTakeMessage({ engine: voice.engine, lineNumber: index + 1, engineWorked: false }))
+        }
+        failedLines.push({ lineIndex: index, problem, attempts, message: failedTakeMessage(problem, { attempts, durationSeconds: take?.durationSeconds }) })
+        continue
+      }
+      takes.push({ lineIndex: index, takeId: take.takeId, durationSeconds: take.durationSeconds })
     }
-  }
+    if (!takes.length) {
+      throw new Error(`No line could be dubbed. ${failedLines[0]?.message || ''}`.trim())
+    }
+    onProgress({ step: 'speak', done: order.length, total: order.length, message: failedLines.length ? `${takes.length} of ${order.length} lines spoken.` : 'All lines spoken.' })
 
-  const trackPlan = buildDubTrackPlan({ cues: lines, takes, languageLabel: job.language?.label })
-  const instrumentalClips = planInstrumentalClips({ originalClips: job.originalClips || [], instrumentalByAssetId })
+    // Background without the voices, once per source.
+    const instrumentalByAssetId = {}
+    if (background === 'instrumental') {
+      const sources = listInstrumentalSources(job.originalClips || [])
+      for (const [position, source] of sources.entries()) {
+        check()
+        onProgress({ step: 'background', message: `Separating the background ${position + 1} of ${sources.length}…` })
+        const result = await deps.extractInstrumental({ assetId: source.assetId, signal })
+        if (result?.takeId) importedIds.push(result.takeId)
+        instrumentalByAssetId[source.assetId] = result.takeId
+      }
+    }
+
+    trackPlan = buildDubTrackPlan({ cues: lines, takes, languageLabel: job.language?.label, failedLines })
+    instrumentalClips = planInstrumentalClips({ originalClips: job.originalClips || [], instrumentalByAssetId })
+  } catch (error) {
+    discard()
+    throw error
+  }
 
   // Lip-sync each chosen shot to its part of the dub.
   const lipSyncs = []
   const lipSyncErrors = []
+  const checkOrDiscard = () => { try { check() } catch (error) { discard(); throw error } }
   for (const [position, clipId] of lipSyncClipIds.entries()) {
-    check()
+    checkOrDiscard()
     onProgress({ step: 'lipsync', done: position, total: lipSyncClipIds.length, message: `Lip-syncing shot ${position + 1} of ${lipSyncClipIds.length} (sync.so)…` })
     try {
       lipSyncs.push(await deps.lipSyncShot({ clipId, dubClips: trackPlan.clips, signal }))
     } catch (error) {
-      if (error instanceof DubbingCanceledError) throw error
+      if (error instanceof DubbingCanceledError) { discard(); throw error }
       lipSyncErrors.push({ clipId, message: error?.message || 'Lip-sync failed.' })
     }
   }
-  check()
+  checkOrDiscard()
   onProgress({ step: 'done', message: 'The dub is ready to review.' })
-  return { status: 'ready', takes, trackPlan, instrumentalClips, lipSyncs, lipSyncErrors, background, language: job.language }
+  return { status: 'ready', takes, failedLines, trackPlan, instrumentalClips, lipSyncs, lipSyncErrors, background, language: job.language }
 }

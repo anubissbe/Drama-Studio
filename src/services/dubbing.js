@@ -39,7 +39,7 @@ import {
   qwenLanguageFor,
 } from '../utils/dubbingPlan.mjs'
 import { DubbingCanceledError, runDubbingJob } from './dubbingRun.mjs'
-import { audioBufferPeak, isSilentTake } from '../utils/spokenTake.mjs'
+import { audioBufferPeak, takeMaxNewTokens, takeProblem } from '../utils/spokenTake.mjs'
 import { requestTimelineTrackReveal } from '../utils/timelineTrackReveal.mjs'
 
 export { DubbingCanceledError }
@@ -129,20 +129,26 @@ function dubFolderId(languageLabel) {
   return (existing || store.addFolder({ name })).id
 }
 
+// Dubbing samples a little cooler than the engine default (0.9): fewer takes
+// that wander off into repeated words.
+const DUB_QWEN3_TEMPERATURE = 0.75
+
 /**
- * Loudest sample of a downloaded take, or null when it cannot be decoded here
- * (then the take is kept; only a decoded, silent take stops the dub).
+ * Loudest sample and length of a downloaded take, or nulls when it cannot be
+ * decoded here (then the take is kept; only a decoded bad take is retried).
  */
-async function measureTakePeak(file) {
+async function measureTake(file) {
   const Ctor = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)
-  if (!Ctor || typeof file?.arrayBuffer !== 'function') return null
+  if (!Ctor || typeof file?.arrayBuffer !== 'function') return { peak: null, durationSeconds: null }
   const context = new Ctor()
   try {
-    return audioBufferPeak(await context.decodeAudioData(await file.arrayBuffer()))
+    const buffer = await context.decodeAudioData(await file.arrayBuffer())
+    const duration = Number(buffer?.duration)
+    return { peak: audioBufferPeak(buffer), durationSeconds: Number.isFinite(duration) && duration > 0 ? duration : null }
   } catch {
-    return null
+    return { peak: null, durationSeconds: null }
   } finally {
-    try { await context.close?.() } catch { /* the peak does not depend on teardown */ }
+    try { await context.close?.() } catch { /* the measurement does not depend on teardown */ }
   }
 }
 
@@ -222,12 +228,15 @@ export function createDubbingDeps({ languageLabel, allowCloudSpend = false, onSt
       return { referenceAudio, referenceText: reference.text || '' }
     },
 
-    async speakLine({ line, lineIndex, voice, reference, language, signal }) {
+    async speakLine({ line, lineIndex, voice, reference, language, attempt = 0, signal }) {
       const prefix = `audio/drama_studio_dub_${safeToken(language?.code, 'dub')}_${String(lineIndex + 1).padStart(4, '0')}`
+      // Another seed on a retry (the TTS node also caches by seed).
+      const takeSeed = 1 + ((seed - 1 + attempt * 7919) % 2147483646)
+      const slotSeconds = Math.max(0, (Number(line.end) || 0) - (Number(line.start) || 0))
       let workflow
       if (voice.engine === 'elevenlabs') {
         workflow = modifyElevenLabsTextToSpeechWorkflow(await loadBundledWorkflow(ELEVENLABS_TTS_WORKFLOW_ID), {
-          text: line.text, voice: voice.voice, seed, filenamePrefix: prefix,
+          text: line.text, voice: voice.voice, seed: takeSeed, filenamePrefix: prefix,
         })
       } else {
         const built = buildQwen3TtsVoiceWorkflow(await loadBundledWorkflow(QWEN3_TTS_WORKFLOW_ID), {
@@ -237,8 +246,11 @@ export function createDubbingDeps({ languageLabel, allowCloudSpend = false, onSt
           referenceAudio: reference?.referenceAudio,
           referenceText: reference?.referenceText,
           language: qwenLanguageFor(language || {}),
-          seed,
+          seed: takeSeed,
           filenamePrefix: prefix,
+          // A take may not run for the engine's full 2048 frames (164 s).
+          maxNewTokens: takeMaxNewTokens({ text: line.text, slotSeconds }),
+          temperature: DUB_QWEN3_TEMPERATURE,
         })
         let schema = null
         try { schema = await comfyui.getObjectInfo(QWEN3_TTS_ENGINE_CLASS_TYPE) } catch { /* send both input names */ }
@@ -246,14 +258,29 @@ export function createDubbingDeps({ languageLabel, allowCloudSpend = false, onSt
       }
       const output = await queueAndWaitForAudio(workflow, { signal, label: `Line ${lineIndex + 1}` })
       const file = await comfyui.downloadVideo(output.filename, output.subfolder, output.type)
-      // TTS engines that fail inside ComfyUI can still "succeed" with silence.
-      if (isSilentTake(await measureTakePeak(file)) === true) return { takeId: null, silent: true }
+      // TTS engines that fail inside ComfyUI can still "succeed" with silence,
+      // and Qwen3 TTS sometimes babbles far past the line: such a take is not
+      // imported, the run tries the line again.
+      const measured = await measureTake(file)
+      const problem = takeProblem({ ...measured, text: line.text, slotSeconds })
+      if (problem) return { takeId: null, problem, silent: problem === 'silent', durationSeconds: measured.durationSeconds }
       const asset = await importTake(projectHandle, file, {
         name: `Dub ${String(lineIndex + 1).padStart(3, '0')} · ${line.text.slice(0, 40)}`,
         folderId: folderId(),
         dubbing: { kind: 'line', language: language?.code || null, lineIndex, text: line.text, engine: voice.engine },
       })
       return { takeId: asset.id, durationSeconds: Number(asset.duration) }
+    },
+
+    // Takes of a run that stopped: out of the project again, and the Dub
+    // folder too when this run made it and nothing else is in it.
+    discardTakes(takeIds = []) {
+      const store = useAssetsStore.getState()
+      for (const id of takeIds) store.removeAsset?.(id)
+      if (folder && !(useAssetsStore.getState().assets || []).some((asset) => asset.folderId === folder)) {
+        try { useAssetsStore.getState().removeFolder?.(folder) } catch { /* an empty folder is harmless */ }
+        folder = null
+      }
     },
 
     async extractInstrumental({ assetId, signal }) {

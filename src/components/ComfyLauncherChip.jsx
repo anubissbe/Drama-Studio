@@ -243,7 +243,8 @@ function ComfyLauncherChip() {
   const canControlMacApp = isMacPlatform && launcherMode === 'mac-app' && state.ownership === 'app'
   const canStart = (state.state === 'idle' || state.state === 'stopped' || state.state === 'crashed' || state.state === 'unknown') && hasLauncherTarget
   const canStop = state.state === 'running' && (state.ownership === 'ours' || canControlMacApp)
-  const canRestart = state.state === 'running' && (state.ownership === 'ours' || canControlMacApp)
+  // An external ComfyUI (no pid) can still restart through ComfyUI-Manager.
+  const canRestart = (state.state === 'running' && (state.ownership === 'ours' || canControlMacApp)) || state.state === 'external'
 
   if (!available) return null
 

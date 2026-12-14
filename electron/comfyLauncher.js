@@ -189,6 +189,7 @@ const MANAGER_REBOOT_ROUTES = Object.freeze([
 ])
 
 function requestManagerReboot(httpBase, method, routePath, timeoutMs = 4000) {
+  const body = '{}'
   return new Promise((resolve) => {
     const parsed = parseHttpBase(httpBase)
     const req = http.request(
@@ -198,7 +199,11 @@ function requestManagerReboot(httpBase, method, routePath, timeoutMs = 4000) {
         path: routePath,
         method,
         timeout: timeoutMs,
-        headers: { 'User-Agent': 'Drama Studio-Launcher/1.0', 'Content-Length': 0 },
+        // Manager V4.6+ answers a POST without a JSON content type with
+        // HTTP 400 ("Invalid Content-Type for this endpoint").
+        headers: method === 'POST'
+          ? { 'User-Agent': 'Drama Studio-Launcher/1.0', 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }
+          : { 'User-Agent': 'Drama Studio-Launcher/1.0', 'Content-Length': 0 },
       },
       (res) => {
         res.resume()
@@ -208,7 +213,7 @@ function requestManagerReboot(httpBase, method, routePath, timeoutMs = 4000) {
     req.on('timeout', () => req.destroy(new Error('timeout')))
     // The server may drop the connection while it goes down for the reboot.
     req.on('error', (error) => resolve({ ok: false, status: 0, dropped: /socket hang up|ECONNRESET/i.test(error?.message || '') }))
-    req.end()
+    req.end(method === 'POST' ? body : undefined)
   })
 }
 
@@ -1681,6 +1686,12 @@ class ComfyLauncher extends EventEmitter {
     if (!this._child && !this._pid) {
       return { success: false, error: 'No ComfyUI process is currently owned by Drama Studio.' }
     }
+    if (!this._child && !this._pidIsAlive(this._pid)) {
+      // ComfyUI restarted outside the app: never report a gone pid as stopped.
+      const gonePid = this._pid
+      await this.refreshExternal()
+      return { success: false, error: `ComfyUI pid ${gonePid} had already exited. ${this._pid ? `ComfyUI now runs as pid ${this._pid}; try Stop again.` : 'Drama Studio cannot stop the ComfyUI that runs now.'}` }
+    }
     this._setState('stopping', { statusMessage: 'Stopping ComfyUI…' })
     this._appendLog('system', 'Stop requested by user.')
 
@@ -1774,11 +1785,9 @@ class ComfyLauncher extends EventEmitter {
       await sleep(600)
       return this.start()
     }
+    // No pid to stop: ComfyUI-Manager restarts it in place.
     if (this._state === 'external') {
-      return {
-        success: false,
-        error: 'ComfyUI is externally managed. Pass 2 will add a soft restart via ComfyUI-Manager for this case.',
-      }
+      return this._softRestartViaManager()
     }
 
     if (this._child || (this._pid && this._ownership === 'ours')) {
@@ -1794,6 +1803,14 @@ class ComfyLauncher extends EventEmitter {
   }
 
   async refreshExternal() {
+    // An adopted ComfyUI that restarted outside the app (ComfyUI-Manager,
+    // Comfy Desktop) has a new pid: drop the gone one and adopt the new one.
+    if (this._ownership === 'ours' && !this._child && this._pid && this._state === 'running' && !this._pidIsAlive(this._pid)) {
+      this._appendLog('system', `ComfyUI pid ${this._pid} is gone; looking for the ComfyUI that serves the port now.`)
+      this._pid = null
+      this._ownership = 'none'
+      void this._clearStateFile('adopted pid is gone')
+    }
     if (this._ownership === 'ours') return
     const config = safeCloneConfig(this._getConfig?.())
     if (config.launcherMode === 'mac-app') {

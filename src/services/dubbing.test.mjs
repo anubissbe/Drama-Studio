@@ -139,3 +139,66 @@ test('the lip-sync dialogue mix: silent bed first, each line trimmed, retimed an
   assert.equal(validateDubMixRequest({ totalSeconds: 5, parts: [{ inputPath: 'a', sourceSeconds: 1, tempo: 9 }] }).ok, false)
   assert.equal(validateDubMixRequest({ totalSeconds: 0, parts: [{ inputPath: 'a', sourceSeconds: 1 }] }).ok, false)
 })
+
+// ---------------------------------------------------------------- bad takes (E2E round 2)
+
+function takeDeps(script) {
+  // script: lineText -> array of take results per attempt
+  const calls = []
+  const discarded = []
+  const deps = fakeDeps()
+  deps.speakLine = async ({ line, lineIndex, attempt }) => {
+    calls.push(`${line.text}#${attempt}`)
+    const results = script[line.text] || [{}]
+    const result = results[Math.min(attempt, results.length - 1)]
+    return { takeId: result.problem ? null : `take-${lineIndex}-${attempt}`, durationSeconds: result.durationSeconds ?? 2, problem: result.problem }
+  }
+  deps.discardTakes = (ids) => discarded.push(...ids)
+  return { deps, calls, discarded }
+}
+
+test('a one-word line that comes back silent once is spoken again, and the dub goes on', async () => {
+  const { deps, calls } = takeDeps({ Dos: [{ problem: 'silent' }, {}] })
+  const result = await runDubbingJob(baseJob, deps)
+  assert.equal(result.status, 'ready')
+  assert.deepEqual(calls, ['Uno#0', 'Dos#0', 'Dos#1'])
+  assert.equal(result.trackPlan.clips.length, 2)
+})
+
+test('silence after earlier lines were spoken flags that line and never blames the install', async () => {
+  const { deps } = takeDeps({ Dos: [{ problem: 'silent' }] })
+  const result = await runDubbingJob(baseJob, deps)
+  assert.equal(result.status, 'ready')
+  assert.equal(result.trackPlan.clips.length, 1)
+  assert.deepEqual(result.failedLines.map((item) => [item.lineIndex, item.problem, item.attempts]), [[0, 'silent', 3]])
+  const warning = result.trackPlan.warnings.find((item) => item.kind === 'failed')
+  assert.doesNotMatch(warning.message, /Shared Runtime|reinstall|Workflow Setup/)
+})
+
+test('silence on every try of the first line stops with the repair hint and keeps nothing', async () => {
+  const { deps, calls } = takeDeps({ Uno: [{ problem: 'silent' }] })
+  await assert.rejects(runDubbingJob(baseJob, deps), (error) => {
+    assert.match(error.message, /Shared Runtime/)
+    assert.match(error.message, /Repair TTS-Audio-Suite/)
+    return true
+  })
+  assert.deepEqual(calls, ['Uno#0', 'Uno#1', 'Uno#2'])
+})
+
+test('takes of a run that stops (cancel or error) are discarded, so a rerun leaves no duplicates', async () => {
+  const controller = new AbortController()
+  const { deps, discarded } = takeDeps({})
+  const speak = deps.speakLine
+  deps.speakLine = async (args) => {
+    const take = await speak(args)
+    if (args.line.text === 'Dos') controller.abort()
+    return take
+  }
+  await assert.rejects(runDubbingJob(baseJob, deps, { signal: controller.signal }), (error) => error instanceof DubbingCanceledError)
+  assert.deepEqual(discarded.sort(), ['take-0-0', 'take-1-0'])
+
+  const failing = takeDeps({})
+  failing.deps.extractInstrumental = async () => { throw new Error('separation failed') }
+  await assert.rejects(runDubbingJob({ ...baseJob, background: 'instrumental', originalClips: [{ id: 'd1', assetId: 'cam', startTime: 0, duration: 10 }] }, failing.deps), /separation failed/)
+  assert.equal(failing.discarded.length, 2)
+})

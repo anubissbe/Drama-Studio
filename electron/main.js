@@ -1239,7 +1239,7 @@ function emitProcessLines(prefix, buffer, level = 'info') {
   }
 }
 
-function runCommandStreaming({ command, args = [], cwd = undefined, label = 'Command' }) {
+function runCommandStreaming({ command, args = [], cwd = undefined, env = undefined, label = 'Command' }) {
   return new Promise((resolve, reject) => {
     let stdout = ''
     let stderr = ''
@@ -1251,7 +1251,7 @@ function runCommandStreaming({ command, args = [], cwd = undefined, label = 'Com
 
     let child = null
     try {
-      child = spawn(command, args, { cwd, windowsHide: true })
+      child = spawn(command, args, { cwd, env, windowsHide: true })
     } catch (error) {
       reject(error)
       return
@@ -1284,12 +1284,37 @@ function runCommandStreaming({ command, args = [], cwd = undefined, label = 'Com
   })
 }
 
+/**
+ * ComfyUI's source folder (main.py, folder_paths.py) for an install root.
+ * Comfy Desktop keeps its code apart from the base folder that holds
+ * custom_nodes and models; the running server's argv names it.
+ */
+async function resolveComfySourceRootFor(validation) {
+  const { resolveComfyRootAt, probeComfyServer, DEFAULT_PORTS } = require('./comfyAutoDetect.cjs')
+  const direct = await resolveComfyRootAt(validation?.normalizedPath)
+  if (direct) return direct
+  const ports = new Set()
+  try {
+    const port = Number(new URL(cachedHttpBase || '').port)
+    if (port) ports.add(port)
+  } catch { /* fall back to the usual ports */ }
+  for (const port of DEFAULT_PORTS) ports.add(port)
+  for (const port of ports) {
+    const server = await probeComfyServer(port).catch(() => null)
+    const root = server?.rootFromArgv ? await resolveComfyRootAt(server.rootFromArgv) : ''
+    if (root) return root
+  }
+  return ''
+}
+
 async function installNodePackTask(task, validation, progressMeta = {}) {
   const label = task?.displayName || task?.id || 'Custom node pack'
   const targetDir = path.join(validation.customNodesPath, task.installDirName)
   const currentTaskIndex = Number(progressMeta.currentTaskIndex) || 0
   const totalTasks = Number(progressMeta.totalTasks) || 0
   const completedTasks = Number(progressMeta.completedTasks) || 0
+  const repair = task?.repair === true
+  const warnings = []
 
   emitWorkflowSetupProgress({
     stage: 'node-pack',
@@ -1306,7 +1331,10 @@ async function installNodePackTask(task, validation, progressMeta = {}) {
 
   await fs.mkdir(validation.customNodesPath, { recursive: true })
 
-  if (await isDirectoryPath(targetDir)) {
+  if (repair) {
+    // Repair: run the pack's install script again, no clone or update.
+    if (!(await isDirectoryPath(targetDir))) throw new Error(`${label} is not in ${validation.customNodesPath}. Use Install missing instead.`)
+  } else if (await isDirectoryPath(targetDir)) {
     if (await isDirectoryPath(path.join(targetDir, '.git'))) {
       await runCommandStreaming({
         command: 'git',
@@ -1344,15 +1372,28 @@ async function installNodePackTask(task, validation, progressMeta = {}) {
     })
   }
 
+  const hasInstallScript = Boolean(task.installScript) && await pathExists(path.join(targetDir, String(task.installScript)))
+  if (repair && !hasInstallScript) throw new Error(`${label} has no install script to run.`)
   const pythonSteps = planNodePackPythonSteps({
     task,
     targetDir,
     python: validation.python,
     hasRequirements: await pathExists(path.join(targetDir, 'requirements.txt')),
-    hasInstallScript: Boolean(task.installScript) && await pathExists(path.join(targetDir, String(task.installScript))),
+    hasInstallScript,
+    comfyRoot: validation.normalizedPath,
+    comfySourceRoot: hasInstallScript ? await resolveComfySourceRootFor(validation) : '',
   })
   for (const step of pythonSteps) {
-    await runCommandStreaming(step)
+    try {
+      await runCommandStreaming(step)
+    } catch (error) {
+      if (!step.optional || repair) throw error
+      // The pack itself is installed; report only the step that failed.
+      const lastLine = String(error?.message || '').trim().split(/\r?\n/).filter(Boolean).pop() || 'failed'
+      const message = `${step.label} failed: ${lastLine}`
+      warnings.push(message)
+      emitWorkflowSetupProgress({ stage: 'node-pack', status: 'active', level: 'warning', taskType: 'node-pack', currentLabel: label, message })
+    }
   }
 
   emitWorkflowSetupProgress({
@@ -1366,7 +1407,7 @@ async function installNodePackTask(task, validation, progressMeta = {}) {
     completedTasks: completedTasks + 1,
     taskPercent: 100,
     overallPercent: getWorkflowSetupOverallPercent({ completedTasks: completedTasks + 1, totalTasks }),
-    message: `${label}: ready in ${targetDir}`,
+    message: repair ? `${label}: repaired in ${targetDir}` : `${label}: ready in ${targetDir}`,
   })
 
   return {
@@ -1374,6 +1415,8 @@ async function installNodePackTask(task, validation, progressMeta = {}) {
     displayName: label,
     targetDir,
     skipped: false,
+    repaired: repair,
+    warnings,
   }
 }
 
@@ -6019,13 +6062,15 @@ ipcMain.handle('workflowSetup:install', async (event, payload = {}) => {
   emitWorkflowSetupProgress({
     stage: 'install',
     status: 'finished',
-    level: errors.length === 0 ? 'success' : 'warning',
+    level: errors.length === 0 && !nodePackResults.some((entry) => entry?.warnings?.length) ? 'success' : 'warning',
     totalTasks,
     completedTasks: totalTasks,
     overallPercent: 100,
-    message: errors.length === 0
-      ? 'Workflow setup install finished.'
-      : 'Workflow setup install finished with errors.',
+    message: errors.length > 0
+      ? 'Workflow setup install finished with errors.'
+      : nodePackResults.some((entry) => entry?.warnings?.length)
+        ? 'Workflow setup install finished; one step needs attention (see above).'
+        : 'Workflow setup install finished.',
   })
 
   return {
@@ -6040,6 +6085,8 @@ ipcMain.handle('workflowSetup:install', async (event, payload = {}) => {
       .filter((entry) => entry?.skipped)
       .map((entry) => ({ filename: entry.filename, targetPath: entry.targetPath })),
     errors,
+    // Steps that failed after the pack itself was installed (install.py).
+    warnings: nodePackResults.flatMap((entry) => entry?.warnings || []),
     restartRecommended: nodePackResults.some((entry) => !entry?.skipped),
   }
 })

@@ -233,16 +233,24 @@ export function dubTrackName(languageLabel) {
  * @param {Array} options.cues   from buildDubCues
  * @param {Array} options.takes  [{ lineIndex (position in cues), takeId, durationSeconds }]
  * @param {string} options.languageLabel
- * @returns {{ trackName, clips: Array, warnings: Array<{ lineIndex, text, message }>, skipped: number }}
+ * @param {Array<{ lineIndex, message }>} [options.failedLines]  lines with no usable take
+ * @returns {{ trackName, clips: Array, warnings: Array<{ lineIndex, text, message, kind? }>, skipped: number }}
  */
-export function buildDubTrackPlan({ cues = [], takes = [], languageLabel = '' } = {}) {
+export function buildDubTrackPlan({ cues = [], takes = [], languageLabel = '', failedLines = [] } = {}) {
   const byLine = new Map(takes.map((take) => [take.lineIndex, take]))
+  const failedByLine = new Map((failedLines || []).map((failure) => [failure.lineIndex, failure]))
   const clips = []
   const warnings = []
   let skipped = 0
   cues.forEach((cue, index) => {
     const take = byLine.get(index)
-    if (!take) { skipped += 1; return }
+    if (!take) {
+      skipped += 1
+      // A line whose takes all failed is named in the review, not dropped silently.
+      const failure = failedByLine.get(index)
+      if (failure) warnings.push({ lineIndex: index, text: cue.text, message: failure.message, kind: 'failed' })
+      return
+    }
     const fit = fitDubCueToSlot(cue, take.durationSeconds)
     if (!fit.ok) {
       skipped += 1
@@ -308,7 +316,11 @@ export function pickSpeakerReference({ cues = [], cueIndexes = [], dialogueClips
     const flush = () => {
       if (!run.length) return
       const start = run[0].start
-      const end = Math.min(run[run.length - 1].end, start + DUB_REFERENCE_MAX_SECONDS)
+      // The clone transcript must say exactly what the audio says (a
+      // mismatch makes Qwen3-TTS babble): the window ends with the last whole
+      // line that fits, never in the middle of one.
+      const whole = run.filter((cue) => cue.end <= start + DUB_REFERENCE_MAX_SECONDS + EPS)
+      const end = whole.length ? whole[whole.length - 1].end : start + DUB_REFERENCE_MAX_SECONDS
       const seconds = end - start
       if (!best || seconds > best.durationSeconds) {
         best = {
@@ -317,7 +329,9 @@ export function pickSpeakerReference({ cues = [], cueIndexes = [], dialogueClips
           assetId: clip.assetId,
           startSeconds: round(sourceTimeAt(clip, start), 4),
           durationSeconds: round(seconds, 4),
-          text: run.filter((cue) => cue.start < end).map((cue) => cue.sourceText || cue.text).join(' ').trim(),
+          // One line longer than the window: no transcript, so the engine
+          // clones from the voice alone (x-vector mode).
+          text: whole.map((cue) => cue.sourceText || cue.text).join(' ').trim(),
         }
       }
       run = []

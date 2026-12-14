@@ -7,6 +7,7 @@
 
 import { mixTimelineAudioToWav } from './timelineAudioMix'
 import {
+  clampCuesToDuration,
   groupWordsIntoCues,
   repairSmearedWordTimings,
   snapWordsToAudibleSpans,
@@ -117,7 +118,8 @@ export async function removeLocalCaptionModel(modelId) {
 }
 
 function buildTranscriptionResult({ words, language, audioDuration, modelId, source }) {
-  const cues = groupWordsIntoCues(words)
+  // Captions never run past the end of the audio they transcribe.
+  const cues = clampCuesToDuration(groupWordsIntoCues(words), audioDuration)
   if (cues.length === 0) {
     throw new Error('No speech was detected in the audio.')
   }
@@ -210,7 +212,8 @@ async function runLocalTranscription({
     const words = repairSmearedWordTimings(
       moveWordsOutOfSilences(
         snapWordsToAudibleSpans(normalizedWords, audibleSpans),
-        Array.isArray(result.silences) ? result.silences : null
+        Array.isArray(result.silences) ? result.silences : null,
+        { audioDuration }
       )
     )
     return buildTranscriptionResult({

@@ -6,6 +6,13 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Fixed: Dub This Video no longer keeps runaway takes. A Qwen3 TTS take that babbles far past its line, comes back silent or nearly empty is spoken again with another seed (up to three tries), each take is capped near its line length instead of the engine's 164 s, and a line that still fails is named in the review ("10 of 11 lines are ready") instead of being cut onto the Dub track.
+- Fixed: the cloned voice sample's transcript now matches its audio. The sample ends with the last whole caption line instead of mid-line, which made the voice clone babble.
+- Fixed: one random silent line no longer stops the whole dub with a "Shared Runtime is not installed" message once earlier lines were spoken. Takes from a dub that stops or is canceled are removed from the Dub folder, so a rerun leaves no duplicates.
+- Fixed: local captions no longer put the last line after the end of the media. Words the caption engine placed in the final silence are laid out before it, so "Thanks for watching." shows while it is spoken and the captions clip ends with the video.
+- Added: Workflow Setup has **Repair TTS-Audio-Suite** on Text to Speech (Qwen3 TTS) and the other cards that use it. It runs the pack's install script again, which sets up the Shared Runtime for installs made before Drama Studio ran it. The silent-dub message points there.
+- Fixed: installing TTS-Audio-Suite from Workflow Setup runs its install.py with ComfyUI's own folder on the Python path, as ComfyUI-Manager does. A step that fails after the pack is installed is reported on its own and the restart is still offered.
+- Fixed: Restart for a ComfyUI that Drama Studio did not start (Comfy Desktop) works with ComfyUI-Manager 4.6, which refused the restart request without a JSON content type. The header chip also picks up ComfyUI's new process after a restart outside the app, instead of showing a gone pid and uptime.
 - Fixed: local captions keep the last word of a sentence before a pause. Whisper sometimes moved it past the silence, so a cue showed "video." while "Thanks for watching" was spoken and the next sentence split into single-word cues.
 - Fixed: **Remove fillers and silences** takes every cut filler out of the caption text too. A short "uh," was cut from the audio but stayed in the caption.
 - Fixed: a file dropped at the very start of a track (0 s, under the playhead) now lands on that track as a clip. Before, it was only imported into the bin, with a new copy on every try.

@@ -190,6 +190,26 @@ test('a clone reference is the longest run of the speaker’s lines inside one d
   assert.equal(pickSpeakerReference({ cues: lines, cueIndexes: [2], dialogueClips: [clips[1]] }).ok, false)
 })
 
+test('the clone transcript names only the lines the reference audio really contains', () => {
+  // E2E round 2: a line cut in half by the 15 s window was still in the
+  // transcript, so the voice sample did not match its text and Qwen3-TTS babbled.
+  const talk = [
+    { start: 1, end: 5, text: 'a', sourceText: 'Okay, we are back.' },
+    { start: 5.5, end: 11, text: 'b', sourceText: 'This part comes right after a long pause.' },
+    { start: 11.5, end: 17, text: 'c', sourceText: 'At the end we will export the finished video.' },
+  ]
+  const camera = { id: 'cam', type: 'audio', trackId: 'a1', startTime: 0, duration: 30, trimStart: 0, assetId: 'vid' }
+  const ref = pickSpeakerReference({ cues: talk, cueIndexes: [0, 1, 2], dialogueClips: [camera] })
+  assert.equal(ref.ok, true)
+  assert.equal(ref.startSeconds, 1)
+  assert.equal(ref.durationSeconds, 10, 'ends with the last whole line, not mid-line at 15 s')
+  assert.equal(ref.text, 'Okay, we are back. This part comes right after a long pause.')
+  // A single line longer than the window: no transcript (voice-only cloning).
+  const long = pickSpeakerReference({ cues: [{ start: 0, end: 18, text: 'x', sourceText: 'One very long line' }], cueIndexes: [0], dialogueClips: [camera] })
+  assert.equal(long.durationSeconds, 15)
+  assert.equal(long.text, '')
+})
+
 test('the original dialogue is ducked under the dub, or switched off — never deleted', () => {
   const dubClips = [{ startTime: 2, duration: 2 }, { startTime: 4.5, duration: 2.5 }]
   const ducked = planOriginalAudioUpdates({ originalClips: [clips[1]], tracks, dubClips, mode: 'duck' })

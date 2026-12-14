@@ -317,6 +317,26 @@ export function separateOverlappingCues(cues, { minDuration = 0.2 } = {}) {
   return ordered
 }
 
+/**
+ * No cue may run past the end of the media it captions (a minimum cue length
+ * or a lagging word can push the last one past it). Cues that would start at
+ * the end are pulled inside it with the minimum length.
+ */
+export function clampCuesToDuration(cues, duration, { minDuration = 0.2 } = {}) {
+  const end = Number(duration)
+  const list = Array.isArray(cues) ? cues.map((cue) => ({ ...cue })) : []
+  if (!Number.isFinite(end) || end <= 0) return list
+  const round = (value) => Math.round(value * 100) / 100
+  // Backwards: each cue ends by the next one's (possibly moved) start.
+  for (let index = list.length - 1; index >= 0; index -= 1) {
+    const cue = list[index]
+    const limit = index < list.length - 1 ? Math.min(end, list[index + 1].start) : end
+    if (cue.end > limit) cue.end = round(limit)
+    if (cue.end - cue.start < minDuration) cue.start = round(Math.max(0, cue.end - minDuration))
+  }
+  return list.filter((cue) => cue.end > cue.start)
+}
+
 const SENTENCE_END = /[.!?…]["')\]]?$/
 const DEFAULT_MIN_SILENCE_SECONDS = 0.45
 const DEFAULT_MIN_RELAID_WORD_SECONDS = 0.12
@@ -384,6 +404,41 @@ function carrySentenceEndBeforeGap(source, beforeIndex, beforeRawEnd, gap, nextG
   relayWords(source, sentenceEnd + 1, followEnd, gap.end, windowEnd, minRelaidWordSeconds)
 }
 
+const TRAILING_SILENCE_SLACK_SECONDS = 0.1
+const MIN_PULLED_WORD_SECONDS = 0.25
+
+// Whisper's lag across a pause can push the last words past the final
+// silence, or past the end of the audio ("Thanks for watching." 28.49-29.25
+// in a 27.9 s clip). Moving them after that silence (the rule for inner
+// silences) puts captions after the media. Lay them out before it instead,
+// together with the words before them back to the previous silence when they
+// need the room. Returns the silences the regular pass still handles (the
+// trailing one is left out: nothing can be moved after it).
+function pullLaggedWordsBeforeEnd(source, gaps, audioEnd, minRelaidWordSeconds) {
+  const last = gaps[gaps.length - 1]
+  const trailing = last && last.end >= audioEnd - TRAILING_SILENCE_SLACK_SECONDS ? last : null
+  const tailStart = trailing ? trailing.start : audioEnd
+  const inner = trailing ? gaps.slice(0, -1) : gaps
+  const first = source.findIndex((w) => w.start >= tailStart - 0.001)
+  if (first === -1) {
+    // Only a word that runs on past the end: end it there.
+    for (const w of source) if (w.end > tailStart && w.start < tailStart) w.end = round2(tailStart)
+    return inner
+  }
+  const previousGap = [...inner].reverse().find((gap) => gap.end <= tailStart)
+  const floor = previousGap ? previousGap.end : 0
+  const lastIndex = source.length - 1
+  let from = first
+  while (
+    from > 0
+    && tailStart - source[from].start < (lastIndex - from + 1) * MIN_PULLED_WORD_SECONDS
+    && source[from - 1].start >= floor - 0.001
+  ) from -= 1
+  const windowStart = Math.min(source[from].start, tailStart - (lastIndex - from + 1) * Math.max(0.05, minRelaidWordSeconds / 2))
+  relayWords(source, from, lastIndex, Math.max(floor, windowStart), tailStart)
+  return inner
+}
+
 /**
  * Move words out of silences measured in the audio itself.
  *
@@ -404,6 +459,9 @@ function carrySentenceEndBeforeGap(source, beforeIndex, beforeRawEnd, gap, nextG
  *   "video." 27.65-28.02, "Thanks" 28.02). A pause inside a sentence with no
  *   pause at all between two sentences is the wrong way round, so those
  *   words move before the silence and the next sentence starts at its end.
+ * - Nothing is spoken in the silence that runs to the end of the audio
+ *   (audioDuration known): words whisper put there or past the end are laid
+ *   out before it.
  * No silences (browser build, detection failed) means no change.
  *
  * @param {Array<{start:number,end:number,text:string}>} words
@@ -415,6 +473,7 @@ export function moveWordsOutOfSilences(words, silences, {
   minSilenceSeconds = DEFAULT_MIN_SILENCE_SECONDS,
   minRelaidWordSeconds = DEFAULT_MIN_RELAID_WORD_SECONDS,
   relaidSeconds = DEFAULT_RELAID_SECONDS,
+  audioDuration = null,
 } = {}) {
   const source = (Array.isArray(words) ? words : [])
     .filter((w) => w && Number.isFinite(Number(w.start)) && Number.isFinite(Number(w.end)))
@@ -422,10 +481,17 @@ export function moveWordsOutOfSilences(words, silences, {
     .sort((a, b) => a.start - b.start)
   if (source.length === 0) return source
 
-  const gaps = (Array.isArray(silences) ? silences : [])
+  const allGaps = (Array.isArray(silences) ? silences : [])
     .map((s) => ({ start: Number(s?.start), end: Number(s?.end) }))
     .filter((s) => Number.isFinite(s.start) && Number.isFinite(s.end) && s.end - s.start >= minSilenceSeconds)
     .sort((a, b) => a.start - b.start)
+
+  // The silence that runs to the end of the audio has nothing after it:
+  // words whisper placed in it (or past the end) were spoken before it.
+  const audioEnd = Number(audioDuration)
+  const gaps = Number.isFinite(audioEnd) && audioEnd > 0
+    ? pullLaggedWordsBeforeEnd(source, allGaps, audioEnd, minRelaidWordSeconds)
+    : allGaps
 
   for (let g = 0; g < gaps.length; g += 1) {
     const gap = gaps[g]

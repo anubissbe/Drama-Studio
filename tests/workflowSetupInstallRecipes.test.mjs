@@ -94,3 +94,65 @@ test('a model whose loader node is missing is listed as missing when it is absen
     delete globalThis.window
   }
 })
+
+// E2E round 2: install.py ran with the pack folder as cwd and no ComfyUI on
+// the path, so TTS-Audio-Suite's install.py ended in "No module named
+// 'folder_paths'" after it had set up the Shared Runtime, and the whole
+// install was reported as failed with no restart.
+test('install.py runs with ComfyUI on PYTHONPATH and COMFYUI_PATH, and a failure there is not fatal', () => {
+  const pack = catalog.getNodeInstallInfo('Qwen3TTSEngineNode')
+  const steps = planNodePackPythonSteps({
+    task: pack, targetDir: 'C:/Comfy/custom_nodes/TTS-Audio-Suite', python: { command: 'python' },
+    hasRequirements: true, hasInstallScript: true,
+    comfyRoot: 'C:/Users/me/Documents/ComfyUI', comfySourceRoot: 'C:/Program Files/ComfyUI/resources/ComfyUI',
+    baseEnv: { PATH: 'C:/Windows', PYTHONPATH: 'C:/extra' }, platform: 'win32',
+  })
+  const script = steps.find((step) => step.label.endsWith('install.py'))
+  assert.equal(script.cwd, 'C:/Comfy/custom_nodes/TTS-Audio-Suite')
+  assert.equal(script.env.COMFYUI_PATH, 'C:/Program Files/ComfyUI/resources/ComfyUI')
+  assert.equal(script.env.PYTHONPATH, 'C:/Program Files/ComfyUI/resources/ComfyUI;C:/extra')
+  assert.equal(script.env.PATH, 'C:/Windows')
+  assert.equal(script.optional, true)
+  assert.equal(steps.find((step) => step.label.endsWith('requirements')).optional, undefined, 'requirements stay a real failure')
+})
+
+test('a repair runs only install.py on the pack that is already there', () => {
+  const pack = { ...catalog.getNodeInstallInfo('Qwen3TTSEngineNode'), repair: true }
+  const steps = planNodePackPythonSteps({ task: pack, targetDir: '/c/TTS-Audio-Suite', python: { command: 'python' }, hasRequirements: true, hasInstallScript: true, comfySourceRoot: '/comfy', platform: 'linux', baseEnv: {} })
+  assert.equal(steps.length, 1)
+  assert.match(steps[0].label, /install\.py$/)
+  assert.equal(steps[0].env.PYTHONPATH, '/comfy')
+})
+
+const repair = await bundle("export * from './src/utils/workflowSetupRepair.mjs'")
+
+// E2E round 2: an older TTS-Audio-Suite without the Shared Runtime showed
+// "All set" with no way to run install.py again from the app.
+test('Workflow Setup offers Repair for an installed TTS-Audio-Suite, and the plan repairs only that pack', () => {
+  const pack = catalog.getWorkflowDependencyPack('qwen3-tts')
+  const ready = { workflowId: 'qwen3-tts', workflowLabel: 'Text to Speech (Qwen3 TTS)', hasPack: true, pack, missingNodes: [], missingModels: [] }
+  const packs = repair.listRepairableNodePacks(ready, catalog.getNodeInstallInfo)
+  assert.deepEqual(packs.map((entry) => entry.id), ['tts-audio-suite'])
+  const plan = repair.buildWorkflowRepairPlan(ready, catalog.getNodeInstallInfo)
+  assert.equal(plan.hasActionableTasks, true)
+  assert.equal(plan.nodePacks[0].repair, true)
+  assert.equal(plan.nodePacks[0].installScript, 'install.py')
+  assert.deepEqual(plan.models, [])
+  // Packs without an install script (Mel-Band RoFormer) have nothing to repair.
+  const vocal = { workflowId: 'vocal-extract-melband', hasPack: true, pack: catalog.getWorkflowDependencyPack('vocal-extract-melband'), missingNodes: [] }
+  assert.deepEqual(repair.listRepairableNodePacks(vocal, catalog.getNodeInstallInfo), [])
+  // A missing node is an install, not a repair.
+  assert.deepEqual(repair.listRepairableNodePacks({ ...ready, missingNodes: pack.requiredNodes.map((node) => ({ classType: node.classType })) }, catalog.getNodeInstallInfo), [])
+})
+
+test('an install with one failed step names only that step', () => {
+  const summary = repair.installProblemSummary({
+    success: true,
+    errors: [],
+    warnings: ["TTS-Audio-Suite install.py failed: [X] Installation failed: No module named 'folder_paths'"],
+  })
+  assert.match(summary, /install\.py failed: \[X\] Installation failed: No module named 'folder_paths'\.$/)
+  assert.equal(repair.installProblemSummary({ success: true, errors: [], warnings: [] }), null)
+  const long = repair.installProblemSummary({ errors: ['pip log line 1\npip log line 2\nERROR: could not build wheel'] })
+  assert.equal(long, 'ERROR: could not build wheel.')
+})
