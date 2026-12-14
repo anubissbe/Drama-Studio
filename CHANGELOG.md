@@ -6,6 +6,7 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Fixed: Dub This Video no longer stops on a one-word caption line with a ComfyUI validation error. Each Qwen3 TTS take now asks for at least the engine's minimum length.
 - Fixed: Dub This Video no longer keeps runaway takes. A Qwen3 TTS take that babbles far past its line, comes back silent or nearly empty is spoken again with another seed (up to three tries), each take is capped near its line length instead of the engine's 164 s, and a line that still fails is named in the review ("10 of 11 lines are ready") instead of being cut onto the Dub track.
 - Fixed: the cloned voice sample's transcript now matches its audio. The sample ends with the last whole caption line instead of mid-line, which made the voice clone babble.
 - Fixed: one random silent line no longer stops the whole dub with a "Shared Runtime is not installed" message once earlier lines were spoken. Takes from a dub that stops or is canceled are removed from the Dub folder, so a rerun leaves no duplicates.

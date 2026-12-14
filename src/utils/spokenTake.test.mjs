@@ -37,3 +37,11 @@ test('the silence message blames the install only when no line was spoken yet', 
   const after = silentTakeMessage({ lineNumber: 3, engineWorked: true })
   assert.doesNotMatch(after, /Shared Runtime|not installed|reinstall/)
 })
+
+test('one-word lines still get the Qwen3 engine minimum of 64 new tokens', async () => {
+  const { takeMaxNewTokens, QWEN3_TTS_MIN_NEW_TOKENS } = await import('./spokenTake.mjs')
+  assert.equal(QWEN3_TTS_MIN_NEW_TOKENS, 64)
+  for (const text of ['Yes.', 'No', 'Hi!', 'Okay']) {
+    assert.ok(takeMaxNewTokens({ text, slotSeconds: 0.4 }) >= 64, `${text} gets at least 64`)
+  }
+})

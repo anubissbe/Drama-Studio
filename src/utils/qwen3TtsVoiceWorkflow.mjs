@@ -224,7 +224,7 @@ export function buildQwen3TtsVoiceWorkflow(workflow, options = {}) {
     // Optional sampling limits (dubbing caps each take near its line length,
     // so a runaway generation cannot run for the engine's full 2048 frames).
     const maxNewTokens = Math.round(Number(options.maxNewTokens))
-    if (Number.isFinite(maxNewTokens) && maxNewTokens > 0) inputs.max_new_tokens = Math.min(4096, Math.max(16, maxNewTokens))
+    if (Number.isFinite(maxNewTokens) && maxNewTokens > 0) inputs.max_new_tokens = Math.min(4096, Math.max(64, maxNewTokens)) // Qwen3TTSEngineNode minimum is 64
     const temperature = Number(options.temperature)
     if (Number.isFinite(temperature) && temperature > 0) inputs.temperature = Math.min(2, temperature)
   }

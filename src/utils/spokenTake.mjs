@@ -60,8 +60,13 @@ export function minTakeSeconds({ text = '' } = {}) {
  * max_new_tokens for one line: a quarter above maxTakeSeconds, so a runaway
  * take stops early yet is still long enough to be recognised as one.
  */
+// Qwen3TTSEngineNode rejects max_new_tokens below 64, which stopped every dub
+// that had a one-word line.
+export const QWEN3_TTS_MIN_NEW_TOKENS = 64
+
 export function takeMaxNewTokens({ text = '', slotSeconds = 0 } = {}) {
-  return Math.min(2048, Math.ceil(maxTakeSeconds({ text, slotSeconds }) * 1.25 * QWEN3_TTS_FRAMES_PER_SECOND))
+  const frames = Math.ceil(maxTakeSeconds({ text, slotSeconds }) * 1.25 * QWEN3_TTS_FRAMES_PER_SECOND)
+  return Math.min(2048, Math.max(QWEN3_TTS_MIN_NEW_TOKENS, frames))
 }
 
 /**
