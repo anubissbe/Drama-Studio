@@ -2,17 +2,20 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-778ijZJFVcJQGHGR/7i3meyHSfMYHo/Wc9w6lkhC3f4='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: file: comfystudio: http: https:; media-src 'self' data: blob: file: comfystudio: http: https:; connect-src 'self' data: blob: file: comfystudio: http: https: ws: wss:; frame-src 'self' http://127.0.0.1:* http://localhost:* https://www.youtube-nocookie.com https://www.youtube.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Drama Studio™</title>
     <meta name="theme-color" content="#16140f" />
     <link rel="icon" type="image/png" href="brand/drama-studio-mark-64.png" />
+    <script type="module" crossorigin src="./assets/index-B3T3ICwl.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-9C0vUP4u.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-BpY4OIx8.css">
   </head>
   <body>
     <script>
       // Apply persisted theme before first paint to prevent flash
       ;(function(){try{var t=localStorage.getItem('comfystudio-theme');if(t&&t!=='high-contrast'&&t!=='velorn'&&t!=='drama-studio')document.documentElement.setAttribute('data-theme',t)}catch(e){}})()
     </script>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <div id="root"></div>
   </body>
 </html>
