@@ -6,6 +6,8 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- New: the six adult scenarios (Woman Solo, Solo Squirt, POV Close-Up, Missionary, Cowgirl, Doggy Style) are starters in Director › Short Film › step 1, in place of the single "Intimate drama" card. Each fills the premise with its scene and the direction with tone, look, sound, a six-shot ladder and continuity, so a scenario can run through the whole film pipeline instead of one short chain.
+
 ## [0.7.1] - 2026-12-15
 
 ### Adult scene flow and a local, unmoderated route

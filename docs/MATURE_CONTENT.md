@@ -158,3 +158,14 @@ Two things to know before switching:
 - The opening still is built by the local Qwen Image Edit graph, so the Qwen
   models have to be installed as well. Without them the segment has no start
   picture and the card says so.
+
+### Scenario starters in Short Film
+
+Director › Short Film › step 1 offers the six scenarios (Woman Solo, Solo
+Squirt, POV Close-Up, Missionary, Cowgirl, Doggy Style) next to the clean
+templates while mature content is on. A starter fills the premise with its
+scene and the direction with tone, look, sound, a six-shot ladder and
+continuity, so the same scenario can run through the whole film pipeline when a
+single chain is not long enough. The last line stays open for your own
+direction; runtime, aspect ratio and resolution are yours.
+
