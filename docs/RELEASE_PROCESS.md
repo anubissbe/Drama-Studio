@@ -16,7 +16,7 @@ Future AI agents should also read `docs/AI_RELEASE_HANDOFF.md` before release wo
 
 ## Normal Release
 
-Drama Studio Companion shares the app's version. `scripts/bump-version.cjs`
+Studio X Companion shares the app's version. `scripts/bump-version.cjs`
 writes it into `extensions/companion` too, and the release workflow's first
 step (`scripts/check-version-sync.cjs --tag …`) stops a release whose app,
 Companion and tag versions differ. After the release, upload the new
@@ -61,9 +61,9 @@ The workflow uploads only the user-facing desktop downloads:
 
 It also uploads the auto-update files: `latest.yml` and the installer's `.blockmap` (Windows) and `latest-linux.yml` (Linux AppImage). Installed copies only see **published** releases, so publishing the draft is what ships the update to everyone; check the draft before you publish it. Mac auto-update would also need a `zip` target and `latest-mac.yml`; until then the Mac app only shows a "new version" notice.
 
-## One-click release (Release Drama Studio.bat)
+## One-click release (Release Studio X.bat)
 
-Double-click **Release Drama Studio.bat** in the repository root. A window shows the version on `main`, the next version (patch, minor or major), the Unreleased notes from `CHANGELOG.md` and any open pull requests that are not included. Nothing happens until you click **Build and release** and confirm. It then:
+Double-click **Release Studio X.bat** in the repository root. A window shows the version on `main`, the next version (patch, minor or major), the Unreleased notes from `CHANGELOG.md` and any open pull requests that are not included. Nothing happens until you click **Build and release** and confirm. It then:
 
 1. bumps the version on `release/vX.Y.Z` in a temporary worktree made from `origin/main` (your checkout is not touched),
 2. opens a pull request, waits for the required checks and merges it (admin merge, because `main` requires a pull request),
@@ -110,3 +110,4 @@ git tag -d v0.1.11-ci-test
 - Do not commit secrets, certificates, `.p12` files, passwords, or API keys.
 - Do not invent a different Mac release flow unless the user asks for it.
 - For release work, prefer the GitHub Actions workflow over manual local packaging.
+

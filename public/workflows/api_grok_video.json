@@ -1,7 +1,7 @@
 {
   "1": {
     "inputs": {
-      "model": "grok-imagine-video-beta",
+      "model": "grok-imagine-video",
       "prompt": "Cinematic dolly in on a white sci-fi mech suit against a dark background. The detailed helmet armor mechanically unfolds and retracts, revealing a human face inside. High resolution, intricate mechanical movements, photorealistic.",
       "resolution": "720p",
       "aspect_ratio": "auto",

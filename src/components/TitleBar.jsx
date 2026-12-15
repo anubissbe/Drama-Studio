@@ -101,15 +101,15 @@ function TitleBar({
       {/* Left - logo, then the app mode tabs. It gives way (clipped, never
           drawn under the right-hand buttons) when the window is narrow. */}
       <div className="flex h-full min-w-0 items-center overflow-x-clip" data-testid="title-bar-left">
-      <div className="mr-4 flex shrink-0 items-center gap-2" data-tour="app-logo" title="Drama Studio™">
+      <div className="mr-4 flex shrink-0 items-center gap-2" data-tour="app-logo" title="Studio X™">
         <img
           src={`${import.meta.env.BASE_URL}brand/drama-studio-mark-64.png`}
           alt=""
           className="h-6 w-6"
           draggable={false}
         />
-        <span className="whitespace-nowrap font-display text-[13px] font-extrabold tracking-tight text-sf-text-primary" aria-label="Drama Studio">
-          Drama Studio<span className="ml-px align-super text-[7px] font-bold text-sf-text-muted">™</span>
+        <span className="whitespace-nowrap font-display text-[13px] font-extrabold tracking-tight text-sf-text-primary" aria-label="Studio X">
+          Studio X<span className="ml-px align-super text-[7px] font-bold text-sf-text-muted">™</span>
         </span>
       </div>
 

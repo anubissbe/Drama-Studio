@@ -8,7 +8,7 @@
 - `Linux deb`: Debian/Ubuntu package
 - `Workflow Starter Pack` (optional): advanced ComfyUI setup aid for users who want to inspect workflows manually
 
-Ignore the auto-generated source-code archives unless you plan to build Drama Studio from source.
+Ignore the auto-generated source-code archives unless you plan to build Studio X from source.
 
 ## Highlights
 
@@ -18,5 +18,6 @@ Ignore the auto-generated source-code archives unless you plan to build Drama St
 
 ## Notes
 
-- Drama Studio still depends on a separate local ComfyUI installation.
+- Studio X still depends on a separate local ComfyUI installation.
 - Some workflows may require manual node or model setup in ComfyUI.
+

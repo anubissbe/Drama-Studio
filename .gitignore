@@ -71,3 +71,9 @@ extensions/**/.env.*.local
 # Local credentials: never commit
 R2_Read_only_keys.txt
 *_keys.txt
+
+# Scratch files from local e2e runs
+tmp-*.*
+
+# Local keys used by the verification scripts
+.studio-x-config/

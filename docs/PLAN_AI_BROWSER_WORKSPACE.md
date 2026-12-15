@@ -1,4 +1,4 @@
-# Plan: AI sites in the browser as a Drama Studio route (2026-10-17)
+# Plan: AI sites in the browser as a Studio X route (2026-10-17)
 
 Internal planning document. Not user-facing. It builds on
 [PLAN_BROWSER_EXTENSIONS.md](PLAN_BROWSER_EXTENSIONS.md) (modes 1–3) and on
@@ -29,7 +29,7 @@ steps the site adapter already knows.
 | **Generate** | Picks a card such as "Grok Imagine (your browser)", writes the prompt or picks one from the prompt library, adds a reference image, then **Send to Grok** | A browser job is created. The site opens with prompt, reference and aspect filled in. The user presses Generate on the site. The result comes back into the project |
 | **Short Film / Director** | Sets a shot list's "Generate with" to **Your browser › Grok** | Each shot becomes a job, sent one at a time (assisted batch), each stopping on any limit |
 | **Prompt library** | **Open in…** a chat site (already built) | Text-only hand-off |
-| **On the AI site itself** | **Send to Drama Studio** on any generated image or video (Capture) | Imported into the open project with its prompt |
+| **On the AI site itself** | **Send to Studio X** on any generated image or video (Capture) | Imported into the open project with its prompt |
 | **Browser jobs panel** (next to the generation queue) | Watches progress | Each job shows its state and why it stopped, plus Open tab, Retry and Remove |
 | **AI Assistant / agents** | "Make the six shots of scene 2 with Grok" | Previews the jobs (prompts, refs, site); sends them only after **Apply** |
 
@@ -38,7 +38,7 @@ steps the site adapter already knows.
 ```mermaid
 sequenceDiagram
   participant U as User
-  participant DS as Drama Studio (desktop)
+  participant DS as Studio X (desktop)
   participant H as Native host (started by Chrome)
   participant X as Companion (extension)
   participant S as AI site tab (user signed in)
@@ -74,7 +74,7 @@ sequenceDiagram
 
 Rules that stay as in v1:
 - Only paired browsers, only the Companion's extension ID, and only while
-  Drama Studio is open.
+  Studio X is open.
 - Every message is validated on both sides.
 - Tokens are one-time and short-lived. Prompts never go in URLs.
 - Size limits apply on both sides, and checksums are verified before import.
@@ -186,7 +186,7 @@ has a health check.
 - **No real sites in CI:**
   - Adapters are tested against saved fixture pages.
   - End-to-end runs use Chrome for Testing with the unpacked extension, a
-    local fixture site and a packaged Drama Studio test copy.
+    local fixture site and a packaged Studio X test copy.
 - **Live checks** happen at low volume on the owner's own accounts, after each
   adapter change. The health check reports selector drift to the user instead
   of failing silently.
@@ -201,3 +201,4 @@ has a health check.
 2. Rights to ship the Automator-derived code (see the extensions plan §7).
 3. Chrome Web Store publisher account and a fixed extension ID. A fixed ID
    lets the installer register the host without pasting the ID.
+

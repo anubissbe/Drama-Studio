@@ -1,6 +1,6 @@
 # Comfy Cloud (comfy.org) execution
 
-Every generation path in Drama Studio runs on a ComfyUI on this machine
+Every generation path in Studio X runs on a ComfyUI on this machine
 (`127.0.0.1`). Comfy Cloud is the one exception: a workflow can be submitted to
 `cloud.comfy.org`, executed there, and its outputs pulled back into the project.
 
@@ -47,7 +47,7 @@ registry, and then offers **Run in Comfy Cloud** when a key is stored. Without a
 key the same spot explains where to add one.
 
 **Generate › Local (bundled workflows).** The same lane now also serves the
-workflows Drama Studio ships: open one, and **Run in Comfy Cloud** sits under
+workflows Studio X ships: open one, and **Run in Comfy Cloud** sits under
 Queue once a Cloud key is stored. The app reads the bundled API graph
 (`public/workflows/…`), uploads the reference image to Cloud first (Cloud
 validates `LoadImage` values against the files it stored), applies the
@@ -120,3 +120,4 @@ lands where every other generation lands. Progress is pushed over
   encrypted and `Test key` answered **"Comfy Cloud rejected that API key."**
   from `cloud.comfy.org` — the route and auth path work. A successful job has
   not been run here: that needs a real Comfy Cloud key and plan.
+

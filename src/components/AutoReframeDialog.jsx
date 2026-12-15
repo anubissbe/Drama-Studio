@@ -36,7 +36,12 @@ export default function AutoReframeDialog({ clipId, onClose, onDone }) {
   const controllerRef = useRef(null)
   const mountedRef = useRef(true)
 
-  useEffect(() => () => { mountedRef.current = false; controllerRef.current?.abort() }, [])
+  // Also set it back on mount: StrictMode runs the effect, the cleanup and the
+  // effect again in dev, and only clearing it would leave the ref false.
+  useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false; controllerRef.current?.abort() }
+  }, [])
 
   const eligibility = clip ? getAutoReframeEligibility(clip) : { ok: false, reason: 'The clip is no longer on the timeline.' }
 

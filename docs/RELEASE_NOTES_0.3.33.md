@@ -1,6 +1,6 @@
-# Drama Studio v0.3.33
+# Studio X v0.3.33
 
-Drama Studio v0.3.33 makes it easier to inspect motion and work with densely packed keyframes, with slower timeline playback and dedicated keyframe zoom controls.
+Studio X v0.3.33 makes it easier to inspect motion and work with densely packed keyframes, with slower timeline playback and dedicated keyframe zoom controls.
 
 ## New
 
@@ -28,4 +28,5 @@ Drama Studio v0.3.33 makes it easier to inspect motion and work with densely pac
 - `Linux AppImage`: portable Linux build
 - `Linux deb`: Debian/Ubuntu package
 
-Ignore the auto-generated source-code archives unless you plan to build Drama Studio from source.
+Ignore the auto-generated source-code archives unless you plan to build Studio X from source.
+

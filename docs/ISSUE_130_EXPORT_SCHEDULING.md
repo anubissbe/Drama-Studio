@@ -36,3 +36,4 @@ The focused unit/export/media inventory passes 131 tests. The production rendere
 The `Export Scheduling Regression` workflow repeats the unit and native-encode fixture on Windows, Linux, Apple Silicon macOS, and Intel macOS. Check its actual result for the release commit; configuration alone does not prove those platforms passed. Desktop packaging and signing remain the normal release workflow, followed by maintainer review of the draft.
 
 An unrelated stalled GPU readback can still make an export slow even after scheduling is fixed. Use phase timings rather than assuming every slow export has the same cause.
+

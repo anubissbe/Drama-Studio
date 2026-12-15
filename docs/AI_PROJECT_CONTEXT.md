@@ -1,10 +1,10 @@
-# Drama Studio Project Context
+# Studio X Project Context
 
-This document gives a new coding agent enough durable context to work on Drama Studio without relying on a previous chat or one developer machine.
+This document gives a new coding agent enough durable context to work on Studio X without relying on a previous chat or one developer machine.
 
 ## Product
 
-Drama Studio™ is an open-source desktop AI video workstation. It combines a real multi-track editor with guided AI generation, project asset management, captions, effects, export, and a local MCP control layer for agents.
+Studio X™ is an open-source desktop AI video workstation. It combines a real multi-track editor with guided AI generation, project asset management, captions, effects, export, and a local MCP control layer for agents.
 
 The founder's background is VFX and editorial. Product decisions should reflect real production workflows while keeping AI video approachable for people who do not want to operate a node graph.
 
@@ -19,7 +19,7 @@ Core product principles:
 
 ## Technical Shape
 
-Drama Studio is an Electron desktop application with a React renderer.
+Studio X is an Electron desktop application with a React renderer.
 
 - **Electron main process:** `electron/main.js`
   Owns native windows, filesystem IPC, dialogs, FFmpeg processes, export workers, ComfyUI launching, workflow installation, and the local MCP server.
@@ -38,7 +38,7 @@ Electron main and renderer are separate processes. If renderer code needs native
 
 ## Project Data
 
-Each Drama Studio project is a folder with project-owned assets, renders, cache data, autosaves, and a `project.comfystudio` JSON document. The legacy filename is retained for compatibility and should not appear as the product name in user-facing text.
+Each Studio X project is a folder with project-owned assets, renders, cache data, autosaves, and a `project.comfystudio` JSON document. The legacy filename is retained for compatibility and should not appear as the product name in user-facing text.
 
 Important rules:
 
@@ -65,13 +65,13 @@ Do not assume browser preview behavior, FFmpeg output, and packaged Electron beh
 
 ## ComfyUI And Generation
 
-Drama Studio talks to a separately installed local ComfyUI server, normally at `127.0.0.1:8188`. It can launch configured local installations and embeds ComfyUI as an advanced workspace.
+Studio X talks to a separately installed local ComfyUI server, normally at `127.0.0.1:8188`. It can launch configured local installations and embeds ComfyUI as an advanced workspace.
 
 Generation supports:
 
 - Curated built-in local and cloud workflows.
 - Guided creators such as Music Video, UGC, Business Ad, and Short Film.
-- Imported API-format workflows and workflows captured through the Drama Studio Bridge.
+- Imported API-format workflows and workflows captured through the Studio X Bridge.
 - Custom workflow bindings for prompts, media inputs, seeds, dimensions, duration, FPS, and output nodes.
 - Dependency inspection and approved installation of custom nodes/models when metadata is available.
 - CivitAI as the supply side for models, LoRAs, checkpoints, upscalers, motion modules and ready-made ComfyUI
@@ -92,7 +92,7 @@ Add a provider as a new adapter with recorded-fixture tests (`npm run test:provi
 
 ## Agents And MCP
 
-When explicitly enabled with DRAMA_STUDIO_MCP_ENABLED=1 and a private DRAMA_STUDIO_MCP_TOKEN, Drama Studio starts an authenticated loopback MCP server at `http://127.0.0.1:19790/mcp`. The main server is implemented in `electron/mcpServer.js`; renderer-side action handling lives in MCP services and application state.
+When explicitly enabled with DRAMA_STUDIO_MCP_ENABLED=1 and a private DRAMA_STUDIO_MCP_TOKEN, Studio X starts an authenticated loopback MCP server at `http://127.0.0.1:19790/mcp`. The main server is implemented in `electron/mcpServer.js`; renderer-side action handling lives in MCP services and application state.
 
 MCP is a control layer over the same visible project, not a separate project model. Agents can inspect media and timelines, review frames, edit, generate, caption, and export.
 
@@ -143,7 +143,7 @@ Build warnings about existing large chunks and mixed dynamic/static imports are 
 
 ## Git And Releases
 
-- Repository: `https://github.com/anubissbe/Drama-Studio` (public). The project is disconnected from the upstream Drama Studio repository.
+- Repository: `https://github.com/anubissbe/Drama-Studio` (public). The project is disconnected from the upstream Studio X repository.
 - Versions: `major.minor.patch` from 0.1.1, bumped by `scripts/bump-version.cjs` (patch on every local `npm run build`). See `CHANGELOG.md` and `SETUP.md`.
 - License: GPL-3.0-only.
 - Use focused branches and commits. Do not mix generated media, experiments, and release work into feature commits.
@@ -166,3 +166,4 @@ Build warnings about existing large chunks and mixed dynamic/static imports are 
 - Export UI/worker: `src/components/ExportPanel.jsx`, `src/components/ExportWorker.jsx`
 - Electron/native layer: `electron/main.js`, `electron/preload.js`
 - MCP server: `electron/mcpServer.js`
+

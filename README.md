@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="public/brand/drama-studio-mark-256.png" alt="Drama Studio logo" width="96" />
+<img src="public/brand/drama-studio-mark-256.png" alt="Studio X logo" width="96" />
 
-# Drama Studio™
+# Studio X™
 
 **An AI video workstation: a real timeline editor for you, a built-in AI assistant, and 100+ MCP tools for your agents.**
 
-![Version](https://img.shields.io/badge/version-0.6.23-D5FA00?labelColor=27231B)
+![Version](https://img.shields.io/badge/version-0.7.1-D5FA00?labelColor=27231B)
 [![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-687323?labelColor=27231B)](LICENSE)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-444444)
 
@@ -14,15 +14,15 @@ English · [Español](docs/i18n/README.es.md) · [简体中文](docs/i18n/README
 
 </div>
 
-<p align="center"><img src="docs/readme/agent-editing.gif" alt="An AI agent builds a one-minute edit in Drama Studio through MCP: clips, music, titles, grades and dissolves" width="860"></p>
-<p align="center"><i>One request. The agent lays out the shots, adds music, titles and dissolves — live, through Drama Studio's MCP tools, and every step can be undone.</i></p>
+<p align="center"><img src="docs/readme/agent-editing.gif" alt="An AI agent builds a one-minute edit in Studio X through MCP: clips, music, titles, grades and dissolves" width="860"></p>
+<p align="center"><i>One request. The agent lays out the shots, adds music, titles and dissolves — live, through Studio X's MCP tools, and every step can be undone.</i></p>
 
-Drama Studio is a free, open-source (GPL-3.0) desktop video editor and AI video workstation for Windows, macOS and Linux: story planning, generation, assets, timeline editing, captions, sound, effects and export in one project-based app.
+Studio X is a free, open-source (GPL-3.0) desktop video editor and AI video workstation for Windows, macOS and Linux: story planning, generation, assets, timeline editing, captions, sound, effects and export in one project-based app.
 
-Editing, captions, subtitles, export, the AI Assistant and the MCP tools work without ComfyUI. On-device image, video and voice generation runs through a local [ComfyUI](https://github.com/comfyanonymous/ComfyUI); without it you can still make media on AI sites you already pay for, through **Drama Studio Companion**.
+Editing, captions, subtitles, export, the AI Assistant and the MCP tools work without ComfyUI. On-device image, video and voice generation runs through a local [ComfyUI](https://github.com/comfyanonymous/ComfyUI); without it you can still make media on AI sites you already pay for, through **Studio X Companion**.
 
 <p align="center">
-  <img src="docs/readme/editor-timeline.png" alt="Drama Studio editor with project assets, preview, title, grade, picture and music tracks, and the Inspector's color wheels" />
+  <img src="docs/readme/editor-timeline.png" alt="Studio X editor with project assets, preview, title, grade, picture and music tracks, and the Inspector's color wheels" />
 </p>
 
 ## What It Is For
@@ -32,7 +32,7 @@ Editing, captions, subtitles, export, the AI Assistant and the MCP tools work wi
 - Models, LoRAs and ComfyUI workflows from CivitAI, installed where ComfyUI reads them.
 - A real editor underneath: tracks, transitions, effects, captions, proxies and export.
 
-For generation, Drama Studio is not a replacement for ComfyUI. It is the production layer around it: plan the work, send jobs to ComfyUI, collect the outputs, finish the edit.
+For generation, Studio X is not a replacement for ComfyUI. It is the production layer around it: plan the work, send jobs to ComfyUI, collect the outputs, finish the edit.
 
 ## Download
 
@@ -47,7 +47,7 @@ Installed copies update themselves; choose how in **Settings › Updates** (the 
 Built-in local workflows, cloud and partner workflows (Nano Banana 2, GPT Image 2, Seedance, Kling) and your own ComfyUI API graphs, with a Featured / My Workflows / Templates browser, Local and Cloud filters, setup checks for missing nodes and models, and the official ComfyUI template catalog in the embedded **Advanced** editor.
 
 <p align="center">
-  <img src="docs/readme/generate-featured.png" alt="Drama Studio Generate browser with Featured workflows, Local and Cloud filters, and the dependency checker" />
+  <img src="docs/readme/generate-featured.png" alt="Studio X Generate browser with Featured workflows, Local and Cloud filters, and the dependency checker" />
 </p>
 
 ### Create
@@ -90,13 +90,13 @@ Click **Assistant** in the title bar and ask for edits in plain language ("Tight
 
 A local MCP server with 100+ tools at `http://127.0.0.1:19790/mcp` for Codex, Claude Code and Cursor-compatible clients — off by default, loopback-only and token-authenticated ([setup guide](docs/MCP.md#quick-start)). Agents inspect the project, review frames, preview edits, queue approved generation, install ComfyUI dependencies, fetch CivitAI models and workflows, and start exports. Write tools preview first, timeline edits join the undo stack, and filesystem work needs explicit approval.
 
-### Drama Studio Companion
+### Studio X Companion
 
-The Chrome and Edge extension ([Chrome Web Store](https://chromewebstore.google.com/detail/inkjhigflcgkaganbiepogcpcfgndfog)) that fills in AI sites and sends results back with **Send to Drama Studio**. It always carries the same version number as the app; source in [`extensions/companion`](extensions/companion).
+The Chrome and Edge extension ([Chrome Web Store](https://chromewebstore.google.com/detail/inkjhigflcgkaganbiepogcpcfgndfog)) that fills in AI sites and sends results back with **Send to Studio X**. It always carries the same version number as the app; source in [`extensions/companion`](extensions/companion).
 
 ## Custom Workflows
 
-Custom workflows are one of the main reasons Drama Studio exists. Import a starter graph or your own API JSON, keep the Drama Studio endpoint nodes — `DRAMA_STUDIO_INPUT_IMAGE`, `_PROMPT`, `_SEED`, `_WIDTH`, `_HEIGHT`, `_FPS`, `_DURATION`, `_AUDIO`, `_OUTPUT_IMAGE`, `_OUTPUT_VIDEO` — and Drama Studio injects those values; a setting with no endpoint stays under the graph's control. Readable titles work too, and older `COMFYSTUDIO_*` markers are still recognised. Send a graph back with the Drama Studio Bridge or import the JSON by hand.
+Custom workflows are one of the main reasons Studio X exists. Import a starter graph or your own API JSON, keep the Studio X endpoint nodes — `DRAMA_STUDIO_INPUT_IMAGE`, `_PROMPT`, `_SEED`, `_WIDTH`, `_HEIGHT`, `_FPS`, `_DURATION`, `_AUDIO`, `_OUTPUT_IMAGE`, `_OUTPUT_VIDEO` — and Studio X injects those values; a setting with no endpoint stays under the graph's control. Readable titles work too, and older `COMFYSTUDIO_*` markers are still recognised. Send a graph back with the Studio X Bridge or import the JSON by hand.
 
 Packs other creators share (`.zip` or `.dspack`) come in through the Assets panel or **Generate › My Workflows › Import pack…**, after showing you everything inside. Code in a pack is never run.
 
@@ -105,13 +105,13 @@ Packs other creators share (`.zip` or `.dspack`) come in through the Assets pane
 Every adult feature sits behind one opt-in switch, **Settings › Content**, off by
 default with a one-time 18+ confirmation: CivitAI mature results, Idea Pad's AI
 suggestions, the Motion Studio **Adult drama (18+)** recipe, and the 18+ badges on
-local workflows in Generate. Drama Studio never generates adult material by
+local workflows in Generate. Studio X never generates adult material by
 itself; generation stays in ComfyUI with your own models. Details in
 [docs/MATURE_CONTENT.md](docs/MATURE_CONTENT.md).
 
 ## Requirements
 
-- **Operating system:** Windows 10 or 11 (x64), macOS 13 Ventura or newer (Intel or Apple Silicon), or Linux x64. Drama Studio runs on Electron 44, which no longer supports macOS 12 or older, 32-bit Windows or 32-bit ARM Linux.
+- **Operating system:** Windows 10 or 11 (x64), macOS 13 Ventura or newer (Intel or Apple Silicon), or Linux x64. Studio X runs on Electron 44, which no longer supports macOS 12 or older, 32-bit Windows or 32-bit ARM Linux.
 - **Editing, captions, export, the Assistant, MCP:** no ComfyUI and no account needed. Allow disk space for assets, cache and exports.
 - **Generation:** a separately installed local ComfyUI on the same machine with compatible hardware, models and custom nodes; heavy video workflows may want 24 GB+ VRAM, and partner-node workflows need Comfy.org credentials.
 - **Optional:** free keys for the stock sources, an ElevenLabs key for cloud voices, a cloud or local LLM for the Assistant, and Chrome or Edge for the Companion.
@@ -140,6 +140,6 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Every change goes through a pull 
 
 ## License
 
-Drama Studio is free software under the **GNU General Public License v3.0 only** (`GPL-3.0-only`). The full text is in [LICENSE](LICENSE), and copyright and attribution notices are in [NOTICE](NOTICE).
+Studio X is free software under the **GNU General Public License v3.0 only** (`GPL-3.0-only`). The full text is in [LICENSE](LICENSE), and copyright and attribution notices are in [NOTICE](NOTICE).
 
-Drama Studio is a fork of Velorn (formerly ComfyStudio), Copyright (C) 2026 Velorn contributors, which is also licensed under GPL-3.0. Its copyright notices are retained as the license requires, and code that first appeared in its earlier MIT-licensed releases keeps its MIT notice in [NOTICE](NOTICE).
+Studio X is a fork of Velorn (formerly ComfyStudio), Copyright (C) 2026 Velorn contributors, which is also licensed under GPL-3.0. Its copyright notices are retained as the license requires, and code that first appeared in its earlier MIT-licensed releases keeps its MIT notice in [NOTICE](NOTICE).

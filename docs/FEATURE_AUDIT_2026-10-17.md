@@ -1,4 +1,4 @@
-# Feature audit: what Drama Studio has, and what is missing (2026-10-17)
+# Feature audit: what Studio X has, and what is missing (2026-10-17)
 
 Method: a read of the code, the bundled workflows (`public/workflows/`), the
 MCP tool catalog and the earlier coverage notes
@@ -157,3 +157,4 @@ checked where noted):
   earlier but not executed (credits declined), per the 2026-10-16 coverage doc.
 - Model choices for foley, inpainting and voice cloning need the same
   live-ComfyUI check the music engines got before bundling.
+

@@ -140,16 +140,16 @@ function BottomBar({ onOpenSettings, onOpenGettingStarted, projectName }) {
         {projectName || t('bottomBar.untitled')}
       </div>
       <Separator />
-      {/* Drama Studio - dropdown: Leave, Settings, Project Selection, Save Project (with dividers) */}
+      {/* Studio X - dropdown: Leave, Settings, Project Selection, Save Project (with dividers) */}
       <div className="relative" ref={menuRef}>
         <button
           data-tour="editor-app-menu"
           onClick={() => setMenuOpen((o) => !o)}
           className="flex items-center gap-2 px-2 py-1 rounded-sm text-sf-text-muted hover:text-sf-text-primary hover:bg-sf-dark-800 transition-colors"
-          title="Drama Studio"
+          title="Studio X"
         >
-          <span className="flex items-center gap-1.5 whitespace-nowrap font-display text-[12px] font-extrabold tracking-tight text-sf-text-primary" aria-label="Drama Studio">
-            <img src={`${import.meta.env.BASE_URL}brand/drama-studio-mark-64.png`} alt="" className="h-4 w-4" draggable={false} /><span>Drama Studio<span className="ml-px align-super text-[7px] font-bold text-sf-text-muted">™</span></span>
+          <span className="flex items-center gap-1.5 whitespace-nowrap font-display text-[12px] font-extrabold tracking-tight text-sf-text-primary" aria-label="Studio X">
+            <img src={`${import.meta.env.BASE_URL}brand/drama-studio-mark-64.png`} alt="" className="h-4 w-4" draggable={false} /><span>Studio X<span className="ml-px align-super text-[7px] font-bold text-sf-text-muted">™</span></span>
           </span>
           <ChevronDown
             className={`h-3 w-3 shrink-0 text-sf-text-muted transition-transform ${menuOpen ? 'rotate-180' : ''}`}

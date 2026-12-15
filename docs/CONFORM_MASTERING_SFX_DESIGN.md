@@ -1,12 +1,12 @@
 # Hero Conform, Auto-Ducking and SFX Library: Phase 0 cross-check
 
-Status: Phase 0 written 2026-10-16 against the current checkout (Drama Studio 0.1.1,
+Status: Phase 0 written 2026-10-16 against the current checkout (Studio X 0.1.1,
 Electron 44, React renderer in JavaScript, Zustand stores, Node test scripts).
 Implementation followed this document; §8 records what was verified. The
 bug and security audit that followed is in `docs/AUDIT_SCORECARD_2026-10-16.md`.
 
 The request numbers the features 2, 3 and 4 (there is no Feature 1). It names the
-app "Drama Studio" and asks for TypeScript files. The product is Drama Studio, and the
+app "Studio X" and asks for TypeScript files. The product is Studio X, and the
 renderer has no TypeScript toolchain, so this work follows the Cast Locker
 precedent (`docs/CAST_LOCKER_DESIGN.md`): **JavaScript + JSDoc**, pure `.mjs`
 cores with Node tests, thin services, existing store actions. Adding TypeScript
@@ -174,7 +174,7 @@ SFX tab (Left panel) ─ sfxManager.getCatalog() ─ IPC sfx:getCatalog ─ main
 Timeline drop: read payload sync → await resolve → importAsset(project, cachePath, 'audio')
                → addAsset({ source: 'sfx-library', sfx: { id, catalogVersion } }) → addClip  ← history
 Offline pack: sfx:pack:start|pause|resume|cancel|status, events sfx:pack:progress
-Cache: %APPDATA%/Drama Studio/sfx-cache/<category>/<id>.<ext>  (project gets its own copy)
+Cache: %APPDATA%/Studio X/sfx-cache/<category>/<id>.<ext>  (project gets its own copy)
 ```
 
 ### 4.3 Security
@@ -324,3 +324,4 @@ Not verified:
   the MCP port): native drag-and-drop from the SFX tab onto the timeline, the
   Mixer/Inspector entry points and the packaged IPC wiring were checked by
   build and code review only.
+

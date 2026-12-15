@@ -2095,6 +2095,106 @@ export function modifyCustomVideoWorkflow(workflow, options = {}) {
 }
 
 /**
+ * Point the 2509 edit graph at another checkpoint in the Cloud model library
+ * (a newer Qwen edit or an uncensored import) and drop the 4-step Lightning
+ * LoRA that only suits 2509, with sampler settings that fit open weights.
+ *
+ * Cloud validates model names against the account's own library, so an unknown
+ * name fails before a job costs credits.
+ */
+export function applyQwenEditCheckpoint(workflow, { unetName = '', steps = 20, cfg = 4.5 } = {}) {
+  const name = String(unetName || '').trim()
+  const modified = JSON.parse(JSON.stringify(workflow))
+  if (!name) return modified
+
+  let loaderId = ''
+  for (const [id, node] of Object.entries(modified)) {
+    if (!node || typeof node !== 'object' || !node.inputs) continue
+    if (node.class_type !== 'UNETLoader') continue
+    node.inputs.unet_name = name
+    loaderId = id
+  }
+  if (!loaderId) return modified
+
+  // Bypass the Lightning LoRA: rewrite its consumers to the UNETLoader.
+  const loraIds = new Set(Object.entries(modified)
+    .filter(([, node]) => node?.class_type === 'LoraLoaderModelOnly')
+    .map(([id]) => id))
+  for (const [id, node] of Object.entries(modified)) {
+    if (loraIds.has(id) || !node?.inputs) continue
+    for (const [field, value] of Object.entries(node.inputs)) {
+      if (Array.isArray(value) && value.length === 2 && loraIds.has(String(value[0]))) {
+        node.inputs[field] = [loaderId, 0]
+      }
+    }
+  }
+  for (const id of loraIds) delete modified[id]
+
+  for (const node of Object.values(modified)) {
+    if (node?.class_type !== 'KSampler' || !node.inputs) continue
+    node.inputs.steps = Math.max(4, Math.round(Number(steps) || 20))
+    node.inputs.cfg = Number(cfg) || 4.5
+    node.inputs.sampler_name = 'euler'
+    node.inputs.scheduler = 'simple'
+  }
+  return modified
+}
+
+/**
+ * Workflow modifier for the Qwen Image Edit API node (Comfy Cloud).
+ *
+ * The node nests the selected model's own inputs under `inputs.model`, keyed by
+ * the model name (`qwen-image-3.0`, `qwen-image-3.0-pro`), with the reference
+ * image in an autogrow field `images.image_1`. It runs on Cloud without any
+ * local model files, so it is the keyframe route for machines without an
+ * uncensored Qwen checkpoint (the 2509 graph stays the local one).
+ */
+export function modifyQwenImageEditApiWorkflow(workflow, options = {}) {
+  const {
+    prompt = 'edit the image',
+    inputImage = '',
+    seed = Math.floor(Math.random() * 1000000000000),
+    model = 'qwen-image-3.0',
+    width = null,
+    height = null,
+    filenamePrefix = '',
+  } = options
+
+  const modified = JSON.parse(JSON.stringify(workflow))
+  const customSize = Number(width) > 0 && Number(height) > 0
+
+  for (const node of Object.values(modified)) {
+    if (!node || typeof node !== 'object') continue
+    const cls = node.class_type || ''
+    if (cls === 'LoadImage' && node.inputs && 'image' in node.inputs && inputImage) {
+      node.inputs.image = inputImage
+      continue
+    }
+    if (cls === 'SaveImage' && node.inputs && filenamePrefix) {
+      node.inputs.filename_prefix = filenamePrefix
+      continue
+    }
+    if (cls !== 'QwenImageEditApi' || !node.inputs) continue
+    // The node's model-and-size combos carry their own inputs; in API format
+    // those arrive as dotted keys next to the choice itself.
+    node.inputs.model = model
+    node.inputs['model.prompt'] = prompt
+    if (!('model.negative_prompt' in node.inputs)) node.inputs['model.negative_prompt'] = ''
+    node.inputs.seed = Number(seed) % 2147483647
+    if (customSize) {
+      // 'auto' keeps the reference aspect; a custom frame follows the project
+      // resolution so the still is not upscaled or letterboxed later.
+      node.inputs.size = 'custom'
+      node.inputs['size.width'] = Math.round(Number(width) / 16) * 16
+      node.inputs['size.height'] = Math.round(Number(height) / 16) * 16
+    } else {
+      node.inputs.size = 'auto'
+    }
+  }
+  return modified
+}
+
+/**
  * Workflow modifier for Image Edit (Qwen 2509)
  * Finds nodes by class_type / _meta.title so it works with exported API workflow.
  * Optional referenceImages: [filename1?, filename2?] – add LoadImage nodes and wire image2/image3 when present.
@@ -3135,17 +3235,18 @@ export function modifyGrokVideoI2VWorkflow(workflow, options = {}) {
     height = 720,
     duration = 5,
     seed = Math.floor(Math.random() * 1000000000000),
-    model = 'grok-imagine-video-beta',
+    model = 'grok-imagine-video',
     filenamePrefix = 'video/grok_video_i2v',
   } = options
 
   const modified = JSON.parse(JSON.stringify(workflow))
   const parsedDuration = Number(duration)
   const safeDuration = Number.isFinite(parsedDuration) && parsedDuration > 0
-    ? Math.max(1, Math.round(parsedDuration))
-    : 5
+    ? Math.max(3, Math.round(parsedDuration))
+    : 6
   const aspectRatio = resolveClosestAspectRatio(width, height)
-  const resolution = Number(height) >= 1080 ? '1080p' : '720p'
+  // Plain grok-imagine-video has no 1080p; only the 1.5 models do.
+  const resolution = Number(height) >= 1080 && model !== 'grok-imagine-video' ? '1080p' : '720p'
 
   for (const node of Object.values(modified)) {
     if (!node?.inputs) continue
@@ -3191,7 +3292,7 @@ export function modifyViduQ2I2VWorkflow(workflow, options = {}) {
   const modified = JSON.parse(JSON.stringify(workflow))
   const parsedDuration = Number(duration)
   const safeDuration = Number.isFinite(parsedDuration) && parsedDuration > 0
-    ? Math.max(1, Math.round(parsedDuration))
+    ? Math.max(3, Math.round(parsedDuration))
     : 5
   const resolution = Number(height) >= 1080 ? '1080p' : '720p'
 
@@ -3245,9 +3346,11 @@ export function modifyKlingO3I2VWorkflow(workflow, options = {}) {
   )
     ? Number(frames) / Number(fps)
     : 5
-  const safeDuration = Number.isFinite(parsedDuration) && parsedDuration > 0
-    ? parsedDuration
-    : Math.max(1, Math.round(fallbackDuration))
+  // The Omni node rejects anything under 3 seconds with
+  // value_smaller_than_min, so a short request is raised instead of failing.
+  const safeDuration = Math.min(10, Math.max(3, Math.round(
+    Number.isFinite(parsedDuration) && parsedDuration > 0 ? parsedDuration : fallbackDuration
+  )))
   const aspectRatio = resolveClosestAspectRatio(width, height)
   const resolution = Number(height) >= 1080 ? '1080p' : '720p'
 

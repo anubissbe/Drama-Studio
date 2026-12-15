@@ -1,4 +1,4 @@
-# Drama Studio v0.3.8
+# Studio X v0.3.8
 
 ## Highlights
 
@@ -35,3 +35,4 @@
 ## Project
 
 - CONTRIBUTING now documents the issue-first workflow: agree on an issue before opening a PR, one PR per agreed issue.
+

@@ -1,7 +1,7 @@
 # Cast & Wardrobe Consistency Locker — Phase 0 cross-check
 
 Status: v1 implemented (JavaScript + JSDoc, both binding modes). Written 2026-10-16 against the current
-checkout (Drama Studio, Electron 44, React renderer in plain JavaScript).
+checkout (Studio X, Electron 44, React renderer in plain JavaScript).
 
 ## 1. What already exists (and why it drifts)
 
@@ -125,3 +125,4 @@ portable. Legacy projects without `cast` normalize to an empty registry.
   (`setClipCast` action), `GenerateWorkspace` (`runJob` binding, Short Film
   slug mapping, regenerate-from-clip), inspector tag control, i18n strings
   (English and Japanese).
+

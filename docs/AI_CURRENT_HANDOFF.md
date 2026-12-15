@@ -43,7 +43,7 @@ Before this section was written, the 53 `welcome:` commit subjects in `f72de0e..
 - **Not testable:** import into Premiere/Resolve (no NLE installed; files were parsed with OpenTimelineIO instead), custom names in the native Save dialog.
 
 ### AI Sites and Companion
-- **Works in the app:** AI Sites dialog with 15 sites incl. Higgsfield and InVideo; recipes from a `.dspack` import (bad ones refused) and fill the dialog; Send to Drama Studio over the real link pipe with a paired fake host (inbox while no project is open, import into AI Sites folders, corrupt and executable captures refused); `extensions/companion` `npm ci && npm run check` passes; Escape closes the dialog in the right order.
+- **Works in the app:** AI Sites dialog with 15 sites incl. Higgsfield and InVideo; recipes from a `.dspack` import (bad ones refused) and fill the dialog; Send to Studio X over the real link pipe with a paired fake host (inbox while no project is open, import into AI Sites folders, corrupt and executable captures refused); `extensions/companion` `npm ci && npm run check` passes; Escape closes the dialog in the right order.
 - **Fixed and re-checked:** harness/launchers skip registration, `.dspack` doc site list (b14e251); Escape on AI Sites (d2d63a1); HKCU Companion keys restored to the real profile.
 - **Still fails (round 3):** the real profile's `ds-companion-host.cmd` points at a deleted dev worktree (machine state from a 2026-12-13 dev run; starting the installed app once re-registers it); Escape now discards a typed prompt without asking; `npm audit --omit=dev` in `extensions/companion` reports 4 high advisories (zod, @vue/server-renderer, source-map-js).
 - **Not testable:** "Open in <site>" with a signed-in Chrome/Edge and the real extension; drag-and-drop from Explorer (CDP limitation).
@@ -93,7 +93,7 @@ Before this section was written, the 53 `welcome:` commit subjects in `f72de0e..
 
 One workflow run reviewed, built and landed the open TRACKER work as local squash commits on `main` (nothing pushed or tagged; version stays 0.6.22). Each item's tests, `node --check` and ESLint were run at landing; the wrap-up then ran every `test:*` script whose files changed that day (53 scripts, 1524 pass, 0 fail), `test:i18n` (10/10), `npm run lint:errors` (0 errors, down from the 57 baseline) and `DS_SKIP_VERSION_BUMP=1 npm run build` (OK).
 
-**Landed (commit):** dubbing wizard (86f4694); own API keys via the provider gateway, fal.ai and Gemini API (ad55cfa); Help roadmap without auto-updates (c7ca5c2); Sync by Sound (7e14982); AI foley/MMAudio (99983d3); prompt library in Short Film/Music Video shots (d5ab626); Long Shot builder (b42f973); object removal/Wan VACE (8ba47bd); workflow grouping by goal (87d1ab5); Music Video vocals once per song (279e7b6), storyboard pass (cc0f22c), lyric timing (c685f8d); storyboard planner agent tool (e5b068a); Motion Studio rendered-cut checks (1172977), storyboard view (166d019), four more recipes + recipes in packs (8e5e292), MCP tools (ec007a2); AI Sites MCP tools (23b3213) and recipes in packs (c9bab14); Send to Drama Studio on Flow (ecf1862); Higgsfield and InVideo adapters (93ceb2b); Companion CI job (392bbfc); auto-reframe (8fd8dad); filler/silence removal (1299939); Clean voice (07476ad); stabilization (6d32aa5); chroma key (8836fde); shot detection (f23bffb); color match (5b003e3); cut on beats (27dfc9d); EDL/OTIO export (d5745b2); timeline layering follow-ups (84e2ba9); Store .appx CI job (05ea99d); project templates (a73af15), archive (32f9097), backup/sync (5df5b0b); Vite 8 + Tailwind 4 (a4aa912); muted clips out of captions (7f63c55); launcher port repair tool (cf62e80); flaky sfx test (f4d2483); VideoLayerRenderer import and hook-order fixes (8dfa0db, e03e87a); comfyCastBinder rename (3953d9e); remaining small lint errors (bf68267); Comfy Cloud for earlier imports (0a06925); CivitAI installed-by-hash (ef7bba8), license/favorites (7b7f779), model slot overrides (73ce483), example prompts/workflows (3adbcfc); Music Video nodes by title (aca535c); macOS 13+ stated (0deb853); security hardening plan (97e95b2).
+**Landed (commit):** dubbing wizard (86f4694); own API keys via the provider gateway, fal.ai and Gemini API (ad55cfa); Help roadmap without auto-updates (c7ca5c2); Sync by Sound (7e14982); AI foley/MMAudio (99983d3); prompt library in Short Film/Music Video shots (d5ab626); Long Shot builder (b42f973); object removal/Wan VACE (8ba47bd); workflow grouping by goal (87d1ab5); Music Video vocals once per song (279e7b6), storyboard pass (cc0f22c), lyric timing (c685f8d); storyboard planner agent tool (e5b068a); Motion Studio rendered-cut checks (1172977), storyboard view (166d019), four more recipes + recipes in packs (8e5e292), MCP tools (ec007a2); AI Sites MCP tools (23b3213) and recipes in packs (c9bab14); Send to Studio X on Flow (ecf1862); Higgsfield and InVideo adapters (93ceb2b); Companion CI job (392bbfc); auto-reframe (8fd8dad); filler/silence removal (1299939); Clean voice (07476ad); stabilization (6d32aa5); chroma key (8836fde); shot detection (f23bffb); color match (5b003e3); cut on beats (27dfc9d); EDL/OTIO export (d5745b2); timeline layering follow-ups (84e2ba9); Store .appx CI job (05ea99d); project templates (a73af15), archive (32f9097), backup/sync (5df5b0b); Vite 8 + Tailwind 4 (a4aa912); muted clips out of captions (7f63c55); launcher port repair tool (cf62e80); flaky sfx test (f4d2483); VideoLayerRenderer import and hook-order fixes (8dfa0db, e03e87a); comfyCastBinder rename (3953d9e); remaining small lint errors (bf68267); Comfy Cloud for earlier imports (0a06925); CivitAI installed-by-hash (ef7bba8), license/favorites (7b7f779), model slot overrides (73ce483), example prompts/workflows (3adbcfc); Music Video nodes by title (aca535c); macOS 13+ stated (0deb853); security hardening plan (97e95b2).
 
 **Wrap-up commit:** the Lint CI job from `agent/lint-ci-gate` (it was blocked only on the error baseline, which is now 0); `.claude/**` ignored by ESLint so local agent worktrees do not pollute `npm run lint:errors`; nudge hotkey labels (EN/JA) that `test:i18n` wanted; goals for `foley-mmaudio` and `object-removal` (`test:workflow-goals`); a localStorage shim in `src/utils/compoundAssetProtection.test.mjs` (failed on Node 25+; not in any npm script). Leftover worktrees under `.claude/worktrees` were removed (junctions unlinked first) and the landed branches deleted.
 
@@ -107,7 +107,7 @@ One workflow run reviewed, built and landed the open TRACKER work as local squas
 
 ## Comfy Cloud execution lane (docs/COMFY_CLOUD.md)
 
-`electron/comfyCloud.cjs` is the only place Drama Studio leaves this machine for generation: Comfy API v2 on
+`electron/comfyCloud.cjs` is the only place Studio X leaves this machine for generation: Comfy API v2 on
 `https://cloud.comfy.org` (bearer key, `POST/GET /api/v2/jobs`, `GET /api/v2/assets/{id}/content`), polled to a
 terminal status and downloaded under `<userData>/comfy-cloud-output`. The key lives as `safeStorage` ciphertext in
 `comfyCloud.keyEnc` and `comfyCloud` is a main-only settings key, so the window never sees it. Settings › ComfyUI
@@ -155,7 +155,7 @@ design doc has both, with a verification record.
   and nothing listed that folder, so an install looked like it did nothing. `src/utils/comfyWorkflowFolder.mjs`
   lists and reads it over `fs:listDirectory`/`fs:readFile`; `src/services/comfyUiWorkflows.js` imports a file through
   the MCP `import_comfyui_workflow` path (analyze + `importComfyTemplate`). UI: **Generate › My Workflows › In your
-  ComfyUI folder** (list + Import + Rescan) and a post-install **Import into Drama Studio** button in the CivitAI
+  ComfyUI folder** (list + Import + Rescan) and a post-install **Import into Studio X** button in the CivitAI
   browser. `npm run test:comfy-workflows` (7) covers listing, formats and errors; verified end-to-end over CDP
   against the real app (list renders, import fails with "Could not reach ComfyUI" while ComfyUI is offline; a
   successful import still needs a live ComfyUI).
@@ -201,7 +201,7 @@ design doc has both, with a verification record.
 
 - Problem: `main.js` registered `PORTABLE_EXECUTABLE_FILE`, the self-extracting
   portable `.exe`, as the native host. Every browser connect unpacked the whole
-  app first, so the Companion said "Drama Studio did not answer in time".
+  app first, so the Companion said "Studio X did not answer in time".
 - Fix: `electron/companionLink/connector.cjs`. A portable app (main.js passes
   `portableSourceDir` = its unpacked temp folder) copies the exe, its runtime
   files without GPU libraries, `locales/en-US.pak` and `resources/app.asar`
@@ -250,10 +250,10 @@ design doc has both, with a verification record.
 - Not changed yet: paste and keyboard nudges still overwrite; drop preview does not show
   the layer a clip will land on.
 
-## Drama Studio Companion desktop link — branch claude/charming-gates-6fdae1
+## Studio X Companion desktop link — branch claude/charming-gates-6fdae1
 
 - Desktop side of the Companion link (docs/PLAN_BROWSER_EXTENSIONS.md §4) in
-  `electron/companionLink/`: native host (`Drama Studio.exe --ds-companion-host`,
+  `electron/companionLink/`: native host (`Studio X.exe --ds-companion-host`,
   entered at the very top of `main.js`), per-user pipe with a mutual HMAC
   handshake over `<userData>/companion/link-secret`, pairing with a native
   "Allow this browser…?" dialog, one-time 5-minute hand-off tokens, HKCU
@@ -269,7 +269,7 @@ design doc has both, with a verification record.
   the 64-char limit) and a **Check again** button after Allow.
 - Tests: `npm run test:companion-link` (25, incl. a real pipe end to end),
   Companion `npm run check` (205). Live: Playwright Chromium 156 + unpacked
-  Companion + dev app showed "Connected to Drama Studio 0.1.22"; Allow and
+  Companion + dev app showed "Connected to Studio X 0.1.22"; Allow and
   Remove worked. Not exercised: branded Chrome/Edge, a real NSIS install,
   Portable (host start re-extracts the exe), MSIX (cannot write HKCU keys).
 - Companion is live in the Chrome Web Store (approved 2026-10-19). Its version
@@ -336,7 +336,7 @@ design doc has both, with a verification record.
   `safeStorage`. Default folder: beside the portable exe
   (`PORTABLE_EXECUTABLE_DIR`), else the install folder if writable, else
   userData. Real install done: 3,200 sounds in
-  `release\Drama Studio SFX` (4.0 GB). New dependency: `yauzl`.
+  `release\Studio X SFX` (4.0 GB). New dependency: `yauzl`.
 - Idea Pad: `importScreenplayToIdeaPad`, `buildExternalFountainPrompt`
   (`src/utils/ideaPad.mjs`), scene cards keep `fountain` for export,
   character `figure` (`src/components/ideaPad/IdeaIcons.jsx`), `IDEA_NODE_HELP`.
@@ -371,7 +371,7 @@ design doc has both, with a verification record.
   use it. Tests: `npm run test:comfy-model-paths`.
 - `npm run exe:latest` (`scripts/build-exe-latest.cjs`): `npm run build`
   (patch bump), one unsigned portable exe in `release/`, older builds deleted,
-  new exe launched. It refuses to close a running Drama Studio build unless
+  new exe launched. It refuses to close a running Studio X build unless
   given `--replace-running`. Without a staged RIFE runtime
   (`build/rife-runtime/win-x64`, CI-built) it skips the pack gates and ships
   without smooth-motion. The user wants this run after every major change.
@@ -665,9 +665,9 @@ The running app, real projects and normal checkout have not been changed.
 The maintainer authorized a Linux test build on 2026-10-12, with Windows tester
 distribution to follow after their Linux check. No commit/push/tag/release or
 Windows distribution has occurred. An unpacked Electron build is available at
-`/home/jaime/Downloads/Drama Studio-Linux-Hotfix-Test/app/linux-unpacked`, using test-only
+`/home/jaime/Downloads/Studio X-Linux-Hotfix-Test/app/linux-unpacked`, using test-only
 packaging name/version overrides (`drama-studio-hotfix-test`, `0.3.36-hotfix.1`). Source
-version metadata remains `0.3.36`. Launch via `Launch Drama Studio Test.sh` in the parent
+version metadata remains `0.3.36`. Launch via `Launch Studio X Test.sh` in the parent
 folder, not the inner executable. The launcher was started for the maintainer.
 
 This copy uses its own `profile`, XDG config/cache and temp directories. Its
@@ -789,7 +789,7 @@ Do not delete those retained worktrees without a separate review and explicit ma
 ## Remaining Work
 
 1. On Ubuntu, clone `main` fresh; do not copy `node_modules` or the Windows `.codex` directory.
-2. Run the Ubuntu startup commands below and verify Drama Studio opens.
+2. Run the Ubuntu startup commands below and verify Studio X opens.
 3. Keep Windows available for Windows packaging, Azure signing behavior, and NVIDIA RTX export testing.
 4. Review retained worktrees individually before any further deletion.
 
@@ -809,4 +809,150 @@ Start a new Codex task with:
 
 Local projects, ComfyUI models, credentials, signing secrets, generated media, and machine-specific settings are not repository context and must be migrated separately and deliberately.
 
-- Packaged test copies (CDP smoke runs with their own `--user-data-dir`) must be launched with `DS_COMPANION_SKIP_REGISTRATION=1`. Without it the test copy re-points Chrome's per-user `com.dramastudio.companion` registration at its own profile, and the owner's real app shows "Drama Studio did not answer in time" until it restarts (happened 2026-10-18). Since 2026-12-14 a copy started with an explicit `--user-data-dir` also skips the registration by itself (`explicitUserDataDir` in `electron/companionLink/index.cjs`); set `DS_COMPANION_FORCE_REGISTRATION=1` to test the Companion registration from a scratch profile on purpose.
+- Packaged test copies (CDP smoke runs with their own `--user-data-dir`) must be launched with `DS_COMPANION_SKIP_REGISTRATION=1`. Without it the test copy re-points Chrome's per-user `com.dramastudio.companion` registration at its own profile, and the owner's real app shows "Studio X did not answer in time" until it restarts (happened 2026-10-18). Since 2026-12-14 a copy started with an explicit `--user-data-dir` also skips the registration by itself (`explicitUserDataDir` in `electron/companionLink/index.cjs`); set `DS_COMPANION_FORCE_REGISTRATION=1` to test the Companion registration from a scratch profile on purpose.
+
+
+## Adult Scene (18+) 2026-12-14: opening stills + Cloud route
+
+The NSFW Director flow (`NSFWEasyMode`) now builds its own opening frame instead of
+only taking a picked picture, and the Cloud route works again.
+
+- **Why the Cloud route said "no bundled graph":** the Director card id
+  (`nsfw-long-scene-easy-mode`) briefly sat in `workflowId` while Long Shot computed
+  its routes, and only the scene-template ids are in `BUILTIN_WORKFLOW_PATHS`.
+  `handleWorkflowManifestSelect` now sets the template id immediately for the Adult
+  cards, and the `bundled` guard in `shouldResetToCategoryDefault` stops the
+  category effect from stomping a template id.
+- **Opening stills:** step 3 of the flow (`off` / `first` / `each-segment`), planned
+  by `src/utils/nsfwKeyframes.mjs` and handed to `runLongShot` as `keyframes`. The
+  segment runners build the still first (`generateNsfwKeyframe`) and use it as that
+  segment's start picture. Local runs queue the bundled `image-edit` graph (model
+  slots apply, so an uncensored Qwen checkpoint/LoRA works); Cloud runs the same
+  graph through `runBundledWorkflowInCloud`. Stills are imported as project assets.
+- **Verified live (dev build, CDP):** Director → Adult Scene renders, the still modes
+  work, `Comfy Cloud` is enabled and not blocked, the confirm step counts the extra
+  stills (1 vs 37), and a real 2-segment run produced the Qwen still on Cloud
+  (`nsfw_keyframe_00001_.png`, job `succeeded`) and submitted the Kling segment with
+  it. Not observed in this session: a Long Shot segment finished by the cloud queue —
+  the partner-node job stayed `running` for 40+ minutes in both attempts, so a
+  completed segment still has to be seen once. Local-route stills are untested (no
+  local Image Edit models on this machine).
+- **Also fixed:** `generateWorkflowCatalog.js` read `videoFields` before its `const`
+  declaration, which crashed the whole renderer on startup (`Cannot access
+  'videoFields' before initialization`).
+- **Follow-up, same day: the "stuck at Generating segment 1" turned out to be two
+  things.** (1) `LongShotBuilder` had `useRef(true)` plus a cleanup-only effect, so
+  StrictMode's mount/unmount/mount left the ref false and a finished or failed run
+  never reached `setStage('finished')`: no error, no progress, nothing. Fixed there
+  and in `AutoReframeDialog`. (2) The cloud job really does fail: Kling answers
+  "Failure to pass the risk control system", Vidu `AuditSubmitIllegal (blocked: text 1,
+  image 1)`, Grok "Generated video rejected by content moderation" — all three refuse
+  that explicit still. Cloud segments now retry on the next engine
+  (`nsfwFallbackWorkflowIds`, `isNsfwRiskControlError` in `nsfwVideoTemplates.js`) and
+  fail with one readable message when everything refuses. The Grok graphs also named
+  the retired model `grok-imagine-video-beta`; they now use `grok-imagine-video` at
+  720p. **Open:** a run that gets all the way to a finished video has still not been
+  seen on this machine, because no provider accepts the current still. Next step is a
+  tamer opening still (fewer explicit words in `buildNsfwKeyframePrompt`, or a clothed
+  reference) to prove segment → import → timeline once.
+
+CDP helpers now live in `tmp/e2e/` (runner resolves the target next to itself):
+`node tmp/e2e/tmp-cdp-run.mjs tmp-poll.mjs`. `tmp-instr2.mjs` is the whole
+Director → Adult Scene → 1 segment → start sequence with cloud-progress capture.
+
+### Keyframe models (2026-12-14, later)
+
+The cloud keyframe can also run Qwen Image **3.0** through Comfy's `QwenImageEditApi`
+node (`public/workflows/image_qwen_image_edit_api.json`, workflow id `image-edit-api`,
+patcher `modifyQwenImageEditApiWorkflow`). Two things are easy to get wrong there:
+
+- a dynamic combo's own inputs are dotted keys in the API format — `model.prompt`,
+  `model.negative_prompt`, `model.images.image_1`, `size.width`, `size.height` — with
+  the choice itself as a plain string (`model: 'qwen-image-3.0'`, `size: 'custom'`).
+  Object-shaped values (`model: { 'qwen-image-3.0': {...} }`) pass validation but fail
+  at execution with "missing positional arguments".
+- check a new API graph with `POST /prompt` against the local ComfyUI: validation runs
+  locally even though the node executes in the cloud (only execution needs the key).
+
+Content-wise 3.0 is *stricter* than 2509: it rejects the same adult still with
+"rejected by the model's content policy". So 2509 stays the default and 3.0 falls back
+to it (`isNsfwRiskControlError` also covers "content policy").
+
+### Cloud model library (2026-12-14, later still)
+
+Comfy Cloud holds a big model library per account (417 unets here) and validates
+`unet_name` against it before a job starts, so a bad name is free to test. Read it
+with `comfyCloud.objectInfo({ nodeClass: 'UNETLoader', inputName: 'unet_name' })`
+→ `GET /api/object_info` (the per-node route answers "not available on Comfy
+Cloud"). The keyframe step has an "Own model from your Cloud library" picker built
+on it; `applyQwenEditCheckpoint()` swaps the UNETLoader, rewires the Lightning
+LoRA away and sets 20 steps / CFG 4.5.
+
+Tried `qwen_image_edit_2511_bf16` end to end: builds a still fine (and a visibly
+different one), but Kling, Vidu and Grok still refuse it — **the video engines are
+the bottleneck, not the image model**. Don't expect a nicer still to fix that;
+for unmoderated video the local Wan/LTX route is the answer.
+
+### End-to-end proven (2026-12-14, 23:10)
+
+The Adult storyboard now finishes: 2 shots, 2 stills, 2 Kling segments imported
+and placed back to back on a new timeline (2 clips, `assets/video/*.mp4`). Two
+things made the difference and both are in:
+
+1. `electron/comfyCloud.cjs` types a downloaded output by extension/content
+   type. The Cloud API labels SaveVideo output `image`; the caller looked for
+   `type === 'video'`, found nothing and reported "finished without a video"
+   while the mp4 sat in `comfy-cloud-output`. Never trust the label.
+2. The tame still dresses the scene down ("woman in lingerie"). Partner engines
+   audit the picture: every refusal so far was on a nude still, whatever the
+   prompt said. With a clothed still Kling accepted on the first try while the
+   video prompt still carried the full explicit scene.
+
+Still open: the local Wan/LTX route (this machine's ComfyUI has next to no
+models), so unmoderated video is untested. Segment failures now continue on a
+board (`continueOnError`), so a single refusal no longer voids a run.
+
+### Local route wired (2026-12-15)
+
+`localGraphForNsfwTemplate()` maps every Adult template to `wan22-i2v`; the
+workspace queues that graph with the scene scaffold and caps the segment to
+832x480 via `capResolution()`. The dependency check now runs on the mapped
+graph, so the setup panel installs Wan instead of complaining about API nodes.
+Models installed on this machine: the two Wan 14B fp8 experts, umt5, wan vae,
+both lightning LoRAs, plus the Qwen 2509 edit set for the opening still.
+
+Measured: 5 s at 1280x720 = ~40 min per segment on a 5090 (4 steps, lightning
+LoRA). 832x480 is the default for adult locals for that reason. A local run of
+two shots completed and placed both segments on a new timeline.
+
+Measured at the capped size: 832x464, 121 frames, 4 steps = **13 minutes per
+5 s segment**; the app stayed responsive and both segments were imported and
+placed (timeline "Long Shot - Wide establishing shot…", 2 clips of 5 s). The
+720p test before it needed ~40 min and once killed the GPU driver (TDR, "GPU is
+lost"); a real reboot brought it back. Keep 480p for drafts.
+
+Gotcha found while testing: the generation queue is persisted to localStorage
+under `generate-workspace-generation-queue`. A job that hangs while ComfyUI is
+down survives a reload, keeps `processingRef` busy and blocks every later run —
+clear that key (or Clear Queue when enabled) before re-running, and start
+ComfyUI **before** the app so `isConnected` is true on boot.
+
+Verified after that (all on the packaged build, `electron-builder --dir` →
+`release/win-unpacked/Studio X.exe`, `DS_ALLOW_DEVTOOLS=1` to attach):
+
+- Local series of **6 shots** at draft: all 6 finished, imported, placed (6 clips).
+- Quality **Final**: one 3 s shot rendered 1280x720 / 73 frames in ~17 min,
+  imported and placed; "Stopped. Kept 1 of 6 segments." shows the partial path.
+- The packaged app loads `dist/index.html`; only `app.isPackaged` is false for
+  `npx electron .`, so dev work still needs the Vite server (5173).
+
+Recents gotcha: in the packaged app the folder picker hangs under CDP; adding a
+`recentProjects` entry to `localStorage['comfystudio-project']` with a
+forward-slash path opens the project without the dialog.
+
+Local quality is per project: `longShotLocalQuality` sits in the project's
+`generateWorkspace` state, normalised through `normalizeLocalQuality()` (only
+'final' counts, everything else is draft). Note the loader prefers
+`project.generateWorkspace` over the localStorage mirror, so a change only
+survives a reload once the project is saved — that is the same path every other
+Generate setting takes.

@@ -9,7 +9,7 @@ live storyboard.
 
 ## Verdict
 
-- **Motion Studio** becomes a Drama Studio workspace. You give it your
+- **Motion Studio** becomes a Studio X workspace. You give it your
   elements (footage, images, voice-over, music, script or brief). The AI
   plans the edit, shows it as a storyboard with approval gates, and then
   **builds an editable timeline**, not a flat render. Everything stays
@@ -23,10 +23,10 @@ live storyboard.
     self-review
   - the Backlot storyboard with approvals
 
-  Drama Studio already has the agent (the Assistant + 140 MCP tools) and a
+  Studio X already has the agent (the Assistant + 140 MCP tools) and a
   real timeline. So Motion Studio runs that method **natively**: the Assistant
   is the orchestrator, and the timeline is the compose target.
-- **Optional engine add-on, later:** some capabilities Drama Studio lacks
+- **Optional engine add-on, later:** some capabilities Studio X lacks
   could come from the OpenMontage Python tools, installed as a separate,
   user-installed add-on, like ComfyUI. Examples: live web research, Remotion
   motion graphics and kinetic type, CLIP-ranked stock montage, clip-factory
@@ -68,9 +68,9 @@ edit_decisions → timeline applier (deterministic code, no AI)
   - builds ONE run_mcp_action_plan, previewOnly first, then applied as one checkpointed undo step
 ```
 
-- **Contracts:** Drama Studio versions of `brief`, `script`, `scene_plan`,
+- **Contracts:** Studio X versions of `brief`, `script`, `scene_plan`,
   `asset_manifest`, `edit_decisions` and `review`. They are modelled on
-  OpenMontage's schemas, rewritten for Drama Studio's timeline: asset IDs
+  OpenMontage's schemas, rewritten for Studio X's timeline: asset IDs
   instead of file paths, track roles, layers. The orchestrator and the
   applier have unit tests, plus golden tests: a fixed `edit_decisions` must
   give the same timeline.
@@ -78,7 +78,7 @@ edit_decisions → timeline applier (deterministic code, no AI)
   has stages, the questions for the brief, a style default and review rules.
   A recipe is data, not code: a pack can add one, but cannot add executable
   steps.
-- **Styles:** Drama Studio style presets (caption look, title font, colour,
+- **Styles:** Studio X style presets (caption look, title font, colour,
   pace, transition family, music bed). These are the same tokens the editor
   already uses.
 - **Model requirements:**
@@ -98,9 +98,9 @@ edit_decisions → timeline applier (deterministic code, no AI)
 
 - **What:** an installer in Settings › Add-ons › Motion engine. It sets up the
   OpenMontage Python tools in their own folder with a separate virtual
-  environment. Drama Studio fetches it from the official source only when the
+  environment. Studio X fetches it from the official source only when the
   user asks, the same way ComfyUI add-ons are installed.
-- **How Drama Studio talks to it:** a small local adapter lists the engine's
+- **How Studio X talks to it:** a small local adapter lists the engine's
   tool registry and runs single tools with JSON in and JSON out. It never runs
   the engine's own agent loop.
 - **Which tools to expose first:**
@@ -110,20 +110,20 @@ edit_decisions → timeline applier (deterministic code, no AI)
   - the stock-corpus montage search
   - clip-factory ranking
   - scene detection
-- Results come back as **assets**, so the timeline stays Drama Studio's.
+- Results come back as **assets**, so the timeline stays Studio X's.
 
 ## Licence
 
-- OpenMontage is **AGPL-3.0**; Drama Studio is **GPL-3.0-only**.
+- OpenMontage is **AGPL-3.0**; Studio X is **GPL-3.0-only**.
 - **Phases 1–2 copy no OpenMontage code or text.** The method is
   re-implemented. Schemas are rewritten for our timeline, and director prompts
   are written new, so no licence question arises. Credit OpenMontage as
   inspiration in `THIRD_PARTY_NOTICES` and the README credits.
 - **Phase 3 runs the engine as a separate program**, installed by the user
   and talked to over a process boundary. It is not bundled into our build, so
-  its AGPL terms apply to the engine itself and not to Drama Studio.
+  its AGPL terms apply to the engine itself and not to Studio X.
 - **Before shipping phase 3:**
-  - Owner check (or a lawyer's) of AGPL obligations if Drama Studio ever
+  - Owner check (or a lawyer's) of AGPL obligations if Studio X ever
     offers the engine over a network.
   - Keep the engine's licence and source link visible in Settings › Add-ons.
 - **Naming:** user-facing text says "Motion Studio" and "Motion engine". The
@@ -170,3 +170,4 @@ edit_decisions → timeline applier (deterministic code, no AI)
    and Music video.
 3. Whether Motion Studio is part of the free app or a paid "Pro" feature
    later.
+

@@ -18,10 +18,20 @@ const fs = require('node:fs/promises')
 const path = require('node:path')
 
 const COMFY_CLOUD_SETTING_KEY = 'comfyCloud'
+// The Comfy.org partner key (settings › comfyOrg) is the same comfy.org
+// credential: it pays for the API nodes inside a local ComfyUI, and it also
+// authenticates cloud.comfy.org jobs. When no dedicated Comfy Cloud key is
+// stored, the Cloud lane falls back to it instead of reporting "no key".
+const COMFY_ORG_FALLBACK_SETTING_KEY = 'comfyOrg'
+/** Pre-encryption plain partner key; used as-is when found. */
+const LEGACY_COMFY_ORG_SETTING_KEY = 'comfyApiKeyComfyOrg'
 const CLOUD_BASE_URL = 'https://cloud.comfy.org'
 const TERMINAL_STATUSES = new Set(['succeeded', 'failed', 'canceled', 'expired'])
 const POLL_INTERVAL_MS = 2500
 const DEFAULT_TIMEOUT_MS = 30 * 60 * 1000
+const VIDEO_EXTENSIONS = new Set(['.mp4', '.webm', '.mov', '.mkv', '.m4v'])
+const AUDIO_EXTENSIONS = new Set(['.mp3', '.wav', '.flac', '.ogg', '.m4a'])
+const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'])
 
 const KEY_REJECTED_MESSAGE = 'Comfy Cloud rejected that API key. Check it in Settings › ComfyUI Connection.'
 const JOB_CANCELED_MESSAGE = 'Comfy Cloud job cancelled.'
@@ -81,6 +91,24 @@ function createComfyCloud({
     return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {}
   }
 
+  /**
+   * The comfy.org partner key as a fallback credential. Returns
+   * { keyEnc, plain } — one of the two is set when a fallback exists.
+   */
+  const readFallbackKey = async () => {
+    let settings = {}
+    try {
+      settings = (await readSettings()) || {}
+    } catch {
+      return { keyEnc: '', plain: '' }
+    }
+    const org = settings[COMFY_ORG_FALLBACK_SETTING_KEY]
+    if (org && typeof org === 'object' && org.keyEnc) return { keyEnc: String(org.keyEnc), plain: '' }
+    const legacy = settings[LEGACY_COMFY_ORG_SETTING_KEY]
+    if (typeof legacy === 'string' && legacy.trim()) return { keyEnc: '', plain: legacy.trim() }
+    return { keyEnc: '', plain: '' }
+  }
+
   const encryptionAvailable = () => {
     try {
       return Boolean(safeStorage?.isEncryptionAvailable?.())
@@ -92,17 +120,35 @@ function createComfyCloud({
   /** Decrypted API key, or '' when none is stored. Never leaves the main process. */
   const readKey = async () => {
     const stored = await readCloudSettings()
-    if (!stored.keyEnc || !encryptionAvailable()) return ''
-    try {
-      return safeStorage.decryptString(Buffer.from(String(stored.keyEnc), 'base64'))
-    } catch {
-      return ''
+    if (stored.keyEnc && encryptionAvailable()) {
+      try {
+        return safeStorage.decryptString(Buffer.from(String(stored.keyEnc), 'base64'))
+      } catch {
+        // Fall through to the partner-key fallback below.
+      }
     }
+    const fallback = await readFallbackKey()
+    if (fallback.plain) return fallback.plain
+    if (fallback.keyEnc && encryptionAvailable()) {
+      try {
+        return safeStorage.decryptString(Buffer.from(String(fallback.keyEnc), 'base64'))
+      } catch {
+        return ''
+      }
+    }
+    return ''
   }
 
   const describeSettings = async () => {
     const stored = await readCloudSettings()
-    return { hasKey: Boolean(stored.keyEnc), encryptionAvailable: encryptionAvailable(), baseUrl }
+    const fallback = await readFallbackKey()
+    return {
+      hasKey: Boolean(stored.keyEnc || fallback.keyEnc || fallback.plain),
+      // Which credential the Cloud lane will use, so Settings can explain it.
+      keySource: stored.keyEnc ? 'comfyCloud' : (fallback.keyEnc || fallback.plain) ? 'comfyOrg' : '',
+      encryptionAvailable: encryptionAvailable(),
+      baseUrl,
+    }
   }
 
   /**
@@ -196,6 +242,25 @@ function createComfyCloud({
   }
 
   /**
+   * The key paid partner nodes (Kling, Vidu, Grok, ...) want as
+   * `extra_data.api_key_comfy_org` on the job. Same comfy.org credential as
+   * the local-ComfyUI lane: prefer the dedicated partner-key setting, fall
+   * back to whatever key the Cloud lane resolved.
+   */
+  const readPartnerNodeKey = async (fallbackKey = '') => {
+    const fallback = await readFallbackKey()
+    if (fallback.plain) return fallback.plain
+    if (fallback.keyEnc && encryptionAvailable()) {
+      try {
+        return safeStorage.decryptString(Buffer.from(String(fallback.keyEnc), 'base64'))
+      } catch {
+        // Fall through to the Cloud lane's own key.
+      }
+    }
+    return String(fallbackKey || '')
+  }
+
+  /**
    * A wrong key answers 401 on any authenticated route; an unknown job answers
    * 404 with a valid key, which is what makes this a real check.
    */
@@ -225,7 +290,15 @@ function createComfyCloud({
     }
     const key = await requireKey()
     const payload = { workflow }
-    if (extraData && typeof extraData === 'object') payload.extra_data = extraData
+    // Paid partner nodes in the graph (Kling, Vidu, Grok, ...) authenticate
+    // against the user's comfy.org account through extra_data; without it the
+    // node answers "Unauthorized: Please login first to use this node."
+    const extra = { ...(extraData && typeof extraData === 'object' ? extraData : {}) }
+    if (!extra.api_key_comfy_org) {
+      const partnerKey = await readPartnerNodeKey(key)
+      if (partnerKey) extra.api_key_comfy_org = partnerKey
+    }
+    if (Object.keys(extra).length) payload.extra_data = extra
     const headers = { 'Content-Type': 'application/json' }
     const response = await request('/api/v2/jobs', { method: 'POST', key, body: payload })
     throwIfKeyRejected(response)
@@ -257,6 +330,28 @@ function createComfyCloud({
     return response.json()
   }
 
+  /**
+   * The model names Cloud knows for a loader input, so a graph can point at a
+   * model the account imported (Model Library) instead of only the stock ones.
+   */
+  const objectInfo = async (nodeClass = '', inputName = '') => {
+    const cls = String(nodeClass || '').trim()
+    if (!cls) throw cloudError('CLOUD_NO_NODE', 'Which node?')
+    const key = await requireKey()
+    // Cloud serves the whole map only; the single-node route answers
+    // "not available on Comfy Cloud".
+    const response = await request('/api/object_info', { key, timeoutMs: 45000 })
+    throwIfKeyRejected(response)
+    if (!response.ok) {
+      const detail = await readErrorBody(response)
+      throw cloudError('CLOUD_NODE_INFO_FAILED', detail || `Comfy Cloud answered ${response.status}.`, response.status)
+    }
+    const payload = await response.json().catch(() => null)
+    const spec = payload?.[cls]?.input?.required?.[String(inputName || '')]
+    const options = Array.isArray(spec?.[0]) ? spec[0] : []
+    return { options: options.filter((option) => typeof option === 'string').sort() }
+  }
+
   const cancel = async (jobId = '') => {
     const id = String(jobId || '').trim()
     if (!id) throw cloudError('CLOUD_NO_JOB', 'Which job?')
@@ -270,6 +365,24 @@ function createComfyCloud({
    * Output bytes. The asset content route needs the key, and its redirect goes
    * to a signed storage URL that must be fetched without it.
    */
+  /**
+   * The API labels every output "image" on some graphs (SaveVideo included),
+   * so the file name decides when the label is vague. A wrongly typed video
+   * would land in the image slots and the caller would drop it.
+   */
+  const mediaType = (output, name) => {
+    const declared = String(output?.type || '').toLowerCase()
+    const contentType = String(output?.content_type || '').toLowerCase()
+    const ext = path.extname(String(name || '')).toLowerCase()
+    if (/^video\//.test(contentType) || VIDEO_EXTENSIONS.has(ext)) return 'video'
+    if (/^audio\//.test(contentType) || AUDIO_EXTENSIONS.has(ext)) return 'audio'
+    if (declared === 'video' || declared === 'audio') return declared
+    // A graph may also label a picture "text" or leave the type out; an image
+    // extension still counts, anything else is not downloaded.
+    if (declared === 'image' || IMAGE_EXTENSIONS.has(ext)) return 'image'
+    return ''
+  }
+
   const downloadOutput = async ({ output, dir }) => {
     const assetId = String(output?.id || '').trim()
     const name = path.basename(String(output?.name || `output-${Date.now()}`))
@@ -302,7 +415,7 @@ function createComfyCloud({
     await fs.mkdir(dir, { recursive: true })
     const targetPath = path.join(dir, name)
     await fs.writeFile(targetPath, buffer)
-    return { name, path: targetPath, type: String(output?.type || ''), contentType: String(output?.content_type || ''), sizeBytes: buffer.length }
+    return { name, path: targetPath, type: mediaType(output, name), contentType: String(output?.content_type || ''), sizeBytes: buffer.length }
   }
 
   /**
@@ -387,7 +500,7 @@ function createComfyCloud({
     }
     const outputs = []
     for (const output of Array.isArray(current?.outputs) ? current.outputs : []) {
-      if (!['image', 'video', 'audio'].includes(String(output?.type || ''))) continue
+      if (!['image', 'video', 'audio'].includes(mediaType(output, output?.name))) continue
       try {
         outputs.push(await downloadOutput({ output, dir: outputDir }))
       } catch (error) {
@@ -407,6 +520,7 @@ function createComfyCloud({
 
   return {
     describeSettings,
+    objectInfo,
     saveKey,
     forgetKey,
     readKey,

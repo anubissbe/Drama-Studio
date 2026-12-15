@@ -15,6 +15,7 @@ import BusinessAdCreator from './generate/BusinessAdCreator'
 import UGCAdCreator from './generate/UGCAdCreator'
 import MusicVideoEasyMode from './generate/MusicVideoEasyMode'
 import ShortFilmEasyMode from './generate/ShortFilmEasyMode'
+import NSFWEasyMode from './generate/NSFWEasyMode'
 import WorkflowBrowser from './generate/WorkflowBrowser'
 import WorkflowDetail from './generate/WorkflowDetail'
 import TemplateDetail from './generate/TemplateDetail'
@@ -38,7 +39,7 @@ import useAssetsStore from '../stores/assetsStore'
 import { ensureComfyFor } from '../stores/comfySetupStore'
 import useProjectStore from '../stores/projectStore'
 import useCastLockerStore from '../stores/castLockerStore'
-import { isLongShotWorkflowId } from '../utils/longShotPlan.mjs'
+import { isLongShotWorkflowId, localSegmentResolution, normalizeLocalQuality } from '../utils/longShotPlan.mjs'
 import { getWorkflowDependencyPack } from '../config/workflowDependencyPacks'
 import {
   applyCastToJob,
@@ -61,6 +62,17 @@ import {
 } from '../services/comfyCloud'
 import { cloudRunStateFromError, cloudRunStateFromProgress, describeCloudRunInputGaps } from '../utils/comfyCloudRun.mjs'
 import { BUILTIN_WORKFLOW_PATHS } from '../config/workflowRegistry'
+import {
+  buildNsfwPrompt,
+  getNsfwVideoTemplate,
+  isNsfwRiskControlError,
+  localGraphForNsfwTemplate,
+  NSFW_KEYFRAME_CLOUD_GRAPHS,
+  NSFW_KEYFRAME_WORKFLOW_ID,
+  NSFW_VIDEO_TEMPLATE_IDS,
+  nsfwFallbackWorkflowIds,
+} from '../config/nsfwVideoTemplates'
+import { buildNsfwKeyframePrompt, normalizeNsfwKeyframeModel, pickNsfwDirection } from '../utils/nsfwKeyframes.mjs'
 import { comfyui, validateCustomKeyframeWorkflow, validateCustomVideoWorkflow } from '../services/comfyui'
 import { convertCustomLibraryWorkflowToApi } from '../services/customWorkflowLibrary'
 import { markPromptHandledByApp } from '../services/comfyPromptGuard'
@@ -112,6 +124,7 @@ import {
 import {
   GENERATE_WORKFLOW_CATALOG,
   GENERATE_WORKFLOW_ROUTES,
+  NSFW_LONG_SCENE_EASY_MODE_ID,
   getWorkflowManifestByWorkflowId,
   isWorkflowFieldVisible,
 } from '../config/generateWorkflowCatalog'
@@ -3148,6 +3161,8 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
 
   // UI mode
   const [generationMode, setGenerationMode] = useState(persistedState?.generationMode || 'single')
+  // Local adult segments remember their quality per project; draft is the default.
+  const [longShotLocalQuality, setLongShotLocalQuality] = useState(normalizeLocalQuality(persistedState?.longShotLocalQuality))
 
   // Category + workflow selection
   const [category, setCategory] = useState(persistedState?.category || 'video')
@@ -3819,6 +3834,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
         yoloMusicPlan,
         yoloMusicPlanSignature,
         yoloMusicAgentSession,
+        longShotLocalQuality,
       }
       if (generateWorkspaceProjectStorageKey && typeof localStorage !== 'undefined') {
         localStorage.setItem(generateWorkspaceProjectStorageKey, JSON.stringify(stateToSave))
@@ -3831,6 +3847,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     generateWorkspaceProjectScope,
     generateWorkspaceProjectStorageKey,
     setGenerateWorkspaceState,
+    longShotLocalQuality,
     generationMode,
     category,
     workflowId,
@@ -4205,6 +4222,12 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
   const primaryAssetSlot = useMemo(() => (
     assetInputSlots.find((slot) => slot.isPrimary) || null
   ), [assetInputSlots])
+  // Adult templates run the Wan graph on the Local route; its missing models
+  // are what the setup panel should offer to install.
+  const dependencyWorkflowId = useMemo(
+    () => localGraphForNsfwTemplate(workflowId) || workflowId,
+    [workflowId],
+  )
   const videoDurationPresets = useMemo(
     () => getVideoDurationPresets(workflowId),
     [workflowId]
@@ -4250,6 +4273,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
       categoryWorkflowIds: currentCategoryWorkflows.map((workflow) => workflow.id),
       manifest: getWorkflowManifestByWorkflowId(workflowId),
       imported: isImportedWorkflowId(workflowId),
+      bundled: Boolean(BUILTIN_WORKFLOW_PATHS[workflowId]),
     })) {
       setWorkflowId(currentCategoryWorkflows[0].id)
     }
@@ -4267,12 +4291,22 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
       setGenerationMode('yolo')
       const createTitle = String(manifest.title || '').toLowerCase()
       setYoloCreationType(
-        manifest.id === 'short-film-easy-mode' || createTitle.includes('short')
-          ? 'short-film'
-          : createTitle.includes('music')
-            ? 'music'
-            : 'ad'
+        manifest.id === NSFW_LONG_SCENE_EASY_MODE_ID
+          || NSFW_VIDEO_TEMPLATE_IDS.includes(manifest.id)
+          ? 'adult'
+          : manifest.id === 'short-film-easy-mode' || createTitle.includes('short')
+            ? 'short-film'
+            : createTitle.includes('music')
+              ? 'music'
+              : 'ad'
       )
+      // The Adult flow drives a scene template: make that the active workflow
+      // right away. Waiting for the flow to mount left Long Shot (and the
+      // Cloud route) briefly reading the easy-mode card id, which has no
+      // bundled graph.
+      if (manifest.id === NSFW_LONG_SCENE_EASY_MODE_ID || NSFW_VIDEO_TEMPLATE_IDS.includes(manifest.id)) {
+        setWorkflowId(NSFW_VIDEO_TEMPLATE_IDS.includes(manifest.id) ? manifest.id : NSFW_VIDEO_TEMPLATE_IDS[0])
+      }
       if (manifest.id === 'product-ad-easy-mode' || manifest.id === 'business-ad-creator' || manifest.id === 'ugc-ad-creator') {
         setYoloAdStoryboardSource('cloud')
         setYoloAdStoryboardTier('quality')
@@ -4387,7 +4421,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
       workflowId,
     }))
 
-    const result = await checkWorkflowDependencies(workflowId)
+    const result = await checkWorkflowDependencies(localGraphForNsfwTemplate(workflowId) || workflowId)
     if (dependencyCheckVersionRef.current !== requestVersion) return null
     setDependencyCheck(result)
     return result
@@ -4519,6 +4553,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
 
   const isYoloMusicMode = generationMode === 'yolo' && yoloCreationType === 'music'
   const isYoloShortFilmMode = generationMode === 'yolo' && yoloCreationType === 'short-film'
+  const isYoloAdultMode = generationMode === 'yolo' && yoloCreationType === 'adult'
   const yoloModeKey = isYoloMusicMode ? 'music' : isYoloShortFilmMode ? 'short-film' : 'ad'
   const yoloModeLabel = isYoloMusicMode ? 'Music Video' : isYoloShortFilmMode ? 'Short Film' : 'Ad'
   const isAdEasyMode = generationMode === 'yolo'
@@ -4810,6 +4845,64 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     saveProject,
     yoloMusicCastImageImporting,
   ])
+
+  // Director › Adult Scene: one face photo in, everything else automatic.
+  // Imports a picture from disk into the project and returns the asset so the
+  // flow can make it the start image right away.
+  const handleImportNsfwStartImage = useCallback(async () => {
+    if (!currentProjectHandle) {
+      setFormError('Open or create a project first so Drama Studio can import the start picture.')
+      addComfyLog('error', 'Adult Scene start-image import requires an open project folder.')
+      return null
+    }
+    let selectedFile = null
+    try {
+      if (isElectron() && window.electronAPI?.selectFile) {
+        selectedFile = await window.electronAPI.selectFile({
+          title: 'Select start picture',
+          filters: [
+            { name: 'Image Files', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'] },
+            { name: 'All Files', extensions: ['*'] },
+          ],
+        })
+      } else {
+        selectedFile = await new Promise((resolve) => {
+          const input = document.createElement('input')
+          input.type = 'file'
+          input.accept = 'image/*'
+          input.onchange = () => resolve(input.files?.[0] || null)
+          input.click()
+        })
+      }
+    } catch (error) {
+      setFormError(`Could not open the picture picker: ${error?.message || 'unknown error'}`)
+      return null
+    }
+    if (!selectedFile) return null
+    try {
+      const assetInfo = await importAsset(currentProjectHandle, selectedFile, 'images')
+      const sessionUrl = typeof selectedFile !== 'string'
+        ? URL.createObjectURL(selectedFile)
+        : assetInfo.path
+          ? await getProjectFileUrl(currentProjectHandle, assetInfo.path)
+          : null
+      const newAsset = addAsset({
+        ...assetInfo,
+        type: 'image',
+        url: sessionUrl || assetInfo.url || '',
+        isImported: true,
+        settings: { ...(assetInfo.settings || {}), width: assetInfo.width, height: assetInfo.height },
+      })
+      if (!newAsset) throw new Error('Could not register the imported image.')
+      addComfyLog('status', `Adult Scene start picture imported: ${newAsset.name || selectedFile}`)
+      return newAsset
+    } catch (error) {
+      setFormError(`Could not import the start picture: ${error?.message || 'unknown error'}`)
+      addComfyLog('error', `Adult Scene start-image import failed: ${error?.message || error}`)
+      return null
+    }
+  }, [addAsset, addComfyLog, currentProjectHandle])
+
   const createYoloMusicCustomKeyframeStarter = useCallback(async () => {
     const starter = {
       '1': {
@@ -13673,7 +13766,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     // The same creator inputs a local Queue sends: prompt (with tags), the
     // negative prompt, the chosen output size and the seed.
     const cloudInputs = {
-      prompt: fullPrompt,
+      prompt: buildNsfwPrompt(workflowId, fullPrompt),
       negativePrompt,
       width: currentOutputResolution?.width ?? null,
       height: currentOutputResolution?.height ?? null,
@@ -16874,7 +16967,32 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
           modifiedWorkflow = resolveQwen3TtsWorkflowInputs(ttsWorkflow, engineSchema)
           break
         }
-        default:
+        default: {
+          // Studio X NSFW scene templates run their engine's bundled cloud
+          // graph with the template's scene scaffold in front of the prompt.
+          const nsfwTemplate = getNsfwVideoTemplate(job.workflowId)
+          if (nsfwTemplate) {
+            const nsfwPrompt = buildNsfwPrompt(job.workflowId, job.prompt)
+            const nsfwOptions = {
+              prompt: nsfwPrompt,
+              inputImage: uploadedFilename,
+              width: job.resolution?.width,
+              height: job.resolution?.height,
+              duration: job.duration,
+              frames: Math.round(job.duration * job.fps) + 1,
+              fps: job.fps,
+              seed: job.seed,
+              filenamePrefix: outputPrefix || `video/${job.workflowId}`,
+            }
+            if (nsfwTemplate.engine === 'kling') {
+              modifiedWorkflow = modifyKlingO3I2VWorkflow(workflowJson, { ...nsfwOptions, generateAudio: false })
+            } else if (nsfwTemplate.engine === 'vidu') {
+              modifiedWorkflow = modifyViduQ2I2VWorkflow(workflowJson, nsfwOptions)
+            } else {
+              modifiedWorkflow = modifyGrokVideoI2VWorkflow(workflowJson, nsfwOptions)
+            }
+            break
+          }
           if (importedJobEntry?.bindings) {
             modifiedWorkflow = applyImportedWorkflowBindings(workflowJson, importedJobEntry.bindings, {
               prompt: job.prompt,
@@ -16892,8 +17010,8 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
             throw new Error('This imported template predates field bindings. Re-import it from the ComfyUI tab.')
           }
           throw new Error('Unhandled workflow: ' + job.workflowId)
+        }
       }
-
       // Cast lock, mode B: identity adapter nodes (PuLID / InstantID / FaceID)
       // in custom or imported graphs get the face anchor and wardrobe image.
       if (job.castBinding?.faceAssetId && modifiedWorkflow) {
@@ -17139,14 +17257,157 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
   const findLiveAsset = (assetId) => useAssetsStore.getState().assets.find((asset) => asset?.id === assetId) || null
   const assetDurationSeconds = (asset) => Number(asset?.duration ?? asset?.settings?.duration) || undefined
 
+  // The face a segment's opening still is built from: the locked cast anchor
+  // first, else the picked start picture. Same precedence as the start file.
+  const findKeyframeReferenceAsset = (promptText) => {
+    const liveAssets = useAssetsStore.getState().assets
+    const projectKey = typeof currentProjectHandle === 'string' ? currentProjectHandle : (currentProject?.name || null)
+    const locked = activeCastLock && castLockProjectKey === projectKey
+    if (locked) {
+      const resolved = resolveCastBinding(
+        { ...activeCastLock, angle: inferShotAngle(promptText) },
+        currentProject?.cast,
+        { assetExists: (assetId) => liveAssets.some((asset) => asset?.id === assetId && asset?.type === 'image') },
+      )
+      const face = resolved.ok && resolved.binding.faceAssetId
+        ? liveAssets.find((asset) => asset?.id === resolved.binding.faceAssetId)
+        : null
+      if (face) return { asset: face, binding: resolved.binding }
+    }
+    const frame = useFrameForAIStore.getState().frame
+    const picked = selectedAsset?.type === 'image' ? selectedAsset : null
+    if (picked) return { asset: picked, binding: null }
+    if (frame?.file) return { asset: null, binding: null }
+    return { asset: null, binding: null }
+  }
+
+  // One opening still for a segment, on either route. It is imported into the
+  // project and used as that segment's start picture, so the video opens on
+  // the cast member instead of on a stock frame; a fresh still per segment
+  // also stops the identity drifting down a long chain.
+  const generateNsfwKeyframe = async (route, request, plan) => {
+    const template = getNsfwVideoTemplate(plan.workflowId)
+    if (!template) return null
+    const { asset: reference, binding } = findKeyframeReferenceAsset(request.prompt)
+    const prompt = buildNsfwKeyframePrompt({
+      scene: template.scene,
+      // A storyboard shot ships its own shooting note; without one the segment
+      // prompt is the direction.
+      direction: String(request.keyframe?.prompt || '').trim() || pickNsfwDirection(request.prompt, template.scaffold),
+      index: request.index,
+      count: request.count,
+      identityNotes: binding?.identityNotes || '',
+      wardrobeKeywords: binding?.wardrobeKeywords || '',
+      tame: Boolean(request.keyframe?.tame),
+    })
+    const width = resolution?.width
+    const height = resolution?.height
+
+    if (route === 'cloud') {
+      const imageFile = reference
+        ? await readLongShotStartFile({ kind: 'asset', assetId: reference.id, frameTime: 0 }, request.prompt, { preferCast: false })
+        : (useFrameForAIStore.getState().frame?.file || null)
+      if (!imageFile) {
+        throw new Error(`Segment ${request.index + 1} has no face to build its opening still from. Lock a cast member or pick a reference picture.`)
+      }
+      // 2509 is the open-weights graph; 'qwen3' runs Comfy's own Qwen Image 3.0
+      // API node instead (newest model, no local files, hosted).
+      const keyframeModel = normalizeNsfwKeyframeModel(request.keyframe?.model)
+      // A checkpoint the account picked from its own Cloud library replaces the
+      // bundled 2509 weights (and drops their Lightning LoRA).
+      const cloudCheckpoint = String(request.keyframe?.cloudModel || '').trim()
+      const runStill = async (cloudGraphId) => {
+        const useApiModel = cloudGraphId !== NSFW_KEYFRAME_WORKFLOW_ID
+        return runBundledWorkflowInCloud(cloudGraphId, {
+          imageFile,
+          seed,
+          width,
+          height,
+          prepareGraph: async (graph) => {
+            const patchers = await import('../services/comfyui')
+            const options = { prompt, seed, width, height, filenamePrefix: 'image/nsfw_keyframe' }
+            if (useApiModel) return patchers.modifyQwenImageEditApiWorkflow(graph, options)
+            const patched = patchers.modifyQwenImageEdit2509Workflow(graph, options)
+            return cloudCheckpoint
+              ? patchers.applyQwenEditCheckpoint(patched, { unetName: cloudCheckpoint })
+              : patched
+          },
+        })
+      }
+      const cloudGraphId = NSFW_KEYFRAME_CLOUD_GRAPHS[keyframeModel] || NSFW_KEYFRAME_WORKFLOW_ID
+      let result
+      try {
+        result = await runStill(cloudGraphId)
+      } catch (error) {
+        // The hosted Qwen 3.0 is pickier than the open weights it replaced; an
+        // adult still it refuses is simply built with 2509 instead.
+        if (cloudGraphId === NSFW_KEYFRAME_WORKFLOW_ID || !isNsfwRiskControlError(error)) throw error
+        addComfyLog('warn', `Qwen Image 3.0 refused the opening still of segment ${request.index + 1}, building it with 2509`)
+        result = await runStill(NSFW_KEYFRAME_WORKFLOW_ID)
+      }
+      const output = result.outputs.find((candidate) => candidate.type !== 'video' && candidate.type !== 'audio')
+      if (!output) throw new Error(`Segment ${request.index + 1} finished its opening still without an image.`)
+      if (!currentProjectHandle) throw new Error('Open or create a project first: the opening still is saved into it.')
+      const info = await importAsset(currentProjectHandle, output.path, 'images')
+      const url = info.path ? await getProjectFileUrl(currentProjectHandle, info.path) : (info.url || '')
+      const still = addAsset({ ...info, type: 'image', url })
+      addComfyLog('ok', `Opening still for segment ${request.index + 1} of ${request.count} finished on Comfy Cloud`)
+      return still
+    }
+
+    if (!reference) {
+      throw new Error(`Segment ${request.index + 1} has no face to build its opening still from. Lock a cast member or pick a reference picture.`)
+    }
+    const job = createQueuedJob({
+      workflowId: NSFW_KEYFRAME_WORKFLOW_ID,
+      category: 'image',
+      prompt,
+      needsImage: true,
+      inputAssetType: 'image',
+      inputAssetId: reference.id,
+      inputFromTimelineFrame: false,
+      referenceAssetId1: null,
+      referenceAssetId2: null,
+      resolution,
+      yolo: { mode: 'adult', stage: 'keyframe', longShot: { index: request.index, count: request.count } },
+    })
+    enqueueJob(job)
+    const finished = await waitForQueuedJob(job.id)
+    const still = (finished.resultAssetIds || []).map(findLiveAsset).find((asset) => asset?.type === 'image')
+    if (!still) throw new Error(`Segment ${request.index + 1} finished its opening still without an image.`)
+    addComfyLog('ok', `Opening still for segment ${request.index + 1} of ${request.count} generated`)
+    return still
+  }
+
+  // A segment's start picture: a freshly generated still when the run asked
+  // for one, else the chained frame / start picture.
+  const prepareSegmentStart = async (route, request, plan) => {
+    if (!request.keyframe) return request.startFrom
+    const still = await generateNsfwKeyframe(route, request, plan)
+    return still ? { kind: 'asset', assetId: still.id, frameTime: 0 } : request.startFrom
+  }
+
   // Local route: the normal generation queue. Settings (resolution, fps, seed,
   // cast lock) are this render's, frozen when the run starts.
   const runLongShotLocalSegment = async (request, plan) => {
-    const { startFrom } = request
+    const startFrom = await prepareSegmentStart('local', request, plan)
+    // An Adult template runs Wan 2.2 locally; the scene scaffold goes in front
+    // of the shot line here because runJob only adds it for the template id.
+    const localWorkflowId = localGraphForNsfwTemplate(plan.workflowId) || plan.workflowId
+    const localPrompt = getNsfwVideoTemplate(plan.workflowId)
+      ? buildNsfwPrompt(plan.workflowId, request.prompt)
+      : request.prompt
+    // Wan 14B at full 720p takes minutes per step; a cut in a storyboard does
+    // not need it. Drafts render small, a final take renders what the project
+    // is set to (at most 720p).
+    const localResolution = localGraphForNsfwTemplate(plan.workflowId)
+      ? localSegmentResolution(resolution, plan.localQuality)
+      : resolution
     const overrides = {
-      workflowId: plan.workflowId,
+      workflowId: localWorkflowId,
       category: 'video',
-      prompt: request.prompt,
+      prompt: localPrompt,
+      resolution: localResolution,
       duration: request.durationSeconds,
       needsImage: true,
       inputAssetType: 'image',
@@ -17175,7 +17436,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     return { assetId: videoAsset.id, durationSeconds: assetDurationSeconds(videoAsset) }
   }
 
-  const readLongShotStartFile = async (startFrom) => {
+  const readLongShotStartFile = async (startFrom, promptText = '', { preferCast = true } = {}) => {
     const fromAsset = async (asset, time) => {
       const url = asset?.url || (asset?.path && currentProjectHandle ? await getProjectFileUrl(currentProjectHandle, asset.path) : null)
       if (!url) throw new Error('Could not read the start picture for this segment.')
@@ -17185,9 +17446,25 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
       const blob = await response.blob()
       return new File([blob], `long_shot_start_${Date.now()}.png`, { type: blob.type || 'image/png' })
     }
-    if (startFrom?.kind === 'asset') return fromAsset(findLiveAsset(startFrom.assetId), startFrom.frameTime)
     const frame = useFrameForAIStore.getState().frame
-    if (frame?.file) return frame.file
+    if (preferCast && frame?.file) return frame.file
+    // A cast lock outranks the picked asset: the member's face anchor is the
+    // start picture, so the whole chain stays on one identity. A generated
+    // opening still outranks both (the caller passes preferCast: false).
+    const projectKey = typeof currentProjectHandle === 'string' ? currentProjectHandle : (currentProject?.name || null)
+    if (preferCast && activeCastLock && castLockProjectKey === projectKey) {
+      const liveAssets = useAssetsStore.getState().assets
+      const resolved = resolveCastBinding(
+        { ...activeCastLock, angle: inferShotAngle(promptText) },
+        currentProject?.cast,
+        { assetExists: (assetId) => liveAssets.some((asset) => asset?.id === assetId && asset?.type === 'image') },
+      )
+      const faceAsset = resolved.ok && resolved.binding.faceAssetId
+        ? liveAssets.find((asset) => asset?.id === resolved.binding.faceAssetId)
+        : null
+      if (faceAsset) return fromAsset(faceAsset, 0)
+    }
+    if (startFrom?.kind === 'asset') return fromAsset(findLiveAsset(startFrom.assetId), startFrom.frameTime)
     if (!selectedAsset) throw new Error('Choose the start picture first.')
     return fromAsset(selectedAsset, frameTime)
   }
@@ -17209,7 +17486,8 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
   // Comfy Cloud route: the bundled graph with this segment's prompt and
   // length, the start picture uploaded first. The key stays in main.
   const runLongShotCloudSegment = async (request, plan) => {
-    const imageFile = await readLongShotStartFile(request.startFrom)
+    const startFrom = await prepareSegmentStart('cloud', request, plan)
+    const imageFile = await readLongShotStartFile(startFrom, request.prompt, { preferCast: !request.keyframe })
     const segmentFrames = Math.round(request.durationSeconds * fps) + 1
     const shared = {
       prompt: applyLongShotCastToPrompt(plan.workflowId, request.prompt),
@@ -17223,7 +17501,48 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
       seed,
       filenamePrefix: 'video/drama_studio_long_shot',
     }
-    const prepareGraph = async (graph) => {
+    const prepareGraphFor = (engine) => async (graph) => {
+      const patchers = await import('../services/comfyui')
+      if (engine === 'kling') return patchers.modifyKlingO3I2VWorkflow(graph, { ...shared, generateAudio: false })
+      if (engine === 'vidu') return patchers.modifyViduQ2I2VWorkflow(graph, shared)
+      return patchers.modifyGrokVideoI2VWorkflow(graph, shared)
+    }
+    // NSFW scene templates: engine graph + the template scaffold in front.
+    // Kling refuses a picture now and then on risk control; the same still runs
+    // on the next engine instead of losing the whole render.
+    const nsfwTemplate = getNsfwVideoTemplate(plan.workflowId)
+    const runOn = async (workflowId) => runBundledWorkflowInCloud(workflowId, {
+      imageFile,
+      seed,
+      prepareGraph: prepareGraphFor(getNsfwVideoTemplate(workflowId)?.engine || ''),
+    })
+    const runNsfwSegment = async () => {
+      // The cast block already went into shared.prompt; scaffold around it.
+      const original = shared.prompt
+      shared.prompt = buildNsfwPrompt(plan.workflowId, original)
+      const tried = [nsfwTemplate.provider]
+      try {
+        return await runOn(plan.workflowId)
+      } catch (error) {
+        if (!isNsfwRiskControlError(error)) throw error
+        for (const fallbackId of nsfwFallbackWorkflowIds(nsfwTemplate.engine)) {
+          const provider = getNsfwVideoTemplate(fallbackId)?.provider || fallbackId
+          tried.push(provider)
+          addComfyLog('warn', `Segment ${request.index + 1} was refused by ${tried[tried.length - 2]}, trying ${provider}`)
+          try {
+            return await runOn(fallbackId)
+          } catch (retryError) {
+            if (!isNsfwRiskControlError(retryError)) throw retryError
+          }
+        }
+        // Every engine refused the picture: say so instead of the last traceback.
+        const detail = String(error?.message || '').split(' · ')[0]
+        throw new Error(`Every cloud engine refused this picture on content moderation (${tried.join(', ')}). Try a tamer still or an opening still built with fewer explicit words. ${detail}`)
+      } finally {
+        shared.prompt = original
+      }
+    }
+    const plainPrepareGraph = async (graph) => {
       const patchers = await import('../services/comfyui')
       switch (plan.workflowId) {
         case 'wan22-i2v': return patchers.modifyWAN22Workflow(graph, { ...shared, qualityPreset: wanQualityPreset || 'balanced' })
@@ -17234,7 +17553,9 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
         default: return graph
       }
     }
-    const result = await runBundledWorkflowInCloud(plan.workflowId, { imageFile, seed, prepareGraph })
+    const result = nsfwTemplate
+      ? await runNsfwSegment()
+      : await runBundledWorkflowInCloud(plan.workflowId, { imageFile, seed, prepareGraph: plainPrepareGraph })
     const output = result.outputs.find((candidate) => candidate.type === 'video')
     if (!output) throw new Error(`Comfy Cloud finished segment ${request.index + 1} without a video.`)
     const info = await importAsset(currentProjectHandle, output.path, 'video')
@@ -18159,6 +18480,31 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     handleYoloShotVideoBeatChange={handleYoloShotVideoBeatChange}
                     handleYoloShotTakesChange={handleYoloShotTakesChange}
                     handleAssembleAdTimeline={handleAssembleAdTimeline}
+                  />
+                ) : isYoloAdultMode ? (
+                  <NSFWEasyMode
+                    initialTemplateId={NSFW_VIDEO_TEMPLATE_IDS.includes(selectedWorkflowManifest?.id) ? selectedWorkflowManifest.id : ''}
+                    assets={assets}
+                    castMembers={currentProject?.cast?.members || []}
+                    castProjectKey={typeof currentProjectHandle === 'string' ? currentProjectHandle : (currentProject?.name || null)}
+                    selectedAssetId={selectedAssetId}
+                    onSelectStartAsset={(asset) => {
+                      setSelectedAsset(asset)
+                      setSelectedAssetId(asset?.id || null)
+                    }}
+                    onImportStartImage={handleImportNsfwStartImage}
+                    fps={Number(fps) || 24}
+                    durationPresets={videoDurationPresets}
+                    startImageLabel={longShotStartImageLabel}
+                    castLockLabel={longShotCastLockLabel}
+                    routes={longShotRoutes}
+                    pricing={longShotPricing}
+                    onBeforeStart={handleLongShotBeforeStart}
+                    onRunSegment={handleLongShotRunSegment}
+                    onPlace={handleLongShotPlace}
+                    onSelectTemplate={(id) => setWorkflowId(id)}
+                    localQuality={longShotLocalQuality}
+                    onLocalQualityChange={(value) => setLongShotLocalQuality(normalizeLocalQuality(value))}
                   />
                 ) : isYoloMusicMode ? (
                   <MusicVideoEasyMode

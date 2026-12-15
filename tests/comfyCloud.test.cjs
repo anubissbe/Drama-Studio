@@ -75,7 +75,7 @@ const apiWorkflow = { '3': { class_type: 'KSampler', inputs: {} }, '9': { class_
 test('the API key is stored encrypted and never returned to the renderer', async () => {
   const settings = memorySettings()
   const { cloud } = build([], settings)
-  assert.deepEqual(await cloud.describeSettings(), { hasKey: false, encryptionAvailable: true, baseUrl: 'https://cloud.comfy.org' })
+  assert.deepEqual(await cloud.describeSettings(), { hasKey: false, keySource: '', encryptionAvailable: true, baseUrl: 'https://cloud.comfy.org' })
   await cloud.saveKey('  test-key-123  ')
   assert.equal(await cloud.readKey(), 'test-key-123')
   assert.match(settings.dump().comfyCloud.keyEnc, /^[A-Za-z0-9+/=]+$/)
@@ -84,6 +84,114 @@ test('the API key is stored encrypted and never returned to the renderer', async
   assert.equal(await cloud.readKey(), 'test-key-123', 'an empty save keeps the stored key')
   await cloud.forgetKey()
   assert.equal(await cloud.readKey(), '')
+})
+
+test('a video output is typed by its file, not by the label', async () => {
+  // The API labels SaveVideo output "image" on some graphs; the downloader
+  // must not hand it back as an image or the caller drops it.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cloud-out-'))
+  const routes = [
+    { match: (url, method) => method === 'POST' && url.endsWith('/api/v2/jobs'), respond: () => jsonResponse(201, { id: 'job-1', status: 'queued' }) },
+    { match: (url, method) => method === 'GET' && url.includes('/api/v2/jobs/job-1'), respond: () => jsonResponse(200, { id: 'job-1', status: 'succeeded', outputs: [
+      { id: 'asset-v', name: 'clip.mp4', type: 'image', content_type: 'video/mp4' },
+    ] }) },
+
+    { match: (url) => url.includes('/content'), respond: () => bytesResponse(200, Buffer.from('MP4')) },
+  ]
+  const { cloud } = build(routes)
+  await cloud.saveKey('k')
+  const result = await cloud.run({ workflow: apiWorkflow, outputDir: dir })
+  assert.equal(result.outputs.length, 1)
+  assert.equal(result.outputs[0].type, 'video')
+  assert.match(result.outputs[0].path, /\.mp4$/)
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
+test('object info lists the model names of a loader input', async () => {
+  const settings = memorySettings()
+  await (async () => {
+    const { cloud } = build([], settings)
+    await cloud.saveKey('k')
+  })()
+  const { cloud, calls } = build([
+    { match: (url) => url.endsWith('/api/object_info'), respond: () => jsonResponse(200, {
+      UNETLoader: { input: { required: { unet_name: [['b.safetensors', 'a.safetensors'], {}] } } },
+    }) },
+  ], settings)
+  await cloud.saveKey('k')
+  assert.deepEqual(await cloud.objectInfo('UNETLoader', 'unet_name'), { options: ['a.safetensors', 'b.safetensors'] })
+  assert.match(calls.at(-1).url, /\/api\/object_info$/)
+  assert.equal(calls.at(-1).headers.Authorization, 'Bearer k')
+  // A node without that input just reports nothing.
+  assert.deepEqual(await cloud.objectInfo('OtherNode', 'x'), { options: [] })
+  await assert.rejects(() => cloud.objectInfo(''), /Which node/)
+})
+
+test('the Cloud lane falls back to the comfy.org partner key', async () => {
+  // No dedicated Comfy Cloud key, but the partner key is stored: same
+  // comfy.org credential, so the Cloud lane uses it instead of "no key".
+  const settings = memorySettings({
+    comfyOrg: { keyEnc: fakeSafeStorage.encryptString('partner-key-456').toString('base64') },
+  })
+  const { cloud } = build([], settings)
+  const described = await cloud.describeSettings()
+  assert.equal(described.hasKey, true)
+  assert.equal(described.keySource, 'comfyOrg')
+  assert.equal(await cloud.readKey(), 'partner-key-456')
+  assert.equal(JSON.stringify(described).includes('partner-key-456'), false, 'the key itself stays in main')
+
+  // A dedicated Comfy Cloud key wins over the fallback.
+  settings.write((current) => ({
+    ...current,
+    comfyCloud: { keyEnc: fakeSafeStorage.encryptString('cloud-key-789').toString('base64') },
+  }))
+  assert.equal((await cloud.describeSettings()).keySource, 'comfyCloud')
+  assert.equal(await cloud.readKey(), 'cloud-key-789')
+
+  // The pre-encryption plain partner key works too.
+  const legacy = memorySettings({ comfyApiKeyComfyOrg: 'legacy-plain-key' })
+  const legacyCloud = build([], legacy).cloud
+  assert.equal((await legacyCloud.describeSettings()).keySource, 'comfyOrg')
+  assert.equal(await legacyCloud.readKey(), 'legacy-plain-key')
+
+  // Nothing stored anywhere: still "no key".
+  const empty = memorySettings()
+  const emptyCloud = build([], empty).cloud
+  assert.equal((await emptyCloud.describeSettings()).hasKey, false)
+  assert.equal(await emptyCloud.readKey(), '')
+})
+
+test('submit attaches the comfy.org partner key so paid nodes authorize', async () => {
+  // Paid partner nodes (Kling, Vidu, Grok) answer "Unauthorized: Please login
+  // first to use this node" without extra_data.api_key_comfy_org on the job.
+  const settings = memorySettings({
+    comfyOrg: { keyEnc: fakeSafeStorage.encryptString('partner-key-456').toString('base64') },
+  })
+  const { cloud, calls } = build([
+    { match: (url) => url.endsWith('/api/v2/jobs'), respond: () => jsonResponse(201, { id: 'job-9', status: 'queued' }) },
+  ], settings)
+  await cloud.saveKey('cloud-key-789')
+  await cloud.submit({ workflow: apiWorkflow })
+  assert.deepEqual(calls.at(-1).body, {
+    workflow: apiWorkflow,
+    extra_data: { api_key_comfy_org: 'partner-key-456' },
+  })
+
+  // An explicit extra_data key wins over the stored one.
+  await cloud.submit({ workflow: apiWorkflow, extraData: { api_key_comfy_org: 'explicit', other: 1 } })
+  assert.deepEqual(calls.at(-1).body.extra_data, { api_key_comfy_org: 'explicit', other: 1 })
+
+  // No partner key anywhere: the Cloud lane's own key is used for the node too.
+  const cloudOnly = memorySettings()
+  const built = build([
+    { match: (url) => url.endsWith('/api/v2/jobs'), respond: () => jsonResponse(201, { id: 'job-8', status: 'queued' }) },
+  ], cloudOnly)
+  await built.cloud.saveKey('cloud-only-key')
+  await built.cloud.submit({ workflow: apiWorkflow })
+  assert.deepEqual(built.calls.at(-1).body, {
+    workflow: apiWorkflow,
+    extra_data: { api_key_comfy_org: 'cloud-only-key' },
+  })
 })
 
 test('the key test reads a 404 as success and a 401 as a rejected key', async () => {

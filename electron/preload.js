@@ -734,6 +734,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
       dataBase64: String(payload?.dataBase64 || ''),
     }),
     cancel: (jobId) => ipcRenderer.invoke('comfy-cloud:cancel', String(jobId || '')),
+    // Model names the account knows (stock plus what it imported in the Cloud
+    // Model Library), so a graph can point at an uncensored checkpoint.
+    objectInfo: (payload = {}) => ipcRenderer.invoke('comfy-cloud:objectInfo', {
+      nodeClass: String(payload?.nodeClass || ''),
+      inputName: String(payload?.inputName || ''),
+    }),
     onProgress: (callback) => {
       const handler = (_event, payload) => callback?.(payload)
       ipcRenderer.on('comfyCloud:progress', handler)

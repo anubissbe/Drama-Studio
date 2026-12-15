@@ -25,6 +25,7 @@ export const CAST_SLOT_PROFILE = Object.freeze({
   EDIT_INPUT_ONLY: 'edit-input-only', // only the edit input (GPT Image 2 edit)
   R2V: 'r2v', // assetFieldIds.referenceImage1..3 (Seedance 2 reference-to-video)
   SINGLE_REF: 'single-ref', // assetFieldIds.referenceImage1 only (MiniMax H3)
+  I2V_START: 'i2v-start', // one start frame: the face anchor becomes the input image
   PROMPT: 'prompt', // no image slots: identity and outfit go into the prompt
 })
 
@@ -38,6 +39,17 @@ const WORKFLOW_PROFILES = {
   'seedance2-r2v': CAST_SLOT_PROFILE.R2V,
   'seedance2-mini-r2v': CAST_SLOT_PROFILE.R2V,
   'minimax-h3-r2v': CAST_SLOT_PROFILE.SINGLE_REF,
+  // Single-start-frame image-to-video graphs, including the Studio X NSFW
+  // scene templates (see src/config/nsfwVideoTemplates.js).
+  'kling-o3-i2v': CAST_SLOT_PROFILE.I2V_START,
+  'vidu-q2-i2v': CAST_SLOT_PROFILE.I2V_START,
+  'grok-video-i2v': CAST_SLOT_PROFILE.I2V_START,
+  'nsfw-woman-solo': CAST_SLOT_PROFILE.I2V_START,
+  'nsfw-solo-squirt': CAST_SLOT_PROFILE.I2V_START,
+  'nsfw-pov-closeup': CAST_SLOT_PROFILE.I2V_START,
+  'nsfw-missionary': CAST_SLOT_PROFILE.I2V_START,
+  'nsfw-cowgirl': CAST_SLOT_PROFILE.I2V_START,
+  'nsfw-doggystyle': CAST_SLOT_PROFILE.I2V_START,
 }
 
 export function getCastSlotProfile(workflowId) {
@@ -195,6 +207,13 @@ export function applyCastToJob(job, binding, { replaceAssetIds = [] } = {}) {
         slots = [{ role: 'face', assetId: face }]
         fields.referenceImage1 = face
         break
+      case CAST_SLOT_PROFILE.I2V_START: {
+        // One start frame only: the face anchor becomes it. Wardrobe and any
+        // scene image travel as prompt keywords, not slots.
+        slots = [{ role: 'face', assetId: face }]
+        setAsInput(face)
+        break
+      }
       default:
         break
     }

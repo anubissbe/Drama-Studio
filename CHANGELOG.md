@@ -6,6 +6,99 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-15
+
+### Adult scene flow and a local, unmoderated route
+
+- New: Director › **Adult Scene (18+)** — a guided flow over six scene presets: pick a scene, a reference photo or a locked cast member, add direction, and let it build its own opening stills and chain them onto a new timeline. Installed out of the box, mature content on by default.
+- New: a **storyboard** in the flow. It writes an editable shot list (wide to close and out again), gives every shot its own framing, its own still and its own video, and cuts them together instead of one continuous take. A refused shot no longer kills the run; the survivors still land on the timeline.
+- New: the **Local route** runs those scenes on Wan 2.2 through your own ComfyUI — no provider, no moderation, no credits. The setup panel installs the models it needs. Draft (832 × 480) is the default and Final renders up to 1280 × 720; the choice is remembered per project.
+
+### Comfy Cloud
+
+- Fixed: a finished Cloud video was dropped before it reached the project on graphs whose save node the API labels "image". Outputs are typed by file and content type now, so an `.mp4` always arrives as a video.
+- Fixed: cloud segments retry the next engine (Kling → Vidu → Grok) when a provider refuses the picture, with one readable message if all of them do.
+- Fixed: paid partner nodes authorize again — Cloud runs carry the saved comfy.org partner key instead of failing with "Unauthorized: Please login first to use this node".
+- Fixed: the bundled Grok graphs name the current `grok-imagine-video` model and ask for 720p.
+- Fixed: the opening still can run on Qwen Image 3.0 or a checkpoint from your own Cloud library (CivitAI or Hugging Face import); a still the stricter model refuses falls back to 2509.
+
+### Fixed, broadly
+
+- Fixed: dub takes no longer run away — a take that babbles or comes back silent is spoken again with another seed and capped near its line; a still failing line is named instead of cut onto the track.
+- Fixed: the cloned voice sample ends on a whole caption line, so the voice no longer babbles from a mid-line transcript.
+- Fixed: captions keep the last word of a sentence before a pause, and the last line is laid out before the end of the media.
+- Fixed: Workflow Setup can repair TTS-Audio-Suite, runs its installer with ComfyUI's own folder on the path, and restarts a ComfyUI it did not start.
+- Fixed: a failed Long Shot segment no longer stays on "Generating…" forever, and the mount-ref bug behind it is gone from Auto Reframe too.
+- Fixed: the credits balance uses the same number format as costs on Dutch and German Windows.
+- Fixed: MMaudio, YuE2, Stable Audio Open, MiniMax Music and Object Removal cards open their own setup page again; several cloud workflows are labelled as such instead of Local.
+- Fixed: the 2-second Adult presets are gone (the partner nodes reject under 3 s), the app boots past the NSFW catalog crash, and entering the flow no longer leaves Long Shot on the previous workflow.
+
+Full per-patch detail is in the sections below.
+
+## [0.6.75] - 2026-12-15
+
+- Fixed: a storyboard counted its shots but the plan dropped the quality choice, so Final silently rendered at Draft size. The plan now carries it, with a test.
+
+## [0.6.69] - 2026-12-15
+
+- New: the Quality choice on the Local route is remembered per project: the project keeps its own draft or final setting, and a project without one starts on draft.
+- New: the Local route has a Quality switch: Draft renders 832 × 480 in minutes, Final renders 1280 × 720 for a take that leaves the app. Draft is the default.
+- New: the Local route on Adult scenes is real now. An 18+ template runs Wan 2.2 image-to-video on your own ComfyUI — no provider, no moderation, no credits. The route's setup panel offers the Wan models it needs, and its shots render at 832 × 480 so a storyboard takes minutes instead of an hour.
+
+## [0.6.64] - 2026-12-14
+
+- Fixed: a finished Comfy Cloud video was dropped before it reached the project on graphs whose save node is labelled "image" by the API. The Cloud lane now types an output by its file name and content type, so an `.mp4` always arrives as a video. This was the last blocker between a completed render and the timeline.
+- Changed: the "keep stills tame" switch now dresses the picture as well — the still is built from the setting only and says "in lingerie" instead of nude. The video prompt keeps the full explicit scene. That combination is what the partner engines finally accept; a three-second test with a plain prompt was refused by Kling and Vidu until the still was clothed.
+
+## [0.6.59] - 2026-12-14
+
+- Fixed: the Adult Scene presets offered 2-second clips, and the partner nodes reject anything under 3 (Kling: `value_smaller_than_min`). The Adult flows now offer 3, 5 and 8 seconds, and all three partner patchers raise a too-short request to 3 instead of failing.
+- Added: a refused shot no longer throws away a storyboard run. The other shots keep going, the refused ones are named in the outcome, and the survivors still land on the timeline.
+
+## [0.6.57] - 2026-12-14
+
+- Added: a storyboard in the Adult Scene flow (step 5). It writes a shot list for the scene — wide, mediums, details, close, settle — and every shot gets its own framing, its own opening still and its own video, cut together instead of one continuous take. Lines are editable per shot and the count runs from 2 to 12. The length follows the board (one shot, one segment). Without a board the flow is exactly the chain it was.
+
+## [0.6.52] - 2026-12-14
+
+- Added: the opening still can run on any checkpoint in your Comfy Cloud model library, shown in a picker right in step 3. Comfy Cloud imports CivitAI and Hugging Face links (Model Library → Import, Creator plan or higher, safetensors only, private to you), so an uncensored import works without touching this machine. Such a model replaces the bundled 2509 weights: the 4-step Lightning LoRA is dropped and the sampler goes to 20 steps at CFG 4.5, which suits open weights. Cloud checks the file name against your library, so a typo fails before a job costs credits.
+- Added: `comfyCloud.objectInfo` (main, preload) lists a loader's model names from Cloud, used by that picker.
+
+## [0.6.51] - 2026-12-14
+
+- Added: the opening still has a model choice. **Qwen Image Edit 2509** (open weights, the default) or **Qwen Image 3.0** through Comfy's own API node — newest model, nothing to install, but hosted and stricter. A still 3.0 refuses on content policy is built with 2509 instead, so the run continues. A local run always edits with 2509, because only that graph has model slots for an uncensored checkpoint or LoRA.
+
+## [0.6.48] - 2026-12-14
+
+- Fixed: a Long Shot segment that failed stayed on "Generating segment 1 of 2…" forever with no error. The builder's mount ref only ever cleared itself, so under StrictMode it stayed false and a finished or failed run never showed its outcome. The same fix went into Auto Reframe.
+- Added: a cloud segment that a provider refuses on content moderation retries on the next engine (Kling → Vidu → Grok and on) with the same still and scene, and says so in the ComfyUI log. Only when every engine refuses does the segment fail, with one readable message instead of a provider traceback.
+- Fixed: the bundled Grok video graphs named the retired model `grok-imagine-video-beta`, which Comfy Cloud rejects as not in the list. They use `grok-imagine-video` now, and ask 720p from it (it has no 1080p).
+
+## [0.6.47] - 2026-12-14
+
+- Added: the Adult Scene (18+) flow builds its own opening frame. Step **Opening still** makes one still, a fresh still per segment (no identity drift down a long chain) or none, with Qwen Image Edit and the locked cast face as the edit source. Local runs use the Image Edit model slots, so an uncensored Qwen checkpoint or LoRA applies; Comfy Cloud runs the official 2509 graph. Every still is imported into the project and becomes that segment's start frame, and the confirm step says how many extra stills a run makes. Planner and prompts: `src/utils/nsfwKeyframes.mjs`.
+- Fixed: entering the Adult Scene flow through a Director card left the workspace on the previous workflow, so Long Shot saw "no bundled graph for Comfy Cloud" and the Comfy Cloud route stayed disabled. The flow now keeps the workspace workflow on the selected scene.
+- Fixed: the NSFW catalog crash on startup (`Cannot access 'videoFields' before initialization`) that left the app on a blank window in dev builds.
+- Changed: mature content is on out of the box in this adult-first build, so the 18+ confirmation never stands between you and an Adult flow. The acknowledgement is still recorded, a stored value always wins, and Settings › Content turns it off again.
+
+## [0.6.46] - 2026-12-14
+
+- Fixed: Comfy Cloud jobs now carry `extra_data.api_key_comfy_org` (the saved comfy.org key), so paid partner nodes (Kling, Vidu, Grok) authorize on the cloud instead of failing with "Unauthorized: Please login first to use this node".
+- Changed: the six NSFW scene templates are Director cards now — they appear under Director next to Adult Scene (18+) instead of as loose cards under Generate › Cloud. Picking one opens the Adult Scene flow with that scene preselected.
+
+## [0.6.45] - 2026-12-14
+
+- Added: Director › **Adult Scene (18+)** start pictures can be imported straight from disk (**Import photo**) and become the start frame right away; the Long Shot in the flow defaults to the Comfy Cloud route.
+- Fixed: the Comfy Cloud lane now falls back to the saved comfy.org partner key when no dedicated Comfy Cloud key is stored. Both are the same comfy.org credential, so a machine that only saved the partner key no longer shows "Add a Comfy Cloud API key" on every cloud run and Long Shot route.
+
+## [0.6.43] - 2026-12-14
+
+- Added: Director › **Adult Scene (18+)** — a guided flow over the six NSFW scene templates: pick a scene, a reference image or a locked cast member, add direction, and Long Shot (default 3 minutes, up to 5) chains the segments onto a new timeline.
+
+## [0.6.42] - 2026-12-14
+
+- Added: six Studio X NSFW scene templates in Generate › Cloud (18+): Woman Solo and Solo Squirt on Kling 3.0 Omni, POV Close-Up and Missionary on Vidu Q2 Pro Fast, Cowgirl and Doggy Style on Grok Imagine Video. Each card carries a directed scene scaffold in front of the creator's prompt, takes a reference image as the start frame, and binds a Cast & Wardrobe Locker member (the face anchor becomes the start frame). All six chain in Long Shot up to 300 s for one finished video on the timeline.
+
 ## [0.6.23] - 2026-12-14
 
 - Fixed: Dub This Video no longer stops on a one-word caption line with a ComfyUI validation error. Each Qwen3 TTS take now asks for at least the engine's minimum length.

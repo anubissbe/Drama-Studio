@@ -29,8 +29,8 @@
   - `release-test/win-unpacked/resources/bin/ffprobe.exe`
 
 ## Test artifacts created
-- `release-test/Drama Studio-0.1.5-setup-x64.exe`
-- `release-test/Drama Studio-0.1.5-portable-x64.exe`
+- `release-test/Studio X-0.1.5-setup-x64.exe`
+- `release-test/Studio X-0.1.5-portable-x64.exe`
 
 ## Commit
 - Git commit created by AI: `1627711`
@@ -60,3 +60,4 @@
   - whether export panel detects NVENC but export fails, or detection itself fails
 - Re-check runtime FFmpeg path logging in packaged build
 - Verify spawned executable path at runtime on the tester machine
+

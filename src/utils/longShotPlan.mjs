@@ -14,13 +14,22 @@ import { getClipChainFrameTime } from './frameChaining.mjs'
 import { COMFY_CREDITS_PER_USD, normalizeCreditsEstimate } from './comfyCredits.js'
 
 /** Image-to-video workflows a Long Shot can chain: they take one start image
- * and a prompt. Audio-, dialogue- and music-conditioned graphs are left out. */
+ * and a prompt. Audio-, dialogue- and music-conditioned graphs are left out.
+ * The Studio X NSFW scene templates (src/config/nsfwVideoTemplates.js) are
+ * cloud i2v cards too, so they chain the same way; ids are duplicated here
+ * because this module stays import-free. */
 export const LONG_SHOT_WORKFLOW_IDS = Object.freeze([
   'wan22-i2v',
   'ltx23-i2v',
   'kling-o3-i2v',
   'grok-video-i2v',
   'vidu-q2-i2v',
+  'nsfw-woman-solo',
+  'nsfw-solo-squirt',
+  'nsfw-pov-closeup',
+  'nsfw-missionary',
+  'nsfw-cowgirl',
+  'nsfw-doggystyle',
 ])
 
 export const LONG_SHOT_ROUTES = Object.freeze([
@@ -67,7 +76,7 @@ export function snapSegmentSeconds(requested, allowedDurations = []) {
  * on the timeline after the shared first frame is dropped and the last
  * segment is cut to the exact total.
  */
-export function splitLongShot({ totalSeconds, segmentSeconds, allowedDurations = [], fps = 24 } = {}) {
+export function splitLongShot({ totalSeconds, segmentSeconds, allowedDurations = [], fps = 24, chained = true } = {}) {
   const rate = safeFps(fps)
   const total = Number(totalSeconds)
   if (!(total >= LONG_SHOT_LIMITS.minTotalSeconds)) {
@@ -95,16 +104,18 @@ export function splitLongShot({ totalSeconds, segmentSeconds, allowedDurations =
   let covered = 0
   while (covered < totalFrames) {
     const index = segments.length
-    const chained = index > 0
-    const freshPerFull = segmentFrames - (chained ? 1 : 0)
+    // A chained segment repeats the previous last frame and drops it again; a
+    // cut segment (storyboard, one still per shot) starts on its own still.
+    const shared = chained && index > 0
+    const freshPerFull = segmentFrames - (shared ? 1 : 0)
     const remaining = totalFrames - covered
     const useFrames = Math.min(freshPerFull, remaining)
-    const length = useFrames === freshPerFull ? { seconds: segment, frames: segmentFrames } : fitLength(useFrames, chained)
+    const length = useFrames === freshPerFull ? { seconds: segment, frames: segmentFrames } : fitLength(useFrames, shared)
     segments.push({
       index,
       generateSeconds: length.seconds,
       useSeconds: useFrames / rate,
-      trimStartSeconds: chained ? 1 / rate : 0,
+      trimStartSeconds: shared ? 1 / rate : 0,
     })
     covered += useFrames
     if (segments.length > LONG_SHOT_LIMITS.maxSegments) {
@@ -226,6 +237,7 @@ export function buildLongShotPlan({
   allowedDurations = [],
   fps = 24,
   promptMode = 'evolve',
+  localQuality = 'draft',
   basePrompt = '',
   evolveNote = '',
   segmentPrompts = [],
@@ -234,15 +246,23 @@ export function buildLongShotPlan({
   hasPriceMetadata = false,
   referenceSeconds = 0,
   crossfadeSeconds = 0,
+  chained = true,
+  keyframePrompts = [],
 } = {}) {
   if (!isLongShotWorkflowId(workflowId)) {
     return { ok: false, reason: 'Long Shot needs an image-to-video workflow that starts from one picture.' }
   }
-  const split = splitLongShot({ totalSeconds, segmentSeconds, allowedDurations, fps })
+  const split = splitLongShot({ totalSeconds, segmentSeconds, allowedDurations, fps, chained })
   if (!split.ok) return { ok: false, reason: split.reason }
   const prompts = buildSegmentPrompts({ count: split.segments.length, mode: promptMode, basePrompt, evolveNote, segmentPrompts })
   if (prompts.some((value) => !value)) return { ok: false, reason: 'Write a prompt for the shot first.' }
-  const segments = split.segments.map((segment, index) => ({ ...segment, prompt: prompts[index] }))
+  // A storyboard's own shooting note per shot drives that shot's still, so the
+  // picture matches the framing instead of the whole scene prompt.
+  const stillNotes = Array.isArray(keyframePrompts) ? keyframePrompts : []
+  const segments = split.segments.map((segment, index) => {
+    const note = String(stillNotes[index] ?? '').replace(/\s+/g, ' ').trim()
+    return note ? { ...segment, prompt: prompts[index], keyframePrompt: note } : { ...segment, prompt: prompts[index] }
+  })
   const priceReference = LONG_SHOT_PRICE_REFERENCE_SECONDS[workflowId] || referenceSeconds
   const cost = estimateLongShotCost({ segments, route, creditsPerRun, hasPriceMetadata, referenceSeconds: priceReference })
   if (!cost.available) return { ok: false, reason: cost.notes[0] || 'That route is not available.' }
@@ -257,6 +277,8 @@ export function buildLongShotPlan({
     segmentSeconds: split.segmentSeconds,
     totalSeconds: split.totalSeconds,
     roundedDown: Boolean(split.roundedDown),
+    chained: Boolean(chained),
+    localQuality: normalizeLocalQuality(localQuality),
     generatedSeconds: segments.reduce((sum, segment) => sum + segment.generateSeconds, 0),
     crossfadeSeconds: crossfade,
     segments,
@@ -287,7 +309,8 @@ export function buildLongShotTimeline({ plan, finished = [], crossfadeSeconds = 
     const segment = plan?.segments?.[result.index]
     if (!segment || !result?.assetId) continue
     // A cancelled run keeps the segments it finished; they stay contiguous.
-    if (result.index !== clips.length) break
+    // A cut plan may skip a refused shot, so gaps are allowed there.
+    if (plan?.chained !== false && result.index !== clips.length) break
     const trimStart = segment.trimStartSeconds || 0
     const actual = Number(result.durationSeconds)
     const available = actual > 0 ? actual - trimStart : segment.useSeconds
@@ -310,6 +333,38 @@ export function buildLongShotTimeline({ plan, finished = [], crossfadeSeconds = 
     clips,
     transitions,
     totalSeconds: cursor,
-    groupAsCompound: transitions.length === 0 && clips.length > 1,
+    // A storyboard stays a set of individual shots: grouping them into one
+    // compound would hide the cuts and stop per-shot edits.
+    groupAsCompound: plan?.chained !== false && transitions.length === 0 && clips.length > 1,
   }
+}
+
+/**
+ * A storyboard is cut together, not a master: local diffusion at 720p costs
+ * minutes per step. Shrink to fit the box while keeping the aspect, snapping
+ * to a multiple of 16 (the VAE's patch size).
+ */
+export function capResolution(resolution, maxWidth, maxHeight) {
+  const width = Math.max(16, Math.round((Number(resolution?.width) || maxWidth) / 16) * 16)
+  const height = Math.max(16, Math.round((Number(resolution?.height) || maxHeight) / 16) * 16)
+  const scale = Math.min(1, maxWidth / width, maxHeight / height)
+  if (scale >= 1) return { width, height }
+  const snap = (value) => Math.max(16, Math.round((value * scale) / 16) * 16)
+  return { width: snap(width), height: snap(height) }
+}
+
+/**
+ * What a local adult segment renders at. A storyboard is drafted small (a cut
+ * does not need 720p and Wan spends minutes per step); 'final' is for the take
+ * that leaves the app, and only then pays the long render.
+ */
+/** Anything that is not 'final' is a draft; stored values stay trustworthy. */
+export function normalizeLocalQuality(value) {
+  return String(value || '') === 'final' ? 'final' : 'draft'
+}
+
+export function localSegmentResolution(resolution, quality) {
+  return normalizeLocalQuality(quality) === 'final'
+    ? capResolution(resolution, 1280, 720)
+    : capResolution(resolution, 832, 480)
 }

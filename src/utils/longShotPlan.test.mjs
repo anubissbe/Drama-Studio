@@ -10,8 +10,7 @@ import {
   isLongShotWorkflowId,
   LONG_SHOT_PRICE_REFERENCE_SECONDS,
   snapSegmentSeconds,
-  splitLongShot,
-} from './longShotPlan.mjs'
+  splitLongShot, capResolution , localSegmentResolution , normalizeLocalQuality } from './longShotPlan.mjs'
 import { runLongShot } from './longShotRunner.mjs'
 import { readFileSync } from 'node:fs'
 
@@ -38,6 +37,28 @@ test('split covers the exact total and drops the shared first frame of chained s
   // The tail needs 51 new frames + 1 shared frame: 52 frames, so 3s (72) is the shortest that fits.
   assert.equal(split.segments[4].generateSeconds, 3)
   near(split.segments[4].useSeconds, 51 / 24, 'tail')
+})
+
+test('a cut plan gives every segment its full length and no trim', () => {
+  const split = splitLongShot({ totalSeconds: 22, segmentSeconds: 5, allowedDurations: [2, 3, 5, 8], fps: 24, chained: false })
+  assert.equal(split.ok, true)
+  assert.equal(split.segments.length, 5)
+  for (const segment of split.segments) assert.equal(segment.trimStartSeconds, 0)
+  near(split.segments[0].useSeconds, 5, 'full segment')
+  near(split.segments.reduce((sum, s) => sum + s.useSeconds, 0), 22, 'total used')
+})
+
+test('a cut plan is marked as such so the runner never continues a video', async () => {
+  const plan = buildLongShotPlan({ workflowId: 'wan22-i2v', totalSeconds: 10, segmentSeconds: 5, allowedDurations: [5], fps: 24, basePrompt: 'Go', chained: false })
+  assert.equal(plan.chained, false)
+  const calls = []
+  await runLongShot({
+    plan,
+    startSource: { kind: 'start-picture' },
+    runSegment: async (request) => { calls.push(request); return { assetId: `v-${request.index}` } },
+  })
+  assert.equal(calls.length, 2)
+  assert.deepEqual(calls[1].startFrom, { kind: 'start-picture' }, 'shot 2 starts on the picture, not shot 1')
 })
 
 test('a leftover under half a second is dropped instead of generating a whole segment', () => {
@@ -135,6 +156,19 @@ test('plan joins split, prompts and cost, and rejects workflows that cannot chai
   assert.equal(plan.generatedSeconds, 35)
 })
 
+test('a storyboard carries its own line and still note per shot', () => {
+  const plan = buildLongShotPlan({
+    workflowId: 'nsfw-woman-solo', totalSeconds: 10, segmentSeconds: 5, allowedDurations: [5], fps: 24,
+    promptMode: 'per-segment', segmentPrompts: ['Wide. The room.', 'Close. Her face.'],
+    keyframePrompts: ['Wardrobe: black slip.', ''], chained: false,
+  })
+  assert.equal(plan.ok, true)
+  assert.equal(plan.segments[0].prompt, 'Wide. The room.')
+  assert.equal(plan.segments[0].keyframePrompt, 'Wardrobe: black slip.')
+  assert.equal('keyframePrompt' in plan.segments[1], false, 'a shot without a note leaves it off')
+  assert.equal(plan.chained, false)
+})
+
 test('crossfade is clamped to the frame grid and to what the segments can give', () => {
   near(clampCrossfade(0.5, 5, 5, 24), 12 / 24, 'normal')
   near(clampCrossfade(3, 5, 5, 24), 1, 'max limit')
@@ -171,6 +205,52 @@ test('timeline layout keeps a cancelled run contiguous and respects shorter real
   ] })
   assert.equal(layout.clips.length, 1, 'a gap stops the layout')
   near(layout.clips[0].duration, 4, 'real video was shorter than asked')
+})
+
+test('runner: a board keeps going past a refused shot', async () => {
+  const plan = buildLongShotPlan({ workflowId: 'nsfw-woman-solo', totalSeconds: 9, segmentSeconds: 3, allowedDurations: [3], fps: 24, basePrompt: 'Go', chained: false })
+  const result = await runLongShot({
+    plan,
+    startSource: { kind: 'start-picture' },
+    continueOnError: true,
+    runSegment: async (request) => {
+      if (request.index === 1) throw new Error('refused')
+      return { assetId: `v-${request.index}` }
+    },
+  })
+  assert.equal(result.status, 'partial')
+  assert.deepEqual(result.finished.map((entry) => entry.index), [0, 2])
+  assert.equal(result.failures.length, 1)
+  assert.equal(result.failures[0].index, 1)
+  // The two survivors still lay out back to back, without a compound.
+  const layout = buildLongShotTimeline({ plan, finished: result.finished })
+  assert.equal(layout.clips.length, 2)
+  assert.equal(layout.groupAsCompound, false)
+})
+
+test('runner: a segment without a video also does not stop a board', async () => {
+  const plan = buildLongShotPlan({ workflowId: 'nsfw-woman-solo', totalSeconds: 6, segmentSeconds: 3, allowedDurations: [3], fps: 24, basePrompt: 'Go', chained: false })
+  const result = await runLongShot({
+    plan,
+    startSource: { kind: 'start-picture' },
+    continueOnError: true,
+    runSegment: async (request) => (request.index === 0 ? {} : { assetId: 'v-1' }),
+  })
+  assert.equal(result.status, 'partial')
+  assert.deepEqual(result.finished.map((entry) => entry.index), [1])
+  assert.match(result.failures[0].error, /without a video/)
+})
+
+test('a chained run still stops at the first refusal', async () => {
+  const plan = buildLongShotPlan({ workflowId: 'wan22-i2v', totalSeconds: 10, segmentSeconds: 5, allowedDurations: [5], fps: 24, basePrompt: 'Go' })
+  const result = await runLongShot({
+    plan,
+    startSource: { kind: 'start-picture' },
+    continueOnError: false,
+    runSegment: async () => { throw new Error('refused') },
+  })
+  assert.equal(result.status, 'failed')
+  assert.equal(result.finished.length, 0)
 })
 
 test('runner: segment N+1 starts from the last frame of segment N', async () => {
@@ -230,4 +310,61 @@ test('runner: a failing segment stops the run and keeps what finished', async ()
   assert.equal(result.finished.length, 1)
   assert.equal(result.finished[0].durationSeconds, 5, 'falls back to the planned length')
   assert.deepEqual(events, ['segment-start', 'segment-done', 'segment-start', 'failed'])
+})
+
+test('runner: a keyframe request only reaches the segments the mode names', async () => {
+  const makePlan = () => buildLongShotPlan({ workflowId: 'nsfw-woman-solo', totalSeconds: 15, segmentSeconds: 5, allowedDurations: [5], fps: 24, basePrompt: 'x' })
+  const collect = async (mode) => {
+    const requests = []
+    const result = await runLongShot({
+      plan: makePlan(),
+      startSource: { kind: 'asset', assetId: 'still', frameTime: 0 },
+      keyframes: { mode, model: 'qwen3', cloudModel: 'own.safetensors', workflowId: 'image-edit' },
+      runSegment: async (request) => {
+        requests.push(request)
+        return { assetId: `v${request.index}`, durationSeconds: 5 }
+      },
+    })
+    assert.equal(result.status, 'done')
+    return requests
+  }
+  const first = await collect('first')
+  assert.ok(first[0].keyframe, 'segment 1 asks for an opening still')
+  assert.equal(first[0].keyframe.workflowId, 'image-edit')
+  assert.equal(first[0].keyframe.model, 'qwen3', 'the chosen cloud model travels with the request')
+  assert.equal(first[0].keyframe.cloudModel, 'own.safetensors')
+  assert.equal(first[1].keyframe, null, 'chained segments do not')
+  const each = await collect('each-segment')
+  assert.ok(each.every((request) => request.keyframe), 'every segment asks for one')
+  const off = await collect('off')
+  assert.ok(off.every((request) => !request.keyframe))
+  assert.deepEqual(off[0].startFrom, { kind: 'asset', assetId: 'still', frameTime: 0 })
+})
+
+test('a local storyboard shrinks to fit 832x480 and keeps the aspect', () => {
+  assert.deepEqual(capResolution({ width: 1280, height: 720 }, 832, 480), { width: 832, height: 464 })
+  assert.deepEqual(capResolution({ width: 720, height: 1280 }, 832, 480), { width: 272, height: 480 })
+  // Only snapped to the patch grid, never enlarged.
+  assert.deepEqual(capResolution({ width: 512, height: 512 }, 832, 480), { width: 480, height: 480 })
+})
+
+test('a local adult segment drafts at 480p and renders final at 720p', () => {
+  assert.deepEqual(localSegmentResolution({ width: 1280, height: 720 }, 'draft'), { width: 832, height: 464 })
+  assert.deepEqual(localSegmentResolution({ width: 1280, height: 720 }, 'final'), { width: 1280, height: 720 })
+  assert.deepEqual(localSegmentResolution({ width: 1280, height: 720 }), { width: 832, height: 464 })
+})
+
+test('the plan carries the local quality the card was set to', () => {
+  const draft = buildLongShotPlan({ workflowId: 'nsfw-woman-solo', totalSeconds: 6, segmentSeconds: 3, allowedDurations: [3], fps: 24, basePrompt: 'Go' })
+  assert.equal(draft.localQuality, 'draft')
+  const final = buildLongShotPlan({ workflowId: 'nsfw-woman-solo', totalSeconds: 6, segmentSeconds: 3, allowedDurations: [3], fps: 24, basePrompt: 'Go', localQuality: 'final' })
+  assert.equal(final.localQuality, 'final')
+})
+
+test('a stored quality normalises to draft or final', () => {
+  assert.equal(normalizeLocalQuality('final'), 'final')
+  assert.equal(normalizeLocalQuality('draft'), 'draft')
+  assert.equal(normalizeLocalQuality(''), 'draft')
+  assert.equal(normalizeLocalQuality(undefined), 'draft')
+  assert.equal(normalizeLocalQuality('FINAL'), 'draft')
 })

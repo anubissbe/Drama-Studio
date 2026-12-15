@@ -1,4 +1,5 @@
 import { TOPAZ_VIDEO_UPSCALE_WORKFLOW_ID } from './topazVideoUpscaleConfig'
+import { getNsfwVideoDurationPresets } from './nsfwVideoTemplates'
 import { MUSIC_VIDEO_SHOT_WORKFLOW_ID, VOCAL_EXTRACT_WORKFLOW_ID } from './musicVideoShotConfig'
 import {
   ELEVENLABS_TTS_WORKFLOW_ID,
@@ -173,6 +174,10 @@ export const YOLO_MUSIC_VIDEO_WORKFLOW_OPTIONS = Object.freeze([
 export const VIDEO_DURATION_PRESETS = Object.freeze([2, 3, 5, 8])
 export const LTX23_VIDEO_DURATION_PRESETS = Object.freeze([5, 8, 10, 15])
 export const SEEDANCE_VIDEO_DURATION_PRESETS = Object.freeze([5, 8, 10, 12, 15])
+// The partner video nodes behind the Adult Scene templates accept no clip
+// shorter than 3 seconds (Kling errors out on 2), so the 2 s preset is not
+// offered there.
+
 
 export function getVideoDurationPresets(workflowId = '') {
   const normalized = String(workflowId || '').trim()
@@ -182,6 +187,8 @@ export function getVideoDurationPresets(workflowId = '') {
   if (['seedance2-t2v', 'seedance2-mini-r2v', 'seedance2-flf2v', 'seedance2-r2v'].includes(normalized)) {
     return SEEDANCE_VIDEO_DURATION_PRESETS
   }
+  const nsfwPresets = getNsfwVideoDurationPresets(normalized)
+  if (nsfwPresets) return nsfwPresets
   return VIDEO_DURATION_PRESETS
 }
 

@@ -1,6 +1,6 @@
-# Drama Studio MCP Guide
+# Studio X MCP Guide
 
-Drama Studio includes a local Model Context Protocol (MCP) server so AI agents can inspect and operate on the open Drama Studio project. It is designed for agents such as Codex, Claude Code, Cursor-compatible MCP clients, and other open source MCP clients that can talk to a local HTTP MCP server.
+Studio X includes a local Model Context Protocol (MCP) server so AI agents can inspect and operate on the open Studio X project. It is designed for agents such as Codex, Claude Code, Cursor-compatible MCP clients, and other open source MCP clients that can talk to a local HTTP MCP server.
 
 The MCP server is part of the desktop app. It exposes the current project, active timeline, assets, ComfyUI connection state, generation state, visual frame inspection, safe timeline edit actions, caption actions, export actions, and workflow setup helpers.
 
@@ -11,7 +11,7 @@ External HTTP access is **off by default**. The built-in Assistant calls tools i
 To enable an external MCP client:
 
 1. Generate a random token locally, for example `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
-2. Set `DRAMA_STUDIO_MCP_ENABLED=1` and `DRAMA_STUDIO_MCP_TOKEN` to that token in the environment used to launch Drama Studio. Tokens must contain 32–256 letters, digits, underscores or hyphens. Restart the app after changing these values.
+2. Set `DRAMA_STUDIO_MCP_ENABLED=1` and `DRAMA_STUDIO_MCP_TOKEN` to that token in the environment used to launch Studio X. Tokens must contain 32–256 letters, digits, underscores or hyphens. Restart the app after changing these values.
 3. Open Settings > Agents (MCP) and confirm the server is running.
 4. Configure your client for `http://127.0.0.1:19790/mcp`, with an HTTP header `Authorization: Bearer <your-token>`. Prefer your client's environment-variable/secret support over a literal credential in a tracked configuration file. Never paste the token into an agent chat or commit it.
 
@@ -24,13 +24,13 @@ The same token is required for JSON-RPC and event-stream requests. Clients confi
 You do not need an external client to use these tools. Click **Assistant** in the title bar to dock a chat panel beside the editor (it can dock left or right and be resized). Choose its model in `Settings > Agents (MCP) > Assistant AI`:
 
 - **Ollama** or **LM Studio**: free and local. Use a model that supports tool calling (for example Qwen 2.5/3 or Llama 3.1+). For LM Studio, load the model with a context length of 8192 or more.
-- **Claude**, **OpenAI** or **DeepSeek**: cloud, works on any PC, billed by the provider. Keys are encrypted with the OS keychain in local Drama Studio settings and sent only to that provider. Existing plaintext keys migrate when the keychain is available. If it is locked or Linux offers only basic_text storage, cloud requests and key saves fail closed; local providers still work. Failed migrations preserve the old settings for recovery. Old backups may still contain plaintext keys; manage them privately. After migration, older app versions cannot read the encrypted keys; re-enter keys only in a trusted version if rolling back.
+- **Claude**, **OpenAI** or **DeepSeek**: cloud, works on any PC, billed by the provider. Keys are encrypted with the OS keychain in local Studio X settings and sent only to that provider. Existing plaintext keys migrate when the keychain is available. If it is locked or Linux offers only basic_text storage, cloud requests and key saves fail closed; local providers still work. Failed migrations preserve the old settings for recovery. Old backups may still contain plaintext keys; manage them privately. After migration, older app versions cannot read the encrypted keys; re-enter keys only in a trusted version if rolling back.
 
 The assistant uses the same MCP tool layer described below, called in-process (it works even when the loopback port is taken). Every tool that supports `previewOnly` always runs as a preview first; nothing changes until you click **Apply**, and applied edits can be reverted with **Undo** (or the normal undo stack).
 
 ## What Agents Can Do
 
-Drama Studio MCP is useful for five broad workflows:
+Studio X MCP is useful for five broad workflows:
 
 - Review an edit: inspect timelines, clips, visible shots, frame contact sheets, disabled clips, missing media, gaps, markers, transforms, and export readiness.
 - Make safe editorial changes: move, trim, split, delete, enable/disable, label, retime, adjust audio, add transitions, manage tracks, and manage timelines.
@@ -38,7 +38,7 @@ Drama Studio MCP is useful for five broad workflows:
 - Drive generation: prepare Generate from the current timeline frame, queue approved generation batches, inspect bundled workflows, validate ComfyUI nodes, and place generated assets back into timelines.
 - Deliver: set In/Out ranges, run H.264 delivery exports, run social delivery batches, export FCPXML, and inspect exported files.
 
-The MCP server is not a replacement for the Drama Studio UI. It is a project-aware control layer for agents. The best results come from asking the agent to inspect first, show a preview plan, then apply only after approval.
+The MCP server is not a replacement for the Studio X UI. It is a project-aware control layer for agents. The best results come from asking the agent to inspect first, show a preview plan, then apply only after approval.
 
 ## Safety Model
 
@@ -63,22 +63,22 @@ Recommended agent behavior:
 3. Use `previewOnly: true` before write actions.
 4. Ask for explicit user approval before applying changes that write files, queue generation, spend credits, start GPU work, change settings, or modify timelines.
 5. Use `create_project_checkpoint` before risky multi-step edits.
-6. Use `run_mcp_action_plan` for approved multi-step work so Drama Studio can checkpoint first and stop on the first error.
+6. Use `run_mcp_action_plan` for approved multi-step work so Studio X can checkpoint first and stop on the first error.
 
-Undoable timeline changes use Drama Studio's normal undo stack. Project creation, project duplication, exports, generated assets, and imported media can write files to disk.
+Undoable timeline changes use Studio X's normal undo stack. Project creation, project duplication, exports, generated assets, and imported media can write files to disk.
 
 ## A Good First Agent Prompt
 
 After connecting your client, try:
 
 ```text
-You are connected to Drama Studio. Call get_mcp_recipes, summarize what review and edit passes are available, then inspect the open project with get_project and get_timeline. Do not make changes yet.
+You are connected to Studio X. Call get_mcp_recipes, summarize what review and edit passes are available, then inspect the open project with get_project and get_timeline. Do not make changes yet.
 ```
 
 For a timeline health pass:
 
 ```text
-Review this Drama Studio timeline for delivery risks. Use analyze_timeline and check_media_health first. If you want to add markers, show me the add_timeline_markers previewOnly plan before applying anything.
+Review this Studio X timeline for delivery risks. Use analyze_timeline and check_media_health first. If you want to add markers, show me the add_timeline_markers previewOnly plan before applying anything.
 ```
 
 For visual review:
@@ -223,7 +223,7 @@ Use this when the user gives a creative brief instead of a timeline source:
 The same path in three calls, for "storyboard this brief" requests (recipe `storyboard_planner` in `get_mcp_recipes`; the in-app Assistant has both tools):
 
 1. `plan_storyboard` with `brief`, and optionally `targetSeconds` (default 30), `aspect` (`16:9`, `9:16`, `1:1`, `4:5`, `21:9`), `shotCount` (1-12, default about one per 4 seconds), `route` (`local` or `cloud`), `generate` (`image`, `video` or `both`) and `style`. The preview returns the numbered shot list, an image and a video prompt per shot, and the exact jobs (workflow, seed, resolution, duration). Nothing is queued or spent. An agent may pass its own `shots` breakdown instead of letting the planner split the brief.
-2. After the user approves, call the preview's `suggestedApplyCall` unchanged. Applying requires the previewed `shots`, re-uses the previewed seeds, and checks ComfyUI first (in cloud-only mode Drama Studio shows its ComfyUI setup prompt and nothing is queued). It saves a project checkpoint, creates the `Storyboards / <title>` asset folder and queues the jobs through the `queue_prompt_generation_batch` path. `route: "cloud"` (GPT Image 2 / Seedance 2.0 through Comfy API nodes) spends credits, so it is refused unless `confirmSpend: true` is passed after the user agreed to the cost. The result is a `storyboard` manifest (shots plus job ids).
+2. After the user approves, call the preview's `suggestedApplyCall` unchanged. Applying requires the previewed `shots`, re-uses the previewed seeds, and checks ComfyUI first (in cloud-only mode Studio X shows its ComfyUI setup prompt and nothing is queued). It saves a project checkpoint, creates the `Storyboards / <title>` asset folder and queues the jobs through the `queue_prompt_generation_batch` path. `route: "cloud"` (GPT Image 2 / Seedance 2.0 through Comfy API nodes) spends credits, so it is refused unless `confirmSpend: true` is passed after the user agreed to the cost. The result is a `storyboard` manifest (shots plus job ids).
 3. `assemble_storyboard_review_cut` with that `storyboard`. It waits up to `waitSeconds` (default 30, max 300) for the jobs and reports each shot as ready, pending or failed. Preview shows the planned cut; applying saves a checkpoint, creates and opens a new `Storyboard review` timeline, places the ready shots back to back in shot order (the video take when both were made), adds a title card per shot on the layer above, and returns an `inspect_timeline_range` contact sheet. Shots that are not ready are left out and listed; run it again later for a fuller cut. `restore_project_checkpoint` (or Undo, step by step) removes it.
 
 ### Captions
@@ -254,7 +254,7 @@ For interchange, preview `export_fcpxml` before writing a file. Use `format: "fc
 
 ## Tool Catalog
 
-Drama Studio currently exposes 149 MCP tools.
+Studio X currently exposes 149 MCP tools.
 
 ### Project, Recipes, And Discovery
 
@@ -264,7 +264,7 @@ Drama Studio currently exposes 149 MCP tools.
 | `get_timeline` | Return active timeline tracks, clips, markers, and optionally transitions. |
 | `get_assets` | Return project assets without exposing heavy blobs or preview URLs. |
 | `get_ai_review_passes` | Return practical AI review recipes. |
-| `get_mcp_recipes` | Alias-style recipe entry point for agents asking what Drama Studio MCP can do. |
+| `get_mcp_recipes` | Alias-style recipe entry point for agents asking what Studio X MCP can do. |
 | `find_timeline_items` | Search clips, tracks, markers, transitions, and assets before targeting changes. |
 | `list_recent_projects` | List recent projects, even when none is open. |
 | `open_project` | Preview or open a project by path or recent project name. |
@@ -319,11 +319,11 @@ These tools use the same persistent Director state as the visible Music Video UI
 
 | Tool | Purpose |
 | --- | --- |
-| `guide_comfyui_setup` | Beginner-friendly setup wizard for connecting Drama Studio to ComfyUI. |
+| `guide_comfyui_setup` | Beginner-friendly setup wizard for connecting Studio X to ComfyUI. |
 | `diagnose_comfyui_connection` | Diagnose configured localhost port, API health, launcher state, and likely install mode. |
-| `set_comfyui_connection` | Preview or set Drama Studio's local ComfyUI port. |
-| `repair_comfyui_connection` | Probe likely ports and preview/apply a safe port-setting repair. When the launcher extra args use a different `--port` than Drama Studio, the preview lists both fixes with before/after values (`fixTarget: "drama-studio"` or `"launcher"`). |
-| `control_comfyui_launcher` | Preview/apply start, stop, or restart through Drama Studio's launcher. |
+| `set_comfyui_connection` | Preview or set Studio X's local ComfyUI port. |
+| `repair_comfyui_connection` | Probe likely ports and preview/apply a safe port-setting repair. When the launcher extra args use a different `--port` than Studio X, the preview lists both fixes with before/after values (`fixTarget: "drama-studio"` or `"launcher"`). |
+| `control_comfyui_launcher` | Preview/apply start, stop, or restart through Studio X's launcher. |
 | `get_comfyui_launcher_logs` | Return recent launcher logs with common issue summaries. |
 | `validate_comfyui_nodes` | Check if ComfyUI node class names are available from `/object_info`. |
 | `list_drama_studio_workflows` | List bundled workflows on the machine. |
@@ -340,20 +340,20 @@ These tools use the same persistent Director state as the visible Music Video UI
 
 ### AI Sites (Your Browser Route)
 
-These need no ComfyUI. They use the same browser link as the AI Sites dialog; Drama Studio fills the site in through Drama Studio Companion and never presses Generate.
+These need no ComfyUI. They use the same browser link as the AI Sites dialog; Studio X fills the site in through Studio X Companion and never presses Generate.
 
 | Tool | Purpose |
 | --- | --- |
 | `list_ai_sites` | List the AI sites a browser job can open, what each makes (image, video, audio) and its group, and whether a browser with the Companion is connected (with the install link when not). Read-only. |
 | `open_ai_site_job` | Preview (the default) exactly what would be sent to a site: prompt, aspect, length, up to 8 reference assets, or Suno song fields. `previewOnly: false` opens the site in the user's browser. Without a connected Companion it returns an install result and opens nothing. |
-| `get_browser_captures` | List results sent back with "Send to Drama Studio": captures waiting in the inbox and ones already in the project's AI Sites folder. Read-only. |
+| `get_browser_captures` | List results sent back with "Send to Studio X": captures waiting in the inbox and ones already in the project's AI Sites folder. Read-only. |
 
 ### Selection, Navigation, Checkpoints, And Ranges
 
 | Tool | Purpose |
 | --- | --- |
-| `undo` | Undo latest Drama Studio timeline or project-structure edit. |
-| `redo` | Redo latest Drama Studio timeline or project-structure edit. |
+| `undo` | Undo latest Studio X timeline or project-structure edit. |
+| `redo` | Redo latest Studio X timeline or project-structure edit. |
 | `set_playhead` | Move the playhead by seconds, timecode, or frame. |
 | `select_clips` | Select clips by ID, filter, track, time, type, label, or search. |
 | `select_assets` | Select/preview project assets by ID, name, type, folder, status, or latest match. |
@@ -407,7 +407,7 @@ These need no ComfyUI. They use the same browser link as the AI Sites dialog; Dr
 
 | Tool | Purpose |
 | --- | --- |
-| `search_stock_media` | Search Pexels photos/videos and open the same results in Drama Studio's Stock tab. |
+| `search_stock_media` | Search Pexels photos/videos and open the same results in Studio X's Stock tab. |
 | `import_stock_media` | Preview/bulk-import selected Pexels IDs or the first N non-duplicate results into a project folder. |
 | `import_asset_from_path` | Preview/import a local media file into the active project. |
 | `relink_asset` | Preview/relink an existing asset record to a local file path. |
@@ -429,8 +429,8 @@ CivitAI model, LoRA and workflow downloads work the same way:
 Search CivitAI for MiniMax H3 motion LoRAs with search_civitai. Show me the model ids, base models and popularity, then open the two best with get_civitai_model and compare their files. Preview install_civitai_model for the one I pick so I can see the file, size, SHA-256 and target folder, and download only after I approve. Poll get_civitai_install_status until it finishes.
 ```
 
-`install_civitai_model` rebuilds the download URL from the version and file ids inside the main process, so an agent never supplies a URL. Files land where ComfyUI reads them (the models subfolder for their type, or `user/default/workflows` for workflow files) through the same extra_model_paths-aware resolver workflow setup uses. Downloads are https-only, resume after an interruption, are verified against CivitAI's SHA-256, move into place only when complete, and never overwrite an existing file. Gated or early-access files need the user's CivitAI token from `Settings > CivitAI`; mature results stay opt-in and are refused while that toggle is off. A workflow file installs as a plain `.json` in the ComfyUI workflows folder — hand its `targetPath` to `import_comfyui_workflow` to make it runnable in Drama Studio.
-A workflow file installs as a plain `.json` in the ComfyUI workflows folder — hand its `targetPath` to `import_comfyui_workflow` to make it runnable in Drama Studio. A person in the app gets the same step without a tool: **Generate › My Workflows** lists that folder under *In your ComfyUI folder* and imports a file in one click.
+`install_civitai_model` rebuilds the download URL from the version and file ids inside the main process, so an agent never supplies a URL. Files land where ComfyUI reads them (the models subfolder for their type, or `user/default/workflows` for workflow files) through the same extra_model_paths-aware resolver workflow setup uses. Downloads are https-only, resume after an interruption, are verified against CivitAI's SHA-256, move into place only when complete, and never overwrite an existing file. Gated or early-access files need the user's CivitAI token from `Settings > CivitAI`; mature results stay opt-in and are refused while that toggle is off. A workflow file installs as a plain `.json` in the ComfyUI workflows folder — hand its `targetPath` to `import_comfyui_workflow` to make it runnable in Studio X.
+A workflow file installs as a plain `.json` in the ComfyUI workflows folder — hand its `targetPath` to `import_comfyui_workflow` to make it runnable in Studio X. A person in the app gets the same step without a tool: **Generate › My Workflows** lists that folder under *In your ComfyUI folder* and imports a file in one click.
 
 ### Generation
 
@@ -480,7 +480,7 @@ A workflow file installs as a plain `.json` in the ComfyUI workflows folder — 
 
 | Tool | Purpose |
 | --- | --- |
-| `export_timeline` | Preview/start a timeline export through Drama Studio's export worker. |
+| `export_timeline` | Preview/start a timeline export through Studio X's export worker. |
 | `export_delivery_batch` | Preview/run several delivery exports such as 16:9, 1:1, and 9:16. |
 | `export_fcpxml` | Preview/export modern FCPXML for Resolve/Final Cut, XMEML v5 for Adobe Premiere Pro, a CMX3600 EDL, or OpenTimelineIO `.otio`. |
 
@@ -614,15 +614,15 @@ Preview a delivery export:
 
 ### The MCP client cannot connect
 
-- Make sure the Drama Studio desktop app is running.
+- Make sure the Studio X desktop app is running.
 - Check `Settings > Agents (MCP)` for `Running`.
 - Confirm the endpoint is `http://127.0.0.1:19790/mcp`.
 - If the port is unavailable, another local process may already be using `19790`.
-- Restart Drama Studio after changing development branches or rebuilding Electron code.
+- Restart Studio X after changing development branches or rebuilding Electron code.
 
 ### The agent says no project is open
 
-Open a project in Drama Studio, then try again. The agent can call `list_recent_projects` and `open_project`, but most timeline and asset tools need an active project snapshot.
+Open a project in Studio X, then try again. The agent can call `list_recent_projects` and `open_project`, but most timeline and asset tools need an active project snapshot.
 
 ### A write tool previews but does not apply
 
@@ -643,10 +643,10 @@ Ask the agent to use:
 
 These tools can distinguish port issues, missing custom nodes, missing models, launcher problems, and workflow compatibility issues.
 
-If the launcher starts ComfyUI with `--port 8190` while Drama Studio connects to `8188`, `repair_comfyui_connection` (preview by default) returns two `fixOptions`:
+If the launcher starts ComfyUI with `--port 8190` while Studio X connects to `8188`, `repair_comfyui_connection` (preview by default) returns two `fixOptions`:
 
-- `fixTarget: "drama-studio"` points Drama Studio at the launcher port, through the same path as `set_comfyui_connection`.
-- `fixTarget: "launcher"` rewrites only the `--port` value in the launcher extra args (both `--port=8190` and `--port 8190`) to the Drama Studio port and saves it in the launcher settings. ComfyUI is not restarted; run `control_comfyui_launcher` with `action: "restart"` after the user approves.
+- `fixTarget: "drama-studio"` points Studio X at the launcher port, through the same path as `set_comfyui_connection`.
+- `fixTarget: "launcher"` rewrites only the `--port` value in the launcher extra args (both `--port=8190` and `--port 8190`) to the Studio X port and saves it in the launcher settings. ComfyUI is not restarted; run `control_comfyui_launcher` with `action: "restart"` after the user approves.
 
 Nothing is written until the agent calls the tool again with a `fixTarget` and `previewOnly: false`. This only applies to script launchers: ComfyUI.app (mac-app mode) is opened without the extra args, so a `--port` there is not treated as a mismatch.
 
@@ -666,7 +666,8 @@ For square or vertical exports, make sure the agent previews `deliveryFraming` s
 - Use `tools/list` to discover schemas at runtime. The catalog can grow over time.
 - Tool results are returned as MCP content blocks, usually text containing JSON.
 - Frame and contact-sheet inspection tools may include image content when requested and when size limits allow.
-- Keep the MCP client connected to the local machine running Drama Studio. This is not a cloud API.
+- Keep the MCP client connected to the local machine running Studio X. This is not a cloud API.
 - Do not assume a write tool changed the project unless the returned result says it applied successfully.
 - Favor explicit IDs from read tools over natural-language targeting for write tools.
 - Queueing generation and running exports can take time. Poll status tools such as `get_generation_status`, `get_caption_status`, or inspect output files after completion.
+

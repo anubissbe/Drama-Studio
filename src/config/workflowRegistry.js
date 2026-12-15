@@ -5,6 +5,7 @@ import {
   QWEN3_TTS_WORKFLOW_ID,
   SHORT_FILM_DIALOGUE_VIDEO_WORKFLOW_ID,
 } from './shortFilmConfig'
+import { NSFW_VIDEO_TEMPLATES, NSFW_TEMPLATE_GRAPH_FILES } from './nsfwVideoTemplates'
 
 /**
  * Central workflow registry - shared by GenerateWorkspace, Settings, and workflow store.
@@ -57,6 +58,7 @@ export const BUILTIN_WORKFLOWS = [
   { id: 'multi-angles', label: 'Multiple Angles (Characters)', category: 'image', needsImage: true, description: 'Generate 8 camera angles from one character image', file: '1_click_multiple_angles.json' },
   { id: 'multi-angles-scene', label: 'Multiple Angles (Scenes)', category: 'image', needsImage: true, description: 'Generate 8 camera angles from one scene image', file: '1_click_multiple_scene_angles-v1.0.json' },
   { id: 'image-edit', label: 'Image Edit', category: 'image', needsImage: true, description: 'Edit image with text prompt', file: 'image_qwen_image_edit_2509.json' },
+  { id: 'image-edit-api', label: 'Image Edit (Qwen Image 3.0, cloud)', category: 'image', needsImage: true, description: 'Edit an image with Qwen Image 3.0 on Comfy Cloud (API node, no local models)', file: 'image_qwen_image_edit_api.json' },
   { id: 'longcat-image-edit', label: 'LongCat Image Edit', category: 'image', needsImage: true, description: 'Edit image with the local LongCat workflow', file: 'image_longcat_image_edit.json' },
   { id: 'z-image-turbo', label: 'Text to Image (Z Image Turbo)', category: 'image', needsImage: false, description: 'Generate image from text prompt using Z Image Turbo', file: 'image_z_image_turbo.json' },
   { id: 'longcat-text-to-image', label: 'Text to Image (LongCat)', category: 'image', needsImage: false, description: 'Generate image with local LongCat', file: 'image_longcat_text_to_image.json' },
@@ -78,6 +80,16 @@ export const BUILTIN_WORKFLOWS = [
   { id: 'object-removal', label: 'Object Removal (Wan VACE)', category: 'video', needsImage: false, description: 'Remove an object from a timeline video clip with local Wan 2.1 VACE inpainting (runs from the Timeline clip menu)', file: 'video_object_removal.json' },
   { id: 'sync-lipsync', label: 'Lip-Sync Existing Footage (sync.so)', category: 'video', needsImage: false, description: 'Cloud lip-sync of a timeline video clip to dialogue audio (runs from the Timeline clip menu)', file: 'api_sync_so_lip_sync.json' },
   { id: 'google-gemini-flash-lite', label: 'Prompt Helper (Gemini 3.1 Flash Lite)', category: 'text', needsImage: false, description: 'Cloud prompt-writing helper using Gemini 3.1 Flash Lite', file: 'api_google_gemini.json' },
+  // Studio X NSFW scene templates (18+). Each runs a bundled cloud i2v graph
+  // with the template's scene scaffold; see src/config/nsfwVideoTemplates.js.
+  ...NSFW_VIDEO_TEMPLATES.map((entry) => ({
+    id: entry.id,
+    label: `${entry.title} (18+)`,
+    category: 'video',
+    needsImage: true,
+    description: entry.description,
+    file: NSFW_TEMPLATE_GRAPH_FILES[entry.engine],
+  })),
 ]
 
 // Map workflow id -> public path (for loading JSON)
@@ -107,6 +119,7 @@ export const BUILTIN_WORKFLOW_PATHS = {
   'multi-angles-scene': getBundledWorkflowPath('1_click_multiple_scene_angles-v1.0.json'),
   'image-edit': getBundledWorkflowPath('image_qwen_image_edit_2509.json'),
   'image-edit-model-product': getBundledWorkflowPath('image_qwen_image_edit_2509_Model_and_Product.json'),
+  'image-edit-api': getBundledWorkflowPath('image_qwen_image_edit_api.json'),
   'longcat-image-edit': getBundledWorkflowPath('image_longcat_image_edit.json'),
   'z-image-turbo': getBundledWorkflowPath('image_z_image_turbo.json'),
   'longcat-text-to-image': getBundledWorkflowPath('image_longcat_text_to_image.json'),
@@ -131,6 +144,11 @@ export const BUILTIN_WORKFLOW_PATHS = {
   'google-gemini-flash-lite': getBundledWorkflowPath('api_google_gemini.json'),
   'caption-qwen-asr': getBundledWorkflowPath('caption_qwen_asr_transcription.json'),
   'mask-gen': getBundledWorkflowPath('mask_generation_text_prompt.json'),
+  // Studio X NSFW scene templates: every template id loads its engine's graph.
+  ...Object.fromEntries(NSFW_VIDEO_TEMPLATES.map((entry) => [
+    entry.id,
+    getBundledWorkflowPath(NSFW_TEMPLATE_GRAPH_FILES[entry.engine]),
+  ])),
 }
 
 // Optional workflows - user can download to enable (not in Generate until installed)

@@ -1,6 +1,6 @@
 # MSIX / Microsoft Store Assessment
 
-Assessed 2026-10-16 against the working tree (Drama Studio 0.1.5, Electron
+Assessed 2026-10-16 against the working tree (Studio X 0.1.5, Electron
 44, electron-builder 26). This is a feasibility review only. No build config
 was changed.
 
@@ -60,7 +60,7 @@ NSIS and portable for direct downloads from the website.
    review round.
 3. **RIFE signer check** (`electron/rifeRuntime.js`
    `verifyPlatformSignature`). It requires the RIFE helper's Authenticode
-   signer to equal the host `Drama Studio.exe` signer. Inside a
+   signer to equal the host `Studio X.exe` signer. Inside a
    Store-signed package the host is covered by Microsoft's package
    signature, while the RIFE exe keeps our Azure signature, so the subjects
    likely differ and smooth-motion gets disabled. Must be tested on a real
@@ -74,7 +74,7 @@ NSIS and portable for direct downloads from the website.
    certificate profile, or signing fails. The `appx` config still needs your
    Partner Center values: `identityName` and `publisher` (`CN=…` from
    Partner Center → Product identity). `publisherDisplayName` is
-   `"Jeffrey Cayao"` and `displayName` is "Drama Studio", which must match
+   `"Jeffrey Cayao"` and `displayName` is "Studio X", which must match
    the reserved app name in Partner Center.
 
 ## Certification: ComfyUI is required
@@ -99,7 +99,7 @@ can't set environment variables.
   electron-builder falls back to its default placeholder art, which the Store
   rejects.
 - **Existing users' data.** People moving from the portable or NSIS build
-  keep their settings in the real `%APPDATA%\Drama Studio`. The MSIX build
+  keep their settings in the real `%APPDATA%\Studio X`. The MSIX build
   writes to its virtualized copy. Test whether existing settings are seen;
   if not, add a one-time "import settings from the desktop version" step.
   Projects are unaffected: they live in user folders.
@@ -160,7 +160,7 @@ Done in the working tree (uncommitted), ahead of a first test package:
   `FileSystemWriteVirtualization` and `RegistryWriteVirtualization`;
   `appx.capabilities` adds `unvirtualizedResources`; `appx.minVersion` is
   10.0.17763.0, which desktop6 requires. Side effect: the Store build reads and
-  writes the real `%APPDATA%Drama Studio`, so it shares settings with the NSIS and
+  writes the real `%APPDATA%Studio X`, so it shares settings with the NSIS and
   portable builds. That covers "existing users' data", but settings now
   survive an uninstall.
 - **Item 3, RIFE signer:** `verifyPlatformSignature` is unchanged for normal
@@ -195,7 +195,7 @@ them only for signed releases).
   machine-wide): `release/msix-test/`.
 - Developer Mode registration (`Add-AppxPackage -Register`): Windows accepted
   the manifest, and the app launched from the package. **Virtualization is
-  off:** writes went to the real `%APPDATA%\Drama Studio`, and the package store held
+  off:** writes went to the real `%APPDATA%\Studio X`, and the package store held
   only Windows' own `Settings` files. The MCP server answered, and the app read
   the existing ComfyUI path from the shared settings.
 - The RIFE package lookup ran against the real package: `Get-AppxPackage`
@@ -244,7 +244,7 @@ has an opt-in job, **Build Microsoft Store package** (`build-windows-store`):
    `electron-builder --win appx --x64 --publish never` with the config from
    `scripts/ci-store-builder-config.cjs`.
 4. With the Azure signing secrets and variables set, that config is the signed
-   one, so Drama Studio.exe, RIFE, ffmpeg and ffprobe are Azure-signed while
+   one, so Studio X.exe, RIFE, ffmpeg and ffprobe are Azure-signed while
    packing (the same Trusted Signing step as the normal Windows build), and the
    job fails if the packed RIFE exe has no valid signature. `win.signExts`
    gets `!.appx`, so the `.appx` itself stays unsigned: Partner Center signs
@@ -262,3 +262,4 @@ has an opt-in job, **Build Microsoft Store package** (`build-windows-store`):
 
 `appx` is still not in `build.win.target`, so normal releases do not change.
 `npm run test:store-package` checks the job and the config.
+

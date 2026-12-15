@@ -2,7 +2,7 @@
 // electron/captionWhisper.js keeps its own copy of PROJECT_REPO (CommonJS).
 import packageJson from '../../package.json'
 
-export const APP_NAME = 'Drama Studio'
+export const APP_NAME = 'Studio X'
 export const APP_VERSION = packageJson.version
 export const PROJECT_REPO = 'anubissbe/Drama-Studio'
 export const PROJECT_REPO_URL = `https://github.com/${PROJECT_REPO}`

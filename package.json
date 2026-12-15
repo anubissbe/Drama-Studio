@@ -1,7 +1,7 @@
 {
-  "name": "drama-studio",
-  "version": "0.6.23",
-  "description": "AI-native video editing built around real creative timelines, generative workflows, and local agent control.",
+  "name": "studio-x",
+  "version": "0.7.1",
+  "description": "AI-native adult video workstation built around real creative timelines, generative workflows, and local agent control.",
   "main": "electron/main.js",
   "scripts": {
     "test:shot-detection": "node --test ./tests/shotDetect.test.cjs ./src/utils/shotSplit.test.mjs",
@@ -164,7 +164,8 @@
     "test:package-gate": "node --test ./tests/packageContentGate.test.cjs ./tests/organizeLicenses.test.cjs",
     "test:editor-looks": "node --test ./src/utils/builtinLooks.test.mjs ./src/utils/transitionStyles.test.mjs ./src/utils/mediaFiles.test.mjs",
     "exe:latest": "node ./scripts/build-exe-latest.cjs",
-    "sfx:catalog": "node ./scripts/build-sfx-catalog.mjs"
+    "sfx:catalog": "node ./scripts/build-sfx-catalog.mjs",
+    "test:nsfw-flows": "node --test ./src/utils/nsfwKeyframes.test.mjs ./src/utils/nsfwStoryboard.test.mjs ./src/utils/longShotPlan.test.mjs ./src/config/nsfwVideoTemplates.test.mjs"
   },
   "keywords": [
     "animatic",
@@ -175,7 +176,7 @@
     "video-editing",
     "electron"
   ],
-  "author": "Drama Studio contributors",
+  "author": "Studio X contributors",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/anubissbe/Drama-Studio.git"
@@ -228,9 +229,9 @@
     "zustand": "^4.4.7"
   },
   "build": {
-    "appId": "com.comfystudio.app",
-    "productName": "Drama Studio",
-    "copyright": "Copyright © 2024-2026",
+    "appId": "com.studiox.app",
+    "productName": "Studio X",
+    "copyright": "Copyright © 2024-2026 Studio X",
     "beforePack": "scripts/electron-builder-before-pack.cjs",
     "afterPack": "scripts/electron-builder-after-pack.cjs",
     "electronFuses": {
@@ -346,13 +347,13 @@
           "to": "companion"
         }
       ],
-      "artifactName": "Drama-Studio-${version}-windows-${arch}.${ext}"
+      "artifactName": "Studio-X-${version}-windows-${arch}.${ext}"
     },
     "mac": {
       "target": "dmg",
       "icon": "build/icon.icns",
       "category": "public.app-category.video",
-      "artifactName": "Drama-Studio-${version}-mac-${arch}.${ext}",
+      "artifactName": "Studio-X-${version}-mac-${arch}.${ext}",
       "notarize": true
     },
     "linux": {
@@ -372,11 +373,11 @@
       ],
       "icon": "build/icons",
       "category": "Video",
-      "maintainer": "Drama Studio contributors <anubissbe@users.noreply.github.com>",
-      "artifactName": "Drama-Studio-${version}-linux-${arch}.${ext}"
+      "maintainer": "Studio X contributors <anubissbe@users.noreply.github.com>",
+      "artifactName": "Studio-X-${version}-linux-${arch}.${ext}"
     },
     "nsis": {
-      "artifactName": "Drama-Studio-${version}-windows-installer-${arch}.${ext}",
+      "artifactName": "Studio-X-${version}-windows-installer-${arch}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "installerIcon": "build/icon.ico",
@@ -384,14 +385,14 @@
       "installerHeaderIcon": "build/icon.ico"
     },
     "portable": {
-      "artifactName": "Drama-Studio-${version}-windows-portable-${arch}.${ext}"
+      "artifactName": "Studio-X-${version}-windows-portable-${arch}.${ext}"
     },
     "appx": {
-      "artifactName": "Drama-Studio-${version}-windows-store-${arch}.${ext}",
+      "artifactName": "Studio-X-${version}-windows-store-${arch}.${ext}",
       "identityName": "JEPOY.DramaStudio",
       "publisher": "CN=632EB17B-0D03-4FA7-94B1-DE17D969AC6C",
       "publisherDisplayName": "JEPOY",
-      "displayName": "Drama Studio",
+      "displayName": "Studio X",
       "applicationId": "DramaStudio",
       "backgroundColor": "#27221B",
       "languages": [

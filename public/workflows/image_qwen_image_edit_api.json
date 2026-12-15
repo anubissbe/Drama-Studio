@@ -1,0 +1,44 @@
+{
+  "1": {
+    "class_type": "QwenImageEditApi",
+    "inputs": {
+      "model": "qwen-image-3.0",
+      "model.images.image_1": [
+        "3",
+        0
+      ],
+      "model.prompt": "Edit the reference into a cinematic opening frame.",
+      "model.negative_prompt": "",
+      "size": "auto",
+      "n": 1,
+      "seed": 0,
+      "prompt_extend": false,
+      "watermark": false
+    },
+    "_meta": {
+      "title": "Qwen Image Edit (API)"
+    }
+  },
+  "2": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "1",
+        0
+      ],
+      "filename_prefix": "image/qwen_image_edit_api"
+    },
+    "_meta": {
+      "title": "Save Image"
+    }
+  },
+  "3": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "image_qwen_image_edit_api.png"
+    },
+    "_meta": {
+      "title": "Load Image"
+    }
+  }
+}

@@ -1,4 +1,4 @@
-# Drama Studio v0.3.14
+# Studio X v0.3.14
 
 ## Highlights
 
@@ -25,8 +25,9 @@
 - `Linux AppImage`: portable Linux build
 - `Linux deb`: Debian/Ubuntu package
 
-Ignore the auto-generated source-code archives unless you plan to build Drama Studio from source.
+Ignore the auto-generated source-code archives unless you plan to build Studio X from source.
 
 ## Notes
 
-- Drama Studio still depends on a separate local ComfyUI installation for local generation; editing, export, and captions do not require an active ComfyUI connection.
+- Studio X still depends on a separate local ComfyUI installation for local generation; editing, export, and captions do not require an active ComfyUI connection.
+

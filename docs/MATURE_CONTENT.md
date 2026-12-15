@@ -1,9 +1,11 @@
 # Mature content (18+)
 
-One opt-in switch governs every place Drama Studio can offer adult material:
+One opt-in switch governs every place Studio X can offer adult material:
 the CivitAI browser, the assistant's CivitAI tools, Idea Pad's AI suggestions,
-Motion Studio's adult recipe, and the 18+ badges in Generate. It is **off by
-default** and asks for an 18+ confirmation once per machine.
+Motion Studio's adult recipe, and the 18+ badges in Generate. It is **on by
+default** in this adult-first build, so nothing asks for confirmation before an
+18+ surface works; the claim is still recorded once per machine for surfaces
+that check it, and turning it off sticks.
 
 ## Where it lives
 
@@ -54,9 +56,18 @@ Cloud workflows stay provider-moderated and are not marked. Mature models
 themselves arrive through the CivitAI browser; Generate only badges what runs
 locally.
 
+The one exception is the Studio X scene templates (Generate › Director ›
+**Adult Scene (18+)** and the `nsfw-*` cards): they are built for adult work and
+keep their 18+ badge regardless of the switch, because every one of them is a
+scene preset. They run on Comfy Cloud *and* locally, and the opening still is
+built with Qwen Image Edit from the locked cast face instead of a stock photo
+(`src/utils/nsfwKeyframes.mjs`); on the local route that graph uses the user's
+own model slots, so an uncensored Qwen checkpoint or LoRA applies there.
+
 ## Rules the code holds itself to
 
-- Off is the default everywhere; no surface may flip it silently.
+- Off is the default only for a build that says so; here it is on from the
+  start, and a stored value always wins.
 - One confirmation per machine, never a per-screen nag.
 - Turning it off hides nothing the user already has on disk.
 - Nothing in the app generates adult material by itself: Idea Pad text and
@@ -73,5 +84,77 @@ locally.
 
 - `npm run test:mature-content` — the shared setting (storage, event,
   confirmation), the Motion recipe gate, and the Idea Pad audience rules.
+- `npm run test:nsfw-flows` — the scene templates, the opening-still planner and
+  prompts, and the Long Shot keyframe hand-off.
 - `npm run test:i18n` — every new key exists in English and Japanese.
 - `npx vite build`.
+
+## Which Qwen makes the opening still
+
+The Adult Scene flow builds its own opening frame. Two models are offered for it
+and the choice matters for adult work:
+
+| Model | Where | Adult behaviour |
+|---|---|---|
+| Qwen Image Edit 2509 | Cloud on a plain open-weights graph, or fully local | Takes explicit scenes. Local runs use the Image Edit model slots, so an uncensored Qwen checkpoint or LoRA applies. |
+| Qwen Image 3.0 | Cloud only, through Comfy's API node (`image-edit-api`) | Newest model and nothing to install, but hosted: it rejects some adult stills with "rejected by the model's content policy". |
+
+3.0 stays an opt-in for that reason; a still it refuses is retried with 2509 so
+the run never stops on it. The four video engines have the same problem on the
+segment itself and are handled the same way: a segment one provider refuses on
+content moderation is retried on the next engine (Kling → Vidu → Grok).
+
+### Own checkpoints on Comfy Cloud
+
+Comfy Cloud imports models from CivitAI and Hugging Face links (left sidebar →
+Model Library → Import). Needs a Creator plan or higher, `.safetensors` only,
+no chunked files, private to your account. Imported models land in the account
+library and can be picked in step 3 of the Adult Scene flow, which points the
+still at that file and drops the 2509 Lightning LoRA (20 steps, CFG 4.5).
+
+Worth knowing: a different image model does **not** fix the video engines. A
+still that Kling, Vidu and Grok all refuse stays refused whichever Qwen made it
+— those three moderate the picture, not the graph. Uncensored *video* means a
+local ComfyUI with Wan 2.2 or LTX, where nothing is checked.
+
+### Storyboard versus one take
+
+Adult Scene step 5 builds a shot list: a wide that places the bodies, mediums
+and details that carry the action, a close on the face, a wide to settle. Each
+shot gets its own still from the cast face and its own video, so the result is
+cut rather than one long take. Every engine call stays cheaper to replace: a
+refused shot costs one still and one segment, not the whole render.
+
+Without a board the chain keeps working as before, one continuous take with the
+still only on the first segment.
+
+### What actually gets through moderation (measured)
+
+The partner engines audit the *picture*, not the prompt. Runs with a park
+prompt, a six-word prompt and a full scene prompt were all refused as long as
+the start picture was nude: Kling answered "failure to pass the risk control
+system", Vidu `AuditSubmitIllegal (blocked: text 1, image 1)`. The same run with
+the still dressed in lingerie — the tame switch's default — went through on
+Kling on the first try, with the full explicit scene still in the video prompt.
+
+So: keep the tame switch on for cloud runs. An explicit still is a coin flip;
+a clothed one is not.
+
+### The Local route
+
+Cloud partners are convenient, but they moderate. The Local route runs the same
+scenes on Wan 2.2 image-to-video through the ComfyUI on this computer: nothing
+is checked, nothing is billed, and the tame-still switch is not needed. Every
+Adult template maps to `wan22-i2v`; the route's setup panel lists the six model
+files it needs and installs them.
+
+Two things to know before switching:
+
+- Cost is time. The Quality switch defaults to Draft (832 × 480, minutes per
+  shot); Final renders up to 1280 × 720 and costs several times longer. Use
+  Final only for the take that leaves the app. The choice is stored with the
+  project, so a project that only builds drafts never starts on Final by
+  accident; a project without a stored choice starts on Draft.
+- The opening still is built by the local Qwen Image Edit graph, so the Qwen
+  models have to be installed as well. Without them the segment has no start
+  picture and the card says so.

@@ -35,12 +35,12 @@ if (process.argv.includes('--ds-companion-host')) {
   return
 }
 
-// One-time move of the pre-rename settings folder to %APPDATA%/Drama Studio,
+// One-time move of the pre-rename settings folder to %APPDATA%/Studio X,
 // before any module reads userData (see electron/userDataMigration.js). An
 // explicit --user-data-dir (isolated test profiles) always wins.
 if (!app.commandLine.hasSwitch('user-data-dir')) {
   const userData = require('./userDataMigration').resolveUserDataDir(app.getPath('appData'))
-  if (userData.error) console.warn(`[Drama Studio] Settings folder not moved; using ${userData.userDataDir}.`, userData.error)
+  if (userData.error) console.warn(`[Studio X] Settings folder not moved; using ${userData.userDataDir}.`, userData.error)
   app.setPath('userData', userData.userDataDir)
 }
 const fs = require('fs').promises
@@ -3834,7 +3834,7 @@ async function createWindow(restoredWindowState = null) {
         return {
           action: 'allow',
           overrideBrowserWindowOptions: {
-            title: 'Drama Studio Preview',
+            title: 'Studio X Preview',
             autoHideMenuBar: true,
             backgroundColor: '#000000',
             minWidth: 240,
@@ -6257,6 +6257,10 @@ comfyCloudHandle('comfy-cloud:key:test', (input) => comfyCloud.testKey(typeof in
 comfyCloudHandle('comfy-cloud:job', (jobId) => comfyCloud.getJob(jobId))
 comfyCloudHandle('comfy-cloud:upload', (payload) => comfyCloud.uploadFile(payload && typeof payload === 'object' ? payload : {}))
 comfyCloudHandle('comfy-cloud:cancel', (jobId) => comfyCloud.cancel(jobId))
+comfyCloudHandle('comfy-cloud:objectInfo', (payload) => comfyCloud.objectInfo(
+  String(payload?.nodeClass || ''),
+  String(payload?.inputName || ''),
+))
 // Outputs land in their own folder per job so a project never loses a result
 // to a later run, and the window only ever sees the saved paths.
 comfyCloudHandle('comfy-cloud:run', async (payload) => {

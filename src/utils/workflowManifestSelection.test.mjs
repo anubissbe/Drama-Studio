@@ -113,6 +113,8 @@ test('category default-workflow effect still resets unknown and stale ids', () =
   assert.equal(shouldResetToCategoryDefault({ workflowId: 'wan22-i2v', categoryWorkflowIds }), true)
   assert.equal(shouldResetToCategoryDefault({ workflowId: 'music-gen', categoryWorkflowIds }), false)
   assert.equal(shouldResetToCategoryDefault({ workflowId: 'imported:x', categoryWorkflowIds, imported: true }), false)
+  // Bundled workflows outside the static list (NSFW scene templates) keep their id.
+  assert.equal(shouldResetToCategoryDefault({ workflowId: 'nsfw-woman-solo', categoryWorkflowIds, bundled: true }), false)
   const runnable = { workflowId: 'wan22-i2v', runnable: true }
   assert.equal(shouldResetToCategoryDefault({ workflowId: 'wan22-i2v', categoryWorkflowIds, manifest: runnable }), true)
   assert.equal(runsElsewhereWorkflowInfo(runnable), null)

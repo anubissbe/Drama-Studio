@@ -1,6 +1,6 @@
 # AI Release Handoff
 
-Read this before helping with Drama Studio commits, tags, or desktop releases.
+Read this before helping with Studio X commits, tags, or desktop releases.
 
 ## Important
 
@@ -52,21 +52,21 @@ The Store `.appx` is not part of a normal release. It is built only when the own
 
 ## Release Tool
 
-The owner releases with **Release Drama Studio.bat** (see `docs/RELEASE_PROCESS.md`, "One-click release"). It asks before building and again before publishing. Agents should not run it unasked, and must never pass `-SelfTest` expecting a real release: self-test is always a dry run.
+The owner releases with **Release Studio X.bat** (see `docs/RELEASE_PROCESS.md`, "One-click release"). It asks before building and again before publishing. Agents should not run it unasked, and must never pass `-SelfTest` expecting a real release: self-test is always a dry run.
 
 ## Release Checklist
 
 1. Check git status.
 2. Do not commit generated release folders or local media files unless the user explicitly asks.
 3. Confirm `package.json` has the new release version.
-4. Confirm `package-lock.json` and Drama Studio Companion (`extensions/companion/package.json` and its lockfile) match the same version: `npm run check:versions`. Bump with `scripts/bump-version.cjs`, which updates both.
+4. Confirm `package-lock.json` and Studio X Companion (`extensions/companion/package.json` and its lockfile) match the same version: `npm run check:versions`. Bump with `scripts/bump-version.cjs`, which updates both.
 5. Run `npm run build`.
 6. Commit the release changes.
 7. Push `main`.
 8. Create and push the version tag:
 
 ```bash
-git tag -a v0.1.12 -m "Drama Studio v0.1.12"
+git tag -a v0.1.12 -m "Studio X v0.1.12"
 git push origin refs/tags/v0.1.12
 ```
 
@@ -100,3 +100,4 @@ Only use the Mac manually if:
 
 - GitHub Actions is broken, and
 - the user explicitly asks for a manual Mac build.
+

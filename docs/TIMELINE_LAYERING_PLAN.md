@@ -88,3 +88,4 @@ have no `autoLayer` flag, so nothing is pruned. Saved clips do not move.
   layered paste, nudges.
 - Packaged app over CDP: add text over a video, check the video is intact and
   the text is on a new layer; undo.
+

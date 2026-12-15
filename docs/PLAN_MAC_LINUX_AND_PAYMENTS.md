@@ -27,14 +27,14 @@ replaces the "paid Store app" and "Store license" parts below.
   **Stripe** account (decided 2026-10-17). Each purchase produces a **signed
   license key** that the app checks offline.
   - The **Mac App Store is not an option.** It requires the App Sandbox, and
-    its rules forbid downloading executable code. Drama Studio starts the
+    its rules forbid downloading executable code. Studio X starts the
     user's own ComfyUI and Python and installs add-ons on request, so neither
     works sandboxed.
   - **Linux** has no store that takes payments.
 - **One key works on macOS and Linux**, for one person on up to 3 computers.
   Windows is **Store only** (decided 2026-10-17).
 - **"One-time" means a perpetual license to the current major version**, with
-  updates included until the next major version (for example "Drama Studio
+  updates included until the next major version (for example "Studio X
   1.x"). The next major version is a discounted upgrade. Lifetime updates for
   one payment leave no income to fund the work once early buyers have paid.
 
@@ -100,9 +100,9 @@ App: verifies the key's signature offline with the public key built into it
 
 ### Products
 
-- **Drama Studio 1 — direct (macOS, Linux, Windows)**: one-time price,
+- **Studio X 1 — direct (macOS, Linux, Windows)**: one-time price,
   3 activations, updates through 1.x.
-- **Drama Studio on the Microsoft Store**: the same price on the Store. It's a
+- **Studio X on the Microsoft Store**: the same price on the Store. It's a
   separate purchase: Store licenses can't be checked outside Windows. A buyer
   who wants a second platform emails the Store receipt and gets a discount
   code (manual at first).
@@ -142,7 +142,7 @@ App: verifies the key's signature offline with the public key built into it
   - In read-only mode, edit, generate and export actions open a "Buy or enter
     your key" dialog instead of running. The timeline store refuses edits, so
     the command palette, the Assistant and agents are covered too. Plain-language Help Center article "Buying and activating
-  Drama Studio".
+  Studio X".
 - Tests: pure helpers (trial math, grace period, response checks) in
   `src/utils/license*.mjs` with node tests: the signature check, a forged
   key, a wrong product, trial math and clock rollback. The Worker gets its own
@@ -150,7 +150,7 @@ App: verifies the key's signature offline with the public key built into it
 
 ### The GPL constraint
 
-Drama Studio is a GPL-3.0 fork, so it cannot be relicensed:
+Studio X is a GPL-3.0 fork, so it cannot be relicensed:
 
 - Selling it is allowed. Buyers must get the source code (a public repository,
   or a written offer valid for three years).
@@ -250,3 +250,4 @@ Still open:
 4. Which countries Stripe Tax should collect in, and the registrations that
    requires.
 5. A lawyer's check on selling a GPL-3.0 fork, and how the source is offered.
+

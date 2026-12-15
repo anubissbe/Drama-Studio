@@ -1,4 +1,4 @@
-# Drama Studio v0.3.17
+# Studio X v0.3.17
 
 Masks grow up: bezier spline masks you sculpt on the monitor, and mask geometry that animates.
 
@@ -15,7 +15,7 @@ Masks grow up: bezier spline masks you sculpt on the monitor, and mask geometry 
 - Keyframed mask parameters appear as "Mask …" rows in the keyframe editing view once keyed.
 - Render-in-place bakes and preview caches invalidate automatically when mask animation changes.
 - Next on the mask roadmap: per-point spline animation and a click-to-place pen mode.
-- The window title and the release announcer now say Drama Studio. Internal compatibility identifiers are deliberately unchanged, so projects, settings, and installs carry over untouched. (The announcer was removed in 0.6.16.)
+- The window title and the release announcer now say Studio X. Internal compatibility identifiers are deliberately unchanged, so projects, settings, and installs carry over untouched. (The announcer was removed in 0.6.16.)
 
 ## Downloads
 
@@ -26,8 +26,9 @@ Masks grow up: bezier spline masks you sculpt on the monitor, and mask geometry 
 - `Linux AppImage`: portable Linux build
 - `Linux deb`: Debian/Ubuntu package
 
-Ignore the auto-generated source-code archives unless you plan to build Drama Studio from source.
+Ignore the auto-generated source-code archives unless you plan to build Studio X from source.
 
 ## Notes
 
-- Drama Studio still depends on a separate local ComfyUI installation for local generation; editing, export, and captions do not require an active ComfyUI connection.
+- Studio X still depends on a separate local ComfyUI installation for local generation; editing, export, and captions do not require an active ComfyUI connection.
+

@@ -1,8 +1,8 @@
-# Drama Studio v0.3.36 — Smarter background media preparation
+# Studio X v0.3.36 — Smarter background media preparation
 
 ## Hardware-assisted playback caches and proxies
 
-Drama Studio now checks for a usable hardware encoder when preparing imported video for smooth playback. It uses NVIDIA NVENC on supported Windows/Linux setups or Apple VideoToolbox on supported Macs, with an automatic CPU fallback if hardware encoding is unavailable or cannot complete the job.
+Studio X now checks for a usable hardware encoder when preparing imported video for smooth playback. It uses NVIDIA NVENC on supported Windows/Linux setups or Apple VideoToolbox on supported Macs, with an automatic CPU fallback if hardware encoding is unavailable or cannot complete the job.
 
 This addresses [issue #131](upstream issue #131). Thank you to **@dakipro** for raising the import CPU-usage concern.
 
@@ -26,3 +26,4 @@ Existing valid caches are retained. To try the new preparation path on existing 
 - Background jobs may finish after switching projects; stale results are not attached to the newly opened project. Closing/reloading the window cancels its pending work.
 
 This release does not change delivery codecs, export quality settings, AI workflows or the project format.
+

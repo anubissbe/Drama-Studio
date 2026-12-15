@@ -4,6 +4,9 @@ import { buildLongShotPlan, buildLongShotTimeline, LONG_SHOT_LIMITS, LONG_SHOT_R
 import { runLongShot } from '../../utils/longShotRunner.mjs'
 import ComfyConnectionSettingsButton from './ComfyConnectionSettingsButton'
 import { formatLongShotCost, formatLongShotSeconds, longShotRoundingNote } from '../../utils/longShotCostLabel.mjs'
+import { countNsfwKeyframes } from '../../utils/nsfwKeyframes.mjs'
+import { NSFW_KEYFRAME_MODES } from '../../config/nsfwVideoTemplates'
+import { storyboardPrompts } from '../../utils/nsfwStoryboard.mjs'
 
 const formatSeconds = formatLongShotSeconds
 const formatCost = formatLongShotCost
@@ -28,24 +31,41 @@ export default function LongShotBuilder({
   workflowLabel = '',
   durationPresets = [],
   defaultSegmentSeconds = 5,
+  defaultTotalSeconds = 30,
+  defaultRoute = 'local',
+  startImageHint = '',
   fps = 24,
   defaultPrompt = '',
   startImageLabel = '',
   castLockLabel = '',
+  storyboard = null,
+  keyframes = null,
   routes = {},
   pricing = {},
   onBeforeStart,
   onRunSegment,
   onPlace,
+  localQuality: localQualityProp = 'draft',
+  onLocalQualityChange,
 }) {
   const [open, setOpen] = useState(false)
-  const [totalSeconds, setTotalSeconds] = useState(30)
+  const [totalSeconds, setTotalSeconds] = useState(defaultTotalSeconds)
   const [segmentSeconds, setSegmentSeconds] = useState(defaultSegmentSeconds)
+  // Local adult segments: drafts at 832x480 (minutes), a final take at 720p.
+  // Controlled by the workspace so the choice sticks to the project.
+  const [localQualityState, setLocalQualityState] = useState(localQualityProp)
+  const localQuality = localQualityProp || localQualityState
+  const setLocalQuality = (value) => {
+    setLocalQualityState(value)
+    onLocalQualityChange?.(value)
+  }
   const [promptMode, setPromptMode] = useState('evolve')
   const [basePrompt, setBasePrompt] = useState(defaultPrompt)
   const [evolveNote, setEvolveNote] = useState('')
   const [segmentPrompts, setSegmentPrompts] = useState([])
-  const [route, setRoute] = useState('local')
+  const [route, setRoute] = useState(() => (
+    routes?.[defaultRoute]?.available === false ? 'local' : defaultRoute
+  ))
   const [crossfadeSeconds, setCrossfadeSeconds] = useState(0)
   const [stage, setStage] = useState('setup') // setup | confirm | running | finished
   const [progress, setProgress] = useState({ index: -1, count: 0, done: 0 })
@@ -53,32 +73,54 @@ export default function LongShotBuilder({
   const [outcome, setOutcome] = useState({ tone: '', text: '' })
   const cancelRef = useRef(false)
   const mountedRef = useRef(true)
-  useEffect(() => () => { mountedRef.current = false }, [])
+  // Set it back on mount, not just clear it on unmount: StrictMode mounts,
+  // unmounts and mounts again in dev, and a cleanup-only effect would leave the
+  // ref false forever, so a finished run never shows its outcome.
+  useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
 
   useEffect(() => {
     if (stage !== 'running') setSegmentSeconds((current) => (durationPresets.includes(current) ? current : defaultSegmentSeconds))
   }, [defaultSegmentSeconds, durationPresets, stage])
 
+  // A storyboard brings its own line per shot and its own still note, so it
+  // owns the prompt list and every shot is a cut instead of a continuation.
+  const boardPrompts = useMemo(() => storyboardPrompts(storyboard), [storyboard])
+  const boardNotes = useMemo(() => (Array.isArray(storyboard) ? storyboard.map((shot) => shot?.keyframeNote || shot?.framing || '') : []), [storyboard])
+  const usesBoard = boardPrompts.length > 0
+  // A board defines its own length: one shot, one segment. The total input
+  // would otherwise ask for dozens of segments for four shots.
+  const planTotalSeconds = usesBoard ? boardPrompts.length * Math.max(1, Number(segmentSeconds) || 1) : totalSeconds
+  const keyframeEachSegment = (keyframes?.workflowId ? keyframes.mode : '') === NSFW_KEYFRAME_MODES.EACH_SEGMENT
+
   const plan = useMemo(() => buildLongShotPlan({
     workflowId,
-    totalSeconds,
+    totalSeconds: planTotalSeconds,
     segmentSeconds,
+    localQuality,
     allowedDurations: durationPresets,
     fps,
-    promptMode,
+    promptMode: usesBoard ? 'per-segment' : promptMode,
     basePrompt,
     evolveNote,
-    segmentPrompts,
+    segmentPrompts: usesBoard ? boardPrompts : segmentPrompts,
     route,
     creditsPerRun: pricing.creditsPerRun || null,
     hasPriceMetadata: Boolean(pricing.hasPriceMetadata),
     referenceSeconds: pricing.referenceSeconds || 0,
     crossfadeSeconds,
-  }), [workflowId, totalSeconds, segmentSeconds, durationPresets, fps, promptMode, basePrompt, evolveNote, segmentPrompts, route, pricing, crossfadeSeconds])
+    chained: !usesBoard && !keyframeEachSegment,
+    keyframePrompts: usesBoard ? boardNotes : [],
+  }), [workflowId, planTotalSeconds, totalSeconds, segmentSeconds, durationPresets, fps, promptMode, basePrompt, evolveNote, segmentPrompts, route, pricing, crossfadeSeconds, usesBoard, boardPrompts, boardNotes, keyframeEachSegment, localQuality])
 
   const routeState = routes[route] || { available: false, reason: '' }
+  const keyframeMode = keyframes?.workflowId ? keyframes.mode : ''
+  const keyframeLabel = keyframeMode ? (keyframes.label || keyframes.workflowId) : ''
+  const keyframeCount = keyframes?.workflowId ? countNsfwKeyframes(keyframeMode, plan.ok ? plan.segments.length : 0) : 0
   const blockReason = !startImageLabel
-    ? 'Choose the start picture in the input panel (or send a timeline frame to Generate) first.'
+    ? (startImageHint || 'Choose the start picture in the input panel (or send a timeline frame to Generate) first.')
     : (!routeState.available ? (routeState.reason || 'That route is not available.') : (plan.ok ? '' : plan.reason))
   const segmentCount = plan.ok ? plan.segments.length : 0
 
@@ -102,12 +144,15 @@ export default function LongShotBuilder({
     const result = await runLongShot({
       plan: runPlan,
       startSource: { kind: 'start-picture' },
+      keyframes,
       isCancelled: () => cancelRef.current,
+      continueOnError: usesBoard,
       runSegment: (request) => onRunSegment(route, request, runPlan),
       onEvent: (event) => {
         if (!mountedRef.current) return
         if (event.type === 'segment-start') setProgress((current) => ({ ...current, index: event.index }))
         if (event.type === 'segment-done') setProgress((current) => ({ ...current, done: current.done + 1 }))
+        if (event.type === 'segment-failed') setProgress((current) => ({ ...current, done: current.done + 1 }))
       },
     })
     let placed = null
@@ -122,8 +167,14 @@ export default function LongShotBuilder({
     if (!mountedRef.current) return
     const kept = `${result.finished.length} of ${runPlan.segments.length} segment${runPlan.segments.length === 1 ? '' : 's'}`
     const placedText = placed?.message ? ` ${placed.message}` : ''
+    const failedShots = (result.failures || []).map((failure) => failure.index + 1)
     if (result.status === 'done') setOutcome({ tone: placed?.ok === false ? 'error' : 'ok', text: `Long Shot finished: ${kept}.${placedText}` })
-    else if (result.status === 'cancelled') setOutcome({ tone: 'ok', text: `Stopped. Kept ${kept}.${placedText}` })
+    else if (result.status === 'partial') {
+      setOutcome({
+        tone: 'error',
+        text: `Kept ${kept}; shot${failedShots.length === 1 ? '' : 's'} ${failedShots.join(', ')} refused on content moderation.${placedText}`,
+      })
+    } else if (result.status === 'cancelled') setOutcome({ tone: 'ok', text: `Stopped. Kept ${kept}.${placedText}` })
     else setOutcome({ tone: 'error', text: `${result.error || 'A segment failed.'} Kept ${kept}.${placedText}` })
     setStage('finished')
     setStopping(false)
@@ -165,7 +216,9 @@ export default function LongShotBuilder({
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium text-sf-text-primary">Long Shot</span>
           <span className="block text-[11px] text-sf-text-muted">
-            One longer video from chained {workflowLabel || 'video'} segments. Each segment starts on the last frame of the one before.
+            {usesBoard
+              ? `One video cut from ${boardPrompts.length} storyboard shots of ${workflowLabel || 'video'}. Every shot starts on its own still.`
+              : <>One longer video from chained {workflowLabel || 'video'} segments. Each segment starts on the last frame of the one before.</>}
           </span>
         </span>
         <ChevronDown className={`h-4 w-4 text-sf-text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -183,8 +236,10 @@ export default function LongShotBuilder({
                     min={LONG_SHOT_LIMITS.minTotalSeconds}
                     max={LONG_SHOT_LIMITS.maxTotalSeconds}
                     step={1}
-                    value={totalSeconds}
+                    value={usesBoard ? planTotalSeconds : totalSeconds}
                     onChange={(event) => setTotalSeconds(Number(event.target.value))}
+                    readOnly={usesBoard}
+                    title={usesBoard ? 'A storyboard sets its own length: one shot, one segment.' : ''}
                     className={`mt-1 ${inputClass}`}
                   />
                 </label>
@@ -196,6 +251,22 @@ export default function LongShotBuilder({
                 </label>
               </div>
 
+              {usesBoard ? (
+                <div className="rounded-lg border border-sf-dark-600 bg-sf-dark-800/60 p-2 text-[11px] text-sf-text-secondary">
+                  <div className="flex items-center gap-1.5 font-semibold text-sf-text-primary">
+                    <Clapperboard size={12} /> Storyboard: {boardPrompts.length} shots, cut together
+                  </div>
+                  <p className="mt-1 text-sf-text-muted">
+                    Every shot starts on its own still, so the shots are cuts instead of one continuous take. Length follows the board ({boardPrompts.length} × {segmentSeconds} s). Edit the shots above.
+                  </p>
+                  <ol className="mt-1.5 list-decimal space-y-0.5 pl-4 text-sf-text-secondary">
+                    {boardPrompts.slice(0, 4).map((line, index) => (
+                      <li key={index} className="truncate">{line}</li>
+                    ))}
+                  </ol>
+                  {boardPrompts.length > 4 && <p className="mt-1 text-sf-text-muted">… and {boardPrompts.length - 4} more</p>}
+                </div>
+              ) : (
               <div>
                 <span className={labelClass}>Prompts</span>
                 <div className="mt-1 flex gap-1.5">
@@ -246,11 +317,24 @@ export default function LongShotBuilder({
                   </div>
                 )}
               </div>
+              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <span className={labelClass}>Route</span>
                   <div className="mt-1 flex flex-wrap gap-1.5">{routeButtons}</div>
+                  {route === 'local' && workflowId?.startsWith('nsfw-') && (
+                    <label className="mt-2 block" data-testid="long-shot-local-quality">
+                      <span className={labelClass}>Quality</span>
+                      <select value={localQuality} onChange={(event) => setLocalQuality(event.target.value)} className={`mt-1 ${inputClass}`}>
+                        <option value="draft">Draft · 832 × 480, a few minutes per shot</option>
+                        <option value="final">Final · 1280 × 720, ~13 min per 5 s shot</option>
+                      </select>
+                    </label>
+                  )}
+                  {routeState.reason && routeState.available && (
+                    <p className="mt-1 text-[11px] text-sf-text-muted" data-testid="long-shot-route-note">{routeState.reason}</p>
+                  )}
                 </div>
                 <label className="block">
                   <span className={labelClass}>Joins</span>
@@ -263,6 +347,7 @@ export default function LongShotBuilder({
               <ul className="space-y-0.5 text-[11px] text-sf-text-muted">
                 <li>Start picture: <span className="text-sf-text-secondary">{startImageLabel || 'none yet'}</span></li>
                 <li>Cast lock: <span className="text-sf-text-secondary">{castLockLabel || 'off (set one in Cast & Wardrobe to keep a face across segments)'}</span></li>
+                {keyframeLabel && <li>Opening still: <span className="text-sf-text-secondary">{keyframeLabel}</span></li>}
                 {plan.ok && <li>{segmentCount} segment{segmentCount === 1 ? '' : 's'} · {formatSeconds(plan.totalSeconds)} on the timeline{longShotRoundingNote(totalSeconds, plan)}</li>}
               </ul>
 
@@ -292,6 +377,11 @@ export default function LongShotBuilder({
                 <p className="mt-1 text-[11px] text-sf-text-muted">
                   {segmentCount} × {workflowLabel || 'video'} run{segmentCount === 1 ? '' : 's'} on {LONG_SHOT_ROUTES.find((entry) => entry.id === route)?.label}, {formatSeconds(plan.generatedSeconds)} generated for {formatSeconds(plan.totalSeconds)} on the timeline.
                 </p>
+                {keyframeCount > 0 && (
+                  <p className="mt-1 text-[11px] text-sf-text-muted">
+                    Plus {keyframeCount} opening still{keyframeCount === 1 ? '' : 's'} with {keyframeLabel} — those runs are not in the credits above.
+                  </p>
+                )}
                 {plan.cost.notes.map((note) => <p key={note} className="mt-1 text-[11px] text-sf-text-muted">{note}</p>)}
               </div>
               <ol className="max-h-40 space-y-1 overflow-y-auto text-[11px] text-sf-text-muted">
@@ -316,7 +406,7 @@ export default function LongShotBuilder({
                 <Loader2 className="h-4 w-4 animate-spin text-sf-accent" />
                 {stopping
                   ? `Stopping after segment ${progress.index + 1}…`
-                  : `Generating segment ${progress.index + 1} of ${progress.count}…`}
+                  : `${usesBoard ? 'Shooting' : 'Generating segment'} ${progress.index + 1} of ${progress.count}…`}
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-sf-dark-700">
                 <div className="h-full bg-sf-accent transition-all" style={{ width: `${progress.count ? (progress.done / progress.count) * 100 : 0}%` }} />

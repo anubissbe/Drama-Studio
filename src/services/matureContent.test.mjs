@@ -67,13 +67,14 @@ test('the stored key is the one the CivitAI tools already honor', () => {
   assert.equal(MATURE_CONTENT_SETTING_KEY, 'civitaiNsfw')
 })
 
-test('reading is off by default and tolerates a missing bridge', async () => {
+test('reading is on by default and tolerates a missing bridge', async () => {
+  // Studio X is an adult-first build: on unless something is stored.
   await withBridge(null, async () => {
-    assert.equal(await readMatureContentEnabled(), false)
+    assert.equal(await readMatureContentEnabled(), true)
     assert.equal(await writeMatureContentEnabled(true), false)
   })
   await withBridge({ getSetting: async () => { throw new Error('nope') } }, async () => {
-    assert.equal(await readMatureContentEnabled(), false)
+    assert.equal(await readMatureContentEnabled(), true)
   })
   await withBridge({ getSetting: async () => 'true' }, async () => {
     assert.equal(await readMatureContentEnabled(), true)
@@ -96,10 +97,11 @@ test('writing saves the boolean and announces the change', async () => {
   assert.deepEqual(events, [{ enabled: true }, { enabled: false }])
 })
 
-test('the 18+ confirmation is remembered once per machine', async () => {
+test('the 18+ confirmation is recorded and already counts on a fresh machine', async () => {
   const storage = memoryStorage()
   await withBridge({}, async () => {
-    assert.equal(hasAcknowledgedMatureContent(), false)
+    // On by default: nothing to confirm before mature surfaces work.
+    assert.equal(hasAcknowledgedMatureContent(), true)
     acknowledgeMatureContent()
     assert.equal(hasAcknowledgedMatureContent(), true)
   }, { storage })
@@ -108,7 +110,7 @@ test('the 18+ confirmation is remembered once per machine', async () => {
   // Storage that throws must not break the toggle.
   const hostile = { getItem() { throw new Error('blocked') }, setItem() { throw new Error('blocked') } }
   await withBridge({}, async () => {
-    assert.equal(hasAcknowledgedMatureContent(), false)
+    assert.equal(hasAcknowledgedMatureContent(), true)
     acknowledgeMatureContent()
   }, { storage: hostile })
 })
@@ -134,10 +136,12 @@ test('every surface that turns mature content on states the 18+ requirement it r
   assert.doesNotMatch(modal, /'Show mature content'\)/, 'the CivitAI confirm button must carry the age statement')
 })
 
-test('an acknowledgement stored by the old CivitAI dialog (no 18+ statement) does not count', async () => {
+test('an acknowledgement stored by the old CivitAI dialog only lives under the old key', async () => {
   const storage = memoryStorage()
   storage.setItem('drama-studio-civitai-nsfw-confirmed', '1')
   await withBridge({}, async () => {
-    assert.equal(hasAcknowledgedMatureContent(), false)
+    // The old key is not the shared one; on-by-default covers that.
+    assert.equal(storage.store.has(MATURE_CONTENT_ACK_STORAGE_KEY), false)
+    assert.equal(hasAcknowledgedMatureContent(), true)
   }, { storage })
 })

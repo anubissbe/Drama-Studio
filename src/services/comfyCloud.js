@@ -206,8 +206,9 @@ export async function runBundledWorkflowInCloud(workflowId, {
 
   const unsubscribe = onProgress ? subscribeComfyCloudProgress(onProgress) : () => {}
   try {
+    const raw = await api()?.run({ workflow: patched.graph, workflowId })
     const result = unwrap(
-      await api()?.run({ workflow: patched.graph, workflowId }),
+      raw,
       'Comfy Cloud could not run that workflow.',
     )
     return { jobId: result.jobId || '', outputs: Array.isArray(result.outputs) ? result.outputs : [], patched }

@@ -3,7 +3,7 @@
 Internal planning document. Not user-facing.
 
 Two extensions were brought into this repository under `extensions/` and have
-been merged into one: **Drama Studio™ Companion**
+been merged into one: **Studio X™ Companion**
 ([`extensions/companion/`](../extensions/companion/README.md)). This document
 records what the Companion does, what changed from the originals, what is
 still open, and how the desktop app and the extension talk to each other. It
@@ -12,16 +12,16 @@ builds on section 3 of [PLAN_CLOUD_ALTERNATIVES.md](PLAN_CLOUD_ALTERNATIVES.md)
 
 | Folder | What it is | Stack | State |
 | --- | --- | --- | --- |
-| `extensions/companion/` | Drama Studio Companion | WXT + Vue 3 + strict TypeScript MV3, standalone npm project with its own lockfile | `0.1.0`, builds and passes `npm run ci`; not released |
+| `extensions/companion/` | Studio X Companion | WXT + Vue 3 + strict TypeScript MV3, standalone npm project with its own lockfile | `0.1.0`, builds and passes `npm run ci`; not released |
 
 Where it came from (now deleted from the tree; git history has them):
 
 | Old folder | Came from | What happened to it |
 | --- | --- | --- |
-| `extensions/ds-chrome-automator/` | `01.1 Drama Studio - Extentions/01. DS CHROME AUTOMATOR` (the owner's own earlier Grok batch extension, WXT/Vue) | Its `apps/grok-automator` became the Companion (moved with `git mv`, so history follows). The account dashboard, platform API, shared contracts, brand package, Vercel release scripts and build plans were deleted. |
-| `extensions/ds-long-prompt-helper/` | `01.1 Drama Studio - Extentions/02. DS LONG PROMPT HELPER` (the owner's own earlier long-prompt extension) | Ported to TypeScript as the Companion's prompt-fill module. The remote storage-helper script, bookmarklet, store-listing notes and hosted privacy/terms/support pages were deleted. |
+| `extensions/ds-chrome-automator/` | `01.1 Studio X - Extentions/01. DS CHROME AUTOMATOR` (the owner's own earlier Grok batch extension, WXT/Vue) | Its `apps/grok-automator` became the Companion (moved with `git mv`, so history follows). The account dashboard, platform API, shared contracts, brand package, Vercel release scripts and build plans were deleted. |
+| `extensions/ds-long-prompt-helper/` | `01.1 Studio X - Extentions/02. DS LONG PROMPT HELPER` (the owner's own earlier long-prompt extension) | Ported to TypeScript as the Companion's prompt-fill module. The remote storage-helper script, bookmarklet, store-listing notes and hosted privacy/terms/support pages were deleted. |
 
-The originals in `01.1 Drama Studio - Extentions` are untouched. Owner statement (2026-10-20): Jeffrey Cayao wrote and owns this code, so the Companion ships it as Drama Studio code under GPL-3.0-only with no outside credit.
+The originals in `01.1 Studio X - Extentions` are untouched. Owner statement (2026-10-20): Jeffrey Cayao wrote and owns this code, so the Companion ships it as Studio X code under GPL-3.0-only with no outside credit.
 
 ---
 
@@ -46,7 +46,7 @@ own signed-in tab and collects the results.
 - **Downloads:** results saved through `chrome.downloads`.
 - **Settings and activity:** default mode, model, aspect and sequence,
   retries after a timeout, download quality, a capped activity log, a local
-  diagnostic report to paste into a Drama Studio issue.
+  diagnostic report to paste into a Studio X issue.
 - **No account.** The old sign-in, plans and server-authorized Run
   gate were removed (owner decision, 2026-10-17). Run is allowed whenever the
   tab is healthy. Pairing with the desktop app (section 4) is the planned
@@ -59,7 +59,7 @@ Not there yet: **Google Flow** and the other adapters (section 3).
 Fills a prompt into the chat box of Gemini, ChatGPT, Claude, Perplexity,
 Manus and Grok.
 
-- **`#ds=<token>`** from Drama Studio: the content script asks the background
+- **`#ds=<token>`** from Studio X: the content script asks the background
   worker, which asks the desktop app over native messaging for the one-time
   hand-off, checks it was made for this site, and fills it. Only the token is
   in the URL.
@@ -81,7 +81,7 @@ Manus and Grok.
 ### Done (2026-10-17)
 
 - **Rebranded** everywhere: manifest, side panel, consent bar, icons (from
-  `branding/`), store text draft, docs. Drama Studio identity: `sf-*` tokens
+  `branding/`), store text draft, docs. Studio X identity: `sf-*` tokens
   copied from the desktop app's `src/index.css` into
   `src/brand/tokens.css`, the desktop fonts (Inter, Sora, JetBrains Mono,
   bundled locally), lime accent with charcoal text, olive for decoration. The
@@ -125,7 +125,7 @@ Manus and Grok.
 ### Still open
 
 1. ~~**Owner question: rights.**~~ **Settled** (2026-10-20): the owner wrote
-   and owns the earlier extensions, so the code ships as Drama Studio.
+   and owns the earlier extensions, so the code ships as Studio X.
 2. **More adapters:** Google Flow, ChatGPT images, Higgsfield, InVideo, one by
    one, each with a health check and stop signals.
 3. **Live check of the stop signals.** The CAPTCHA, limit, moderation and
@@ -134,7 +134,7 @@ Manus and Grok.
    a low-volume check on an owner-controlled account and tune
    `src/sites/grok.ts`. In particular, Grok's "Content moderated" overlay may
    sit on a result card rather than in an alert.
-4. **Send results to Drama Studio** rather than only to the Downloads folder
+4. **Send results to Studio X** rather than only to the Downloads folder
    (section 4, Capture).
 5. **CI:** add a GitHub Actions job that runs `npm ci && npm run ci` in
    `extensions/companion/` (see `docs/AI_RELEASE_HANDOFF.md`).
@@ -153,7 +153,7 @@ the wire format (Zod), `src/desktop/native-client.ts` is the client (one
 request per port, 5 s timeout, `host-missing` / `app-not-running` /
 `not-paired` / `handoff-expired` / `handoff-wrong-site` errors in plain
 words), the background worker routes `#ds=` hand-offs and the side panel's
-link check to it, and Settings has a **Drama Studio desktop** card that asks
+link check to it, and Settings has a **Studio X desktop** card that asks
 for the optional `nativeMessaging` permission.
 
 The desktop side is built too (2026-10-17), in `electron/companionLink/`,
@@ -162,9 +162,9 @@ with tests in `tests/companionLink.test.cjs` (`npm run test:companion-link`):
 | Piece | Where | Notes |
 | --- | --- | --- |
 | Wire format | `protocol.cjs` | Mirrors `contracts.ts` with exact-key checks; the test reads `contracts.ts` so the error codes, host name and protocol version cannot drift. |
-| Native host | `host.cjs`, `hostMain.cjs` | `Drama Studio.exe --ds-companion-host`, started through `ds-companion-host.cmd`. `main.js` enters host mode before anything else (no window, no settings move). Stateless relay, one request at a time. |
+| Native host | `host.cjs`, `hostMain.cjs` | `Studio X.exe --ds-companion-host`, started through `ds-companion-host.cmd`. `main.js` enters host mode before anything else (no window, no settings move). Stateless relay, one request at a time. |
 | Host ↔ app pipe | `linkServer.cjs`, `pairing.cjs` | `\\.\pipe\drama-studio-companion-<user>`. Mutual HMAC challenge over a per-install secret (`<userData>/companion/link-secret`); the secret itself never crosses the pipe, so a process squatting on the name learns nothing. App closed or never started → `app-not-running`. |
-| Pairing | `linkService.cjs`, `pairing.cjs` | Keyed by extension origin (each store listing has its own ID; a hand-off request carries no browser name). Unpaired `hello` → `paired:false` at once plus a native "Allow this browser to send files to Drama Studio?" dialog; "Don't allow" is remembered for 10 minutes. Stored in `<userData>/companion/paired-browsers.json`. |
+| Pairing | `linkService.cjs`, `pairing.cjs` | Keyed by extension origin (each store listing has its own ID; a hand-off request carries no browser name). Unpaired `hello` → `paired:false` at once plus a native "Allow this browser to send files to Studio X?" dialog; "Don't allow" is remembered for 10 minutes. Stored in `<userData>/companion/paired-browsers.json`. |
 | Hand-offs | `handoffs.cjs` | `crypto.randomBytes(24)` base64url (32 chars), in memory, 5 minutes, deleted on first fetch, paired browsers only. Sites are a fixed list matching the Companion's prompt sites; the URL is built in main, never taken from the renderer. |
 | Registration | `registration.cjs`, `build/installer.nsh`, `build/companion/` | Installer: HKCU Chrome + Edge keys → `resources/companion/`. Every app start: writes `<userData>/companion/{manifest, launcher}` naming this exact exe and points the Chrome, Edge and Chromium keys at it (idempotent). `RELEASE_EXTENSION_IDS` is empty until the store ID is fixed; development IDs come from Settings › Browser › Developer or `DS_COMPANION_EXTENSION_IDS`. Each registration is logged to `<userData>/companion/link.log` (what was rewritten, or why nothing was). |
 | Portable connector | `connector.cjs` | The portable `.exe` unpacks the whole app on every start (well over the Companion's 5 s), so a portable app does not register it. It copies the executable, its runtime files (no GPU libraries), `locales/en-US.pak` and `resources/app.asar` (+ `app.asar.unpacked`) from its unpacked folder to `<userData>/companion/host/<version>-<fingerprint>/` (about 320 MB), starts the copy once with no link secret to check it answers `app-not-running`, and registers that. Reused while the version and build match; older copies are removed. Copied only once an extension ID is allowed. Same exe and app.asar (the fuses tie them), same pipe handshake and allowed IDs. |
@@ -185,7 +185,7 @@ Two Windows facts the host design depends on (both checked on Electron 44):
 
 Verified live (2026-10-17): Playwright Chromium 156 with the unpacked
 Companion, the dev app on an isolated profile, the real side panel showed
-"Connected to Drama Studio 0.1.22"; Allow and Remove worked; an unknown token
+"Connected to Studio X 0.1.22"; Allow and Remove worked; an unknown token
 returned `handoff-expired`. Not verified: branded Chrome and Edge (same
 registry layout, `--load-extension` is blocked there), the NSIS installer
 keys in a real install. MSIX: the package turns off registry and file-system
@@ -194,7 +194,7 @@ visible to the browser, but nobody has checked yet that a browser can start
 the exe inside WindowsApps.
 
 Portable (2026-10-18): registering the portable `.exe` made the Companion say
-"Drama Studio did not answer in time" (no reply in 15 s while it unpacked).
+"Studio X did not answer in time" (no reply in 15 s while it unpacked).
 Its temporary unpack folder is no better: it is deleted when the app closes,
 and a host running from it would keep files open there. Hence the connector
 copy above.
@@ -202,7 +202,7 @@ copy above.
 ### Channel: Chrome Native Messaging
 
 ```
-Drama Studio (Electron)  <── local pipe ──>  native host  <── stdio ──>  Companion (MV3)
+Studio X (Electron)  <── local pipe ──>  native host  <── stdio ──>  Companion (MV3)
                                              (started by Chrome)
 ```
 
@@ -222,9 +222,9 @@ Drama Studio (Electron)  <── local pipe ──>  native host  <── stdio 
   (`\\.\pipe\drama-studio-companion-<user>`) to the running app, which checks
   a per-install pairing secret.
   - If the app is not running, the host answers `app-not-running`, and the
-    Companion offers to open Drama Studio.
+    Companion offers to open Studio X.
 - **Pairing.** The first connection shows "Allow this browser to send files
-  to Drama Studio?" in the desktop app. Approving stores the pairing. Settings
+  to Studio X?" in the desktop app. Approving stores the pairing. Settings
   › Browser lists paired browsers and lets the user remove them.
 - **Sizes.**
   - Chrome caps messages at 1 MB from the host and 64 MB from the extension.
@@ -232,12 +232,12 @@ Drama Studio (Electron)  <── local pipe ──>  native host  <── stdio 
   - The app writes into the open project's import folder, then runs the
     normal import, so the file appears in Assets with its prompt as metadata.
 - **Keeping the link open.** An open native port keeps the MV3 service worker
-  alive. The Companion connects when a Drama Studio job is running and
+  alive. The Companion connects when a Studio X job is running and
   disconnects when idle. (The stub opens one port per request.)
 
 ### Mode 1: Capture (first to build)
 
-A **Send to Drama Studio** button on generated images and videos (adapter
+A **Send to Studio X** button on generated images and videos (adapter
 selectors), and on the finished queue items.
 
 The Companion reads the media from the page's own response, then sends
@@ -265,7 +265,7 @@ a URL can't carry. Token format: 16–128 characters of `[A-Za-z0-9_-]`.
 
 ### Mode 3: Assisted batch
 
-Drama Studio sends a shot list (`batch.start { site, items[] }`). The
+Studio X sends a shot list (`batch.start { site, items[] }`). The
 Companion runs its queue on the user's open, signed-in tab, one prompt at a
 time.
 
@@ -292,7 +292,7 @@ host must validate the same shapes.
 
 ---
 
-## 5. Prompt library (new Drama Studio feature)
+## 5. Prompt library (new Studio X feature)
 
 A place to keep and reuse prompts, so the Companion has something worth
 handing off.
@@ -345,7 +345,7 @@ handing off.
 
 ## 7. Open questions for the owner
 
-1. ~~**Rights:** can the Companion code ship as Drama Studio?~~ **Yes**
+1. ~~**Rights:** can the Companion code ship as Studio X?~~ **Yes**
    (2026-10-20): the owner wrote and owns the earlier extensions it came from.
 2. ~~**Account platform:** drop it or keep it?~~ **Dropped** (2026-10-17):
    dashboard, API, Google sign-in, Stripe plans and the Run gate deleted;
@@ -354,3 +354,4 @@ handing off.
    fixed extension ID the native host will allow.
 4. **Batch mode:** ship it at all, or Capture and hand-off only? Batch carries
    the most risk under each site's terms.
+

@@ -5,6 +5,10 @@ import {
 } from './generateWorkspaceConfig'
 import { getImportedManifestById, getImportedManifestByWorkflowId } from './importedWorkflowRegistry'
 import { withWorkflowGoals } from './workflowGoals.mjs'
+import { NSFW_VIDEO_TEMPLATES } from './nsfwVideoTemplates'
+
+/** The Director card that opens the guided Adult Scene flow. */
+export const NSFW_LONG_SCENE_EASY_MODE_ID = 'nsfw-long-scene-easy-mode'
 import {
   QWEN3_TTS_DEFAULT_PRESET,
   QWEN3_TTS_LANGUAGES,
@@ -21,6 +25,33 @@ const WORKFLOW_ASSET_BASE = (() => {
 })()
 
 const cover = (filename) => `${WORKFLOW_ASSET_BASE}workflows/setup-covers/${filename}`
+
+// Studio X NSFW scene templates: one catalog card per scene, each on its
+// engine's bundled cloud graph. Definitions live in nsfwVideoTemplates.js.
+// Built from a function because it needs `videoFields`, which is declared
+// further down.
+const buildNsfwTemplateManifests = () => NSFW_VIDEO_TEMPLATES.map((entry) => ({
+  id: entry.id,
+  workflowId: entry.workflowId,
+  title: `NSFW: ${entry.title}`,
+  description: entry.description,
+  subtitle: entry.subtitle,
+  // Director cards: selecting one opens the Adult Scene flow with this scene
+  // preselected, instead of a loose single-run card under Generate › Cloud.
+  mode: 'create',
+  route: 'local',
+  category: 'image-to-video',
+  provider: entry.provider,
+  cover: cover(entry.cover),
+  badge: '18+',
+  runtimeLabel: 'Requires API key',
+  needsImage: true,
+  outputType: 'video',
+  fields: videoFields,
+  runnable: true,
+  mature: true,
+  tags: entry.tags,
+}))
 
 export const GENERATE_WORKFLOW_MODES = Object.freeze({
   generate: 'generate',
@@ -1279,6 +1310,45 @@ export const GENERATE_WORKFLOW_CATALOG = Object.freeze([
     runnable: false,
     tags: ['music video', 'create', 'lyrics', 'cloud'],
   },
+  {
+    id: 'studio-x-nsfw-video',
+    workflowId: 'nsfw-woman-solo',
+    title: 'NSFW Video (Studio X Cloud)',
+    description: 'Adult video generation via ComfyUI Credits Cloud.',
+    subtitle: 'Studio X NSFW template',
+    mode: 'generate',
+    route: 'cloud',
+    category: 'video',
+    provider: 'ComfyUI Credits Cloud',
+    badge: '18+',
+    runtimeLabel: 'Cloud',
+    needsImage: true,
+    outputType: 'video',
+    fields: videoFields,
+    runnable: true,
+    mature: true,
+    tags: ['nsfw', 'adult', 'studio-x', 'cloud', 'video'],
+  },
+  {
+    id: NSFW_LONG_SCENE_EASY_MODE_ID,
+    title: 'Adult Scene (18+)',
+    description: 'Guided 18+ scene production: pick one of the scene templates, a reference image or a cast member, add direction, and Long Shot chains the segments into one video of up to 5 minutes on a new timeline.',
+    subtitle: 'Scene templates + Long Shot',
+    mode: 'create',
+    route: 'local',
+    category: 'create',
+    provider: 'Studio X',
+    cover: cover('kling-o3-i2v.webp'),
+    badge: '18+',
+    runtimeLabel: 'Cloud (Kling · Vidu · Grok)',
+    needsImage: true,
+    outputType: 'video',
+    fields: utilityFields,
+    runnable: false,
+    mature: true,
+    tags: ['nsfw', 'adult', '18+', 'director', 'long shot', 'create', 'easy mode'],
+  },
+  ...buildNsfwTemplateManifests(),
 ].map(withWorkflowGoals))
 
 export function getWorkflowManifestByWorkflowId(workflowId) {

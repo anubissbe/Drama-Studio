@@ -76,3 +76,4 @@ Totals: 1 High, 4 Medium, 7 Low, 5 Info. All High and Medium items fixed.
   against the real server class over loopback HTTP, not a packaged app.
 - The ComfyUI bridge fix was checked by reading the bridge script
   (`electron/comfyui-injected/comfystudio_bridge`); a live ComfyUI was not run.
+

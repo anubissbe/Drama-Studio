@@ -57,10 +57,14 @@ export function planManifestSelection(manifest) {
  * not in the static category lists; resetting them opened Music Generation
  * or the Custom Video Workflow instead of the card the user picked.
  */
-export function shouldResetToCategoryDefault({ workflowId, categoryWorkflowIds = [], manifest = null, imported = false } = {}) {
+export function shouldResetToCategoryDefault({ workflowId, categoryWorkflowIds = [], manifest = null, imported = false, bundled = false } = {}) {
   if (!Array.isArray(categoryWorkflowIds) || categoryWorkflowIds.length === 0) return false
   if (imported) return false
   if (categoryWorkflowIds.includes(workflowId)) return false
+  // Bundled workflows outside the static category list (the NSFW scene
+  // templates) keep their id too; resetting them opened the Custom Video
+  // Workflow and disabled the Comfy Cloud route.
+  if (bundled) return false
   if (manifest && manifest.workflowId === workflowId && isRunsElsewhereManifest(manifest)) return false
   return true
 }

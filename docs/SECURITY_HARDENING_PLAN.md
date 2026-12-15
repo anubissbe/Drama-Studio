@@ -6,13 +6,13 @@ Drafted 2026-10-16. Reconciled against the code on 2026-12-13: items marked
 the code, so a regression fails the suite). Items marked **Open** are the
 remaining tasks.
 
-Goal: make shipped Drama Studio builds hard to tamper with, hard to lift code
+Goal: make shipped Studio X builds hard to tamper with, hard to lift code
 or secrets from, and safe for users, without breaking the guided workflows,
 portable projects or the RIFE/FFmpeg runtime gates.
 
 ## Honest limits first
 
-Drama Studio is an Electron app: the renderer is JavaScript running in
+Studio X is an Electron app: the renderer is JavaScript running in
 Chromium and the main process is JavaScript running in Node. **Nothing that
 ships to a user's machine can be made impossible to reverse-engineer.** A
 determined person can always dump memory, attach a debugger, or patch the
@@ -68,7 +68,7 @@ Ordered by value per effort.
      import, play, export, drag-drop) passes with it off.
    - **Open task 1b (verification):** after the next packaged build, record
      the output of
-     `npx @electron/fuses read --app "release/win-unpacked/Drama Studio.exe"`
+     `npx @electron/fuses read --app "release/win-unpacked/Studio X.exe"`
      in `docs/AI_CURRENT_HANDOFF.md`. The tests check the config, not the
      flipped binary.
 2. **DevTools off in production. Shipped.** `devToolsAllowed` gates the
@@ -139,7 +139,7 @@ Ordered by value per effort.
     `GET /sfx/pack/:id`), rate-limited per install id.
     `electron/r2Client.cjs` keeps working for the owner/dev path.
 11. **Licensing / entitlement checks on the server. Not planned** unless
-    Drama Studio gets paid tiers (then: server-signed Ed25519 entitlement
+    Studio X gets paid tiers (then: server-signed Ed25519 entitlement
     token, verified offline with an embedded public key; separate design
     doc).
 12. **Signed content manifests. Open.** The Discover catalog now has a public
@@ -167,7 +167,7 @@ Ordered by value per effort.
 14. **Runtime self-checks. Open (optional).** At start-up, verify the exe's
     Authenticode signer (Windows) matches ours; `electron/rifeRuntime.js`
     already has a `Get-AuthenticodeSignature` helper to reuse. On mismatch,
-    show a "This copy of Drama Studio was modified" notice and disable cloud
+    show a "This copy of Studio X was modified" notice and disable cloud
     features, without crashing or deleting anything.
 15. **Crash/tamper telemetry. Not planned** (opt-in only, with a privacy
     note, if ever).
@@ -186,7 +186,7 @@ Ordered by value per effort.
 
 | Step | Change | Risk | Verify with |
 | --- | --- | --- | --- |
-| 1 | Record `@electron/fuses read` of a packaged build (1b) | None | `npx @electron/fuses read --app "release/win-unpacked/Drama Studio.exe"` |
+| 1 | Record `@electron/fuses read` of a packaged build (1b) | None | `npx @electron/fuses read --app "release/win-unpacked/Studio X.exe"` |
 | 2 | `grantFileProtocolExtraPrivileges: false` (1a), export worker `webSecurity` on (4a) | Medium | Packaged build: open project, import, play, export, drag-drop |
 | 3 | Export-worker token, quieter packaged logging (9a, 9b) | Low | Export smoke in the packaged build |
 | 4 | esbuild bundle + bytenode for main/preload (6, 7) | Medium | Full smoke + `test:*` suites against the packaged build |
@@ -194,3 +194,4 @@ Ordered by value per effort.
 | 6 | Renderer obfuscation (8) | Low–Medium | Playback FPS and export speed unchanged |
 | 7 | Presign Worker for SFX + signed SFX manifest (10, 12c) | Medium | Fresh-install SFX download with no keys configured |
 | 8 | Authenticode self-check (14) | Low | Re-signed exe shows the notice; signed build doesn't |
+

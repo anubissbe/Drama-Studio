@@ -281,10 +281,10 @@ export default function ComfySetupGate({ children }) {
       <div className="flex-1 overflow-y-auto flex items-center justify-center px-6 pb-10">
         <div className="w-full max-w-xl" data-testid="comfy-setup-gate" data-phase={phase}>
           <div className="mb-6 text-center">
-            <div className="text-xs uppercase tracking-[0.2em] text-sf-text-muted">Drama Studio™</div>
-            <h1 className="mt-2 text-2xl font-semibold">{t('comfyGate.title', undefined, 'Drama Studio needs ComfyUI')}</h1>
+            <div className="text-xs uppercase tracking-[0.2em] text-sf-text-muted">Studio X™</div>
+            <h1 className="mt-2 text-2xl font-semibold">{t('comfyGate.title', undefined, 'Studio X needs ComfyUI')}</h1>
             <p className="mt-2 text-sm text-sf-text-secondary">
-              {t('comfyGate.intro', undefined, 'ComfyUI is the free engine Drama Studio uses to generate video, images, music and voices. Install it, or show Drama Studio where you already have it.')}
+              {t('comfyGate.intro', undefined, 'ComfyUI is the free engine Studio X uses to generate video, images, music and voices. Install it, or show Studio X where you already have it.')}
             </p>
           </div>
 

@@ -1,11 +1,11 @@
-# Drama Studio pack format (`.dspack`)
+# Studio X pack format (`.dspack`)
 
 A `.dspack` is a zip file that creators use to share ComfyUI workflows, prompt
-templates, shot lists and reference media with Drama Studio users. It is
+templates, shot lists and reference media with Studio X users. It is
 **declarative only**: it describes files, it never contains code that Drama
 Studio runs.
 
-Drama Studio also opens ordinary `.zip` packs (the ones creators already trade).
+Studio X also opens ordinary `.zip` packs (the ones creators already trade).
 A `.dspack` adds a manifest so the pack has a proper name, credits and titles.
 
 Users import a pack from **Generate › My Workflows › Import pack…**, from the
@@ -79,7 +79,7 @@ folder; paths in `contents` are relative to the manifest.
 | Field | Notes |
 | --- | --- |
 | `path` | File path inside the pack, relative to the manifest. |
-| `type` | `workflow`, `template`, `shot-list`, `media` or `readme`. Advisory: Drama Studio classifies every file by its content, so a manifest cannot turn a script into a workflow. |
+| `type` | `workflow`, `template`, `shot-list`, `media` or `readme`. Advisory: Studio X classifies every file by its content, so a manifest cannot turn a script into a workflow. |
 | `title` | Display name (up to 120 characters). Defaults to the file name. |
 | `description` | Shown under the title (up to 600 characters). |
 | `cover` | Workflows only: an image in the pack used as the workflow's thumbnail. Cover images are not imported as assets. |
@@ -132,7 +132,7 @@ A Motion Studio recipe is data, the same shape as the built-in recipes in
 are kept in the pack's `pack.json` and offered in **Motion Studio › New
 production**, marked "From pack: *name*". Every recipe is checked by
 `validateRecipe()` when the pack is reviewed and again each time Motion Studio
-loads it: a field Drama Studio does not know, a bad value, or anything that is
+loads it: a field Studio X does not know, a bad value, or anything that is
 not plain JSON data refuses that recipe (the others still import). A recipe
 cannot replace a built-in recipe; when two packs use the same id, the newest
 import wins.
@@ -192,7 +192,7 @@ ticked Motion Studio recipes, what was imported and what was not.
 
 ## What is never imported
 
-Packs must not contain code, and Drama Studio never runs or installs any.
+Packs must not contain code, and Studio X never runs or installs any.
 These are listed in the review with a plain explanation, and are not even
 extracted to disk:
 
@@ -229,3 +229,4 @@ The importer (`electron/packImport.cjs`) refuses or trims hostile zips:
 
 Extraction happens in a fresh temporary folder that is deleted when the review
 closes, when the app quits, or after six hours.
+

@@ -26,3 +26,4 @@ For the interactive regression fixture, run Vite on port 5184, then run `node sc
 The browser check exercises real transport events, continuous 1/8× clock advancement, reverse rates, pause, K chords, modifier/typing guards, independent zoom, wheel anchoring, keyframe dragging and undo, fitting, resizing, and selection changes.
 
 Before release, manually review a real video clip at each slow speed and direction in Electron, plus a dense keyframe clip in both Dope Sheet and curve view. No project schema, Electron IPC, export or ComfyUI changes are required by these features.
+

@@ -1,10 +1,10 @@
 <div align="center">
 
-# Drama Studio
+# Studio X
 
 **La station de travail vidéo IA open source — un vrai éditeur pour vous, et plus de 100 outils MCP pour votre agent.**
 
-[![Latest Release](https://img.shields.io/badge/version-0.6.23-D5FA00?labelColor=27231B)](https://github.com/anubissbe/Drama-Studio/releases/latest)
+[![Latest Release](https://img.shields.io/badge/version-0.7.1-D5FA00?labelColor=27231B)](https://github.com/anubissbe/Drama-Studio/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue)](../../LICENSE)
 [![Platforms](https://img.shields.io/badge/Platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-444444)](https://github.com/anubissbe/Drama-Studio/releases/latest)
 
@@ -16,20 +16,20 @@
 
 </div>
 
-<p align="center"><img src="../readme/agent-editing.gif" alt="Un prompt : Claude construit le montage dans Drama Studio via MCP" width="860"></p>
+<p align="center"><img src="../readme/agent-editing.gif" alt="Un prompt : Claude construit le montage dans Studio X via MCP" width="860"></p>
 <p align="center"><i>Un seul prompt. L'agent génère les médias, assemble la timeline et mixe l'audio — en direct, via MCP.</i></p>
 
 > Cette traduction est maintenue au mieux. En cas de doute, le [README anglais](../../README.md) fait foi. Les PR d'amélioration sont les bienvenues !
 
-Drama Studio est une station de travail vidéo IA open source pour ordinateur, pensée pour les créateurs qui utilisent ComfyUI. Elle réunit la planification, la génération, la gestion des assets, le montage sur timeline, les sous-titres, les effets et l'export dans une seule application organisée par projets.
+Studio X est une station de travail vidéo IA open source pour ordinateur, pensée pour les créateurs qui utilisent ComfyUI. Elle réunit la planification, la génération, la gestion des assets, le montage sur timeline, les sous-titres, les effets et l'export dans une seule application organisée par projets.
 
-Utilisez les workflows locaux et cloud intégrés, apportez votre propre JSON de workflow de l'API ComfyUI, ou installez le Drama Studio Bridge inclus pour qu'un graphe ouvert dans ComfyUI puisse être renvoyé vers Drama Studio.
+Utilisez les workflows locaux et cloud intégrés, apportez votre propre JSON de workflow de l'API ComfyUI, ou installez le Studio X Bridge inclus pour qu'un graphe ouvert dans ComfyUI puisse être renvoyé vers Studio X.
 
 <p align="center">
-  <img src="../readme/editor-timeline.png" alt="Éditeur Drama Studio avec assets générés, prévisualisation, pistes de timeline et inspecteur" />
+  <img src="../readme/editor-timeline.png" alt="Éditeur Studio X avec assets générés, prévisualisation, pistes de timeline et inspecteur" />
 </p>
 
-## À quoi sert Drama Studio
+## À quoi sert Studio X
 
 - Créer des clips musicaux à partir de paroles, de synchronisation, de personnages, de keyframes, de plans vidéo et de montages sur timeline.
 - Construire des publicités de type UGC pour créateurs et des publicités pour petites entreprises, avec des plans de tournage éditables.
@@ -38,10 +38,10 @@ Utilisez les workflows locaux et cloud intégrés, apportez votre propre JSON de
 - Monter les clips générés avec pistes, transitions, effets, sous-titres, outils de proxy/cache et export.
 - Garder les médias générés, les prompts, les sorties de workflows et les timelines organisés dans un projet.
 
-Drama Studio ne remplace pas ComfyUI. C'est la couche de production autour de ComfyUI : planifier le travail, envoyer les tâches à ComfyUI, récupérer les sorties et finir le montage.
+Studio X ne remplace pas ComfyUI. C'est la couche de production autour de ComfyUI : planifier le travail, envoyer les tâches à ComfyUI, récupérer les sorties et finir le montage.
 
 <p align="center">
-  <img src="../readme/create-workflows.png" alt="Espace Create de Drama Studio avec créateurs UGC, publicité, clip musical et court-métrage" />
+  <img src="../readme/create-workflows.png" alt="Espace Create de Studio X avec créateurs UGC, publicité, clip musical et court-métrage" />
 </p>
 
 ## Téléchargement
@@ -57,7 +57,7 @@ Les fichiers de chaque release incluent :
 
 Les versions Mac reviendront une fois la signature de code macOS en place.
 
-Ignorez les archives de code source générées automatiquement par GitHub, sauf si vous comptez compiler Drama Studio depuis les sources.
+Ignorez les archives de code source générées automatiquement par GitHub, sauf si vous comptez compiler Studio X depuis les sources.
 
 ## Fonctionnalités principales
 
@@ -67,25 +67,25 @@ Generate exécute des workflows locaux intégrés, des workflows cloud/partenair
 
 - Workflows locaux d'image, de vidéo, d'édition d'image, d'audio et utilitaires.
 - Workflows cloud comme Nano Banana 2, GPT Image 2, Seedance, Kling et d'autres routes de nœuds partenaires lorsque disponibles.
-- Workflows Custom Image et Custom Video pour ceux qui veulent que Drama Studio exécute leurs propres graphes de l'API ComfyUI.
+- Workflows Custom Image et Custom Video pour ceux qui veulent que Studio X exécute leurs propres graphes de l'API ComfyUI.
 - Import de JSON d'API pour les utilisateurs avancés qui préfèrent exporter leurs workflows manuellement depuis ComfyUI.
-- Prise en charge du Drama Studio Bridge : les graphes compatibles peuvent être envoyés de ComfyUI vers le bon panneau de Drama Studio.
+- Prise en charge du Studio X Bridge : les graphes compatibles peuvent être envoyés de ComfyUI vers le bon panneau de Studio X.
 - Vérifications de configuration du workflow : nœuds, modèles, identifiants et réglages manquants.
 - Un navigateur Featured / My Workflows / Templates avec filtres Local et Cloud. Les workflows communautaires importés apparaissent dans Featured à côté des workflows intégrés.
 
 <p align="center">
-  <img src="../readme/generate-featured.png" alt="Navigateur Generate de Drama Studio avec workflows en vedette, filtres Local et Cloud et vérificateur de dépendances" />
+  <img src="../readme/generate-featured.png" alt="Navigateur Generate de Studio X avec workflows en vedette, filtres Local et Cloud et vérificateur de dépendances" />
 </p>
 
 L'onglet Templates parcourt le catalogue officiel de modèles ComfyUI (plus de 500 modèles avec taille et popularité) et ouvre n'importe lequel dans l'onglet ComfyUI intégré.
 
 <p align="center">
-  <img src="../readme/generate-templates.png" alt="Navigateur de modèles Drama Studio affichant le catalogue officiel de modèles ComfyUI avec catégories et filtres" />
+  <img src="../readme/generate-templates.png" alt="Navigateur de modèles Studio X affichant le catalogue officiel de modèles ComfyUI avec catégories et filtres" />
 </p>
 
 ### Create
 
-Create contient des workflows créateurs guidés, construits sur le moteur Director Mode de Drama Studio.
+Create contient des workflows créateurs guidés, construits sur le moteur Director Mode de Studio X.
 
 - **Music Video Creation** - transforme une chanson, la synchronisation des paroles, des personnages, des références et un script de réalisation en keyframes, plans vidéo et une timeline éditable.
 - **UGC Creator** - construit des publicités sociales façon créateur avec accroches, dialogues, démos produit, essayages, témoignages et sorties éditables plan par plan.
@@ -101,7 +101,7 @@ Le créateur de clips musicaux prend en charge :
 - La configuration des personnes/du casting, y compris les fiches de personnages existantes.
 - Les prompts de keyframe par plan, images de référence, copie et édition de prompts, remplacement d'images et relance de plans.
 - Des routes de keyframes intégrées comme Qwen Image Edit et Nano Banana 2.
-- Des workflows de keyframes personnalisés utilisant les nœuds d'endpoint Drama Studio.
+- Des workflows de keyframes personnalisés utilisant les nœuds d'endpoint Studio X.
 - Des routes vidéo intégrées comme LTX 2.3 Music et WAN 2.2.
 - Des workflows vidéo personnalisés avec injection optionnelle d'image de keyframe, prompt, seed, largeur, hauteur, FPS, durée et audio.
 - L'assemblage de la timeline à partir des assets de plans générés.
@@ -134,7 +134,7 @@ Les sous-titres peuvent être générés à partir de l'audio monté de la timel
 L'onglet Export comprend des préréglages de rendu pratiques, des options accélérées matériellement quand disponibles, des contrôles de file d'attente et des réglages de sortie adaptés au projet.
 
 <p align="center">
-  <img src="../readme/export-settings.png" alt="Réglages d'export Drama Studio avec préréglages, contrôles de codec et file d'export" />
+  <img src="../readme/export-settings.png" alt="Réglages d'export Studio X avec préréglages, contrôles de codec et file d'export" />
 </p>
 
 ### Stock
@@ -142,16 +142,16 @@ L'onglet Export comprend des préréglages de rendu pratiques, des options accé
 L'onglet Stock utilise Pexels pour rechercher et importer des photos ou vidéos directement dans le projet en cours. La clé API Pexels est optionnelle et peut être ajoutée dans Settings.
 
 <p align="center">
-  <img src="../readme/stock-pexels.png" alt="Onglet Stock de Drama Studio avec recherche de photos et vidéos Pexels" />
+  <img src="../readme/stock-pexels.png" alt="Onglet Stock de Studio X avec recherche de photos et vidéos Pexels" />
 </p>
 
 ### CivitAI
 
-**Generate › My Workflows › Browse CivitAI** cherche sur CivitAI des modèles, LoRAs, checkpoints, upscalers, modules de mouvement et workflows ComfyUI prêts à l'emploi, et installe le fichier choisi dans le dossier que ComfyUI lit réellement (votre dossier de modèles partagé si vous en avez un ; les workflows vont dans `user/default/workflows`). Chaque téléchargement est vérifié avec le SHA-256 publié par CivitAI, reprend après une interruption et n'est déplacé à sa place qu'une fois complet. La navigation ne demande aucun compte ; les téléchargements restreints ou en accès anticipé utilisent votre propre jeton CivitAI depuis `Settings > CivitAI`, stocké chiffré sur cet ordinateur. Le contenu pour adultes est facultatif. Les filtres couvrent tous les types de modèle et modèles de base signalés par CivitAI, les workflows installés s'ouvrent dans Drama Studio, et l'assistant comme les agents MCP cherchent et installent de la même façon.
+**Generate › My Workflows › Browse CivitAI** cherche sur CivitAI des modèles, LoRAs, checkpoints, upscalers, modules de mouvement et workflows ComfyUI prêts à l'emploi, et installe le fichier choisi dans le dossier que ComfyUI lit réellement (votre dossier de modèles partagé si vous en avez un ; les workflows vont dans `user/default/workflows`). Chaque téléchargement est vérifié avec le SHA-256 publié par CivitAI, reprend après une interruption et n'est déplacé à sa place qu'une fois complet. La navigation ne demande aucun compte ; les téléchargements restreints ou en accès anticipé utilisent votre propre jeton CivitAI depuis `Settings > CivitAI`, stocké chiffré sur cet ordinateur. Le contenu pour adultes est facultatif. Les filtres couvrent tous les types de modèle et modèles de base signalés par CivitAI, les workflows installés s'ouvrent dans Studio X, et l'assistant comme les agents MCP cherchent et installent de la même façon.
 
 ### Intégration ComfyUI
 
-Drama Studio communique avec un serveur ComfyUI local et peut aussi aider à le lancer.
+Studio X communique avec un serveur ComfyUI local et peut aussi aider à le lancer.
 
 - Endpoint par défaut : `http://127.0.0.1:8188`
 - Port personnalisé pris en charge dans Settings.
@@ -166,7 +166,7 @@ L'application de bureau ne prend en charge que les endpoints ComfyUI en localhos
 
 ### Agents IA (MCP)
 
-Drama Studio inclut un serveur MCP local avec plus de 100 outils pour Codex, Claude Code, les outils compatibles Cursor et les autres clients MCP.
+Studio X inclut un serveur MCP local avec plus de 100 outils pour Codex, Claude Code, les outils compatibles Cursor et les autres clients MCP.
 
 - Endpoint : `http://127.0.0.1:19790/mcp`
 - Configuration dans l'app : `Settings > Agents (MCP)` (une commande à copier-coller par client)
@@ -176,50 +176,50 @@ Les agents peuvent inspecter le projet ouvert, examiner les images de la timelin
 
 Les agents peuvent aussi importer des workflows ComfyUI communautaires : donnez-leur un lien ou un fichier de workflow, et ils analysent le graphe, signalent les nœuds personnalisés et modèles manquants, les installent après votre approbation et exécutent le workflow avec les assets de votre timeline.
 
-Les outils d'écriture prévisualisent d'abord leur plan et ne l'appliquent qu'après approbation, sur la pile d'annulation normale de Drama Studio. MCP est la voie d'automatisation recommandée pour la revue assistée par agent, les opérations de timeline, le peaufinage graphique et les workflows de génération.
+Les outils d'écriture prévisualisent d'abord leur plan et ne l'appliquent qu'après approbation, sur la pile d'annulation normale de Studio X. MCP est la voie d'automatisation recommandée pour la revue assistée par agent, les opérations de timeline, le peaufinage graphique et les workflows de génération.
 
 <p align="center">
-  <img src="../readme/agents-mcp.png" alt="Réglages Agents (MCP) de Drama Studio avec le serveur local en cours d'exécution, les commandes de connexion et la liste complète des outils" />
+  <img src="../readme/agents-mcp.png" alt="Réglages Agents (MCP) de Studio X avec le serveur local en cours d'exécution, les commandes de connexion et la liste complète des outils" />
 </p>
 
 Les agents peuvent aussi chercher et installer des modèles, LoRAs et workflows CivitAI : d'abord un aperçu avec taille, empreinte et dossier, puis le téléchargement après votre approbation.
 
 ## Workflows personnalisés
 
-Les workflows personnalisés sont l'une des principales raisons d'être de Drama Studio.
+Les workflows personnalisés sont l'une des principales raisons d'être de Studio X.
 
 Les utilisateurs avancés peuvent :
 
-1. Ouvrir un graphe de départ depuis Drama Studio.
+1. Ouvrir un graphe de départ depuis Studio X.
 2. Le modifier dans ComfyUI.
-3. Conserver les nœuds d'endpoint Drama Studio requis.
-4. Le renvoyer avec le Drama Studio Bridge ou importer manuellement le JSON du workflow d'API.
-5. Exécuter ce graphe depuis Drama Studio dans un flux créateur ou depuis Generate.
+3. Conserver les nœuds d'endpoint Studio X requis.
+4. Le renvoyer avec le Studio X Bridge ou importer manuellement le JSON du workflow d'API.
+5. Exécuter ce graphe depuis Studio X dans un flux créateur ou depuis Generate.
 
-Les titres courants des nœuds d'endpoint Drama Studio :
+Les titres courants des nœuds d'endpoint Studio X :
 
-- Drama Studio input image - `DRAMA_STUDIO_INPUT_IMAGE`
-- Drama Studio prompt - `DRAMA_STUDIO_PROMPT`
-- Drama Studio seed - `DRAMA_STUDIO_SEED`
-- Drama Studio width - `DRAMA_STUDIO_WIDTH`
-- Drama Studio height - `DRAMA_STUDIO_HEIGHT`
-- Drama Studio FPS - `DRAMA_STUDIO_FPS`
-- Drama Studio duration - `DRAMA_STUDIO_DURATION`
-- Drama Studio audio - `DRAMA_STUDIO_AUDIO`
-- Drama Studio output image - `DRAMA_STUDIO_OUTPUT_IMAGE`
-- Drama Studio output video - `DRAMA_STUDIO_OUTPUT_VIDEO`
+- Studio X input image - `DRAMA_STUDIO_INPUT_IMAGE`
+- Studio X prompt - `DRAMA_STUDIO_PROMPT`
+- Studio X seed - `DRAMA_STUDIO_SEED`
+- Studio X width - `DRAMA_STUDIO_WIDTH`
+- Studio X height - `DRAMA_STUDIO_HEIGHT`
+- Studio X FPS - `DRAMA_STUDIO_FPS`
+- Studio X duration - `DRAMA_STUDIO_DURATION`
+- Studio X audio - `DRAMA_STUDIO_AUDIO`
+- Studio X output image - `DRAMA_STUDIO_OUTPUT_IMAGE`
+- Studio X output video - `DRAMA_STUDIO_OUTPUT_VIDEO`
 
-Les titres exacts `DRAMA_STUDIO_*` sont préférés, mais Drama Studio reconnaît aussi des titres lisibles comme `Drama Studio input image`. Les anciens graphes utilisant encore les titres `COMFYSTUDIO_*` restent pris en charge pour la rétrocompatibilité.
+Les titres exacts `DRAMA_STUDIO_*` sont préférés, mais Studio X reconnaît aussi des titres lisibles comme `Studio X input image`. Les anciens graphes utilisant encore les titres `COMFYSTUDIO_*` restent pris en charge pour la rétrocompatibilité.
 
-Si un endpoint est présent, Drama Studio peut injecter cette valeur. S'il est absent, le graphe contrôle lui-même ce réglage.
+Si un endpoint est présent, Studio X peut injecter cette valeur. S'il est absent, le graphe contrôle lui-même ce réglage.
 
 <p align="center">
-  <img src="../readme/comfyui-bridge.png" alt="Graphe ComfyUI intégré avec nœuds d'endpoint Drama Studio et bouton Send to Drama Studio" />
+  <img src="../readme/comfyui-bridge.png" alt="Graphe ComfyUI intégré avec nœuds d'endpoint Studio X et bouton Send to Studio X" />
 </p>
 
 ## Compiler depuis les sources
 
-Voir [Build From Source](../../README.md#build-from-source) dans le README anglais : `npm ci`, `npm run electron:dev` et, sous Windows, `npm run exe:latest`. Drama Studio Companion se trouve dans `extensions/companion`.
+Voir [Build From Source](../../README.md#build-from-source) dans le README anglais : `npm ci`, `npm run electron:dev` et, sous Windows, `npm run exe:latest`. Studio X Companion se trouve dans `extensions/companion`.
 
 ## Contribuer
 
@@ -233,6 +233,7 @@ Signalez les problèmes de sécurité en privé, comme expliqué dans [SECURITY.
 
 ## Licence
 
-Drama Studio est un logiciel libre sous **GNU General Public License v3.0 only** (`GPL-3.0-only`). Le texte complet se trouve dans [LICENSE](../../LICENSE) et les mentions de copyright et d'attribution dans [NOTICE](../../NOTICE).
+Studio X est un logiciel libre sous **GNU General Public License v3.0 only** (`GPL-3.0-only`). Le texte complet se trouve dans [LICENSE](../../LICENSE) et les mentions de copyright et d'attribution dans [NOTICE](../../NOTICE).
 
-Copyright (C) 2026 Jeffrey Cayao et les contributeurs de Drama Studio. Drama Studio est un fork de Velorn (anciennement ComfyStudio), Copyright (C) 2026 Velorn contributors, également sous GPL-3.0 ; ses mentions de copyright sont conservées comme l'exige la licence.
+Copyright (C) 2026 Jeffrey Cayao et les contributeurs de Studio X. Studio X est un fork de Velorn (anciennement ComfyStudio), Copyright (C) 2026 Velorn contributors, également sous GPL-3.0 ; ses mentions de copyright sont conservées comme l'exige la licence.
+

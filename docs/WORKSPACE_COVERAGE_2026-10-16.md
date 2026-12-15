@@ -1,4 +1,4 @@
-# Drama Studio workspace: coverage check (2026-10-16)
+# Studio X workspace: coverage check (2026-10-16)
 
 The requested five-stage studio (Idea Pad → Script & Cast → Shot Board →
 Music & Audio Lab → Timeline Cut), checked item by item against the code.
@@ -77,3 +77,4 @@ shared models folder Comfy Desktop maps in):
 - Not verified: the live Electron app, a real LLM backend, the Short Film
   import button with a real file dialog, and frame chaining against real
   footage (it reuses the existing capture path).
+

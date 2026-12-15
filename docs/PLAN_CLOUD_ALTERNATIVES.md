@@ -21,7 +21,7 @@ comparison only; check each provider's page before quoting them to users.
 | --- | --- | --- | --- | --- |
 | **A. Comfy.org partner nodes** (today) | ComfyUI + Comfy.org key | Credits | High | None |
 | **B. Direct API, bring your own key** (new) | A key from fal.ai, Replicate, Higgsfield, BytePlus, Google, OpenAI or xAI | Pay per second / image, often below partner-node prices | High | None (official APIs) |
-| **C. Browser bridge** (new) | Their own logged-in browser + the Drama Studio Companion extension | Their existing subscription or free tier | Medium: sites change | Depends on the mode, see section 3 |
+| **C. Browser bridge** (new) | Their own logged-in browser + the Studio X Companion extension | Their existing subscription or free tier | Medium: sites change | Depends on the mode, see section 3 |
 
 Recommendation: build **B first** (cleanest, cheapest per result, no account
 risk), then **C in its safe modes**. Keep A as is.
@@ -64,7 +64,7 @@ the same prompt, image and length fields, a price estimate, and the same
 ## 3. Route C: the browser bridge (Chrome extension)
 
 **Architecture.**
-- **Drama Studio Companion:** a Manifest V3 Chrome/Edge extension, published by us.
+- **Studio X Companion:** a Manifest V3 Chrome/Edge extension, published by us.
 - **Channel:** it talks to the desktop app through **Chrome Native Messaging** (a native host registered when the app is installed), not through the loopback MCP port. Websites cannot reach a native host, and the MCP server already refuses browser origins on purpose.
 - **Credentials:** the extension never sees or stores passwords or cookies. It works inside pages the user has already opened and signed into.
 - **Site adapters:** one declarative file per site with URL patterns, the selectors for the prompt box, the generate button and the result media, plus a health check. When a site changes, only that file is updated, and a broken adapter says so instead of clicking blindly.
@@ -73,14 +73,14 @@ the same prompt, image and length fields, a price estimate, and the same
 
 | Mode | What happens | Terms risk | Ship? |
 | --- | --- | --- | --- |
-| **1. Capture** | A **Send to Drama Studio** button appears on generated images and videos (Flow, Grok, ChatGPT, Higgsfield, InVideo, Dola, Midjourney web...). One click imports the file with its prompt into the open project. Optional: auto-import files the user downloads from those sites. | Very low: the user generates by hand; we only move their own file | **Yes, first** |
-| **2. Prompt hand-off** | From Drama Studio (Generate, Short Film shot list, Cast Locker), **Open in Flow / Grok / ChatGPT** opens the site with the prompt filled in and the reference image attached. The user presses Generate; the result comes back through Capture. | Low: a person starts every generation | **Yes** |
+| **1. Capture** | A **Send to Studio X** button appears on generated images and videos (Flow, Grok, ChatGPT, Higgsfield, InVideo, Dola, Midjourney web...). One click imports the file with its prompt into the open project. Optional: auto-import files the user downloads from those sites. | Very low: the user generates by hand; we only move their own file | **Yes, first** |
+| **2. Prompt hand-off** | From Studio X (Generate, Short Film shot list, Cast Locker), **Open in Flow / Grok / ChatGPT** opens the site with the prompt filled in and the reference image attached. The user presses Generate; the result comes back through Capture. | Low: a person starts every generation | **Yes** |
 | **3. Assisted batch** | A shot list runs one prompt at a time: fill, submit, wait, capture, next. Paced like a person, stops at once on a CAPTCHA, a usage-limit message, a warning or an error, and shows the user why. Off by default, opt-in per site, with a clear warning. | **Medium to high:** most consumer apps' terms forbid automated use and can suspend the account | Later, only per site after reading that site's terms; Google steers automated and commercial use to Vertex AI / Gemini API (route B) |
 | **4. Unattended farms** | Bypassing CAPTCHAs, free-tier or length limits, rotating accounts, removing watermarks | Violates terms; abuse | **No, never** |
 
 Several tools passed around creator groups are mode 4. One Chrome Web Store
 listing is literally called "Dola Ai Bypass 30s Automation", and others ask
-for license keys to unlock limits. Drama Studio should not bundle, run or
+for license keys to unlock limits. Studio X should not bundle, run or
 recommend those. It can offer the legitimate parts of what they do: chaining
 shots (section 5) and batch capture (modes 1–3).
 
@@ -104,10 +104,10 @@ or, often, Chrome extension source code.
    - **ComfyUI workflows** (API or UI format): listed with their nodes and models; missing ones go through the existing dependency check and Workflow Setup.
    - **Prompt templates / shot lists** (`.txt`, `.md`, `.json`, `.csv`): offered as Short Film / Director templates.
    - **Media** (reference images, LUTs, audio): imported to Assets.
-   - **Code** (a Chrome extension `manifest.json`, `.js`, `.py`, `.exe`, `.bat`, installers): **never run or installed.** The review explains what it is ("This is a Chrome extension. Drama Studio does not run extensions from packs.") and, for a known pattern such as "chains Seedance clips into a long video", points to the built-in equivalent.
+   - **Code** (a Chrome extension `manifest.json`, `.js`, `.py`, `.exe`, `.bat`, installers): **never run or installed.** The review explains what it is ("This is a Chrome extension. Studio X does not run extensions from packs.") and, for a known pattern such as "chains Seedance clips into a long video", points to the built-in equivalent.
 3. Keep the accepted items under My Workflows › *pack name*, with the pack's readme and source noted.
 
-**A Drama Studio pack format (`.dspack`)** for creators who want to share with
+**A Studio X pack format (`.dspack`)** for creators who want to share with
 our users: a zip with a `manifest.json` (name, author, version, license,
 contents), workflows with their bindings, prompt templates and covers.
 Declarative only, never code. This lets the community trade "Seedance 240 s
@@ -159,3 +159,4 @@ provider's extend API), continue, and repeat until the length is reached.
 - Chrome Web Store, "Dola Ai Bypass 30s Automation": <https://chromewebstore.google.com/detail/dola-ai-bypass-30s-automa/icjmigjkcibkjclkbmpgihhnalnecppa>
 - Seedance automation extension (Dreamina/Jimeng): <https://chromewebstore.google.com/detail/seedance-automation-auto/cniciedfdaehibebgdeeiobndignobnb>
 - Seedance 2.5 video extend API: <https://evolink.ai/docs/en/api-manual/video-series/seedance2.5/seedance-2.5-video-extend>
+

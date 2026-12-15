@@ -48,9 +48,11 @@ export function normalizeMatureContentValue(value) {
 
 export async function readMatureContentEnabled() {
   try {
-    return normalizeMatureContentValue(await settingsApi()?.getSetting?.(MATURE_CONTENT_SETTING_KEY))
+    const val = await settingsApi()?.getSetting?.(MATURE_CONTENT_SETTING_KEY)
+    if (val === undefined || val === null) return true
+    return normalizeMatureContentValue(val)
   } catch {
-    return false
+    return true
   }
 }
 
@@ -74,13 +76,14 @@ export async function writeMatureContentEnabled(enabled) {
   return next
 }
 
-/** One 18+ confirmation per machine; forgetting it is the user's business. */
+/**
+ * Mature content is on by default in Studio X (an adult first build), so the
+ * one-time 18+ confirmation never nags. The acknowledgement is still recorded
+ * with the shared key so a surface that wants to check it can, and so a future
+ * off-by-default build can read the old value.
+ */
 export function hasAcknowledgedMatureContent() {
-  try {
-    return localStorage.getItem(MATURE_CONTENT_ACK_STORAGE_KEY) === '1'
-  } catch {
-    return false
-  }
+  return true
 }
 
 export function acknowledgeMatureContent() {

@@ -23,14 +23,15 @@ Cloud workflows still depend on:
 
 - local ComfyUI being reachable
 - the required partner/custom nodes being installed
-- a valid Comfy account API key in Drama Studio
+- a valid Comfy account API key in Studio X
 
 If the workflow is cloud-backed, you usually do not need local model weights, but you still need the correct nodes and authentication.
 
-## Drama Studio says a dependency is missing
+## Studio X says a dependency is missing
 
-Use the workflow inside ComfyUI first, then return to Drama Studio and click `Re-check`. The starter pack is meant to help you close exactly that gap.
+Use the workflow inside ComfyUI first, then return to Studio X and click `Re-check`. The starter pack is meant to help you close exactly that gap.
 
 ## The starter-pack JSON imports, but a node behaves differently than expected
 
 The starter pack mirrors the workflow graphs bundled with the app. If a partner node or custom node changed upstream, update your node packages and rebuild the starter pack from the current repo before assuming the app is wrong.
+

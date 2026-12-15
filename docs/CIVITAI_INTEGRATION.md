@@ -99,12 +99,12 @@ JavaScript + JSDoc throughout; pure planning in `.mjs` with Node tests, per repo
 | Everything else (`MotionModule`, `Other`, …) | Folder picked by the user at install time, defaulting to `models/`. |
 
 Folders resolve through `resolveModelDownloadFolder` (extra_model_paths-aware) exactly like today's workflow installs; only the workflows case bypasses it with an explicit override.
-A workflow file landing in that folder is not runnable by itself: Drama Studio only launches workflows it has
+A workflow file landing in that folder is not runnable by itself: Studio X only launches workflows it has
 imported. **Generate › My Workflows** lists `user/default/workflows` under *In your ComfyUI folder* and imports a file
 with one click (`src/utils/comfyWorkflowFolder.mjs` lists and reads, `src/services/comfyUiWorkflows.js` imports through
 the same `analyzeWorkflowForImport` + `importComfyTemplate` path as the MCP `import_comfyui_workflow` tool). The same
 list catches workflow files installed before this existed and files dropped in by hand; API-format graphs are rejected
-with a message pointing at ComfyUI's "Save to Drama Studio" instead.
+with a message pointing at ComfyUI's "Save to Studio X" instead.
 
 ### 5.2 Install task contract
 
@@ -154,7 +154,7 @@ Three layers, all cheap: (1) server-side `nsfw=true` only when the toggle is on;
 
 ## 10. How this feeds the scene makers — the NSFW video path
 
-Question from review: do Drama Studio's existing guided creators (scene makers) have an NSFW-video angle here? Mapping, verified against the checkout:
+Question from review: do Studio X's existing guided creators (scene makers) have an NSFW-video angle here? Mapping, verified against the checkout:
 
 ### 10.1 What already exists today
 
@@ -171,7 +171,7 @@ Bundled graphs pin models by filename (`wan2.2_i2v_*_14B_fp8_scaled.safetensors`
 
 ### 10.3 Product note
 
-CivitAI has no creators of its own — Drama Studio's creators are the scene-maker layer, and CivitAI is the supply side (models, LoRAs, ready-made ComfyWorkflows). WAN 2.x and LTX-Video carry the deepest NSFW ecosystems on CivitAI, which lines up exactly with the two local engines already bundled.
+CivitAI has no creators of its own — Studio X's creators are the scene-maker layer, and CivitAI is the supply side (models, LoRAs, ready-made ComfyWorkflows). WAN 2.x and LTX-Video carry the deepest NSFW ecosystems on CivitAI, which lines up exactly with the two local engines already bundled.
 
 ## 11. Open items to settle during build
 
@@ -378,3 +378,4 @@ ComfyUI folder (`models/`, `custom_nodes/`, `user/default/workflows/`), calling 
   images, the creator's examples (12 with `nsfw=None`) all matched on GUID; a community page for version 3460268
   had a ComfyUI workflow on image 149538485, and `getImageWorkflow` returned its 14-node UI graph.
 - Not yet run: the buttons in the running app (prompt-library draft, import into a live ComfyUI).
+

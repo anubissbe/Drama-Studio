@@ -1,4 +1,4 @@
-# Drama Studio v0.3.35 — Export scheduling hotfix
+# Studio X v0.3.35 — Export scheduling hotfix
 
 ## Faster exports when the hidden renderer is throttled
 
@@ -15,3 +15,4 @@ Thank you to **@JLKCreative** for the detailed traces, timings, and output compa
 This is a focused patch on v0.3.34, with no unrelated feature changes.
 
 Windows, macOS, and Linux installers are built through the normal desktop release workflow. This release is prepared as a draft for maintainer review before publication.
+
