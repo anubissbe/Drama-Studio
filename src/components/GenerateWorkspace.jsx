@@ -8445,6 +8445,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
 
     let skipped = 0
     let missing = 0
+    const missingNames = new Set()
     const titleToken = slugifyNameToken(title, { fallback: 'short_film', maxLength: 24 })
     const usesQwen = workflowIdToUse === 'image-edit'
     const jobs = []
@@ -8477,6 +8478,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
 
       if (usesQwen && !primaryReferenceId) {
         missing += 1
+        if (character?.name || character?.slug) missingNames.add(character.name || character.slug)
         return
       }
 
@@ -8528,8 +8530,9 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     })
 
     if (jobs.length === 0) {
+      const who = [...missingNames].join(', ')
       const message = missing > 0 && usesQwen
-        ? `No keyframes queued. Every shot needs a reference image for Qwen Image Edit: pick a character picture, a location sheet, or lock a cast member with a face anchor (${missing} shot${missing === 1 ? '' : 's'} without one).`
+        ? `No keyframes queued. ${who ? `${who} has` : 'No shot has'} no usable reference for Qwen Image Edit. Pick a character picture in step 2, add a location sheet, or lock a cast member with a face anchor (${missing} shot${missing === 1 ? '' : 's'} without one).`
         : skipped > 0
           ? 'Those shot keyframes are already queued or ready.'
           : 'No keyframe jobs were queued.'
@@ -18625,6 +18628,8 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                   />
                 ) : isYoloShortFilmMode ? (
                   <ShortFilmEasyMode
+                    draftScope={generateWorkspaceProjectScope}
+                    cast={currentProject?.cast}
                     assets={assets}
                     generationQueue={generationQueue}
                     onQueueVoices={handleQueueShortFilmVoices}

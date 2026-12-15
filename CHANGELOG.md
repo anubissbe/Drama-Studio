@@ -6,6 +6,8 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Fixed: the Short Film draft was stored once for the whole app, so a film started in one project appeared in every other project. Each project now keeps its own draft; an existing draft is adopted by the next project you open.
+- Fixed: a character without a face picture blocked local keyframes even when the cast had that person's anchors. Step 2 now offers "Use <name>'s cast face", and the queue message names the character that lacks a reference instead of a generic count.
 - Fixed: the sidebar's "Queue Short Film Keyframes" ran the Director ad/music lane, so it demanded a model or product reference image and never touched the film's own shots. In Short Film it now runs the flow's own keyframe or video queue, chosen by the step you are on.
 - Fixed: a finished keyframe job whose imported still was lost (a restart before the project saved) counted as ready, so the video lane waited on a picture that never came. Such a job is queued again.
 

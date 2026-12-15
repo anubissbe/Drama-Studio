@@ -39,6 +39,7 @@ import { applyDirectorTemplate, directorTemplatesForContent } from '../../utils/
 import PackTemplatePicker from './PackTemplatePicker'
 import PromptLibraryButtons from '../promptLibrary/PromptLibraryButtons'
 import { shortFilmBlankValues } from '../../utils/promptLibrary.mjs'
+import { findCastMember } from '../../types/cast'
 
 const DRAFT_STORAGE_KEY = 'comfystudio-short-film-easy-mode-draft-v1'
 
@@ -254,7 +255,21 @@ function normalizeDraft(rawDraft = {}) {
   }
 }
 
-function loadDraft() {
+// The draft used to live in one global key, so a film started in one project
+// showed up in every other project. It is now stored per project; an existing
+// global draft is adopted once by the next project that opens it.
+function draftStorageKeyFor(scope) {
+  return scope ? `${DRAFT_STORAGE_KEY}:${scope}` : DRAFT_STORAGE_KEY
+}
+
+function readDraftRaw(scope) {
+  if (typeof localStorage === 'undefined') return null
+  const own = localStorage.getItem(draftStorageKeyFor(scope))
+  if (own) return own
+  return scope ? localStorage.getItem(DRAFT_STORAGE_KEY) : null
+}
+
+function loadDraft(scope = '') {
   if (typeof localStorage === 'undefined') {
     return {
       draft: DEFAULT_DRAFT,
@@ -264,7 +279,7 @@ function loadDraft() {
     }
   }
   try {
-    const parsed = JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY) || '{}')
+    const parsed = JSON.parse(readDraftRaw(scope) || '{}')
     return {
       draft: normalizeDraft(parsed.draft || parsed),
       characters: normalizeCharacters(parsed.characters),
@@ -631,17 +646,34 @@ export default function ShortFilmEasyMode({
   onQueueVoices,
   onQueueKeyframes,
   onRegisterQueue,
+  draftScope = '',
+  cast = null,
   onQueueVideos,
   setResolution,
   setImageResolution,
   setYoloVideoFps,
 }) {
   const { t } = useI18n()
-  const initial = useMemo(() => loadDraft(), [])
+  const initial = useMemo(() => loadDraft(draftScope), [])
   const [draft, setDraft] = useState(initial.draft)
   const [characters, setCharacters] = useState(initial.characters)
   const [locations, setLocations] = useState(initial.locations)
   const [shotPlan, setShotPlan] = useState(initial.shotPlan)
+  // The project is not known on the very first render. The states above start
+  // from the defaults then, so they have to be reloaded once the scope arrives,
+  // and the save effect must wait for that or it would write the defaults.
+  const appliedScopeRef = useRef(null)
+  const [draftReady, setDraftReady] = useState(false)
+  useEffect(() => {
+    if (appliedScopeRef.current === draftScope) return
+    appliedScopeRef.current = draftScope
+    const next = loadDraft(draftScope)
+    setDraft(next.draft)
+    setCharacters(next.characters)
+    setLocations(next.locations)
+    setShotPlan(next.shotPlan)
+    setDraftReady(true)
+  }, [draftScope])
   const [briefStatus, setBriefStatus] = useState('')
   const [voiceStatus, setVoiceStatus] = useState('')
   const [keyframeStatus, setKeyframeStatus] = useState('')
@@ -654,6 +686,14 @@ export default function ShortFilmEasyMode({
     () => assets.filter((asset) => asset?.type === 'image'),
     [assets]
   )
+  // A cast member with the character's name is that character's face. The
+  // bucket offers its anchor here because a good picture beats typing notes.
+  const castFaceFor = (character) => {
+    const member = character ? findCastMember(cast, character.name || character.slug) : null
+    if (!member) return null
+    const anchorId = Object.values(member.anchors || {}).find((assetId) => imageAssets.some((asset) => asset.id === assetId))
+    return anchorId ? { member, anchorId } : null
+  }
   const audioAssets = useMemo(
     () => assets.filter((asset) => asset?.type === 'audio'),
     [assets]
@@ -757,14 +797,16 @@ export default function ShortFilmEasyMode({
   }, [assets, draft.title])
 
   useEffect(() => {
-    if (typeof localStorage === 'undefined') return
-    localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
+    if (typeof localStorage === 'undefined' || !draftReady) return
+    localStorage.setItem(draftStorageKeyFor(draftScope), JSON.stringify({
       draft,
       characters,
       locations,
       shotPlan,
     }))
-  }, [characters, draft, locations, shotPlan])
+    // Adoption done: the global key must not seed the next project as well.
+    if (draftScope) localStorage.removeItem(DRAFT_STORAGE_KEY)
+  }, [characters, draft, draftReady, draftScope, locations, shotPlan])
 
   useEffect(() => {
     setResolution?.(outputResolution)
@@ -1359,6 +1401,15 @@ export default function ShortFilmEasyMode({
                     assets={imageAssets}
                     placeholder="Choose character image"
                   />
+                  {castFaceFor(character) && character.referenceAssetId !== castFaceFor(character).anchorId && (
+                    <button
+                      type="button"
+                      onClick={() => updateCharacter(character.id, { referenceAssetId: castFaceFor(character).anchorId })}
+                      className="mt-1 inline-flex items-center gap-1.5 rounded-sm border border-sf-accent/40 bg-sf-accent/10 px-2 py-1 text-[10px] text-sf-accent hover:bg-sf-accent/20"
+                    >
+                      Use {castFaceFor(character).member.name}'s cast face
+                    </button>
+                  )}
                   <div className="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                     <div>
                       <FieldLabel>Voice preset</FieldLabel>
