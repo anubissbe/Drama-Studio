@@ -8452,10 +8452,15 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
       const location = locationBySlug.get(String(shot.locationSlug || '')) || null
       const characterReferenceId = assetExists(character?.referenceAssetId) ? character.referenceAssetId : ''
       const locationReferenceId = getLocationReferenceId(location)
-      const primaryReferenceId = characterReferenceId || locationReferenceId
       // A cast member with the character's name (or alias) takes over identity.
       const castMember = character ? findCastMember(currentProject?.cast, character.name || character.slug) : null
-      const castHasAnchor = Boolean(castMember && Object.values(castMember.anchors || {}).some((assetId) => assetExists(assetId)))
+      // The member's face anchor is a reference in its own right: the cast
+      // binding makes it the edit source, so a character without its own
+      // picked picture queues fine.
+      const castAnchorId = (castMember ? Object.values(castMember.anchors || {}) : [])
+        .find((assetId) => assetExists(assetId)) || ''
+      const primaryReferenceId = characterReferenceId || locationReferenceId || castAnchorId
+      const castHasAnchor = Boolean(castAnchorId)
       const shotCast = castMember ? {
         castId: castMember.id,
         angle: inferShotAngle(shot.type, shot.keyframe),
@@ -8463,7 +8468,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
         replaceAssetIds: characterReferenceId ? [characterReferenceId] : [],
       } : null
 
-      if (usesQwen && !primaryReferenceId && !castHasAnchor) {
+      if (usesQwen && !primaryReferenceId) {
         missing += 1
         return
       }
@@ -8517,7 +8522,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
 
     if (jobs.length === 0) {
       const message = missing > 0 && usesQwen
-        ? `No keyframes queued. Qwen Image Edit needs a character or location reference image for each shot (${missing} missing).`
+        ? `No keyframes queued. Every shot needs a reference image for Qwen Image Edit: pick a character picture, a location sheet, or lock a cast member with a face anchor (${missing} shot${missing === 1 ? '' : 's'} without one).`
         : skipped > 0
           ? 'Those shot keyframes are already queued or ready.'
           : 'No keyframe jobs were queued.'
