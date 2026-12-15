@@ -8446,6 +8446,12 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     let skipped = 0
     let missing = 0
     const missingNames = new Set()
+    // A solo film often plans shots without a character name. With exactly one
+    // cast member that has a face anchor, that member is plainly the subject.
+    const castWithFaces = (currentProject?.cast?.members || [])
+      .map((member) => ({ member, anchorId: Object.values(member.anchors || {}).find((assetId) => assetExists(assetId)) }))
+      .filter((entry) => entry.anchorId)
+    const soloCast = castWithFaces.length === 1 ? castWithFaces[0] : null
     const titleToken = slugifyNameToken(title, { fallback: 'short_film', maxLength: 24 })
     const usesQwen = workflowIdToUse === 'image-edit'
     const jobs = []
@@ -8461,12 +8467,14 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
       const characterReferenceId = assetExists(character?.referenceAssetId) ? character.referenceAssetId : ''
       const locationReferenceId = getLocationReferenceId(location)
       // A cast member with the character's name (or alias) takes over identity.
-      const castMember = character ? findCastMember(currentProject?.cast, character.name || character.slug) : null
+      const castMember = character
+        ? findCastMember(currentProject?.cast, character.name || character.slug)
+        : (soloCast ? soloCast.member : null)
       // The member's face anchor is a reference in its own right: the cast
       // binding makes it the edit source, so a character without its own
       // picked picture queues fine.
       const castAnchorId = (castMember ? Object.values(castMember.anchors || {}) : [])
-        .find((assetId) => assetExists(assetId)) || ''
+        .find((assetId) => assetExists(assetId)) || (soloCast && !character ? soloCast.anchorId : '') || ''
       const primaryReferenceId = characterReferenceId || locationReferenceId || castAnchorId
       const castHasAnchor = Boolean(castAnchorId)
       const shotCast = castMember ? {
@@ -8532,7 +8540,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
     if (jobs.length === 0) {
       const who = [...missingNames].join(', ')
       const message = missing > 0 && usesQwen
-        ? `No keyframes queued. ${who ? `${who} has` : 'No shot has'} no usable reference for Qwen Image Edit. Pick a character picture in step 2, add a location sheet, or lock a cast member with a face anchor (${missing} shot${missing === 1 ? '' : 's'} without one).`
+        ? `No keyframes queued. ${who ? `${who} has no usable reference` : 'No shot has a usable reference'} for Qwen Image Edit. Pick a character picture in step 2, add a location sheet, or lock a cast member with a face anchor (${missing} shot${missing === 1 ? '' : 's'} without one).`
         : skipped > 0
           ? 'Those shot keyframes are already queued or ready.'
           : 'No keyframe jobs were queued.'
