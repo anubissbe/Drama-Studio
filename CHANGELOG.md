@@ -6,6 +6,9 @@ Add notes under **Unreleased** as you work. When the version is bumped (every `n
 
 ## [Unreleased]
 
+- Fixed: the sidebar's "Queue Short Film Keyframes" ran the Director ad/music lane, so it demanded a model or product reference image and never touched the film's own shots. In Short Film it now runs the flow's own keyframe or video queue, chosen by the step you are on.
+- Fixed: a finished keyframe job whose imported still was lost (a restart before the project saved) counted as ready, so the video lane waited on a picture that never came. Such a job is queued again.
+
 - Fixed: Short Film keyframes refused to queue when a shot had a cast member with a face anchor but no picture picked on the character itself ("No keyframes queued … needs a character or location reference"). The anchor counts as that reference now, since the cast binding already makes it the edit source. The refusal also names the three ways to supply an image.
 
 - New: the six adult scenarios (Woman Solo, Solo Squirt, POV Close-Up, Missionary, Cowgirl, Doggy Style) are starters in Director › Short Film › step 1, in place of the single "Intimate drama" card. Each fills the premise with its scene and the direction with tone, look, sound, a six-shot ladder and continuity, so a scenario can run through the whole film pipeline instead of one short chain.

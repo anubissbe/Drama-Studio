@@ -3545,6 +3545,9 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
   const [yoloMusicSetupNotice, setYoloMusicSetupNotice] = useState(null)
   const [confirmDialog, setConfirmDialog] = useState(null) // { title, message, confirmLabel, cancelLabel, tone }
   const confirmResolverRef = useRef(null)
+  // Short Film registers its own keyframe/video queue here: the sidebar button
+  // must run that lane instead of the Director ad/music one.
+  const shortFilmQueueRef = useRef(null)
   const [openWorkflowHint, setOpenWorkflowHint] = useState('')
   const [yoloDependencyCheckInProgress, setYoloDependencyCheckInProgress] = useState(false)
   const [yoloDependencyPanel, setYoloDependencyPanel] = useState({
@@ -8427,6 +8430,10 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
       if (job?.shortFilm?.kind !== 'shot-keyframe') continue
       if (job.shortFilm.title && job.shortFilm.title !== title) continue
       if (job.status === 'error') continue
+      // A finished job whose imported still is gone (a restart before the
+      // project was saved) must not count as ready: the shot has no picture and
+      // the video lane would wait on something that never arrives.
+      if (job.status === 'complete' && !(job.resultAssetIds || []).some((assetId) => assetExists(assetId))) continue
       if (job?.shortFilm?.shotId) activeOrReadyShotIds.add(String(job.shortFilm.shotId))
     }
     for (const asset of assets || []) {
@@ -13873,6 +13880,21 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
       void startComfyLauncher()
     }
     if (generationMode === 'yolo') {
+      // Short Film picks the lane from its own step, not from the Director
+      // sub-tab: keyframes up to step 7, videos afterwards.
+      const shortFilmQueue = isYoloShortFilmMode
+        ? (['story', 'characters', 'locations', 'script', 'voices', 'shotPlan', 'keyframes'].includes(shortFilmQueueRef.current?.step)
+          ? shortFilmQueueRef.current?.keyframes
+          : shortFilmQueueRef.current?.videos)
+        : null
+      if (shortFilmQueue) {
+        void shortFilmQueue()
+        return {
+          success: true,
+          queued: null,
+          message: 'Queued the current Create workflow action.',
+        }
+      }
       void handleQueueYoloStoryboards()
       return {
         success: true,
@@ -18607,6 +18629,7 @@ function GenerateWorkspace({ onOpenWorkflowSetup = null }) {
                     generationQueue={generationQueue}
                     onQueueVoices={handleQueueShortFilmVoices}
                     onQueueKeyframes={handleQueueShortFilmKeyframes}
+                    onRegisterQueue={(queues) => { shortFilmQueueRef.current = queues }}
                     onQueueVideos={handleQueueShortFilmVideos}
                     setYoloVideoFps={setYoloVideoFps}
                     setResolution={setResolution}

@@ -630,6 +630,7 @@ export default function ShortFilmEasyMode({
   generationQueue = [],
   onQueueVoices,
   onQueueKeyframes,
+  onRegisterQueue,
   onQueueVideos,
   setResolution,
   setImageResolution,
@@ -1042,6 +1043,15 @@ export default function ShortFilmEasyMode({
       setVideoStatus(error?.message || 'Could not queue videos.')
     }
   }
+
+  // The workspace sidebar runs the same queues as the in-flow buttons. Both
+  // functions are recreated per render; the ref only has to point at the
+  // current pair.
+  useEffect(() => {
+    if (typeof onRegisterQueue !== 'function') return undefined
+    onRegisterQueue({ keyframes: queueKeyframes, videos: queueVideos, step: draft.step })
+    return () => onRegisterQueue(null)
+  })
 
   const getShortFilmShotContext = (shot) => {
     const dialogue = shot?.dialogueId ? dialogueLines.find((entry) => entry.id === shot.dialogueId) : null
